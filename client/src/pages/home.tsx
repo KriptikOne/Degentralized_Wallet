@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
 import { Send, Download, ShoppingCart, QrCode, Plus, Bot, Image, Coins } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
-import TransactionList from "@/components/transaction-list";
 import { useLocation } from "wouter";
 
 export default function Home() {
@@ -57,12 +56,30 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2 bg-[#F5DEB3]/50 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Transactions</h2>
+            <h2 className="text-lg font-medium text-black">Recent Transactions</h2>
             <button className="text-sm text-primary">See All</button>
           </div>
-          <TransactionList transactions={transactions} />
+          <div className="space-y-2">
+            {transactions.map((tx) => (
+              <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                    <SiDogecoin className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-medium text-black">{tx.type}</h3>
+                    <p className="text-sm text-black">{tx.amount} DOGE</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="font-medium text-black">${tx.usdAmount}</p>
+                  <p className="text-sm text-black">{new Date(tx.timestamp).toLocaleDateString()}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
