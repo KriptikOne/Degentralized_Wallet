@@ -11,10 +11,15 @@ interface SecureWallet extends Wallet {
   encryptedSeedPhrase?: string;
 }
 
+const MAX_WALLETS = 9;
+
 export const secureStorage = {
   saveWallet(wallet: SecureWallet) {
     try {
       const wallets = this.getWallets();
+      if (wallets.length >= MAX_WALLETS) {
+        throw new Error(`Maximum limit of ${MAX_WALLETS} wallets reached`);
+      }
       wallets.push(wallet);
       localStorage.setItem(STORAGE_KEYS.WALLETS, JSON.stringify(wallets));
       if (!this.getCurrentWallet()) {
@@ -22,7 +27,7 @@ export const secureStorage = {
       }
     } catch (error) {
       console.error("Error saving wallet to local storage:", error);
-      throw new Error("Failed to save wallet securely");
+      throw new Error(error instanceof Error ? error.message : "Failed to save wallet securely");
     }
   },
 
@@ -46,6 +51,27 @@ export const secureStorage = {
 
   setCurrentWallet(walletId: number) {
     localStorage.setItem(STORAGE_KEYS.CURRENT_WALLET, walletId.toString());
+  },
+
+  removeWallet(walletId: number) {
+    try {
+      const wallets = this.getWallets();
+      const updatedWallets = wallets.filter(w => w.id !== walletId);
+      localStorage.setItem(STORAGE_KEYS.WALLETS, JSON.stringify(updatedWallets));
+
+      // If we removed the current wallet, switch to another one if available
+      if (this.getCurrentWallet() === walletId) {
+        const newCurrentWallet = updatedWallets[0]?.id || null;
+        if (newCurrentWallet) {
+          this.setCurrentWallet(newCurrentWallet);
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.CURRENT_WALLET);
+        }
+      }
+    } catch (error) {
+      console.error("Error removing wallet:", error);
+      throw new Error("Failed to remove wallet");
+    }
   },
 
   clearWallets() {
