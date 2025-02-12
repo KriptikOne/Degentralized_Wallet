@@ -58,24 +58,24 @@ export default function Home() {
 
         <div className="space-y-2 bg-[#F5DEB3]/50 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-medium text-black">Recent Transactions</h2>
+            <h2 className="text-lg font-medium text-black">Transactions</h2>
             <button className="text-sm text-primary">See All</button>
           </div>
-          <div className="space-y-2">
-            {transactions.map((tx) => (
-              <div key={tx.id} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                    <SiDogecoin className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-black">{tx.type}</h3>
-                    <p className="text-sm text-black">{tx.amount} DOGE</p>
-                  </div>
+          <div className="space-y-4">
+            {[
+              { user: "JoanneisinWonderland", time: "23 days ago", amount: "+0.42" },
+              { user: "Heimdall", time: "a month ago", amount: "+0.001" },
+              { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
+            ].map((tx, i) => (
+              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30">
+                <div className="flex flex-col">
+                  <h3 className="font-medium text-black">{tx.user}</h3>
+                  <p className="text-sm text-black/70">{tx.time}</p>
                 </div>
-                <div className="text-right">
-                  <p className="font-medium text-black">${tx.usdAmount}</p>
-                  <p className="text-sm text-black">{new Date(tx.timestamp).toLocaleDateString()}</p>
+                <div className={`px-3 py-1 rounded-full ${
+                  tx.amount.startsWith('+') ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
+                }`}>
+                  {tx.amount}
                 </div>
               </div>
             ))}
