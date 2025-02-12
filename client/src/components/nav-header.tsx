@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
-import { Wallet, Bell, Plus, Upload, ChevronRight, LogOut } from "lucide-react";
+import { Wallet, Bell, Plus, Upload, ChevronRight } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,9 +10,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import { secureStorage } from "@/lib/secure-storage";
 import { useEffect, useState } from "react";
@@ -43,6 +40,12 @@ export default function NavHeader() {
     <header className="border-b dark:border-gray-800">
       <div className="container mx-auto px-4 py-4">
         <nav className="flex items-center justify-between">
+          {/* Left side - Theme Toggle */}
+          <div className="w-1/4">
+            <ThemeToggle />
+          </div>
+
+          {/* Center - Logo and Name */}
           <Button
             variant="ghost"
             className="flex items-center gap-2 text-xl font-bold text-primary p-0 hover:bg-transparent"
@@ -52,8 +55,8 @@ export default function NavHeader() {
             <span>DogeWallet</span>
           </Button>
 
-          <div className="flex items-center gap-4">
-            <ThemeToggle />
+          {/* Right side - Wallet and Notifications */}
+          <div className="flex items-center gap-4 w-1/4 justify-end">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" title="Wallet Options">
