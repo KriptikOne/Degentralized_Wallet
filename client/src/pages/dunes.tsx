@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Rocket } from "lucide-react";
+import { Send, Plus, Upload, Rocket, Home } from "lucide-react";
 
 export default function Dunes() {
   const [, navigate] = useLocation();
@@ -68,10 +68,39 @@ export default function Dunes() {
               </div>
               <div className="text-right">
                 <p className="font-medium text-black">{token.price}</p>
-                <p className="text-sm text-green-500">{token.change}</p>
+                <div className={`px-3 py-1 rounded-full ${
+                  token.change.startsWith('+') ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
+                }`}>
+                  {token.change}
+                </div>
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Bottom Navigation Bar */}
+      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
+        <div className="grid grid-cols-5 gap-1 p-2">
+          <button className="flex flex-col items-center p-2">
+            <span className="text-xs">Wallet</span>
+          </button>
+          <button className="flex flex-col items-center p-2">
+            <span className="text-xs">Collect</span>
+          </button>
+          <button 
+            className="flex flex-col items-center p-2"
+            onClick={() => navigate("/")}
+          >
+            <Home className="h-5 w-5 mb-1" />
+            <span className="text-xs">Home</span>
+          </button>
+          <button className="flex flex-col items-center p-2">
+            <span className="text-xs">Trade</span>
+          </button>
+          <button className="flex flex-col items-center p-2">
+            <span className="text-xs">Discover</span>
+          </button>
         </div>
       </div>
     </div>
