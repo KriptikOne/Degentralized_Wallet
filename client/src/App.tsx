@@ -1,3 +1,4 @@
+
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -11,14 +12,25 @@ import Inscriptions from "@/pages/inscriptions";
 import ConnectWallet from "@/pages/connect-wallet";
 import AIChat from "@/pages/ai-chat";
 import NavHeader from "@/components/nav-header";
-import Tokens from "./pages/tokens"; // Added import for Tokens component
+import Tokens from "./pages/tokens";
 
 function Router() {
   return (
     <div className="min-h-screen bg-background">
       <NavHeader />
       <main className="container mx-auto px-4 py-8 dark:bg-black">
+        <Switch>
+          <Route path="/" component={Home} />
+          <Route path="/create" component={CreateWallet} />
+          <Route path="/import" component={ImportWallet} />
+          <Route path="/inscriptions" component={Inscriptions} />
+          <Route path="/connect" component={ConnectWallet} />
+          <Route path="/ai-chat" component={AIChat} />
+          <Route path="/tokens" component={Tokens} />
+          <Route component={NotFound} />
+        </Switch>
       </main>
+      
       {/* Bottom Navigation Bar */}
       <div className="fixed bottom-0 left-0 right-0 bg-background border-t">
         <div className="grid grid-cols-5 p-2">
@@ -44,17 +56,6 @@ function Router() {
           </button>
         </div>
       </div>
-        <Switch>
-          <Route path="/" component={Home} />
-          <Route path="/create" component={CreateWallet} />
-          <Route path="/import" component={ImportWallet} />
-          <Route path="/inscriptions" component={Inscriptions} />
-          <Route path="/connect" component={ConnectWallet} />
-          <Route path="/ai-chat" component={AIChat} />
-          <Route path="/tokens" component={Tokens} /> {/* Added route for Tokens */}
-          <Route component={NotFound} />
-        </Switch>
-      </main>
     </div>
   );
 }
