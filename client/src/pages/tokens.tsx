@@ -81,19 +81,6 @@ export default function Tokens() {
           ))}
         </div>
       </div>
-
-      {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388]">
-        <div className="flex justify-center p-2">
-          <button 
-            className="flex flex-col items-center p-2"
-            onClick={() => navigate("/")}
-          >
-            <Home className="h-5 w-5 text-black" />
-            <span className="text-xs text-black">Home</span>
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
