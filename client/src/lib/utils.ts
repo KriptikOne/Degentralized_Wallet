@@ -12,7 +12,9 @@ const MAGIC_NUMBERS = [
 ];
 
 export function isMagicNumber(price: number): boolean {
-  return MAGIC_NUMBERS.some(num => Math.abs(price - num) < 0.00001);
+  // Convert to string to avoid floating point precision issues
+  const priceStr = price.toFixed(6);
+  return MAGIC_NUMBERS.some(num => num.toFixed(6) === priceStr);
 }
 
 export function formatPNL(pnl: number): { text: string; className: string } {

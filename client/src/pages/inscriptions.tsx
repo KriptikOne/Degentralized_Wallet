@@ -31,11 +31,21 @@ export default function Inscriptions() {
       });
 
       // Start blinking effect
+      setIsBlinking(true);
       const blinkInterval = setInterval(() => {
         setIsBlinking(prev => !prev);
       }, 500);
 
-      return () => clearInterval(blinkInterval);
+      // Stop blinking after 6 seconds
+      const blinkTimeout = setTimeout(() => {
+        clearInterval(blinkInterval);
+        setIsBlinking(false);
+      }, 6000);
+
+      return () => {
+        clearInterval(blinkInterval);
+        clearTimeout(blinkTimeout);
+      };
     }
   }, [price]);
 
