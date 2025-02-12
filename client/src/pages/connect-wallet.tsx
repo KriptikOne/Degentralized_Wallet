@@ -26,9 +26,10 @@ export default function ConnectWallet() {
     setIsImporting(true);
     try {
       await snapService.importWallet(seedPhrase.trim());
+      const accountInfo = await snapService.getAccountInfo();
       toast({
         title: "Success",
-        description: "Wallet imported successfully",
+        description: `Wallet imported successfully! Address: ${accountInfo.address}`,
       });
       setSeedPhrase("");
     } catch (err) {
