@@ -23,7 +23,7 @@ export default function Home() {
   const mainWallet = wallets[0];
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F5DEB3]">
+    <div className="flex flex-col min-h-screen">
       <div className="flex-1 max-w-md mx-auto space-y-8 mb-20">
         <div className="text-center space-y-4">
           <SiDogecoin className="h-24 w-24 mx-auto text-primary" />
@@ -47,7 +47,7 @@ export default function Home() {
             <button
               key={label}
               onClick={onClick}
-              className="flex flex-col items-center p-4 rounded-lg hover:bg-[#E6C388] transition-colors"
+              className="flex flex-col items-center p-4 rounded-lg hover:bg-muted/50 transition-colors"
             >
               <div className="bg-primary/10 p-3 rounded-full mb-2">
                 <Icon className="h-6 w-6 text-primary" />
@@ -58,18 +58,16 @@ export default function Home() {
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between p-2 bg-[#F5DEB3] rounded-t-lg border-b border-[#E6C388]">
+          <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Transactions</h2>
             <button className="text-sm text-primary">See All</button>
           </div>
-          <div className="bg-[#F5DEB3] rounded-b-lg">
-            <TransactionList transactions={transactions} />
-          </div>
+          <TransactionList transactions={transactions} />
         </div>
       </div>
 
       {/* Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388] bg-[#F5DEB3]">
+      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-2">
           {[
             { icon: Plus, label: "Create", onClick: () => navigate("/create") },
@@ -80,7 +78,7 @@ export default function Home() {
             <button
               key={label}
               onClick={onClick}
-              className="flex flex-col items-center p-2 hover:bg-[#E6C388] rounded-lg transition-colors"
+              className="flex flex-col items-center p-2 hover:bg-muted/50 rounded-lg transition-colors"
             >
               <Icon className="h-5 w-5 mb-1" />
               <span className="text-xs">{label}</span>

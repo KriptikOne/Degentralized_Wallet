@@ -81,16 +81,16 @@ export default function NavHeader() {
                   <Wallet className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 bg-[#F5DEB3] border-[#E6C388]">
+              <DropdownMenuContent align="end" className="w-56">
                 {wallets.length > 0 && (
                   <>
                     <DropdownMenuLabel>Connected Wallets</DropdownMenuLabel>
-                    <DropdownMenuSeparator className="bg-[#E6C388]" />
+                    <DropdownMenuSeparator />
                     {wallets.map((wallet) => (
                       <DropdownMenuItem
                         key={wallet.id}
                         onClick={() => handleSwitchWallet(wallet.id)}
-                        className="flex items-center justify-between hover:bg-[#E6C388] focus:bg-[#E6C388]"
+                        className="flex items-center justify-between"
                       >
                         <span className="truncate flex-1">{wallet.name}</span>
                         {currentWalletId === wallet.id && (
@@ -98,28 +98,21 @@ export default function NavHeader() {
                         )}
                       </DropdownMenuItem>
                     ))}
-                    <DropdownMenuSeparator className="bg-[#E6C388]" />
+                    <DropdownMenuSeparator />
                   </>
                 )}
 
-                <DropdownMenuItem 
-                  onClick={() => navigate("/connect")}
-                  className="hover:bg-[#E6C388] focus:bg-[#E6C388]"
-                >
+                <DropdownMenuItem onClick={() => navigate("/connect")}>
                   <Wallet className="mr-2 h-4 w-4" />
                   Connect MetaMask Snap
                 </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => navigate("/import")}
-                  className="hover:bg-[#E6C388] focus:bg-[#E6C388]"
-                >
+                <DropdownMenuItem onClick={() => navigate("/import")}>
                   <Upload className="mr-2 h-4 w-4" />
                   Import Wallet
                 </DropdownMenuItem>
                 <DropdownMenuItem 
                   onClick={() => navigate("/create")}
                   disabled={wallets.length >= 9}
-                  className="hover:bg-[#E6C388] focus:bg-[#E6C388]"
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   Create New Wallet
