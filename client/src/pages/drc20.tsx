@@ -17,7 +17,7 @@ export default function DRC20() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col gap-4 mb-8">
+        <div className="flex flex-col gap-4 mb-6">
           <Button variant="outline" className="w-full">
             <Send className="mr-2 h-4 w-4" />
             Send DRC-20
@@ -50,7 +50,7 @@ export default function DRC20() {
         </div>
 
         {/* Token List */}
-        <div className="space-y-4">
+        <div>
           {[
             { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "+1.00%" },
             { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },

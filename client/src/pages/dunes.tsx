@@ -1,8 +1,5 @@
-import { Card } from "@/components/ui/card";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Send, Plus, Upload } from "lucide-react";
 
 export default function Dunes() {
   const [, navigate] = useLocation();
@@ -14,28 +11,6 @@ export default function Dunes() {
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold">Đ4,164.29</h1>
           <p className="text-red-500">↓ Đ846.38</p>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col gap-4 mb-8">
-          <Button variant="outline" className="w-full">
-            <Send className="mr-2 h-4 w-4" />
-            Send Dunes
-          </Button>
-
-          <Button variant="outline" className="w-full">
-            <Plus className="mr-2 h-4 w-4" />
-            Deploy Dunes
-          </Button>
-
-          <Button variant="outline" className="w-full">
-            <Upload className="mr-2 h-4 w-4" />
-            Mint Dunes
-          </Button>
-
-          <Button variant="outline" className="w-full rounded-full">
-            Swap Dunes
-          </Button>
         </div>
 
         {/* DRC-20/Dunes Tabs */}
