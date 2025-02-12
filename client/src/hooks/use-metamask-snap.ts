@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { MetaMaskSDK } from '@metamask/sdk';
 
-const SNAP_ID = 'npm:dogecoin-snap-public';
+const SNAP_ID = 'npm:@doggyfi-official/kobosu';
 
 export function useMetaMaskSnap() {
   const [isConnected, setIsConnected] = useState(false);
