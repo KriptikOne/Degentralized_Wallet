@@ -16,31 +16,32 @@ export default function DRC20() {
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col gap-4 mb-6">
-          <Button variant="outline" className="w-full">
-            <Send className="mr-2 h-4 w-4" />
-            Send DRC-20
-          </Button>
+        {/* Send DRC-20 Button */}
+        <Button variant="outline" className="w-full mb-4">
+          <Send className="mr-2 h-4 w-4" />
+          Send DRC-20
+        </Button>
 
-          <Button variant="outline" className="w-full">
+        {/* Deploy and Mint Buttons Side by Side */}
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          <Button variant="outline">
             <Plus className="mr-2 h-4 w-4" />
             Deploy DRC-20
           </Button>
-
-          <Button variant="outline" className="w-full">
+          <Button variant="outline">
             <Upload className="mr-2 h-4 w-4" />
             Mint DRC-20
           </Button>
-
-          <Button variant="outline" className="w-full rounded-full">
-            Swap DRC-20
-          </Button>
         </div>
+
+        {/* Swap Button */}
+        <Button variant="outline" className="w-full mb-6 rounded-full">
+          Swap DRC-20
+        </Button>
 
         {/* DRC-20/Dunes Tabs */}
         <div className="flex gap-4 mb-4">
-          <button className="text-primary font-medium">DRC-20</button>
+          <button className="font-medium text-primary">DRC-20</button>
           <button 
             className="text-muted-foreground"
             onClick={() => navigate("/dunes")}
