@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Send, Plus, Upload } from "lucide-react";
+import { Send, Plus, Upload, PaperAirplane } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -96,7 +96,7 @@ export default function DRC20() {
     { name: "Dogecoin", amount: "150", value: "Đ150.00", change: "+1.00%" },
     { name: "DOGI", amount: "200", value: "Đ4,300.00", change: "+3.45%" },
     { name: "DOGX", amount: "4,506", value: "Đ1,200.56", change: "+7.05%" },
-    { name: "PEPE", amount: "8,997", value: "Đ560.98", change: "+2.50%" }
+    { name: "PEPE", amount: "0", value: "Đ560.98", change: "+2.50%" }
   ];
 
   return (
@@ -111,7 +111,7 @@ export default function DRC20() {
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="outline">
-                <Send className="mr-2 h-4 w-4" />
+                <PaperAirplane className="mr-2 h-4 w-4" />
                 Send DRC-20
               </Button>
             </DialogTrigger>
@@ -283,7 +283,6 @@ export default function DRC20() {
         </div>
       </div>
 
-      {/* Bottom Navigation Bar - Only Home Button */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="flex justify-center p-2">
           <button 
