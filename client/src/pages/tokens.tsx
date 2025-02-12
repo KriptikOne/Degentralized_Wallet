@@ -7,7 +7,7 @@ export default function Tokens() {
   const [, navigate] = useLocation();
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#FBEFD0]">
+    <div className="flex flex-col min-h-screen bg-[#E8C98D]">
       <div className="container p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-6">
@@ -18,7 +18,7 @@ export default function Tokens() {
         {/* Send DRC-20 Button */}
         <Button 
           variant="outline" 
-          className="w-full mb-4 bg-[#EDD9A3] hover:bg-[#E6C68A] border-[#DCC797]"
+          className="w-full mb-4 bg-[#D4B57D] hover:bg-[#C4A56D] border-[#B49A65]"
         >
           <Send className="mr-2 h-4 w-4" />
           Send DRC-20
@@ -26,11 +26,11 @@ export default function Tokens() {
 
         {/* Deploy and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button variant="outline" className="bg-[#EDD9A3] hover:bg-[#E6C68A] border-[#DCC797]">
+          <Button variant="outline" className="bg-[#D4B57D] hover:bg-[#C4A56D] border-[#B49A65]">
             <Plus className="mr-2 h-4 w-4" />
             Deploy DRC-20
           </Button>
-          <Button variant="outline" className="bg-[#EDD9A3] hover:bg-[#E6C68A] border-[#DCC797]">
+          <Button variant="outline" className="bg-[#D4B57D] hover:bg-[#C4A56D] border-[#B49A65]">
             <Upload className="mr-2 h-4 w-4" />
             Mint DRC-20
           </Button>
@@ -39,15 +39,15 @@ export default function Tokens() {
         {/* Swap Button */}
         <Button 
           variant="outline" 
-          className="w-full mb-6 rounded-full bg-[#EDD9A3] hover:bg-[#E6C68A] border-[#DCC797]"
+          className="w-full mb-6 rounded-full bg-[#D4B57D] hover:bg-[#C4A56D] border-[#B49A65]"
         >
           Swap DRC-20
         </Button>
 
         {/* DRC-20/Dunes Text */}
         <div className="flex gap-2 mb-4">
-          <span className="text-[#B38B35] font-medium">DRC-20</span>
-          <span className="text-[#B38B35]">Dunes</span>
+          <span className="text-[#94743A] font-medium">DRC-20</span>
+          <span className="text-[#94743A]">Dunes</span>
         </div>
 
         {/* Token List */}
@@ -57,18 +57,18 @@ export default function Tokens() {
             { name: "DEPT•OF•GOVT", amount: "$427", price: "Đ4,300.00", change: "+3.45%" },
             { name: "PEPE•THE•FROG", amount: "$4.01K", price: "Đ1,200.56", change: "+7.05%" }
           ].map((token) => (
-            <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#DCC797]">
+            <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#B49A65]">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-[#EDD9A3] rounded-full flex items-center justify-center">
-                  <SiDogecoin className="w-5 h-5 text-[#B38B35]" />
+                <div className="w-8 h-8 bg-[#D4B57D] rounded-full flex items-center justify-center">
+                  <SiDogecoin className="w-5 h-5 text-[#94743A]" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-[#B38B35]">{token.name}</h3>
-                  <p className="text-sm text-[#B38B35]/80">{token.amount}</p>
+                  <h3 className="font-medium text-[#94743A]">{token.name}</h3>
+                  <p className="text-sm text-[#94743A]/80">{token.amount}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-medium text-[#B38B35]">{token.price}</p>
+                <p className="font-medium text-[#94743A]">{token.price}</p>
                 <p className="text-sm text-green-500">{token.change}</p>
               </div>
             </div>
@@ -77,10 +77,10 @@ export default function Tokens() {
       </div>
 
       {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-[#DCC797] bg-[#FBEFD0]">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-[#B49A65] bg-[#E8C98D]">
         <div className="flex justify-center p-2">
           <button 
-            className="flex flex-col items-center p-2 text-[#B38B35]"
+            className="flex flex-col items-center p-2 text-[#94743A]"
             onClick={() => navigate("/")}
           >
             <span className="text-xs">Home</span>
