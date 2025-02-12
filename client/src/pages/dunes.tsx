@@ -10,7 +10,7 @@ export default function Dunes() {
     <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
       <div className="p-4 mb-16">
         {/* Balance Display */}
-        <div className="text-center mb-6">
+        <div className="text-center mb-6 bg-[#F5DEB3] p-4 rounded-lg">
           <h1 className="text-4xl font-bold mb-1">Đ4,164.29</h1>
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
@@ -50,7 +50,7 @@ export default function Dunes() {
         </div>
 
         {/* Token List */}
-        <div>
+        <div className="bg-[#F5DEB3] rounded-lg">
           {[
             { name: "WHO•LET•THE•", amount: "$782.2K", price: "Đ150.00", change: "+1.00%" },
             { name: "DEPT•OF•GOVT", amount: "$427", price: "Đ4,300.00", change: "+3.45%" },
@@ -76,7 +76,7 @@ export default function Dunes() {
       </div>
 
       {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388] bg-[#FDF6E3]">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388] bg-[#F5DEB3]">
         <div className="flex justify-center p-2">
           <button 
             className="flex flex-col items-center p-2 text-primary"
