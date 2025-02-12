@@ -9,7 +9,7 @@ export default function DRC20() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
-      <div className="flex-1 container p-4 mb-16">
+      <div className="container p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold">Đ4,164.29</h1>
