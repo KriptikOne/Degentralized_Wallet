@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, ShoppingCart, QrCode } from "lucide-react";
+import { Send, Download, ShoppingCart, QrCode, Plus, Upload, Image, Coins } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
 import TransactionList from "@/components/transaction-list";
+import { useLocation } from "wouter";
 
 export default function Home() {
+  const [, navigate] = useLocation();
   const { data: wallets = [], isLoading: walletsLoading } = useQuery<Wallet[]>({
     queryKey: ["/api/wallets"],
   });
@@ -21,45 +23,68 @@ export default function Home() {
   const mainWallet = wallets[0];
 
   return (
-    <div className="max-w-md mx-auto space-y-8">
-      <div className="text-center space-y-4">
-        <SiDogecoin className="h-24 w-24 mx-auto text-primary" />
-        <div>
-          <h1 className="text-4xl font-bold text-primary">
-            Ð{mainWallet?.balance.toFixed(3) || "0.000"}
-          </h1>
-          <p className="text-muted-foreground">
-            ${((mainWallet?.balance || 0) * 0.252).toFixed(2)} USD
-          </p>
+    <div className="flex flex-col min-h-screen">
+      <div className="flex-1 max-w-md mx-auto space-y-8 mb-20">
+        <div className="text-center space-y-4">
+          <SiDogecoin className="h-24 w-24 mx-auto text-primary" />
+          <div>
+            <h1 className="text-4xl font-bold text-primary">
+              Ð{mainWallet?.balance.toFixed(3) || "0.000"}
+            </h1>
+            <p className="text-muted-foreground">
+              ${((mainWallet?.balance || 0) * 0.252).toFixed(2)} USD
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-4 gap-4">
+          {[
+            { icon: Send, label: "Send", onClick: () => alert("Send") },
+            { icon: Download, label: "Receive", onClick: () => alert("Receive") },
+            { icon: ShoppingCart, label: "Buy", onClick: () => alert("Buy") },
+            { icon: QrCode, label: "Scan", onClick: () => alert("Scan") },
+          ].map(({ icon: Icon, label, onClick }) => (
+            <button
+              key={label}
+              onClick={onClick}
+              className="flex flex-col items-center p-4 rounded-lg hover:bg-muted/50 transition-colors"
+            >
+              <div className="bg-primary/10 p-3 rounded-full mb-2">
+                <Icon className="h-6 w-6 text-primary" />
+              </div>
+              <span className="text-sm">{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Transactions</h2>
+            <button className="text-sm text-primary">See All</button>
+          </div>
+          <TransactionList transactions={transactions} />
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
-        {[
-          { icon: Send, label: "Send", onClick: () => alert("Send") },
-          { icon: Download, label: "Receive", onClick: () => alert("Receive") },
-          { icon: ShoppingCart, label: "Buy", onClick: () => alert("Buy") },
-          { icon: QrCode, label: "Scan", onClick: () => alert("Scan") },
-        ].map(({ icon: Icon, label, onClick }) => (
-          <button
-            key={label}
-            onClick={onClick}
-            className="flex flex-col items-center p-4 rounded-lg hover:bg-muted/50 transition-colors"
-          >
-            <div className="bg-primary/10 p-3 rounded-full mb-2">
-              <Icon className="h-6 w-6 text-primary" />
-            </div>
-            <span className="text-sm">{label}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Transactions</h2>
-          <button className="text-sm text-primary">See All</button>
+      {/* Bottom Navigation Bar */}
+      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
+        <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-2">
+          {[
+            { icon: Plus, label: "Create", onClick: () => navigate("/create") },
+            { icon: Upload, label: "Import", onClick: () => navigate("/import") },
+            { icon: Image, label: "Doginal NFTs", onClick: () => navigate("/inscriptions") },
+            { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") }
+          ].map(({ icon: Icon, label, onClick }) => (
+            <button
+              key={label}
+              onClick={onClick}
+              className="flex flex-col items-center p-2 hover:bg-muted/50 rounded-lg transition-colors"
+            >
+              <Icon className="h-5 w-5 mb-1" />
+              <span className="text-xs">{label}</span>
+            </button>
+          ))}
         </div>
-        <TransactionList transactions={transactions} />
       </div>
     </div>
   );

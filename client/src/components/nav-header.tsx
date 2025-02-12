@@ -33,15 +33,6 @@ export default function NavHeader() {
             <Button variant="ghost" size="icon" title="Notifications">
               <Bell className="h-5 w-5" />
             </Button>
-            <Button variant="outline" onClick={() => navigate("/create")}>
-              Create Wallet
-            </Button>
-            <Button variant="outline" onClick={() => navigate("/import")}>
-              Import Wallet
-            </Button>
-            <Button variant="outline" onClick={() => navigate("/inscriptions")}>
-              Inscriptions
-            </Button>
           </div>
         </nav>
       </div>
