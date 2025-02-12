@@ -69,12 +69,12 @@ export default function Tokens() {
                   <SiDogecoin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-black dark:text-white">{token.name}</h3>
-                  <p className="text-sm text-black dark:text-white">{token.amount}</p>
+                  <h3 className="font-medium text-black">{token.name}</h3>
+                  <p className="text-sm text-black">{token.amount}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-medium text-black dark:text-white">{token.price}</p>
+                <p className="font-medium text-black">{token.price}</p>
                 <p className="text-sm text-green-500">{token.change}</p>
               </div>
             </div>

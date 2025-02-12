@@ -41,7 +41,7 @@ export default function Dunes() {
         {/* DRC-20/Dunes Text */}
         <div className="flex gap-2 mb-4">
           <button 
-            className="text-black dark:text-white hover:text-primary transition-colors"
+            className="text-black hover:text-primary transition-colors"
             onClick={() => navigate("/tokens")}
           >
             DRC-20
