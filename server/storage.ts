@@ -1,7 +1,4 @@
 import { type Wallet, type Transaction, type Inscription, type InsertWallet, type InsertTransaction, type InsertInscription } from "@shared/schema";
-import { wallets, transactions, inscriptions } from "@shared/schema";
-import { db } from "./db";
-import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // Wallet operations
@@ -19,43 +16,81 @@ export interface IStorage {
   createInscription(inscription: InsertInscription): Promise<Inscription>;
 }
 
-export class DatabaseStorage implements IStorage {
+export class MemStorage implements IStorage {
+  private wallets: Map<number, Wallet>;
+  private transactions: Map<number, Transaction>;
+  private inscriptions: Map<number, Inscription>;
+  private currentIds: { wallet: number; transaction: number; inscription: number };
+
+  constructor() {
+    this.wallets = new Map();
+    this.transactions = new Map();
+    this.inscriptions = new Map();
+    this.currentIds = { wallet: 1, transaction: 1, inscription: 1 };
+
+    // Add some sample inscriptions
+    const sampleInscriptions = [
+      "https://images.unsplash.com/photo-1642525027649-00d7397a6d4a",
+      "https://images.unsplash.com/photo-1578496479914-7ef3b0193be3",
+      "https://images.unsplash.com/photo-1583912267382-49a82d19bd94",
+      "https://images.unsplash.com/photo-1576086476234-1103be98f096",
+      "https://images.unsplash.com/photo-1579165466741-7f35e4755660"
+    ];
+
+    sampleInscriptions.forEach((url, i) => {
+      this.inscriptions.set(i + 1, {
+        id: i + 1,
+        walletId: 1,
+        type: "image",
+        content: url,
+        metadata: { title: `Inscription ${i + 1}` }
+      });
+    });
+    this.currentIds.inscription = sampleInscriptions.length + 1;
+  }
+
   async getWallet(id: number): Promise<Wallet | undefined> {
-    const [wallet] = await db.select().from(wallets).where(eq(wallets.id, id));
-    return wallet;
+    return this.wallets.get(id);
   }
 
   async getWalletByAddress(address: string): Promise<Wallet | undefined> {
-    const [wallet] = await db.select().from(wallets).where(eq(wallets.address, address));
-    return wallet;
+    return Array.from(this.wallets.values()).find(w => w.address === address);
   }
 
   async createWallet(wallet: InsertWallet): Promise<Wallet> {
-    const [created] = await db.insert(wallets).values(wallet).returning();
-    return created;
+    const id = this.currentIds.wallet++;
+    const newWallet: Wallet = { ...wallet, id };
+    this.wallets.set(id, newWallet);
+    return newWallet;
   }
 
   async listWallets(): Promise<Wallet[]> {
-    return await db.select().from(wallets);
+    return Array.from(this.wallets.values());
   }
 
   async getTransactions(walletId: number): Promise<Transaction[]> {
-    return await db.select().from(transactions).where(eq(transactions.walletId, walletId));
+    return Array.from(this.transactions.values())
+      .filter(t => t.walletId === walletId);
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
-    const [created] = await db.insert(transactions).values(transaction).returning();
-    return created;
+    const id = this.currentIds.transaction++;
+    const newTransaction: Transaction = { ...transaction, id };
+    this.transactions.set(id, newTransaction);
+    return newTransaction;
   }
 
   async getInscriptions(walletId: number): Promise<Inscription[]> {
-    return await db.select().from(inscriptions).where(eq(inscriptions.walletId, walletId));
+    return Array.from(this.inscriptions.values())
+      .filter(i => i.walletId === walletId);
   }
 
   async createInscription(inscription: InsertInscription): Promise<Inscription> {
-    const [created] = await db.insert(inscriptions).values(inscription).returning();
-    return created;
+    const id = this.currentIds.inscription++;
+    const newInscription: Inscription = { ...inscription, id };
+    this.inscriptions.set(id, newInscription);
+    return newInscription;
   }
 }
 
-export const storage = new DatabaseStorage();
+export const storage = new MemStorage();

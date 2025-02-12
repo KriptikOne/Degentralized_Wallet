@@ -8,6 +8,7 @@ import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
 import ImportWallet from "@/pages/import-wallet";
 import Inscriptions from "@/pages/inscriptions";
+import ConnectWallet from "@/pages/connect-wallet";
 import NavHeader from "@/components/nav-header";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
           <Route path="/create" component={CreateWallet} />
           <Route path="/import" component={ImportWallet} />
           <Route path="/inscriptions" component={Inscriptions} />
+          <Route path="/connect" component={ConnectWallet} />
           <Route component={NotFound} />
         </Switch>
       </main>

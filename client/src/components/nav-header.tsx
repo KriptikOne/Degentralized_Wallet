@@ -2,6 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
+import { Wallet, Bell } from "lucide-react";
 
 export default function NavHeader() {
   const [, navigate] = useLocation();
@@ -21,6 +22,17 @@ export default function NavHeader() {
 
           <div className="flex items-center gap-4">
             <ThemeToggle />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/connect")}
+              title="Connect Wallet"
+            >
+              <Wallet className="h-5 w-5" />
+            </Button>
+            <Button variant="ghost" size="icon" title="Notifications">
+              <Bell className="h-5 w-5" />
+            </Button>
             <Button variant="outline" onClick={() => navigate("/create")}>
               Create Wallet
             </Button>
