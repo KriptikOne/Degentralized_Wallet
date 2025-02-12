@@ -17,7 +17,7 @@ export default function DRC20() {
         </div>
 
         {/* Action Buttons */}
-        <div className="grid grid-cols-1 gap-4 mb-4">
+        <div className="space-y-4">
           <Button variant="outline" className="w-full">
             <Send className="mr-2 h-4 w-4" />
             Send DRC-20
@@ -36,6 +36,17 @@ export default function DRC20() {
           <Button variant="outline" className="w-full rounded-full">
             Swap DRC-20
           </Button>
+        </div>
+
+        {/* DRC-20/Dunes Tabs */}
+        <div className="flex space-x-4">
+          <button className="text-primary font-medium">DRC-20</button>
+          <button 
+            className="text-muted-foreground hover:text-primary" 
+            onClick={() => navigate("/dunes")}
+          >
+            Dunes
+          </button>
         </div>
 
         {/* Token List */}

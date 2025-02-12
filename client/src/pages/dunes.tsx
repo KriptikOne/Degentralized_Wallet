@@ -6,9 +6,7 @@ import { Send, Plus, Upload } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
 
 export default function Dunes() {
   const [, navigate] = useLocation();
@@ -79,174 +77,56 @@ export default function Dunes() {
   };
 
   const tokens = [
-    { name: "WHO•LET•THE•", amount: "Đ782.2K", value: "Đ150.00", change: "+1.00%" },
-    { name: "DEPT•OF•GOVT", amount: "Đ427", value: "Đ4,300.00", change: "+3.45%" },
-    { name: "PEPE•THE•FROG", amount: "Đ4.01K", value: "Đ1,200.56", change: "+7.05%" },
-    { name: "DONT•FADE•THE", amount: "Đ895", value: "Đ560.98", change: "+2.50%" }
+    { name: "WHO•LET•THE•", amount: "$782.2K", value: "Đ150.00", change: "+1.00%" },
+    { name: "DEPT•OF•GOVT", amount: "$427", value: "Đ4,300.00", change: "+3.45%" },
+    { name: "PEPE•THE•FROG", amount: "$4.01K", value: "Đ1,200.56", change: "+7.05%" },
   ];
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
       <div className="flex-1 container p-4 space-y-4 mb-16">
+        {/* Balance Display */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold">Đ4,164.29</h1>
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-4 mb-8">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Send className="mr-2 h-4 w-4" />
-                Send Dunes
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Send Dunes</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label>Dune ID</Label>
-                  <Input
-                    value={tokenForm.id}
-                    onChange={(e) => setTokenForm({...tokenForm, id: e.target.value})}
-                    placeholder="Dune identifier"
-                  />
-                </div>
-                <div>
-                  <Label>Amount</Label>
-                  <Input
-                    value={tokenForm.amount}
-                    onChange={(e) => setTokenForm({...tokenForm, amount: e.target.value})}
-                    placeholder="Amount to send"
-                  />
-                </div>
-                <div>
-                  <Label>Recipient Address</Label>
-                  <Input
-                    value={tokenForm.toAddress}
-                    onChange={(e) => setTokenForm({...tokenForm, toAddress: e.target.value})}
-                    placeholder="Dogecoin address"
-                  />
-                </div>
-                <Button 
-                  className="w-full"
-                  onClick={() => snapService.mintDune(tokenForm.id, tokenForm.amount, tokenForm.toAddress)}
-                  disabled={isLoading}
-                >
-                  Send Dunes
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+        {/* Action Buttons */}
+        <div className="space-y-4">
+          <Button variant="outline" className="w-full">
+            <Send className="mr-2 h-4 w-4" />
+            Send Dunes
+          </Button>
 
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Plus className="mr-2 h-4 w-4" />
-                Deploy Dunes
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Deploy New Dunes</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label>Ticker</Label>
-                  <Input
-                    value={tokenForm.ticker}
-                    onChange={(e) => setTokenForm({...tokenForm, ticker: e.target.value})}
-                    placeholder="Dune ticker"
-                  />
-                </div>
-                <div>
-                  <Label>Max Supply</Label>
-                  <Input
-                    value={tokenForm.maxSupply}
-                    onChange={(e) => setTokenForm({...tokenForm, maxSupply: e.target.value})}
-                    placeholder="Maximum supply"
-                    type="number"
-                  />
-                </div>
-                <div>
-                  <Label>Limit Per Mint</Label>
-                  <Input
-                    value={tokenForm.limit}
-                    onChange={(e) => setTokenForm({...tokenForm, limit: e.target.value})}
-                    placeholder="Limit per mint"
-                    type="number"
-                  />
-                </div>
-                <Button 
-                  className="w-full"
-                  onClick={handleOpenDune}
-                  disabled={isLoading}
-                >
-                  Deploy Dunes
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <Button variant="outline" className="w-full">
+            <Plus className="mr-2 h-4 w-4" />
+            Deploy Dunes
+          </Button>
 
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Upload className="mr-2 h-4 w-4" />
-                Mint Dunes
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Mint Dunes</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div>
-                  <Label>Dune ID</Label>
-                  <Input
-                    value={tokenForm.id}
-                    onChange={(e) => setTokenForm({...tokenForm, id: e.target.value})}
-                    placeholder="Dune identifier"
-                  />
-                </div>
-                <div>
-                  <Label>Amount</Label>
-                  <Input
-                    value={tokenForm.amount}
-                    onChange={(e) => setTokenForm({...tokenForm, amount: e.target.value})}
-                    placeholder="Amount to mint"
-                  />
-                </div>
-                <div>
-                  <Label>Receiver Address</Label>
-                  <Input
-                    value={tokenForm.toAddress}
-                    onChange={(e) => setTokenForm({...tokenForm, toAddress: e.target.value})}
-                    placeholder="Receiver address"
-                  />
-                </div>
-                <Button 
-                  className="w-full"
-                  onClick={handleMintDune}
-                  disabled={isLoading}
-                >
-                  Mint Dunes
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <Button variant="outline" className="w-full">
+            <Upload className="mr-2 h-4 w-4" />
+            Mint Dunes
+          </Button>
 
-          <Button variant="outline" className="rounded-full border-2 border-primary">
+          <Button variant="outline" className="w-full rounded-full">
             Swap Dunes
           </Button>
         </div>
 
-        <div className="flex space-x-4 border-b pb-2 mb-4">
-          <button className="text-muted-foreground" onClick={() => navigate("/drc20")}>DRC-20</button>
-          <button className="text-primary border-b-2 border-primary">Dunes</button>
+        {/* DRC-20/Dunes Tabs */}
+        <div className="flex space-x-4">
+          <button 
+            className="text-muted-foreground hover:text-primary"
+            onClick={() => navigate("/drc20")}
+          >
+            DRC-20
+          </button>
+          <button className="text-primary font-medium">
+            Dunes
+          </button>
         </div>
 
+        {/* Token List */}
         <div className="space-y-4">
           {tokens.map((token) => (
             <div key={token.name} className="flex items-center justify-between p-2">
@@ -268,7 +148,7 @@ export default function Dunes() {
         </div>
       </div>
 
-      {/* Bottom Navigation Bar - Only Home Button */}
+      {/* Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="flex justify-center p-2">
           <button 
