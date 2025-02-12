@@ -1,7 +1,6 @@
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
 import { Send, Plus, Upload } from "lucide-react";
 
 export default function DRC20() {
@@ -11,43 +10,44 @@ export default function DRC20() {
     <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
       <div className="container p-4 mb-16">
         {/* Balance Display */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold">Đ4,164.29</h1>
+        <div className="text-center mb-6">
+          <h1 className="text-4xl font-bold mb-1">Đ4,164.29</h1>
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
 
         {/* Send DRC-20 Button */}
-        <Button variant="outline" className="w-full mb-4">
+        <Button 
+          variant="outline" 
+          className="w-full mb-4 bg-white/80"
+        >
           <Send className="mr-2 h-4 w-4" />
           Send DRC-20
         </Button>
 
-        {/* Deploy and Mint Buttons Side by Side */}
+        {/* Deploy and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button variant="outline">
+          <Button variant="outline" className="bg-white/80">
             <Plus className="mr-2 h-4 w-4" />
             Deploy DRC-20
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" className="bg-white/80">
             <Upload className="mr-2 h-4 w-4" />
             Mint DRC-20
           </Button>
         </div>
 
         {/* Swap Button */}
-        <Button variant="outline" className="w-full mb-6 rounded-full">
+        <Button 
+          variant="outline" 
+          className="w-full mb-6 rounded-full bg-white/80"
+        >
           Swap DRC-20
         </Button>
 
-        {/* DRC-20/Dunes Tabs */}
-        <div className="flex gap-4 mb-4">
-          <button className="font-medium text-primary">DRC-20</button>
-          <button 
-            className="text-muted-foreground"
-            onClick={() => navigate("/dunes")}
-          >
-            Dunes
-          </button>
+        {/* DRC-20/Dunes Text */}
+        <div className="flex gap-2 mb-4">
+          <span className="text-primary font-medium">DRC-20</span>
+          <span className="text-muted-foreground">Dunes</span>
         </div>
 
         {/* Token List */}
@@ -58,7 +58,7 @@ export default function DRC20() {
             { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "+7.05%" },
             { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
           ].map((token) => (
-            <div key={token.name} className="flex items-center justify-between p-4 border-b">
+            <div key={token.name} className="flex items-center justify-between p-4 border-b border-muted">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
                   <SiDogecoin className="w-5 h-5 text-primary" />
