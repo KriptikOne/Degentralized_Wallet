@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { type Inscription } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Download, ArrowUpDown } from "lucide-react";
+import { Download, Send } from "lucide-react";
 import { cn, isMagicNumber, formatPNL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import confetti from 'canvas-confetti';
@@ -11,6 +12,7 @@ import confetti from 'canvas-confetti';
 type View = "collectibles" | "listings" | "history";
 
 export default function Inscriptions() {
+  const [, navigate] = useLocation();
   const [activeView, setActiveView] = useState<View>("collectibles");
   const [isBlinking, setIsBlinking] = useState(false);
   const { data: inscriptions = [], isLoading } = useQuery<Inscription[]>({
@@ -72,7 +74,6 @@ export default function Inscriptions() {
             "flex items-center justify-center gap-1",
             formattedPNL.className
           )}>
-            <ArrowUpDown className="h-4 w-4" />
             {formattedPNL.text}
           </p>
         </div>
@@ -80,14 +81,12 @@ export default function Inscriptions() {
         {/* Action Buttons */}
         <div className="flex justify-center gap-4">
           <Button variant="outline" className="flex-1 max-w-[120px]">
-            Gallery
+            <Send className="mr-2 h-4 w-4" />
+            Send
           </Button>
           <Button variant="outline" className="flex-1 max-w-[120px]">
             <Download className="mr-2 h-4 w-4" />
             Receive
-          </Button>
-          <Button variant="outline" className="flex-1 max-w-[120px]">
-            Trade
           </Button>
         </div>
 
@@ -187,7 +186,10 @@ export default function Inscriptions() {
           <button className="flex flex-col items-center p-2">
             <span className="text-xs">Collect</span>
           </button>
-          <button className="flex flex-col items-center p-2">
+          <button 
+            className="flex flex-col items-center p-2"
+            onClick={() => navigate("/")}
+          >
             <span className="text-xs">Home</span>
           </button>
           <button className="flex flex-col items-center p-2">

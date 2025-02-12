@@ -1,7 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { SiDogecoin } from "react-icons/si";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Send, Download } from "lucide-react";
 
 export default function Tokens() {
+  const [, navigate] = useLocation();
   const tokens = [
     { name: "Dogecoin", symbol: "DOGE", amount: "150", value: "D150.00", change: "+1.00%" },
     { name: "DOGI", symbol: "DOGI", amount: "200", value: "D4,300.00", change: "+3.45%" },
@@ -17,10 +21,15 @@ export default function Tokens() {
           <p className="text-red-500">↓ D846.38</p>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 mb-8">
-          <button className="bg-muted rounded-lg py-3 text-center">Send</button>
-          <button className="bg-muted rounded-lg py-3 text-center">Receive</button>
-          <button className="bg-muted rounded-lg py-3 text-center">Trade</button>
+        <div className="flex justify-center gap-4 mb-8">
+          <Button variant="outline" className="flex-1 max-w-[120px]">
+            <Send className="mr-2 h-4 w-4" />
+            Send
+          </Button>
+          <Button variant="outline" className="flex-1 max-w-[120px]">
+            <Download className="mr-2 h-4 w-4" />
+            Receive
+          </Button>
         </div>
 
         <div className="flex space-x-4 border-b pb-2 mb-4">
@@ -59,7 +68,10 @@ export default function Tokens() {
           <button className="flex flex-col items-center p-2">
             <span className="text-xs">Collect</span>
           </button>
-          <button className="flex flex-col items-center p-2">
+          <button 
+            className="flex flex-col items-center p-2"
+            onClick={() => navigate("/")}
+          >
             <span className="text-xs">Home</span>
           </button>
           <button className="flex flex-col items-center p-2">
