@@ -2,10 +2,74 @@ import { Card } from "@/components/ui/card";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Send, Download } from "lucide-react";
+import { Send, Download, Plus, Upload, Rocket } from "lucide-react";
+import { snapService } from "@/lib/snap-service";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function Tokens() {
   const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+  const [tokenForm, setTokenForm] = useState({
+    ticker: "",
+    amount: "",
+    toAddress: "",
+    maxSupply: "",
+    limit: "",
+    decimals: ""
+  });
+
+  const handleSendDRC20 = async () => {
+    setIsLoading(true);
+    try {
+      const txId = await snapService.sendDRC20(
+        tokenForm.ticker,
+        tokenForm.toAddress,
+        tokenForm.amount
+      );
+      toast({
+        title: "Success",
+        description: `Transaction sent! TX ID: ${txId}`,
+      });
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to send token",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDeployDRC20 = async () => {
+    setIsLoading(true);
+    try {
+      const [commitTxId, revealTxId] = await snapService.deployDRC20(
+        tokenForm.ticker,
+        Number(tokenForm.maxSupply),
+        Number(tokenForm.limit),
+        Number(tokenForm.decimals)
+      );
+      toast({
+        title: "Success",
+        description: `Token deployed! Commit TX: ${commitTxId}, Reveal TX: ${revealTxId}`,
+      });
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to deploy token",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const tokens = [
     { name: "Dogecoin", symbol: "DOGE", amount: "150", value: "D150.00", change: "+1.00%" },
     { name: "DOGI", symbol: "DOGI", amount: "200", value: "D4,300.00", change: "+3.45%" },
@@ -21,14 +85,121 @@ export default function Tokens() {
           <p className="text-red-500">↓ D846.38</p>
         </div>
 
-        <div className="flex justify-center gap-4 mb-8">
-          <Button variant="outline" className="flex-1 max-w-[120px]">
-            <Send className="mr-2 h-4 w-4" />
-            Send
+        <div className="flex flex-wrap justify-center gap-4 mb-8">
+          {/* Token Action Buttons */}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Send className="mr-2 h-4 w-4" />
+                Send DRC-20
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Send DRC-20 Token</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label>Ticker</Label>
+                  <Input
+                    value={tokenForm.ticker}
+                    onChange={(e) => setTokenForm({...tokenForm, ticker: e.target.value})}
+                    placeholder="Token ticker (e.g. DOGI)"
+                  />
+                </div>
+                <div>
+                  <Label>Amount</Label>
+                  <Input
+                    value={tokenForm.amount}
+                    onChange={(e) => setTokenForm({...tokenForm, amount: e.target.value})}
+                    placeholder="Amount to send"
+                  />
+                </div>
+                <div>
+                  <Label>Recipient Address</Label>
+                  <Input
+                    value={tokenForm.toAddress}
+                    onChange={(e) => setTokenForm({...tokenForm, toAddress: e.target.value})}
+                    placeholder="Dogecoin address"
+                  />
+                </div>
+                <Button 
+                  className="w-full"
+                  onClick={handleSendDRC20}
+                  disabled={isLoading}
+                >
+                  Send Token
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">
+                <Plus className="mr-2 h-4 w-4" />
+                Deploy DRC-20
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Deploy New DRC-20 Token</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label>Ticker</Label>
+                  <Input
+                    value={tokenForm.ticker}
+                    onChange={(e) => setTokenForm({...tokenForm, ticker: e.target.value})}
+                    placeholder="Token ticker"
+                  />
+                </div>
+                <div>
+                  <Label>Max Supply</Label>
+                  <Input
+                    value={tokenForm.maxSupply}
+                    onChange={(e) => setTokenForm({...tokenForm, maxSupply: e.target.value})}
+                    placeholder="Maximum token supply"
+                    type="number"
+                  />
+                </div>
+                <div>
+                  <Label>Limit Per Mint</Label>
+                  <Input
+                    value={tokenForm.limit}
+                    onChange={(e) => setTokenForm({...tokenForm, limit: e.target.value})}
+                    placeholder="Limit per mint"
+                    type="number"
+                  />
+                </div>
+                <div>
+                  <Label>Decimals</Label>
+                  <Input
+                    value={tokenForm.decimals}
+                    onChange={(e) => setTokenForm({...tokenForm, decimals: e.target.value})}
+                    placeholder="Number of decimals"
+                    type="number"
+                  />
+                </div>
+                <Button 
+                  className="w-full"
+                  onClick={handleDeployDRC20}
+                  disabled={isLoading}
+                >
+                  Deploy Token
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Button variant="outline">
+            <Upload className="mr-2 h-4 w-4" />
+            Mint DRC-20
           </Button>
-          <Button variant="outline" className="flex-1 max-w-[120px]">
-            <Download className="mr-2 h-4 w-4" />
-            Receive
+
+          <Button variant="outline">
+            <Rocket className="mr-2 h-4 w-4" />
+            Open Dune
           </Button>
         </div>
 
