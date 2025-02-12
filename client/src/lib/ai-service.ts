@@ -10,17 +10,22 @@ interface AISettings {
 }
 
 // Create OpenAI instance for each provider
-const createOpenAIClient = (baseURL: string, apiKey?: string) => {
-  const defaultToken = import.meta.env.VITE_REPLIT_AI_TOKEN;
-
-  if (!apiKey && !defaultToken) {
-    throw new Error("No API token available. Please configure an API token in settings.");
+const createOpenAIClient = async (baseURL: string, apiKey?: string) => {
+  if (apiKey) {
+    return new OpenAI({ baseURL, apiKey });
   }
 
-  return new OpenAI({ 
-    baseURL,
-    apiKey: apiKey || defaultToken
-  });
+  // If no API key provided, try to fetch the default Replit token
+  try {
+    const response = await fetch("/api/ai-token");
+    if (!response.ok) {
+      throw new Error("No API token available. Please configure an API token in settings.");
+    }
+    const { token } = await response.json();
+    return new OpenAI({ baseURL, apiKey: token });
+  } catch (error) {
+    throw new Error("No API token available. Please configure an API token in settings.");
+  }
 };
 
 export async function getAIResponse(message: string, settings: AISettings): Promise<string> {
@@ -30,7 +35,7 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
 
     if (provider === "public" || !provider) {
       // Use Replit's AI by default
-      client = createOpenAIClient("https://api.replit.com/v2/ai");
+      client = await createOpenAIClient("https://api.replit.com/v2/ai");
     } else {
       const apiKey = settings.apiKeys[provider as keyof typeof settings.apiKeys];
       if (!apiKey) {
@@ -39,13 +44,13 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
 
       switch (provider) {
         case "openai":
-          client = createOpenAIClient("https://api.openai.com/v1", apiKey);
+          client = await createOpenAIClient("https://api.openai.com/v1", apiKey);
           break;
         case "grok":
-          client = createOpenAIClient("https://api.x.ai/v1", apiKey);
+          client = await createOpenAIClient("https://api.x.ai/v1", apiKey);
           break;
         case "replit":
-          client = createOpenAIClient("https://api.replit.com/v2/ai", apiKey);
+          client = await createOpenAIClient("https://api.replit.com/v2/ai", apiKey);
           break;
         default:
           throw new Error("Unsupported AI provider");

@@ -5,6 +5,16 @@ import { insertWalletSchema, insertTransactionSchema } from "@shared/schema";
 import { z } from "zod";
 
 export function registerRoutes(app: Express): Server {
+  // AI Token route
+  app.get("/api/ai-token", (_req, res) => {
+    const token = process.env.REPLIT_AI_TOKEN;
+    if (!token) {
+      res.status(404).json({ message: "AI token not configured" });
+      return;
+    }
+    res.json({ token });
+  });
+
   // Wallet routes
   app.get("/api/wallets", async (_req, res) => {
     const wallets = await storage.listWallets();
