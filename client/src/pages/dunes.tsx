@@ -39,9 +39,9 @@ export default function Dunes() {
         </div>
 
         {/* DRC-20/Dunes Tabs */}
-        <div className="flex space-x-4 mb-4">
+        <div className="flex gap-4 mb-4">
           <button 
-            className="text-muted-foreground hover:text-primary"
+            className="text-muted-foreground"
             onClick={() => navigate("/drc20")}
           >
             DRC-20
@@ -58,18 +58,18 @@ export default function Dunes() {
             { name: "DEPT•OF•GOVT", amount: "$427", price: "Đ4,300.00", change: "+3.45%" },
             { name: "PEPE•THE•FROG", amount: "$4.01K", price: "Đ1,200.56", change: "+7.05%" }
           ].map((token) => (
-            <div key={token.name} className="flex items-center justify-between p-2">
+            <div key={token.name} className="flex items-center justify-between p-4 border-b">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                  <SiDogecoin className="w-6 h-6 text-primary" />
+                <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+                  <SiDogecoin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-semibold">{token.name}</h3>
+                  <h3 className="font-medium">{token.name}</h3>
                   <p className="text-sm text-muted-foreground">{token.amount}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-semibold">{token.price}</p>
+                <p className="font-medium">{token.price}</p>
                 <p className="text-sm text-green-500">{token.change}</p>
               </div>
             </div>
