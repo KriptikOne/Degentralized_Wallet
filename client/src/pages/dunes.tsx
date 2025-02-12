@@ -7,10 +7,10 @@ export default function Dunes() {
   const [, navigate] = useLocation();
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F5DEB3]">
+    <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
       <div className="p-4 mb-16">
         {/* Balance Display */}
-        <div className="text-center mb-6">
+        <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
           <h1 className="text-4xl font-bold mb-1">Đ4,164.29</h1>
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
@@ -50,7 +50,7 @@ export default function Dunes() {
         </div>
 
         {/* Token List */}
-        <div>
+        <div className="bg-[#F5DEB3]/50 rounded-lg">
           {[
             { name: "WHO•LET•THE•", amount: "Đ782.2K", price: "Đ150.00", change: "+1.00%" },
             { name: "DEPT•OF•GOVT", amount: "Đ427", price: "Đ4,300.00", change: "+3.45%" },
