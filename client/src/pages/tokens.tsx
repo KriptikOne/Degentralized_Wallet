@@ -47,7 +47,12 @@ export default function Tokens() {
         {/* DRC-20/Dunes Text */}
         <div className="flex gap-2 mb-4">
           <span className="text-[#94743A] font-medium">DRC-20</span>
-          <span className="text-black">Dunes</span>
+          <button 
+            className="text-black hover:text-[#94743A] transition-colors"
+            onClick={() => navigate("/dunes")}
+          >
+            Dunes
+          </button>
         </div>
 
         {/* Token List */}
