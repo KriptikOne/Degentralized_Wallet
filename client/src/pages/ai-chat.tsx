@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,20 @@ interface Message {
   content: string;
 }
 
+interface Settings {
+  preferredAIProvider: string;
+  apiKeys: {
+    openai?: string;
+    grok?: string;
+    replit?: string;
+  };
+}
+
+const DEFAULT_SETTINGS: Settings = {
+  preferredAIProvider: "public",
+  apiKeys: {}
+};
+
 export default function AIChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -19,6 +33,14 @@ export default function AIChat() {
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+
+  useEffect(() => {
+    const savedSettings = localStorage.getItem("doge_settings");
+    if (savedSettings) {
+      setSettings(JSON.parse(savedSettings));
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,18 +52,44 @@ export default function AIChat() {
     setIsLoading(true);
 
     try {
-      // TODO: Integrate with Replit AI chat API
-      // For now, just simulate a response
-      setTimeout(() => {
-        const aiResponse: Message = {
-          role: "assistant",
-          content: "I'm still learning how to help with Dogecoin wallet questions. Please check back soon!",
-        };
-        setMessages((prev) => [...prev, aiResponse]);
-        setIsLoading(false);
-      }, 1000);
+      let response;
+      const provider = settings.preferredAIProvider;
+      const apiKey = settings.apiKeys[provider as keyof typeof settings.apiKeys];
+
+      // TODO: Implement actual API calls based on the selected provider
+      // For now, simulate different responses based on provider
+      switch (provider) {
+        case "openai":
+          if (!apiKey) throw new Error("OpenAI API key not configured");
+          // TODO: Implement OpenAI API call
+          break;
+        case "grok":
+          if (!apiKey) throw new Error("Grok API key not configured");
+          // TODO: Implement Grok API call
+          break;
+        case "replit":
+          if (!apiKey) throw new Error("Replit API key not configured");
+          // TODO: Implement Replit API call
+          break;
+        default:
+          // Use public API (mock for now)
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          response = "I'm using the public API. For more advanced features, please configure an API key in settings.";
+      }
+
+      const aiResponse: Message = {
+        role: "assistant",
+        content: response || "I'm still learning how to help with Dogecoin wallet questions. Please check back soon!",
+      };
+      setMessages((prev) => [...prev, aiResponse]);
     } catch (error) {
       console.error("Error getting AI response:", error);
+      const errorMessage: Message = {
+        role: "assistant",
+        content: `Error: ${error instanceof Error ? error.message : "Failed to get response"}`,
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsLoading(false);
     }
   };
@@ -53,6 +101,9 @@ export default function AIChat() {
           <CardTitle className="flex items-center gap-2">
             <Bot className="h-6 w-6 text-primary" />
             DogeSeekAI Assistant
+            <span className="text-sm font-normal text-muted-foreground ml-2">
+              ({settings.preferredAIProvider} provider)
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="flex-1 flex flex-col">

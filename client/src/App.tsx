@@ -10,8 +10,9 @@ import ImportWallet from "@/pages/import-wallet";
 import Inscriptions from "@/pages/inscriptions";
 import ConnectWallet from "@/pages/connect-wallet";
 import AIChat from "@/pages/ai-chat";
+import Settings from "@/pages/settings";
 import NavHeader from "@/components/nav-header";
-import Tokens from "./pages/tokens"; // Added import for Tokens component
+import Tokens from "./pages/tokens";
 
 function Router() {
   return (
@@ -25,7 +26,8 @@ function Router() {
           <Route path="/inscriptions" component={Inscriptions} />
           <Route path="/connect" component={ConnectWallet} />
           <Route path="/ai-chat" component={AIChat} />
-          <Route path="/tokens" component={Tokens} /> {/* Added route for Tokens */}
+          <Route path="/tokens" component={Tokens} />
+          <Route path="/settings" component={Settings} />
           <Route component={NotFound} />
         </Switch>
       </main>
