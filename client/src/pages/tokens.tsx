@@ -18,7 +18,7 @@ export default function Tokens() {
         {/* Send DRC-20 Button */}
         <Button 
           variant="outline" 
-          className="w-full mb-4 bg-[#F5DEB3] hover:bg-[#ECD19C] border-[#E6C388]"
+          className="w-full mb-4 bg-[#F5DEB3]"
         >
           <Send className="mr-2 h-4 w-4" />
           Send DRC-20
@@ -26,11 +26,11 @@ export default function Tokens() {
 
         {/* Deploy and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button variant="outline" className="bg-[#F5DEB3] hover:bg-[#ECD19C] border-[#E6C388]">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Plus className="mr-2 h-4 w-4" />
             Deploy DRC-20
           </Button>
-          <Button variant="outline" className="bg-[#F5DEB3] hover:bg-[#ECD19C] border-[#E6C388]">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Upload className="mr-2 h-4 w-4" />
             Mint DRC-20
           </Button>
@@ -39,7 +39,7 @@ export default function Tokens() {
         {/* Swap Button */}
         <Button 
           variant="outline" 
-          className="w-full mb-6 rounded-full bg-[#F5DEB3] hover:bg-[#ECD19C] border-[#E6C388]"
+          className="w-full mb-6 rounded-full bg-[#F5DEB3]"
         >
           Swap DRC-20
         </Button>

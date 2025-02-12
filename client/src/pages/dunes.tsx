@@ -17,11 +17,11 @@ export default function Dunes() {
 
         {/* Send and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button variant="outline" className="bg-[#F5DEB3] hover:bg-[#ECD19C] border-[#E6C388]">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Send className="mr-2 h-4 w-4" />
             Send Dunes
           </Button>
-          <Button variant="outline" className="bg-[#F5DEB3] hover:bg-[#ECD19C] border-[#E6C388]">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Upload className="mr-2 h-4 w-4" />
             Mint Dunes
           </Button>
@@ -29,11 +29,11 @@ export default function Dunes() {
 
         {/* Deploy and Swap Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-6">
-          <Button variant="outline" className="bg-[#F5DEB3] hover:bg-[#ECD19C] border-[#E6C388]">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Rocket className="mr-2 h-4 w-4" />
             Deploy Dunes
           </Button>
-          <Button variant="outline" className="bg-[#F5DEB3] hover:bg-[#ECD19C] border-[#E6C388] rounded-full">
+          <Button variant="outline" className="bg-[#F5DEB3] rounded-full">
             Swap Dunes
           </Button>
         </div>
