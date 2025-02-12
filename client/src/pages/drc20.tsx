@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Send, Plus, Upload, PaperAirplane } from "lucide-react";
+import { Send, Plus, Upload } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -111,7 +111,7 @@ export default function DRC20() {
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="outline">
-                <PaperAirplane className="mr-2 h-4 w-4" />
+                <Send className="mr-2 h-4 w-4" />
                 Send DRC-20
               </Button>
             </DialogTrigger>
@@ -252,7 +252,7 @@ export default function DRC20() {
             </DialogContent>
           </Dialog>
 
-          <Button variant="outline" className="rounded-full border-2 border-primary">
+          <Button variant="outline" className="border-2 border-primary">
             Swap DRC-20
           </Button>
         </div>
