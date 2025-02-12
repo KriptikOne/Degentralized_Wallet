@@ -9,7 +9,7 @@ export default function DRC20() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
-      <div className="flex-1 container p-4 space-y-4 mb-16">
+      <div className="flex-1 container p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold">Đ4,164.29</h1>
@@ -17,7 +17,7 @@ export default function DRC20() {
         </div>
 
         {/* Action Buttons */}
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4 mb-8">
           <Button variant="outline" className="w-full">
             <Send className="mr-2 h-4 w-4" />
             Send DRC-20
@@ -39,10 +39,10 @@ export default function DRC20() {
         </div>
 
         {/* DRC-20/Dunes Tabs */}
-        <div className="flex space-x-4">
+        <div className="flex space-x-4 mb-4">
           <button className="text-primary font-medium">DRC-20</button>
           <button 
-            className="text-muted-foreground hover:text-primary" 
+            className="text-muted-foreground hover:text-primary"
             onClick={() => navigate("/dunes")}
           >
             Dunes
@@ -52,10 +52,10 @@ export default function DRC20() {
         {/* Token List */}
         <div className="space-y-4">
           {[
-            { name: "Dogecoin", amount: "150", value: "Đ150.00", change: "+1.00%" },
-            { name: "DOGI", amount: "200", value: "Đ4,300.00", change: "+3.45%" },
-            { name: "DOGX", amount: "4,506", value: "Đ1,200.56", change: "+7.05%" },
-            { name: "PEPE", amount: "0", value: "Đ560.98", change: "+2.50%" }
+            { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "+1.00%" },
+            { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
+            { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "+7.05%" },
+            { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
           ].map((token) => (
             <div key={token.name} className="flex items-center justify-between p-2">
               <div className="flex items-center gap-3">
@@ -68,7 +68,7 @@ export default function DRC20() {
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-semibold">{token.value}</p>
+                <p className="font-semibold">{token.price}</p>
                 <p className="text-sm text-green-500">{token.change}</p>
               </div>
             </div>
