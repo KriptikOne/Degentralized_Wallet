@@ -10,7 +10,7 @@ export default function Tokens() {
     <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
       <div className="p-4 mb-16">
         {/* Balance Display */}
-        <div className="text-center mb-6 bg-[#FDF6E3]/80 p-4 rounded-lg">
+        <div className="text-center mb-6 bg-[#F5DEB3] p-4 rounded-lg">
           <h1 className="text-4xl font-bold mb-1">Đ4,164.29</h1>
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
@@ -18,7 +18,7 @@ export default function Tokens() {
         {/* Send DRC-20 Button */}
         <Button 
           variant="outline" 
-          className="w-full mb-4 bg-[#FDF6E3]/80"
+          className="w-full mb-4 bg-[#F5DEB3]"
         >
           <Send className="mr-2 h-4 w-4" />
           Send DRC-20
@@ -26,11 +26,11 @@ export default function Tokens() {
 
         {/* Deploy and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button variant="outline" className="bg-[#FDF6E3]/80">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Plus className="mr-2 h-4 w-4" />
             Deploy DRC-20
           </Button>
-          <Button variant="outline" className="bg-[#FDF6E3]/80">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Upload className="mr-2 h-4 w-4" />
             Mint DRC-20
           </Button>
@@ -39,7 +39,7 @@ export default function Tokens() {
         {/* Swap Button */}
         <Button 
           variant="outline" 
-          className="w-full mb-6 rounded-full bg-[#FDF6E3]/80"
+          className="w-full mb-6 rounded-full bg-[#F5DEB3]"
         >
           Swap DRC-20
         </Button>
@@ -56,7 +56,7 @@ export default function Tokens() {
         </div>
 
         {/* Token List */}
-        <div className="bg-[#FDF6E3]/80 rounded-lg">
+        <div className="bg-[#F5DEB3] rounded-lg">
           {[
             { name: "WHO•LET•THE•", amount: "$782.2K", price: "Đ150.00", change: "+1.00%" },
             { name: "DEPT•OF•GOVT", amount: "$427", price: "Đ4,300.00", change: "+3.45%" },
@@ -64,7 +64,7 @@ export default function Tokens() {
           ].map((token) => (
             <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-[#FDF6E3]/60 rounded-full flex items-center justify-center">
+                <div className="w-8 h-8 bg-[#F5DEB3] rounded-full flex items-center justify-center">
                   <SiDogecoin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
@@ -82,7 +82,7 @@ export default function Tokens() {
       </div>
 
       {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388] bg-[#FDF6E3]/90">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388] bg-[#F5DEB3]">
         <div className="flex justify-center p-2">
           <button 
             className="flex flex-col items-center p-2 text-primary"

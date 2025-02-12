@@ -10,18 +10,18 @@ export default function Dunes() {
     <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
       <div className="p-4 mb-16">
         {/* Balance Display */}
-        <div className="text-center mb-6 bg-[#FDF6E3]/80 p-4 rounded-lg">
+        <div className="text-center mb-6 bg-[#F5DEB3] p-4 rounded-lg">
           <h1 className="text-4xl font-bold mb-1">Đ4,164.29</h1>
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
 
         {/* Send and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button variant="outline" className="bg-[#FDF6E3]/80">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Send className="mr-2 h-4 w-4" />
             Send Dunes
           </Button>
-          <Button variant="outline" className="bg-[#FDF6E3]/80">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Upload className="mr-2 h-4 w-4" />
             Mint Dunes
           </Button>
@@ -29,11 +29,11 @@ export default function Dunes() {
 
         {/* Deploy and Swap Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-6">
-          <Button variant="outline" className="bg-[#FDF6E3]/80">
+          <Button variant="outline" className="bg-[#F5DEB3]">
             <Rocket className="mr-2 h-4 w-4" />
             Deploy Dunes
           </Button>
-          <Button variant="outline" className="bg-[#FDF6E3]/80 rounded-full">
+          <Button variant="outline" className="bg-[#F5DEB3] rounded-full">
             Swap Dunes
           </Button>
         </div>
@@ -50,15 +50,15 @@ export default function Dunes() {
         </div>
 
         {/* Token List */}
-        <div className="bg-[#FDF6E3]/80 rounded-lg">
+        <div className="bg-[#F5DEB3] rounded-lg">
           {[
             { name: "WHO•LET•THE•", amount: "$782.2K", price: "Đ150.00", change: "+1.00%" },
             { name: "DEPT•OF•GOVT", amount: "$427", price: "Đ4,300.00", change: "+3.45%" },
             { name: "PEPE•THE•FROG", amount: "$4.01K", price: "Đ1,200.56", change: "+7.05%" }
           ].map((token) => (
-            <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
+            <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388] bg-[#F5DEB3]">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-[#FDF6E3]/60 rounded-full flex items-center justify-center">
+                <div className="w-8 h-8 bg-[#F5DEB3] rounded-full flex items-center justify-center">
                   <SiDogecoin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
@@ -76,7 +76,7 @@ export default function Dunes() {
       </div>
 
       {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388] bg-[#FDF6E3]/90">
+      <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388] bg-[#F5DEB3]">
         <div className="flex justify-center p-2">
           <button 
             className="flex flex-col items-center p-2 text-primary"
