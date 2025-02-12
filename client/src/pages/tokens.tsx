@@ -47,7 +47,7 @@ export default function Tokens() {
         {/* DRC-20/Dunes Text */}
         <div className="flex gap-2 mb-4">
           <span className="text-[#94743A] font-medium">DRC-20</span>
-          <span className="text-[#94743A]">Dunes</span>
+          <span className="text-black">Dunes</span>
         </div>
 
         {/* Token List */}
@@ -63,7 +63,7 @@ export default function Tokens() {
                   <SiDogecoin className="w-5 h-5 text-[#94743A]" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-[#94743A]">{token.name}</h3>
+                  <h3 className="font-medium text-black">{token.name}</h3>
                   <p className="text-sm text-[#94743A]/80">{token.amount}</p>
                 </div>
               </div>
