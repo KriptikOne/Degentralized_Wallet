@@ -13,6 +13,7 @@ import AIChat from "@/pages/ai-chat";
 import Settings from "@/pages/settings";
 import NavHeader from "@/components/nav-header";
 import Tokens from "./pages/tokens";
+import Dunes from "./pages/dunes";
 
 function Router() {
   return (
@@ -27,6 +28,7 @@ function Router() {
           <Route path="/connect" component={ConnectWallet} />
           <Route path="/ai-chat" component={AIChat} />
           <Route path="/tokens" component={Tokens} />
+          <Route path="/dunes" component={Dunes} />
           <Route path="/settings" component={Settings} />
           <Route component={NotFound} />
         </Switch>
