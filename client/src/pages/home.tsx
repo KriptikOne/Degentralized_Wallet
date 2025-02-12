@@ -69,21 +69,14 @@ export default function Home() {
       {/* Bottom Navigation Bar */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-2">
-          {[
-            { icon: Plus, label: "Create", onClick: () => navigate("/create") },
-            { icon: Bot, label: "DogeSeekAI", onClick: () => navigate("/ai-chat") },
-            { icon: Image, label: "Doginal NFTs", onClick: () => navigate("/inscriptions") },
-            { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") }
-          ].map(({ icon: Icon, label, onClick }) => (
-            <button
-              key={label}
-              onClick={onClick}
-              className="flex flex-col items-center p-2 hover:bg-muted/50 rounded-lg transition-colors"
-            >
-              <Icon className="h-5 w-5 mb-1" />
-              <span className="text-xs">{label}</span>
-            </button>
-          ))}
+          <button className="flex flex-col items-center p-2">
+            <img src="/trade.png" className="w-6 h-6 mb-1" alt="Trade" />
+            <span className="text-xs">Trade</span>
+          </button>
+          <button className="flex flex-col items-center p-2">
+            <img src="/discover.png" className="w-6 h-6 mb-1" alt="Discover" />
+            <span className="text-xs">Discover</span>
+          </button>
         </div>
       </div>
     </div>
