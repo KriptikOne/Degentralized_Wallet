@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, ShoppingCart, QrCode, Plus, Upload, Image, Coins } from "lucide-react";
+import { Send, Download, ShoppingCart, QrCode, Plus, Bot, Image, Coins } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
 import TransactionList from "@/components/transaction-list";
 import { useLocation } from "wouter";
@@ -71,7 +71,7 @@ export default function Home() {
         <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-2">
           {[
             { icon: Plus, label: "Create", onClick: () => navigate("/create") },
-            { icon: Upload, label: "Import", onClick: () => navigate("/import") },
+            { icon: Bot, label: "DogeSeekAI", onClick: () => navigate("/ai-chat") },
             { icon: Image, label: "Doginal NFTs", onClick: () => navigate("/inscriptions") },
             { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") }
           ].map(({ icon: Icon, label, onClick }) => (
