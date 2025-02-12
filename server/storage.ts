@@ -1,4 +1,7 @@
 import { type Wallet, type Transaction, type Inscription, type InsertWallet, type InsertTransaction, type InsertInscription } from "@shared/schema";
+import { wallets, transactions, inscriptions } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // Wallet operations
@@ -6,91 +9,53 @@ export interface IStorage {
   getWalletByAddress(address: string): Promise<Wallet | undefined>;
   createWallet(wallet: InsertWallet): Promise<Wallet>;
   listWallets(): Promise<Wallet[]>;
-  
+
   // Transaction operations
   getTransactions(walletId: number): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
-  
+
   // Inscription operations
   getInscriptions(walletId: number): Promise<Inscription[]>;
   createInscription(inscription: InsertInscription): Promise<Inscription>;
 }
 
-export class MemStorage implements IStorage {
-  private wallets: Map<number, Wallet>;
-  private transactions: Map<number, Transaction>;
-  private inscriptions: Map<number, Inscription>;
-  private currentIds: { wallet: number; transaction: number; inscription: number };
-
-  constructor() {
-    this.wallets = new Map();
-    this.transactions = new Map();
-    this.inscriptions = new Map();
-    this.currentIds = { wallet: 1, transaction: 1, inscription: 1 };
-    
-    // Add some sample inscriptions
-    const sampleInscriptions = [
-      "https://images.unsplash.com/photo-1642525027649-00d7397a6d4a",
-      "https://images.unsplash.com/photo-1578496479914-7ef3b0193be3",
-      "https://images.unsplash.com/photo-1583912267382-49a82d19bd94",
-      "https://images.unsplash.com/photo-1576086476234-1103be98f096",
-      "https://images.unsplash.com/photo-1579165466741-7f35e4755660"
-    ];
-    
-    sampleInscriptions.forEach((url, i) => {
-      this.inscriptions.set(i + 1, {
-        id: i + 1,
-        walletId: 1,
-        type: "image",
-        content: url,
-        metadata: { title: `Inscription ${i + 1}` }
-      });
-    });
-    this.currentIds.inscription = sampleInscriptions.length + 1;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getWallet(id: number): Promise<Wallet | undefined> {
-    return this.wallets.get(id);
+    const [wallet] = await db.select().from(wallets).where(eq(wallets.id, id));
+    return wallet;
   }
 
   async getWalletByAddress(address: string): Promise<Wallet | undefined> {
-    return Array.from(this.wallets.values()).find(w => w.address === address);
+    const [wallet] = await db.select().from(wallets).where(eq(wallets.address, address));
+    return wallet;
   }
 
   async createWallet(wallet: InsertWallet): Promise<Wallet> {
-    const id = this.currentIds.wallet++;
-    const newWallet: Wallet = { ...wallet, id };
-    this.wallets.set(id, newWallet);
-    return newWallet;
+    const [created] = await db.insert(wallets).values(wallet).returning();
+    return created;
   }
 
   async listWallets(): Promise<Wallet[]> {
-    return Array.from(this.wallets.values());
+    return await db.select().from(wallets);
   }
 
   async getTransactions(walletId: number): Promise<Transaction[]> {
-    return Array.from(this.transactions.values())
-      .filter(t => t.walletId === walletId);
+    return await db.select().from(transactions).where(eq(transactions.walletId, walletId));
   }
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
-    const id = this.currentIds.transaction++;
-    const newTransaction: Transaction = { ...transaction, id };
-    this.transactions.set(id, newTransaction);
-    return newTransaction;
+    const [created] = await db.insert(transactions).values(transaction).returning();
+    return created;
   }
 
   async getInscriptions(walletId: number): Promise<Inscription[]> {
-    return Array.from(this.inscriptions.values())
-      .filter(i => i.walletId === walletId);
+    return await db.select().from(inscriptions).where(eq(inscriptions.walletId, walletId));
   }
 
   async createInscription(inscription: InsertInscription): Promise<Inscription> {
-    const id = this.currentIds.inscription++;
-    const newInscription: Inscription = { ...inscription, id };
-    this.inscriptions.set(id, newInscription);
-    return newInscription;
+    const [created] = await db.insert(inscriptions).values(inscription).returning();
+    return created;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
