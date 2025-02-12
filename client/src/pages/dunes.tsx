@@ -8,7 +8,7 @@ export default function Dunes() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
-      <div className="container p-4 mb-16">
+      <div className="p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-6">
           <h1 className="text-4xl font-bold mb-1">Đ4,164.29</h1>
@@ -63,11 +63,11 @@ export default function Dunes() {
                 </div>
                 <div>
                   <h3 className="font-medium text-black">{token.name}</h3>
-                  <p className="text-sm text-primary/80">{token.amount}</p>
+                  <p className="text-sm text-black">{token.amount}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-medium text-primary">{token.price}</p>
+                <p className="font-medium text-black">{token.price}</p>
                 <p className="text-sm text-green-500">{token.change}</p>
               </div>
             </div>
