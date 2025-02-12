@@ -52,9 +52,9 @@ export default function Dunes() {
         {/* Token List */}
         <div>
           {[
-            { name: "WHO•LET•THE•", amount: "$782.2K", price: "Đ150.00", change: "+1.00%" },
-            { name: "DEPT•OF•GOVT", amount: "$427", price: "Đ4,300.00", change: "+3.45%" },
-            { name: "PEPE•THE•FROG", amount: "$4.01K", price: "Đ1,200.56", change: "+7.05%" }
+            { name: "WHO•LET•THE•", amount: "Đ782.2K", price: "Đ150.00", change: "+1.00%" },
+            { name: "DEPT•OF•GOVT", amount: "Đ427", price: "Đ4,300.00", change: "+3.45%" },
+            { name: "PEPE•THE•FROG", amount: "Đ4.01K", price: "Đ1,200.56", change: "+7.05%" }
           ].map((token) => (
             <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
               <div className="flex items-center gap-3">

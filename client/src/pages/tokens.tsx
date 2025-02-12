@@ -58,10 +58,10 @@ export default function Tokens() {
         {/* Token List */}
         <div>
           {[
-            { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "+1.00%" },
-            { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
-            { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "+7.05%" },
-            { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
+            { name: "Dogecoin", amount: "Đ150", price: "Đ150.00", change: "+1.00%" },
+            { name: "DOGI", amount: "Đ200", price: "Đ4,300.00", change: "+3.45%" },
+            { name: "DOGX", amount: "Đ4,506", price: "Đ1,200.56", change: "+7.05%" },
+            { name: "PEPE", amount: "Đ0", price: "Đ560.98", change: "+2.50%" }
           ].map((token) => (
             <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
               <div className="flex items-center gap-3">
