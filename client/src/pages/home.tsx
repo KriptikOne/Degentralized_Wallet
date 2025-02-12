@@ -57,7 +57,7 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="space-y-2 bg-[#F5DEB3] p-4 rounded-lg">
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold">Transactions</h2>
             <button className="text-sm text-primary">See All</button>
