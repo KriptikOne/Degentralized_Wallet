@@ -11,7 +11,7 @@ export default function Tokens() {
   ];
 
   return (
-    <div className="container p-4 space-y-4">
+    <div className="container p-4 space-y-4 pb-20">
       <div className="text-center mb-8">
         <h1 className="text-4xl font-bold">D4,164.29</h1>
         <p className="text-red-500">↓ D846.38</p>
