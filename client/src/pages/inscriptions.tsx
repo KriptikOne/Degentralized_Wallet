@@ -1,32 +1,68 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { type Inscription } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Download, ArrowUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, isMagicNumber, formatPNL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import confetti from 'canvas-confetti';
 
 type View = "collectibles" | "listings" | "history";
 
 export default function Inscriptions() {
   const [activeView, setActiveView] = useState<View>("collectibles");
+  const [isBlinking, setIsBlinking] = useState(false);
   const { data: inscriptions = [], isLoading } = useQuery<Inscription[]>({
     queryKey: ["/api/wallets/1/inscriptions"],
   });
+
+  // Mock data for demo
+  const price = 0.42069;
+  const pnl = 39.76;
+
+  useEffect(() => {
+    if (isMagicNumber(price)) {
+      // Trigger confetti
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+
+      // Start blinking effect
+      const blinkInterval = setInterval(() => {
+        setIsBlinking(prev => !prev);
+      }, 500);
+
+      return () => clearInterval(blinkInterval);
+    }
+  }, [price]);
 
   if (isLoading) {
     return <div>Loading inscriptions...</div>;
   }
 
+  const formattedPNL = formatPNL(pnl);
+
   return (
     <div className="space-y-6">
       {/* Balance Display */}
       <div className="text-center">
-        <h1 className="text-4xl font-bold">$6,794.55</h1>
-        <p className="text-green-500 flex items-center justify-center gap-1">
+        <h1 
+          className={cn(
+            "text-4xl font-bold transition-colors",
+            isMagicNumber(price) && isBlinking ? "text-primary" : "",
+          )}
+        >
+          ${price.toFixed(3)}
+        </h1>
+        <p className={cn(
+          "flex items-center justify-center gap-1",
+          formattedPNL.className
+        )}>
           <ArrowUpDown className="h-4 w-4" />
-          +$39.76
+          {formattedPNL.text}
         </p>
       </div>
 
