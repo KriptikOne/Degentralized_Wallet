@@ -44,10 +44,9 @@ export default function DRC20() {
           Swap DRC-20
         </Button>
 
-        {/* DRC-20/Dunes Text */}
-        <div className="flex gap-2 mb-4">
+        {/* Only DRC-20 Text */}
+        <div className="mb-4">
           <span className="text-primary font-medium">DRC-20</span>
-          <span className="text-muted-foreground">Dunes</span>
         </div>
 
         {/* Token List */}
