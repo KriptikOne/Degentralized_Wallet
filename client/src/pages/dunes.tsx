@@ -56,7 +56,7 @@ export default function Dunes() {
             { name: "DEPT•OF•GOVT", amount: "$427", price: "Đ4,300.00", change: "+3.45%" },
             { name: "PEPE•THE•FROG", amount: "$4.01K", price: "Đ1,200.56", change: "+7.05%" }
           ].map((token) => (
-            <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
+            <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388] bg-[#F5DEB3]">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 bg-[#F5DEB3] rounded-full flex items-center justify-center">
                   <SiDogecoin className="w-5 h-5 text-primary" />
