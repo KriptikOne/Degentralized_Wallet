@@ -11,9 +11,13 @@ interface AISettings {
 
 // Create OpenAI instance for each provider
 const createOpenAIClient = (baseURL: string, apiKey?: string) => {
+  if (!apiKey && !import.meta.env.VITE_REPLIT_AI_TOKEN) {
+    throw new Error("No API token available. Please configure an API token in settings or contact the administrator to set up the default Replit AI service.");
+  }
+
   return new OpenAI({ 
     baseURL,
-    apiKey: apiKey || process.env.REPLIT_AI_TOKEN // Use Replit's token by default
+    apiKey: apiKey || import.meta.env.VITE_REPLIT_AI_TOKEN
   });
 };
 

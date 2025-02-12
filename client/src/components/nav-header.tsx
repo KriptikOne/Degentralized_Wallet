@@ -39,9 +39,9 @@ export default function NavHeader() {
   return (
     <header className="border-b dark:border-gray-800">
       <div className="container mx-auto px-4 py-4">
-        <nav className="flex items-center justify-between">
+        <nav className="flex items-center">
           {/* Left side - Theme Toggle and Settings */}
-          <div className="w-1/4 flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <ThemeToggle />
             <Button 
               variant="ghost" 
@@ -53,17 +53,19 @@ export default function NavHeader() {
           </div>
 
           {/* Center - Logo and Name */}
-          <Button
-            variant="ghost"
-            className="flex items-center gap-2 text-xl font-bold text-primary p-0 hover:bg-transparent"
-            onClick={() => navigate("/")}
-          >
-            <SiDogecoin className="h-6 w-6" />
-            <span>DogeWallet</span>
-          </Button>
+          <div className="flex-1 flex justify-center">
+            <Button
+              variant="ghost"
+              className="flex items-center gap-2 text-xl font-bold text-primary p-0 hover:bg-transparent"
+              onClick={() => navigate("/")}
+            >
+              <SiDogecoin className="h-6 w-6" />
+              <span>DogeWallet</span>
+            </Button>
+          </div>
 
           {/* Right side - Wallet and Notifications */}
-          <div className="flex items-center gap-4 w-1/4 justify-end">
+          <div className="flex items-center gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" title="Wallet Options">
