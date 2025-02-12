@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Rocket, Home } from "lucide-react";
+import { Send, Plus, Upload, Rocket } from "lucide-react";
 
 export default function Dunes() {
   const [, navigate] = useLocation();
@@ -11,7 +11,7 @@ export default function Dunes() {
       <div className="p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
-          <h1 className="text-4xl font-bold mb-1">Đ4,164.29</h1>
+          <h1 className="text-4xl font-bold mb-1 dark:text-primary">Đ4,164.29</h1>
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
 
@@ -41,7 +41,7 @@ export default function Dunes() {
         {/* DRC-20/Dunes Text */}
         <div className="flex gap-2 mb-4">
           <button 
-            className="text-black hover:text-primary transition-colors"
+            className="text-black dark:text-white hover:text-primary transition-colors"
             onClick={() => navigate("/tokens")}
           >
             DRC-20
@@ -62,12 +62,12 @@ export default function Dunes() {
                   <SiDogecoin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-black">{token.name}</h3>
-                  <p className="text-sm text-black">{token.amount}</p>
+                  <h3 className="font-medium text-black dark:text-white">{token.name}</h3>
+                  <p className="text-sm text-black dark:text-white">{token.amount}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-medium text-black">{token.price}</p>
+                <p className="font-medium text-black dark:text-white">{token.price}</p>
                 <p className="text-sm text-green-500">{token.change}</p>
               </div>
             </div>
