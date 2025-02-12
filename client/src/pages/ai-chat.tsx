@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Bot, Send } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { getAIResponse } from "@/lib/ai-service";
 
 interface Message {
   role: "user" | "assistant";
@@ -52,34 +53,10 @@ export default function AIChat() {
     setIsLoading(true);
 
     try {
-      let response;
-      const provider = settings.preferredAIProvider;
-      const apiKey = settings.apiKeys[provider as keyof typeof settings.apiKeys];
-
-      // TODO: Implement actual API calls based on the selected provider
-      // For now, simulate different responses based on provider
-      switch (provider) {
-        case "openai":
-          if (!apiKey) throw new Error("OpenAI API key not configured");
-          // TODO: Implement OpenAI API call
-          break;
-        case "grok":
-          if (!apiKey) throw new Error("Grok API key not configured");
-          // TODO: Implement Grok API call
-          break;
-        case "replit":
-          if (!apiKey) throw new Error("Replit API key not configured");
-          // TODO: Implement Replit API call
-          break;
-        default:
-          // Use public API (mock for now)
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          response = "I'm using the public API. For more advanced features, please configure an API key in settings.";
-      }
-
+      const response = await getAIResponse(input, settings);
       const aiResponse: Message = {
         role: "assistant",
-        content: response || "I'm still learning how to help with Dogecoin wallet questions. Please check back soon!",
+        content: response,
       };
       setMessages((prev) => [...prev, aiResponse]);
     } catch (error) {
