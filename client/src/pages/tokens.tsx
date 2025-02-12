@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload } from "lucide-react";
+import { Send, Plus, Upload, Home } from "lucide-react";
 
 export default function Tokens() {
   const [, navigate] = useLocation();
@@ -58,9 +58,10 @@ export default function Tokens() {
         {/* Token List */}
         <div>
           {[
-            { name: "WHO•LET•THE•", amount: "$782.2K", price: "Đ150.00", change: "+1.00%" },
-            { name: "DEPT•OF•GOVT", amount: "$427", price: "Đ4,300.00", change: "+3.45%" },
-            { name: "PEPE•THE•FROG", amount: "$4.01K", price: "Đ1,200.56", change: "+7.05%" }
+            { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "+1.00%" },
+            { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
+            { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "+7.05%" },
+            { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
           ].map((token) => (
             <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
               <div className="flex items-center gap-3">
@@ -85,10 +86,11 @@ export default function Tokens() {
       <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388]">
         <div className="flex justify-center p-2">
           <button 
-            className="flex flex-col items-center p-2 text-primary"
+            className="flex flex-col items-center p-2"
             onClick={() => navigate("/")}
           >
-            <span className="text-xs">Home</span>
+            <Home className="h-5 w-5 text-black" />
+            <span className="text-xs text-black">Home</span>
           </button>
         </div>
       </div>

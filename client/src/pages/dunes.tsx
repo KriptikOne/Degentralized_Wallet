@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Rocket } from "lucide-react";
+import { Send, Plus, Upload, Rocket, Home } from "lucide-react";
 
 export default function Dunes() {
   const [, navigate] = useLocation();
@@ -79,10 +79,11 @@ export default function Dunes() {
       <div className="fixed bottom-0 left-0 right-0 border-t border-[#E6C388]">
         <div className="flex justify-center p-2">
           <button 
-            className="flex flex-col items-center p-2 text-primary"
+            className="flex flex-col items-center p-2"
             onClick={() => navigate("/")}
           >
-            <span className="text-xs">Home</span>
+            <Home className="h-5 w-5 text-black" />
+            <span className="text-xs text-black">Home</span>
           </button>
         </div>
       </div>
