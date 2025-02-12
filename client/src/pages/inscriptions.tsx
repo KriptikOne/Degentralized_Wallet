@@ -100,7 +100,7 @@ export default function Inscriptions() {
 
       {/* Content */}
       {activeView === "collectibles" && (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {inscriptions.map((inscription) => (
             <Card key={inscription.id} className="overflow-hidden">
               <CardContent className="p-0">
