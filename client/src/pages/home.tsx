@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import WalletCard from "@/components/wallet-card";
-import TransactionList from "@/components/transaction-list";
+import { SiDogecoin } from "react-icons/si";
+import { Send, Download, ShoppingCart, QrCode } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
+import TransactionList from "@/components/transaction-list";
 
 export default function Home() {
   const { data: wallets = [], isLoading: walletsLoading } = useQuery<Wallet[]>({
@@ -17,17 +18,49 @@ export default function Home() {
     return <div>Loading...</div>;
   }
 
+  const mainWallet = wallets[0];
+
   return (
-    <div className="space-y-8">
-      <h1 className="text-3xl font-bold">My Wallets</h1>
-      
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {wallets.map((wallet) => (
-          <WalletCard key={wallet.id} wallet={wallet} />
+    <div className="max-w-md mx-auto space-y-8">
+      <div className="text-center space-y-4">
+        <SiDogecoin className="h-24 w-24 mx-auto text-primary" />
+        <div>
+          <h1 className="text-4xl font-bold text-primary">
+            Ð{mainWallet?.balance.toFixed(3) || "0.000"}
+          </h1>
+          <p className="text-muted-foreground">
+            ${((mainWallet?.balance || 0) * 0.252).toFixed(2)} USD
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-4">
+        {[
+          { icon: Send, label: "Send", onClick: () => alert("Send") },
+          { icon: Download, label: "Receive", onClick: () => alert("Receive") },
+          { icon: ShoppingCart, label: "Buy", onClick: () => alert("Buy") },
+          { icon: QrCode, label: "Scan", onClick: () => alert("Scan") },
+        ].map(({ icon: Icon, label, onClick }) => (
+          <button
+            key={label}
+            onClick={onClick}
+            className="flex flex-col items-center p-4 rounded-lg hover:bg-muted/50 transition-colors"
+          >
+            <div className="bg-primary/10 p-3 rounded-full mb-2">
+              <Icon className="h-6 w-6 text-primary" />
+            </div>
+            <span className="text-sm">{label}</span>
+          </button>
         ))}
       </div>
 
-      <TransactionList transactions={transactions} />
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Transactions</h2>
+          <button className="text-sm text-primary">See All</button>
+        </div>
+        <TransactionList transactions={transactions} />
+      </div>
     </div>
   );
 }

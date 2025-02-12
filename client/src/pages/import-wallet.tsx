@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
 
 export default function ImportWallet() {
   const [, navigate] = useLocation();
@@ -59,7 +60,7 @@ export default function ImportWallet() {
                   </FormItem>
                 )}
               />
-              
+
               <FormField
                 control={form.control}
                 name="seedPhrase"
@@ -73,7 +74,7 @@ export default function ImportWallet() {
                   </FormItem>
                 )}
               />
-              
+
               <Button type="submit" className="w-full" disabled={mutation.isPending}>
                 {mutation.isPending ? "Importing..." : "Import Wallet"}
               </Button>
