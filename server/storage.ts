@@ -21,6 +21,7 @@ export interface IStorage {
   getContactByName(name: string, walletId: number): Promise<Contact | undefined>;
   listContacts(walletId: number): Promise<Contact[]>;
   createContact(contact: InsertContact): Promise<Contact>;
+  deleteContact(id: number): Promise<void>; // Add this line
 }
 
 export class MemStorage implements IStorage {
@@ -148,6 +149,10 @@ export class MemStorage implements IStorage {
     };
     this.contacts.set(id, newContact);
     return newContact;
+  }
+
+  async deleteContact(id: number): Promise<void> {
+    this.contacts.delete(id);
   }
 }
 

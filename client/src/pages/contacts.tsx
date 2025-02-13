@@ -9,7 +9,7 @@ import { insertContactSchema, type Contact } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, UserPlus, Users } from "lucide-react";
+import { Loader2, UserPlus, Users, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function ContactsPage() {
@@ -49,9 +49,30 @@ export default function ContactsPage() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: async (contactId: number) => {
+      await apiRequest('DELETE', `/api/contacts/${contactId}`);
+    },
+    onSuccess: () => {
+      toast({ title: "Contact deleted successfully" });
+      queryClient.invalidateQueries({ queryKey: ['/api/wallets', currentWalletId, 'contacts'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to delete contact",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
   const onSubmit = form.handleSubmit((values) => {
     mutation.mutate(values);
   });
+
+  const handleDelete = (contactId: number) => {
+    deleteMutation.mutate(contactId);
+  };
 
   return (
     <div className="container mx-auto max-w-4xl py-8 space-y-8">
@@ -129,12 +150,20 @@ export default function ContactsPage() {
               {contacts.map((contact) => (
                 <div
                   key={contact.id}
-                  className="flex items-center justify-between p-4 rounded-lg border"
+                  className="flex items-center justify-between p-4 rounded-lg border group"
                 >
                   <div>
                     <h3 className="font-medium">{contact.name}</h3>
                     <p className="text-sm text-muted-foreground">{contact.address}</p>
                   </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => handleDelete(contact.id)}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
               ))}
             </div>

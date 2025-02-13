@@ -124,6 +124,17 @@ export function registerRoutes(app: Express): Server {
     res.status(404).json({ message: "Contact not found" });
   });
 
+  app.delete("/api/contacts/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteContact(id);
+      res.status(204).end();
+    } catch (e) {
+      console.error("Error deleting contact:", e);
+      res.status(500).json({ message: "Failed to delete contact" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
