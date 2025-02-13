@@ -8,6 +8,8 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
     url: window.location.href,
   },
   shouldShimWeb3: false,
+  connectWithMetaMask: true, // Force connection with MetaMask extension
+  enableDebug: true // Enable debug logs
 };
 
 export function useMetaMaskSnap() {
@@ -15,49 +17,54 @@ export function useMetaMaskSnap() {
   const [isInstalled, setIsInstalled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ethereum, setEthereum] = useState<any>(null);
+  const [isInitializing, setIsInitializing] = useState(true);
 
   useEffect(() => {
     const initializeMetaMask = async () => {
       try {
+        // Initialize MetaMask SDK
         const MMSDK = new MetaMaskSDK(MMSDKOPTIONS);
+        await new Promise(resolve => setTimeout(resolve, 1000)); // Give SDK time to initialize
         const provider = MMSDK.getProvider();
+
+        if (!provider) {
+          setError('Please install MetaMask');
+          setIsInitializing(false);
+          return;
+        }
+
         setEthereum(provider);
 
-        if (provider) {
-          // Check if the user is already connected
-          const snaps = await provider.request({ method: 'wallet_getSnaps' });
-          setIsInstalled(!!snaps?.[SNAP_ID]);
-          setIsConnected(!!snaps?.[SNAP_ID]);
-          setError(null);
-        } else {
-          setError('Please install MetaMask');
+        try {
+          // Check if MetaMask is already connected
+          const accounts = await provider.request({ 
+            method: 'eth_accounts'
+          });
+
+          if (accounts && accounts.length > 0) {
+            // Check if snap is installed
+            const snaps = await provider.request({ 
+              method: 'wallet_getSnaps' 
+            });
+            setIsInstalled(!!snaps?.[SNAP_ID]);
+            setIsConnected(!!snaps?.[SNAP_ID]);
+          }
+        } catch (err) {
+          console.warn('Error checking initial connection:', err);
+          // Don't set error here as the user might not be connected yet
         }
+
+        setError(null);
       } catch (e) {
         console.error('Error initializing MetaMask:', e);
         setError('Failed to initialize MetaMask');
+      } finally {
+        setIsInitializing(false);
       }
     };
 
     initializeMetaMask();
   }, []);
-
-  async function checkSnapInstallation() {
-    try {
-      if (!ethereum) {
-        setError('MetaMask not installed');
-        return;
-      }
-      const result = await ethereum.request({
-        method: 'wallet_getSnaps',
-      });
-      setIsInstalled(!!result?.[SNAP_ID]);
-      setError(null);
-    } catch (e) {
-      console.error('Error checking snap installation:', e);
-      setIsInstalled(false);
-      setError('Failed to check MetaMask Snap installation');
-    }
-  }
 
   async function connectSnap() {
     try {
@@ -65,10 +72,16 @@ export function useMetaMaskSnap() {
         throw new Error('MetaMask not installed');
       }
 
+      setError(null);
+
       // First ensure MetaMask is connected to the site
-      await ethereum.request({
+      const accounts = await ethereum.request({
         method: 'eth_requestAccounts'
       });
+
+      if (!accounts || accounts.length === 0) {
+        throw new Error('Please connect MetaMask first');
+      }
 
       // Then request the snap installation
       await ethereum.request({
@@ -79,10 +92,19 @@ export function useMetaMaskSnap() {
       });
 
       setIsConnected(true);
-      setError(null);
+      setIsInstalled(true);
     } catch (e) {
       console.error('Error connecting to snap:', e);
-      setError('Failed to connect to Dogecoin snap. Make sure MetaMask is installed and you have approved the connection.');
+      let errorMessage = 'Failed to connect to Dogecoin snap. ';
+      if (e instanceof Error) {
+        if (e.message.includes('Already processing eth_requestAccounts')) {
+          errorMessage = 'Please check MetaMask extension popup';
+        } else {
+          errorMessage += e.message;
+        }
+      }
+      setError(errorMessage);
+      setIsConnected(false);
     }
   }
 
@@ -96,6 +118,7 @@ export function useMetaMaskSnap() {
         params: [[SNAP_ID]],
       });
       setIsConnected(false);
+      setIsInstalled(false);
       setError(null);
     } catch (e) {
       console.error('Error disconnecting snap:', e);
@@ -107,6 +130,7 @@ export function useMetaMaskSnap() {
     isConnected,
     isInstalled,
     error,
+    isInitializing,
     connectSnap,
     disconnectSnap,
   };

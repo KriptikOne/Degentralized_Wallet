@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { WalletInfo } from "@/components/WalletInfo";
 
 export default function ConnectWallet() {
-  const { isConnected, isInstalled, error, connectSnap, disconnectSnap } = useMetaMaskSnap();
+  const { isConnected, isInstalled, error, isInitializing, connectSnap, disconnectSnap } = useMetaMaskSnap();
   const [seedPhrase, setSeedPhrase] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
@@ -67,21 +67,25 @@ export default function ConnectWallet() {
           <Button
             className="w-full"
             onClick={isConnected ? disconnectSnap : connectSnap}
-            disabled={!isInstalled}
+            disabled={isInitializing}
           >
-            {isConnected ? (
+            {isInitializing ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Initializing MetaMask...
+              </>
+            ) : isConnected ? (
               "Disconnect MetaMask"
-            ) : isInstalled ? (
+            ) : !isInstalled && !error ? (
               "Connect MetaMask"
             ) : (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Checking MetaMask...
+                {error ? "Retry Connection" : "Connect MetaMask"}
               </>
             )}
           </Button>
 
-          {!isInstalled && (
+          {!isInstalled && !isInitializing && !error && (
             <p className="text-sm text-muted-foreground text-center">
               Please install MetaMask and the Dogecoin Snap to continue
             </p>
