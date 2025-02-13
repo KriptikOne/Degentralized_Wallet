@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Rocket } from "lucide-react";
+import { Send, Plus, Upload, Rocket, Home } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -389,6 +389,7 @@ export default function Dunes() {
             className="flex flex-col items-center p-2"
             onClick={() => navigate("/")}
           >
+            <Home className="h-5 w-5 mb-1" />
             <span className="text-xs">Home</span>
           </button>
         </div>
