@@ -141,7 +141,7 @@ export default function Dunes() {
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${duneBalances?.totalBalance || "0.00"}`}
           </h1>
-          <p className="text-red-500">↓ Đ846.38</p>
+          <p className="text-red-500 bg-red-500/10 inline-block px-2 py-1 rounded-md">↓ Đ846.38</p>
         </div>
 
         {/* Send and Mint Buttons with Dialogs */}
