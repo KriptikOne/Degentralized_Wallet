@@ -32,7 +32,7 @@ export default function Tokens() {
     queryKey: ['drc20-balance'],
     queryFn: async () => {
       try {
-        return await snapService.getDRC20Balance({ addressIndex: 0 });
+        return await snapService.getDRC20Balance(0);
       } catch (error) {
         console.error('Failed to fetch DRC-20 balance:', error);
         return null;
@@ -121,9 +121,6 @@ export default function Tokens() {
         <Button 
           variant="outline" 
           className="w-full mb-4 border-[#E6C388]"
-          onClick={() => {
-            //Open send dialog here.  This requires more code to handle the dialog state.
-          }}
         >
           <Send className="mr-2 h-4 w-4" />
           Send DRC-20
@@ -131,15 +128,11 @@ export default function Tokens() {
 
         {/* Deploy and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button variant="outline" className="border-[#E6C388]" onClick={() => {
-            //Open deploy dialog here. This requires more code to handle the dialog state.
-          }}>
+          <Button variant="outline" className="border-[#E6C388]">
             <Plus className="mr-2 h-4 w-4" />
             Deploy DRC-20
           </Button>
-          <Button variant="outline" className="border-[#E6C388]" onClick={() => {
-            //Open mint dialog here. This requires more code to handle the dialog state.
-          }}>
+          <Button variant="outline" className="border-[#E6C388]">
             <Upload className="mr-2 h-4 w-4" />
             Mint DRC-20
           </Button>

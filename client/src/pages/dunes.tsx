@@ -55,6 +55,84 @@ export default function Dunes() {
     }
   });
 
+  // Send Dune mutation
+  const sendMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedDune || !sendAmount || !recipientAddress) return;
+      return await snapService.sendDune({
+        addressIndex: 0,
+        dune: selectedDune,
+        amount: parseInt(sendAmount),
+        toAddress: recipientAddress
+      });
+    },
+    onSuccess: () => {
+      toast({ title: "Dune sent successfully" });
+      setSelectedDune("");
+      setSendAmount("");
+      setRecipientAddress("");
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to send Dune",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Mint Dune mutation
+  const mintMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedDune || !mintAmount || !recipientAddress) return;
+      return await snapService.mintDune(selectedDune, mintAmount, recipientAddress);
+    },
+    onSuccess: () => {
+      toast({ title: "Dune minted successfully" });
+      setSelectedDune("");
+      setMintAmount("");
+      setRecipientAddress("");
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to mint Dune",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Deploy Dune mutation
+  const deployMutation = useMutation({
+    mutationFn: async () => {
+      return await snapService.openDune(deployParams);
+    },
+    onSuccess: () => {
+      toast({ title: "Dune deployed successfully" });
+      setDeployParams({
+        tick: "",
+        symbol: "",
+        limit: "",
+        divisibility: "8",
+        cap: "",
+        heightStart: "0",
+        heightEnd: "0",
+        offsetStart: "0",
+        offsetEnd: "0",
+        premine: "0",
+        turbo: false,
+        openMint: true
+      });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to deploy Dune",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
       <div className="p-4 mb-16">
@@ -273,6 +351,16 @@ export default function Dunes() {
           Swap Dunes
         </Button>
 
+        {/* DRC-20/Dunes Navigation */}
+        <div className="flex gap-2 mb-4">
+          <button 
+            className="text-black hover:text-primary transition-colors"
+            onClick={() => navigate("/tokens")}
+          >
+            DRC-20
+          </button>
+          <span className="text-primary font-medium">Dunes</span>
+        </div>
 
         {/* Dunes List */}
         <div className="bg-[#F5DEB3]/50 rounded-lg">
