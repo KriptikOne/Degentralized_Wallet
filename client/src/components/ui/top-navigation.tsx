@@ -32,17 +32,19 @@ export function TopNavigation({ items = [], className = "" }: TopNavigationProps
   const navigationItems = items.length > 0 ? items : defaultItems;
 
   return (
-    <div className={`flex justify-end space-x-4 p-4 ${className}`}>
-      {navigationItems.map((item, index) => (
-        <button
-          key={index}
-          onClick={item.onClick}
-          className="p-2 hover:bg-primary/10 rounded-full transition-colors"
-          title={item.label}
-        >
-          {item.icon}
-        </button>
-      ))}
-    </div>
+    <nav className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${className}`}>
+      <div className="flex h-14 items-center justify-end px-4">
+        {navigationItems.map((item, index) => (
+          <button
+            key={index}
+            onClick={item.onClick}
+            className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background hover:bg-accent hover:text-accent-foreground h-10 w-10"
+            title={item.label}
+          >
+            {item.icon}
+          </button>
+        ))}
+      </div>
+    </nav>
   );
 }

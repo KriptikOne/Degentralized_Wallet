@@ -133,23 +133,23 @@ export default function Dunes() {
     }
   });
 
-  // Customize navigation items
-  const navigationItems: NavItem[] = [
-    {
-      icon: <Bell className="h-6 w-6" />,
-      onClick: () => navigate("/notifications"),
-      label: "Notifications"
-    },
-    {
-      icon: <Settings className="h-6 w-6" />,
-      onClick: () => navigate("/settings"),
-      label: "Settings"
-    }
-  ];
-
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
-      <TopNavigation items={navigationItems} className="bg-[#F5DEB3]/50" />
+      <TopNavigation 
+        items={[
+          {
+            icon: <Bell className="h-6 w-6" />,
+            onClick: () => navigate("/notifications"),
+            label: "Notifications"
+          },
+          {
+            icon: <Settings className="h-6 w-6" />,
+            onClick: () => navigate("/settings"),
+            label: "Settings"
+          }
+        ]} 
+        className="bg-[#F5DEB3]/50" 
+      />
       <div className="p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
