@@ -114,20 +114,39 @@ export function useMetaMaskSnap() {
 
   async function disconnectSnap() {
     try {
-      if (!ethereum) {
+      const provider = MMSDK?.getProvider();
+      if (!provider) {
         throw new Error('MetaMask not installed');
       }
 
-      // Revoke site permissions to disconnect
-      await ethereum.request({
-        method: 'wallet_requestPermissions',
-        params: [{ eth_accounts: {} }],
-      });
+      // First remove the snap
+      try {
+        await provider.request({
+          method: 'wallet_requestSnaps',
+          params: {
+            [SNAP_ID]: null, // Setting to null removes the snap
+          },
+        });
+      } catch (snapError) {
+        console.warn('Error removing snap:', snapError);
+      }
 
+      // Then disconnect the site connection
+      try {
+        await provider.request({
+          method: 'wallet_revokePermissions',
+          params: [{ eth_accounts: {} }],
+        });
+      } catch (permError) {
+        console.warn('Error revoking permissions:', permError);
+      }
+
+      // Clear all local state
       setIsConnected(false);
       setIsInstalled(false);
       setError(null);
       setEthereum(null);
+      setMMSDK(null);
 
       // Re-initialize the SDK after disconnection
       await initializeMetaMask();
