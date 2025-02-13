@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { Bell, Home, Settings, Sun, Trash2 } from "lucide-react";
+import { Bell, Settings, Sun, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   DndContext,
