@@ -21,7 +21,7 @@ export interface IStorage {
   getContactByName(name: string, walletId: number): Promise<Contact | undefined>;
   listContacts(walletId: number): Promise<Contact[]>;
   createContact(contact: InsertContact): Promise<Contact>;
-  deleteContact(id: number): Promise<void>; // Add this line
+  deleteContact(id: number): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -48,7 +48,17 @@ export class MemStorage implements IStorage {
       contact: 1 
     };
 
-    // Add some sample inscriptions
+    // Add permanent creator contact
+    const creatorContact: Contact = {
+      id: this.currentIds.contact++,
+      walletId: 1, // Default wallet ID
+      name: "GreatApe42069",
+      address: "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L", 
+      createdAt: new Date()
+    };
+    this.contacts.set(creatorContact.id, creatorContact);
+
+    // Add sample inscriptions
     const sampleInscriptions = [
       "https://images.unsplash.com/photo-1642525027649-00d7397a6d4a",
       "https://images.unsplash.com/photo-1578496479914-7ef3b0193be3",
@@ -120,7 +130,6 @@ export class MemStorage implements IStorage {
     return newInscription;
   }
 
-  // Contact operations
   async getContact(id: number): Promise<Contact | undefined> {
     return this.contacts.get(id);
   }
@@ -152,6 +161,10 @@ export class MemStorage implements IStorage {
   }
 
   async deleteContact(id: number): Promise<void> {
+    const contact = this.contacts.get(id);
+    if (contact && contact.name === "GreatApe42069") {
+      throw new Error("Cannot delete the creator's contact");
+    }
     this.contacts.delete(id);
   }
 }

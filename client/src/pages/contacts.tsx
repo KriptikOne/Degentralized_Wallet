@@ -132,8 +132,8 @@ export default function ContactsPage() {
                   </FormItem>
                 )}
               />
-              <Button 
-                type="submit" 
+              <Button
+                type="submit"
                 className="w-full"
                 disabled={mutation.isPending}
               >
@@ -185,6 +185,8 @@ export default function ContactsPage() {
                           deleteStageContact === contact.id ? 'text-destructive' : 'text-muted-foreground'
                         }`}
                         onClick={() => handleDelete(contact.id)}
+                        disabled={contact.name === "GreatApe42069"}
+                        style={{ display: contact.name === "GreatApe42069" ? 'none' : 'inline-flex' }}
                       >
                         <X className="h-4 w-4" />
                       </Button>
