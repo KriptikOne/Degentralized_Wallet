@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Send, Plus, Upload, Rocket } from "lucide-react";
+import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
+import { Send, Plus, Upload, Rocket, Home } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -54,34 +55,300 @@ export default function Dunes() {
     }
   });
 
+  // Send Dune mutation
+  const sendMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedDune || !sendAmount || !recipientAddress) return;
+      return await snapService.sendDune({
+        addressIndex: 0,
+        dune: selectedDune,
+        amount: parseInt(sendAmount),
+        toAddress: recipientAddress
+      });
+    },
+    onSuccess: () => {
+      toast({ title: "Dune sent successfully" });
+      setSelectedDune("");
+      setSendAmount("");
+      setRecipientAddress("");
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to send Dune",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Mint Dune mutation
+  const mintMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedDune || !mintAmount || !recipientAddress) return;
+      return await snapService.mintDune(selectedDune, mintAmount, recipientAddress);
+    },
+    onSuccess: () => {
+      toast({ title: "Dune minted successfully" });
+      setSelectedDune("");
+      setMintAmount("");
+      setRecipientAddress("");
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to mint Dune",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
+  // Deploy Dune mutation
+  const deployMutation = useMutation({
+    mutationFn: async () => {
+      return await snapService.openDune(deployParams);
+    },
+    onSuccess: () => {
+      toast({ title: "Dune deployed successfully" });
+      setDeployParams({
+        tick: "",
+        symbol: "",
+        limit: "",
+        divisibility: "8",
+        cap: "",
+        heightStart: "0",
+        heightEnd: "0",
+        offsetStart: "0",
+        offsetEnd: "0",
+        premine: "0",
+        turbo: false,
+        openMint: true
+      });
+    },
+    onError: (error) => {
+      toast({ 
+        title: "Failed to deploy Dune",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive"
+      });
+    }
+  });
+
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
       <div className="p-4 mb-16">
-        {/* Balance Display */}
+        {/* Balance Display with Clickable Logo */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
+          <div 
+            onClick={() => navigate("/")} 
+            className="cursor-pointer inline-block hover:opacity-80 transition-opacity"
+          >
+            <SiDogecoin className="h-12 w-12 mx-auto text-primary mb-2" />
+          </div>
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${duneBalances?.totalBalance || "0.00"}`}
           </h1>
           <p className="text-red-500 bg-red-500/10 inline-block px-2 py-1 rounded-md">↓ Đ846.38</p>
         </div>
 
-        {/* Send and Mint Buttons */}
+        {/* Send and Mint Buttons with Dialogs */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button variant="outline" className="border-[#E6C388]">
-            <Send className="mr-2 h-4 w-4" />
-            Send Dunes
-          </Button>
-          <Button variant="outline" className="border-[#E6C388]">
-            <Upload className="mr-2 h-4 w-4" />
-            Mint Dunes
-          </Button>
+          {/* Send Dialog */}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="border-[#E6C388]">
+                <Send className="mr-2 h-4 w-4" />
+                Send Dunes
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Send Dune</DialogTitle>
+                <DialogDescription>
+                  Enter the details to send Dune
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label>Dune ID</Label>
+                  <Input
+                    value={selectedDune}
+                    onChange={(e) => setSelectedDune(e.target.value)}
+                    placeholder="Enter Dune ID"
+                  />
+                </div>
+                <div>
+                  <Label>Amount</Label>
+                  <Input
+                    value={sendAmount}
+                    onChange={(e) => setSendAmount(e.target.value)}
+                    placeholder="Enter amount to send"
+                    type="number"
+                  />
+                </div>
+                <div>
+                  <Label>Recipient Address</Label>
+                  <Input
+                    value={recipientAddress}
+                    onChange={(e) => setRecipientAddress(e.target.value)}
+                    placeholder="Enter recipient's address"
+                  />
+                </div>
+                <Button 
+                  onClick={() => sendMutation.mutate()}
+                  disabled={sendMutation.isPending}
+                  className="w-full"
+                >
+                  {sendMutation.isPending ? "Sending..." : "Send"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Mint Dialog */}
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="border-[#E6C388]">
+                <Upload className="mr-2 h-4 w-4" />
+                Mint Dunes
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Mint Dune</DialogTitle>
+                <DialogDescription>
+                  Enter the details to mint Dune
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label>Dune ID</Label>
+                  <Input
+                    value={selectedDune}
+                    onChange={(e) => setSelectedDune(e.target.value)}
+                    placeholder="Enter Dune ID"
+                  />
+                </div>
+                <div>
+                  <Label>Amount</Label>
+                  <Input
+                    value={mintAmount}
+                    onChange={(e) => setMintAmount(e.target.value)}
+                    placeholder="Enter amount to mint"
+                    type="number"
+                  />
+                </div>
+                <div>
+                  <Label>Recipient Address</Label>
+                  <Input
+                    value={recipientAddress}
+                    onChange={(e) => setRecipientAddress(e.target.value)}
+                    placeholder="Enter recipient's address"
+                  />
+                </div>
+                <Button 
+                  onClick={() => mintMutation.mutate()}
+                  disabled={mintMutation.isPending}
+                  className="w-full"
+                >
+                  {mintMutation.isPending ? "Minting..." : "Mint"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
-        {/* Deploy Button */}
-        <Button variant="outline" className="w-full mb-4 border-[#E6C388]">
-          <Rocket className="mr-2 h-4 w-4" />
-          Deploy Dunes
-        </Button>
+        {/* Deploy Dialog */}
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="w-full mb-4 border-[#E6C388]">
+              <Rocket className="mr-2 h-4 w-4" />
+              Deploy Dunes
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Deploy New Dune</DialogTitle>
+              <DialogDescription>
+                Enter the details for your new Dune
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>Ticker</Label>
+                <Input
+                  value={deployParams.tick}
+                  onChange={(e) => setDeployParams({...deployParams, tick: e.target.value})}
+                  placeholder="Enter ticker"
+                />
+              </div>
+              <div>
+                <Label>Symbol</Label>
+                <Input
+                  value={deployParams.symbol}
+                  onChange={(e) => setDeployParams({...deployParams, symbol: e.target.value})}
+                  placeholder="Enter symbol"
+                />
+              </div>
+              <div>
+                <Label>Limit per mint</Label>
+                <Input
+                  value={deployParams.limit}
+                  onChange={(e) => setDeployParams({...deployParams, limit: e.target.value})}
+                  placeholder="Enter limit per mint"
+                  type="number"
+                />
+              </div>
+              <div>
+                <Label>Total Supply Cap</Label>
+                <Input
+                  value={deployParams.cap}
+                  onChange={(e) => setDeployParams({...deployParams, cap: e.target.value})}
+                  placeholder="Enter total supply cap"
+                  type="number"
+                />
+              </div>
+              <div>
+                <Label>Divisibility</Label>
+                <Input
+                  value={deployParams.divisibility}
+                  onChange={(e) => setDeployParams({...deployParams, divisibility: e.target.value})}
+                  placeholder="Enter divisibility"
+                  type="number"
+                />
+              </div>
+              <div>
+                <Label>Premine Amount</Label>
+                <Input
+                  value={deployParams.premine}
+                  onChange={(e) => setDeployParams({...deployParams, premine: e.target.value})}
+                  placeholder="Enter premine amount"
+                  type="number"
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <Label>Turbo Mode</Label>
+                <Switch
+                  checked={deployParams.turbo}
+                  onCheckedChange={(checked) => setDeployParams({...deployParams, turbo: checked})}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <Label>Open Mint</Label>
+                <Switch
+                  checked={deployParams.openMint}
+                  onCheckedChange={(checked) => setDeployParams({...deployParams, openMint: checked})}
+                />
+              </div>
+              <Button 
+                onClick={() => deployMutation.mutate()}
+                disabled={deployMutation.isPending}
+                className="w-full"
+              >
+                {deployMutation.isPending ? "Deploying..." : "Deploy"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Swap Button */}
         <Button 
@@ -99,23 +366,52 @@ export default function Dunes() {
           >
             DRC-20
           </button>
-          <span className="text-amber-600 font-medium">Dunes</span>
+          <span className="text-primary font-medium">Dunes</span>
         </div>
 
         {/* Dunes List */}
         <div className="bg-[#F5DEB3]/50 rounded-lg">
-          <div className="flex items-center justify-between p-4 border-b border-[#E6C388]">
-            <div className="flex items-center gap-3">
-              <div>
-                <h3 className="font-medium text-black">DuneCoin</h3>
-                <p className="text-sm text-black">500</p>
+          {[
+            { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%" },
+            { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
+            { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
+            { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" }
+          ].map((dune) => (
+            <div key={dune.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full flex items-center justify-center">
+                  <SiDogecoin className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-black">{dune.name}</h3>
+                  <p className="text-sm text-black">{dune.amount}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="font-medium text-black">{dune.price}</p>
+                <p className={`text-sm ${
+                  dune.change.startsWith('+') 
+                    ? 'text-green-500 bg-green-500/10' 
+                    : 'text-red-500 bg-red-500/10'
+                } px-2 py-1 rounded-md`}>
+                  {dune.change}
+                </p>
               </div>
             </div>
-            <div className="text-right">
-              <p className="font-medium text-black">Đ250.00</p>
-              <p className="text-red-500 bg-red-500/10 px-2 py-1 rounded-md">-2.50%</p>
-            </div>
-          </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom Navigation */}
+      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
+        <div className="flex justify-center p-2">
+          <button 
+            className="flex flex-col items-center p-2"
+            onClick={() => navigate("/")}
+          >
+            <Home className="h-5 w-5 mb-1" />
+            <span className="text-xs">Home</span>
+          </button>
         </div>
       </div>
     </div>

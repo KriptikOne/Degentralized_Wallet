@@ -75,6 +75,18 @@ export default function TokenDetails() {
           ))}
         </div>
       </div>
+
+      {/* Bottom Navigation */}
+      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
+        <div className="flex justify-center p-2">
+          <button 
+            className="flex flex-col items-center p-2"
+            onClick={() => navigate("/")}
+          >
+            <span className="text-xs">Home</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
