@@ -5,6 +5,7 @@ export type NavItem = {
   icon: React.ReactNode;
   onClick: () => void;
   label: string;
+  position?: number; // Add position for custom ordering
 };
 
 interface TopNavigationProps {
@@ -31,10 +32,20 @@ export function TopNavigation({ items = [], className = "" }: TopNavigationProps
 
   const navigationItems = items.length > 0 ? items : defaultItems;
 
+  // Sort items by position if provided
+  const sortedItems = [...navigationItems].sort((a, b) => {
+    if (a.position !== undefined && b.position !== undefined) {
+      return a.position - b.position;
+    }
+    if (a.position !== undefined) return -1;
+    if (b.position !== undefined) return 1;
+    return 0;
+  });
+
   return (
     <nav className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${className}`}>
       <div className="flex h-14 items-center justify-end px-4">
-        {navigationItems.map((item, index) => (
+        {sortedItems.map((item, index) => (
           <button
             key={index}
             onClick={item.onClick}

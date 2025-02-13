@@ -26,6 +26,22 @@ export default function Dunes() {
   const [recipientAddress, setRecipientAddress] = useState("");
   const [mintAmount, setMintAmount] = useState("");
 
+  // Custom navigation items with positions
+  const navigationItems: NavItem[] = [
+    {
+      icon: <Bell className="h-6 w-6" />,
+      onClick: () => navigate("/notifications"),
+      label: "Notifications",
+      position: 2 // Example of custom positioning
+    },
+    {
+      icon: <Settings className="h-6 w-6" />,
+      onClick: () => navigate("/settings"),
+      label: "Settings",
+      position: 1
+    }
+  ];
+
   // Deploy Dune state
   const [deployParams, setDeployParams] = useState({
     tick: "",
@@ -136,18 +152,7 @@ export default function Dunes() {
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
       <TopNavigation 
-        items={[
-          {
-            icon: <Bell className="h-6 w-6" />,
-            onClick: () => navigate("/notifications"),
-            label: "Notifications"
-          },
-          {
-            icon: <Settings className="h-6 w-6" />,
-            onClick: () => navigate("/settings"),
-            label: "Settings"
-          }
-        ]} 
+        items={navigationItems} 
         className="bg-[#F5DEB3]/50" 
       />
       <div className="p-4 mb-16">
