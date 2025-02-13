@@ -343,6 +343,14 @@ export default function Dunes() {
           </DialogContent>
         </Dialog>
 
+        {/* Swap Button */}
+        <Button 
+          variant="outline" 
+          className="w-full mb-4 rounded-full border-[#E6C388]"
+        >
+          Swap Dunes
+        </Button>
+
         {/* Navigation Links */}
         <div className="flex gap-2 mb-4">
           <button 

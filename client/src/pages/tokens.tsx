@@ -263,6 +263,14 @@ export default function Tokens() {
           </Dialog>
         </div>
 
+        {/* Swap Button */}
+        <Button 
+          variant="outline" 
+          className="w-full mb-4 rounded-full border-[#E6C388]"
+        >
+          Swap DRC-20
+        </Button>
+
         {/* DRC-20/Dunes Navigation */}
         <div className="flex gap-2 mb-4">
           <span className="text-primary font-medium">DRC-20</span>
