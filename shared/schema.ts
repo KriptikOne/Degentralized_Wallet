@@ -11,6 +11,14 @@ export const wallets = pgTable("wallets", {
   name: text("name").notNull(),
 });
 
+export const contacts = pgTable("contacts", {
+  id: serial("id").primaryKey(),
+  walletId: integer("wallet_id").notNull(),
+  name: text("name").notNull(),
+  address: text("address").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const transactions = pgTable("transactions", {
   id: serial("id").primaryKey(),
   walletId: integer("wallet_id").notNull(),
@@ -32,10 +40,13 @@ export const inscriptions = pgTable("inscriptions", {
 export const insertWalletSchema = createInsertSchema(wallets).omit({ id: true });
 export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true });
 export const insertInscriptionSchema = createInsertSchema(inscriptions).omit({ id: true });
+export const insertContactSchema = createInsertSchema(contacts).omit({ id: true });
 
 export type Wallet = typeof wallets.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;
 export type Inscription = typeof inscriptions.$inferSelect;
+export type Contact = typeof contacts.$inferSelect;
 export type InsertWallet = z.infer<typeof insertWalletSchema>;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type InsertInscription = z.infer<typeof insertInscriptionSchema>;
+export type InsertContact = z.infer<typeof insertContactSchema>;

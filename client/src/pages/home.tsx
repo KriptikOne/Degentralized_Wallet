@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, ShoppingCart, QrCode, Bot, Image, Coins, Contact } from "lucide-react";
-import { type Wallet, type Transaction } from "@shared/schema";
+import { Send, Download, ShoppingCart, QrCode, Bot, Image, Coins, Contact as ContactIcon } from "lucide-react";
+import { type Wallet, type Transaction, type Contact } from "@shared/schema";
 import { useLocation } from "wouter";
 
 export default function Home() {
@@ -15,11 +15,19 @@ export default function Home() {
     enabled: wallets.length > 0,
   });
 
+  const { data: contacts = [] } = useQuery<Contact[]>({
+    queryKey: ["/api/contacts"],
+  });
+
   if (walletsLoading || txLoading) {
     return <div>Loading...</div>;
   }
 
   const mainWallet = wallets[0];
+  const getContactName = (address: string) => {
+    const contact = contacts.find(c => c.address === address);
+    return contact ? contact.name : address;
+  };
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -62,20 +70,16 @@ export default function Home() {
             <button className="text-sm text-primary">See All</button>
           </div>
           <div className="space-y-4">
-            {[
-              { user: "JoanneisinWonderland", time: "23 days ago", amount: "+0.42" },
-              { user: "Heimdall", time: "a month ago", amount: "+0.001" },
-              { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
-            ].map((tx, i) => (
+            {transactions.map((tx, i) => (
               <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30">
                 <div className="flex flex-col">
-                  <h3 className="font-medium text-black">{tx.user}</h3>
-                  <p className="text-sm text-black/70">{tx.time}</p>
+                  <h3 className="font-medium text-black">{getContactName(tx.toAddress)}</h3>
+                  <p className="text-sm text-black/70">{new Date(tx.timestamp).toLocaleDateString()}</p>
                 </div>
                 <div className={`px-3 py-1 rounded-full ${
-                  tx.amount.startsWith('+') ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
+                  tx.type === 'receive' ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
                 }`}>
-                  {tx.amount}
+                  {tx.type === 'receive' ? '+' : '-'}{tx.amount} DOGE
                 </div>
               </div>
             ))}
@@ -87,7 +91,7 @@ export default function Home() {
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-2">
           {[
-            { icon: Contact, label: "Contacts", onClick: () => navigate("/contacts") },
+            { icon: ContactIcon, label: "Contacts", onClick: () => navigate("/contacts") },
             { icon: Bot, label: "DogeSeekAI", onClick: () => navigate("/ai-chat") },
             { icon: Image, label: "Doginal NFTs", onClick: () => navigate("/inscriptions") },
             { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") }

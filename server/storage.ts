@@ -1,4 +1,4 @@
-import { type Wallet, type Transaction, type Inscription, type InsertWallet, type InsertTransaction, type InsertInscription } from "@shared/schema";
+import { type Wallet, type Transaction, type Inscription, type Contact, type InsertWallet, type InsertTransaction, type InsertInscription, type InsertContact } from "@shared/schema";
 
 export interface IStorage {
   // Wallet operations
@@ -14,19 +14,27 @@ export interface IStorage {
   // Inscription operations
   getInscriptions(walletId: number): Promise<Inscription[]>;
   createInscription(inscription: InsertInscription): Promise<Inscription>;
+
+  // Contact operations
+  getContacts(walletId: number): Promise<Contact[]>;
+  createContact(contact: InsertContact): Promise<Contact>;
+  getContactByAddress(walletId: number, address: string): Promise<Contact | undefined>;
+  getContactByName(walletId: number, name: string): Promise<Contact | undefined>;
 }
 
 export class MemStorage implements IStorage {
   private wallets: Map<number, Wallet>;
   private transactions: Map<number, Transaction>;
   private inscriptions: Map<number, Inscription>;
-  private currentIds: { wallet: number; transaction: number; inscription: number };
+  private contacts: Map<number, Contact>;
+  private currentIds: { wallet: number; transaction: number; inscription: number; contact: number };
 
   constructor() {
     this.wallets = new Map();
     this.transactions = new Map();
     this.inscriptions = new Map();
-    this.currentIds = { wallet: 1, transaction: 1, inscription: 1 };
+    this.contacts = new Map();
+    this.currentIds = { wallet: 1, transaction: 1, inscription: 1, contact: 1 };
 
     // Add some sample inscriptions
     const sampleInscriptions = [
@@ -49,6 +57,7 @@ export class MemStorage implements IStorage {
     this.currentIds.inscription = sampleInscriptions.length + 1;
   }
 
+  // Existing methods...
   async getWallet(id: number): Promise<Wallet | undefined> {
     return this.wallets.get(id);
   }
@@ -90,6 +99,29 @@ export class MemStorage implements IStorage {
     const newInscription: Inscription = { ...inscription, id };
     this.inscriptions.set(id, newInscription);
     return newInscription;
+  }
+
+  // New contact methods
+  async getContacts(walletId: number): Promise<Contact[]> {
+    return Array.from(this.contacts.values())
+      .filter(c => c.walletId === walletId);
+  }
+
+  async createContact(contact: InsertContact): Promise<Contact> {
+    const id = this.currentIds.contact++;
+    const newContact: Contact = { ...contact, id };
+    this.contacts.set(id, newContact);
+    return newContact;
+  }
+
+  async getContactByAddress(walletId: number, address: string): Promise<Contact | undefined> {
+    return Array.from(this.contacts.values())
+      .find(c => c.walletId === walletId && c.address === address);
+  }
+
+  async getContactByName(walletId: number, name: string): Promise<Contact | undefined> {
+    return Array.from(this.contacts.values())
+      .find(c => c.walletId === walletId && c.name === name);
   }
 }
 

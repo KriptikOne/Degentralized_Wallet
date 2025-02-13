@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertWalletSchema, insertTransactionSchema } from "@shared/schema";
+import { insertWalletSchema, insertTransactionSchema, insertContactSchema } from "@shared/schema";
 import { z } from "zod";
 
 export function registerRoutes(app: Express): Server {
@@ -62,6 +62,46 @@ export function registerRoutes(app: Express): Server {
       }
       throw e;
     }
+  });
+
+  // Contact routes
+  app.get("/api/contacts", async (req, res) => {
+    // For now, hardcode wallet ID to 1 since we don't have auth yet
+    const contacts = await storage.getContacts(1);
+    res.json(contacts);
+  });
+
+  app.post("/api/contacts", async (req, res) => {
+    try {
+      // For now, hardcode wallet ID to 1 since we don't have auth yet
+      const contact = insertContactSchema.parse({ ...req.body, walletId: 1 });
+      const created = await storage.createContact(contact);
+      res.status(201).json(created);
+    } catch (e) {
+      if (e instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid contact data", errors: e.errors });
+        return;
+      }
+      throw e;
+    }
+  });
+
+  app.get("/api/contacts/address/:address", async (req, res) => {
+    const contact = await storage.getContactByAddress(1, req.params.address);
+    if (!contact) {
+      res.status(404).json({ message: "Contact not found" });
+      return;
+    }
+    res.json(contact);
+  });
+
+  app.get("/api/contacts/name/:name", async (req, res) => {
+    const contact = await storage.getContactByName(1, req.params.name);
+    if (!contact) {
+      res.status(404).json({ message: "Contact not found" });
+      return;
+    }
+    res.json(contact);
   });
 
   // Inscription routes
