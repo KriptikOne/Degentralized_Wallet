@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
-import { Wallet, Bell, Plus, Upload, ChevronRight, Settings, Home } from "lucide-react";
+import { Bell, Plus, Upload, ChevronRight, Settings, Wallet } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,19 +41,9 @@ export default function NavHeader() {
     <header className="border-b dark:border-gray-800">
       <div className="container mx-auto px-4 py-4">
         <nav className="flex items-center">
-          {/* Left side - Theme Toggle and Settings (Home removed from main page) */}
+          {/* Left side - Theme Toggle and Settings (Home removed) */}
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            {location !== "/" && (
-              <Button 
-                variant="ghost" 
-                size="icon"
-                onClick={() => navigate("/")}
-                title="Home"
-              >
-                <Home className="h-5 w-5" />
-              </Button>
-            )}
             <Button 
               variant="ghost" 
               size="icon"
