@@ -8,7 +8,7 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
     url: window.location.href,
   },
   shouldShimWeb3: false,
-  enableAnalytics: true // Use enableAnalytics instead of enableDebug
+  enableAnalytics: true
 };
 
 export function useMetaMaskSnap() {
@@ -17,64 +17,69 @@ export function useMetaMaskSnap() {
   const [error, setError] = useState<string | null>(null);
   const [ethereum, setEthereum] = useState<any>(null);
   const [isInitializing, setIsInitializing] = useState(true);
+  const [MMSDK, setMMSDK] = useState<MetaMaskSDK | null>(null);
+
+  const initializeMetaMask = async () => {
+    try {
+      // Initialize MetaMask SDK
+      const sdk = new MetaMaskSDK(MMSDKOPTIONS);
+      setMMSDK(sdk);
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Give SDK time to initialize
+      const provider = sdk.getProvider();
+
+      if (!provider) {
+        throw new Error('Please install MetaMask');
+      }
+
+      setEthereum(provider);
+      setError(null);
+
+      try {
+        // Check if MetaMask is already connected
+        const accounts = await provider.request({ 
+          method: 'eth_accounts'
+        });
+
+        if (accounts && accounts.length > 0) {
+          // Check if snap is installed
+          const snaps = await provider.request({ 
+            method: 'wallet_getSnaps' 
+          });
+          const isSnapInstalled = !!snaps?.[SNAP_ID];
+          setIsInstalled(isSnapInstalled);
+          setIsConnected(isSnapInstalled);
+        }
+      } catch (err) {
+        console.warn('Error checking initial connection:', err);
+      }
+    } catch (e) {
+      console.error('Error initializing MetaMask:', e);
+      setError('Failed to initialize MetaMask');
+    } finally {
+      setIsInitializing(false);
+    }
+  };
 
   useEffect(() => {
-    const initializeMetaMask = async () => {
-      try {
-        // Initialize MetaMask SDK
-        const MMSDK = new MetaMaskSDK(MMSDKOPTIONS);
-        await new Promise(resolve => setTimeout(resolve, 1000)); // Give SDK time to initialize
-        const provider = MMSDK.getProvider();
-
-        if (!provider) {
-          setError('Please install MetaMask');
-          setIsInitializing(false);
-          return;
-        }
-
-        setEthereum(provider);
-
-        try {
-          // Check if MetaMask is already connected
-          const accounts = await provider.request({ 
-            method: 'eth_accounts'
-          });
-
-          if (accounts && accounts.length > 0) {
-            // Check if snap is installed
-            const snaps = await provider.request({ 
-              method: 'wallet_getSnaps' 
-            });
-            setIsInstalled(!!snaps?.[SNAP_ID]);
-            setIsConnected(!!snaps?.[SNAP_ID]);
-          }
-        } catch (err) {
-          console.warn('Error checking initial connection:', err);
-          // Don't set error here as the user might not be connected yet
-        }
-
-        setError(null);
-      } catch (e) {
-        console.error('Error initializing MetaMask:', e);
-        setError('Failed to initialize MetaMask');
-      } finally {
-        setIsInitializing(false);
-      }
-    };
-
     initializeMetaMask();
   }, []);
 
   async function connectSnap() {
     try {
+      // Re-initialize if needed
       if (!ethereum) {
+        await initializeMetaMask();
+      }
+
+      const provider = MMSDK?.getProvider();
+      if (!provider) {
         throw new Error('MetaMask not installed');
       }
 
       setError(null);
 
       // First ensure MetaMask is connected to the site
-      const accounts = await ethereum.request({
+      const accounts = await provider.request({
         method: 'eth_requestAccounts'
       });
 
@@ -83,7 +88,7 @@ export function useMetaMaskSnap() {
       }
 
       // Then request the snap installation
-      await ethereum.request({
+      await provider.request({
         method: 'wallet_requestSnaps',
         params: {
           [SNAP_ID]: {}
@@ -122,6 +127,10 @@ export function useMetaMaskSnap() {
       setIsConnected(false);
       setIsInstalled(false);
       setError(null);
+      setEthereum(null);
+
+      // Re-initialize the SDK after disconnection
+      await initializeMetaMask();
     } catch (e) {
       console.error('Error disconnecting snap:', e);
       setError('Failed to disconnect from Dogecoin snap.');
