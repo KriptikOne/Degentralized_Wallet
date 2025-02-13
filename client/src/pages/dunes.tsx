@@ -136,7 +136,7 @@ export default function Dunes() {
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
       <div className="p-4 mb-16">
-        {/* Balance Display without Clickable Logo */}
+        {/* Balance Display */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${duneBalances?.totalBalance || "0.00"}`}
@@ -374,7 +374,7 @@ export default function Dunes() {
             <div key={dune.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full flex items-center justify-center">
-                  <SiDogecoin className="w-5 h-5 text-primary" />
+                  {/*SiDogecoin removed */}
                 </div>
                 <div>
                   <h3 className="font-medium text-black">{dune.name}</h3>
