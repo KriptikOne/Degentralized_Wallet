@@ -86,27 +86,15 @@ export default function Tokens() {
         </div>
       </div>
 
-      {/* Bottom Navigation Bar */}
+      {/* Bottom Navigation Bar - Only Home */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
-        <div className="grid grid-cols-5 gap-1 p-2">
-          <button className="flex flex-col items-center p-2">
-            <span className="text-xs">Wallet</span>
-          </button>
-          <button className="flex flex-col items-center p-2">
-            <span className="text-xs">Collect</span>
-          </button>
+        <div className="flex justify-center p-2">
           <button 
             className="flex flex-col items-center p-2"
             onClick={() => navigate("/")}
           >
             <Home className="h-5 w-5 mb-1" />
             <span className="text-xs">Home</span>
-          </button>
-          <button className="flex flex-col items-center p-2">
-            <span className="text-xs">Trade</span>
-          </button>
-          <button className="flex flex-col items-center p-2">
-            <span className="text-xs">Discover</span>
           </button>
         </div>
       </div>
