@@ -365,21 +365,28 @@ export default function Dunes() {
 
         {/* Dunes List */}
         <div className="bg-[#F5DEB3]/50 rounded-lg">
-          {duneBalances ? Object.entries(duneBalances).map(([duneId, balance]: [string, any]) => (
-            duneId !== 'totalBalance' && (
-              <div key={duneId} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center">
-                    <SiDogecoin className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-black">{balance.name || duneId}</h3>
-                    <p className="text-sm text-black">{balance.amount || '0'}</p>
-                  </div>
+          {[
+            { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "+2.50%" },
+            { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
+            { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "+6.15%" },
+            { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" }
+          ].map((dune) => (
+            <div key={dune.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full flex items-center justify-center">
+                  <SiDogecoin className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-medium text-black">{dune.name}</h3>
+                  <p className="text-sm text-black">{dune.amount}</p>
                 </div>
               </div>
-            )
-          )) : null}
+              <div className="text-right">
+                <p className="font-medium text-black">{dune.price}</p>
+                <p className="text-sm text-green-500">{dune.change}</p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
