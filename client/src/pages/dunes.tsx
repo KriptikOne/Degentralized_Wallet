@@ -26,15 +26,17 @@ export default function Dunes() {
   const [recipientAddress, setRecipientAddress] = useState("");
   const [mintAmount, setMintAmount] = useState("");
 
-  // Custom navigation items with positions
+  // Update the navigation items to include IDs
   const navigationItems: NavItem[] = [
     {
+      id: "notifications",
       icon: <Bell className="h-6 w-6" />,
       onClick: () => navigate("/notifications"),
       label: "Notifications",
-      position: 2 // Example of custom positioning
+      position: 2
     },
     {
+      id: "settings",
       icon: <Settings className="h-6 w-6" />,
       onClick: () => navigate("/settings"),
       label: "Settings",
@@ -153,7 +155,15 @@ export default function Dunes() {
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
       <TopNavigation 
         items={navigationItems} 
-        className="bg-[#F5DEB3]/50" 
+        className="bg-[#F5DEB3]/50"
+        onReorder={(newItems) => {
+          // Handle reordered items
+          console.log('Items reordered:', newItems);
+        }}
+        onDelete={(id) => {
+          // Handle deleted item
+          console.log('Item deleted:', id);
+        }}
       />
       <div className="p-4 mb-16">
         {/* Balance Display */}
