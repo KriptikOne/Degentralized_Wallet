@@ -14,6 +14,7 @@ import Settings from "@/pages/settings";
 import NavHeader from "@/components/nav-header";
 import Tokens from "./pages/tokens";
 import Dunes from "./pages/dunes";
+import Contacts from "./pages/contacts";
 
 function Router() {
   return (
@@ -30,6 +31,7 @@ function Router() {
           <Route path="/tokens" component={Tokens} />
           <Route path="/dunes" component={Dunes} />
           <Route path="/settings" component={Settings} />
+          <Route path="/contacts" component={Contacts} />
           <Route component={NotFound} />
         </Switch>
       </main>

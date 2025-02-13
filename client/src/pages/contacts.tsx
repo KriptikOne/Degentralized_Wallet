@@ -1,0 +1,150 @@
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertContactSchema, type Contact } from "@shared/schema";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Loader2, UserPlus, Users } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function ContactsPage() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const currentWalletId = 1; // TODO: Get this from wallet context
+
+  const form = useForm({
+    resolver: zodResolver(insertContactSchema),
+    defaultValues: {
+      walletId: currentWalletId,
+      name: "",
+      address: "",
+    },
+  });
+
+  const { data: contacts, isLoading } = useQuery({
+    queryKey: ['/api/wallets', currentWalletId, 'contacts'],
+    queryFn: () => fetch(`/api/wallets/${currentWalletId}/contacts`).then(res => res.json()) as Promise<Contact[]>,
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (values: Parameters<typeof form.handleSubmit>[0]) => {
+      await apiRequest('POST', '/api/contacts', values);
+    },
+    onSuccess: () => {
+      toast({ title: "Contact added successfully" });
+      form.reset();
+      queryClient.invalidateQueries({ queryKey: ['/api/wallets', currentWalletId, 'contacts'] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Failed to add contact",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = form.handleSubmit((values) => {
+    mutation.mutate(values);
+  });
+
+  return (
+    <div className="container mx-auto max-w-4xl py-8 space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <UserPlus className="h-6 w-6" />
+            Add New Contact
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={onSubmit} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Contact Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter contact name" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="address"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Dogecoin Address</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter Dogecoin address" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button 
+                type="submit" 
+                className="w-full"
+                disabled={mutation.isPending}
+              >
+                {mutation.isPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Adding Contact...
+                  </>
+                ) : (
+                  "Add Contact"
+                )}
+              </Button>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Users className="h-6 w-6" />
+            Your Contacts
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="space-y-4">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          ) : contacts && contacts.length > 0 ? (
+            <div className="space-y-4">
+              {contacts.map((contact) => (
+                <div
+                  key={contact.id}
+                  className="flex items-center justify-between p-4 rounded-lg border"
+                >
+                  <div>
+                    <h3 className="font-medium">{contact.name}</h3>
+                    <p className="text-sm text-muted-foreground">{contact.address}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center text-muted-foreground py-8">
+              No contacts yet. Add your first contact above.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
