@@ -40,78 +40,17 @@ export default function Tokens() {
     }
   });
 
-  // Send DRC-20 mutation
-  const sendMutation = useMutation({
-    mutationFn: async () => {
-      if (!selectedToken || !sendAmount || !recipientAddress) return;
-      return await snapService.sendDRC20(selectedToken, recipientAddress, sendAmount);
-    },
-    onSuccess: () => {
-      toast({ title: "DRC-20 tokens sent successfully" });
-      setSelectedToken("");
-      setSendAmount("");
-      setRecipientAddress("");
-    },
-    onError: (error) => {
-      toast({ 
-        title: "Failed to send DRC-20 tokens",
-        description: error instanceof Error ? error.message : "Please try again",
-        variant: "destructive"
-      });
-    }
-  });
-
-  // Mint DRC-20 mutation
-  const mintMutation = useMutation({
-    mutationFn: async () => {
-      if (!selectedToken || !mintAmount) return;
-      return await snapService.mintDRC20(selectedToken, mintAmount);
-    },
-    onSuccess: () => {
-      toast({ title: "DRC-20 tokens minted successfully" });
-      setSelectedToken("");
-      setMintAmount("");
-    },
-    onError: (error) => {
-      toast({ 
-        title: "Failed to mint DRC-20 tokens",
-        description: error instanceof Error ? error.message : "Please try again",
-        variant: "destructive"
-      });
-    }
-  });
-
-  // Deploy DRC-20 mutation
-  const deployMutation = useMutation({
-    mutationFn: async () => {
-      if (!deployTicker || !deployMaxSupply) return;
-      return await snapService.deployDRC20({
-        addressIndex: 0,
-        ticker: deployTicker,
-        maxSupply: deployMaxSupply,
-        lim: "1000", // Default limit per mint
-        decimals: "8"  // Default decimals
-      });
-    },
-    onSuccess: () => {
-      toast({ title: "DRC-20 token deployed successfully" });
-      setDeployTicker("");
-      setDeployMaxSupply("");
-    },
-    onError: (error) => {
-      toast({ 
-        title: "Failed to deploy DRC-20 token",
-        description: error instanceof Error ? error.message : "Please try again",
-        variant: "destructive"
-      });
-    }
-  });
-
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
       <div className="p-4 mb-16">
-        {/* Balance Display */}
+        {/* Balance Display with Clickable Logo */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
+          <div 
+            onClick={() => navigate("/")} 
+            className="cursor-pointer inline-block hover:opacity-80 transition-opacity"
+          >
+            <SiDogecoin className="h-12 w-12 mx-auto text-primary mb-2" />
+          </div>
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${balances?.totalBalance || "0.00"}`}
           </h1>
@@ -194,7 +133,7 @@ export default function Tokens() {
       {/* Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="flex justify-center p-2">
-          {/* Home icon removed */}
+          {/* Home navigation removed as it's now handled by the logo */}
         </div>
       </div>
     </div>
