@@ -15,7 +15,7 @@ export default function Tokens() {
           <p className="text-red-500">↓ Đ846.38</p>
         </div>
 
-        {/* Action Buttons */}
+        {/* Send DRC-20 Button */}
         <Button 
           variant="outline" 
           className="w-full mb-4 border-[#E6C388]"
@@ -24,6 +24,7 @@ export default function Tokens() {
           Send DRC-20
         </Button>
 
+        {/* Deploy and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
           <Button variant="outline" className="border-[#E6C388]">
             <Plus className="mr-2 h-4 w-4" />
@@ -35,6 +36,7 @@ export default function Tokens() {
           </Button>
         </div>
 
+        {/* Swap Button */}
         <Button 
           variant="outline" 
           className="w-full mb-6 rounded-full border-[#E6C388]"
@@ -84,7 +86,7 @@ export default function Tokens() {
         </div>
       </div>
 
-      {/* Bottom Navigation - Only Home */}
+      {/* Bottom Navigation Bar - Only Home */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="flex justify-center p-2">
           <button 
