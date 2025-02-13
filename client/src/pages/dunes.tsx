@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Bell, Settings, Send, Plus, Upload, Rocket, Home } from "lucide-react";
+import { Send, Plus, Upload, Rocket } from "lucide-react";
 import { useLocation } from "wouter";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -16,7 +16,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { TopNavigation, NavItem } from "@/components/ui/top-navigation";
 
 export default function Dunes() {
   const [, navigate] = useLocation();
@@ -25,24 +24,6 @@ export default function Dunes() {
   const [sendAmount, setSendAmount] = useState("");
   const [recipientAddress, setRecipientAddress] = useState("");
   const [mintAmount, setMintAmount] = useState("");
-
-  // Update the navigation items to include IDs
-  const navigationItems: NavItem[] = [
-    {
-      id: "notifications",
-      icon: <Bell className="h-6 w-6" />,
-      onClick: () => navigate("/notifications"),
-      label: "Notifications",
-      position: 2
-    },
-    {
-      id: "settings",
-      icon: <Settings className="h-6 w-6" />,
-      onClick: () => navigate("/settings"),
-      label: "Settings",
-      position: 1
-    }
-  ];
 
   // Deploy Dune state
   const [deployParams, setDeployParams] = useState({
@@ -153,18 +134,6 @@ export default function Dunes() {
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
-      <TopNavigation 
-        items={navigationItems} 
-        className="bg-[#F5DEB3]/50"
-        onReorder={(newItems) => {
-          // Handle reordered items
-          console.log('Items reordered:', newItems);
-        }}
-        onDelete={(id) => {
-          // Handle deleted item
-          console.log('Item deleted:', id);
-        }}
-      />
       <div className="p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
@@ -423,19 +392,6 @@ export default function Dunes() {
               </div>
             </div>
           ))}
-        </div>
-      </div>
-
-      {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
-        <div className="flex justify-center p-2">
-          <button 
-            className="flex flex-col items-center p-2"
-            onClick={() => navigate("/")}
-          >
-            <Home className="h-5 w-5 mb-1" />
-            <span className="text-xs">Home</span>
-          </button>
         </div>
       </div>
     </div>

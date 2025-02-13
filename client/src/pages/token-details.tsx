@@ -1,30 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { Send, Plus, Upload, Bell, Settings } from "lucide-react";
+import { Send, Plus, Upload } from "lucide-react";
 import { useLocation } from "wouter";
-import { TopNavigation, NavItem } from "@/components/ui/top-navigation";
 
 export default function TokenDetails() {
   const [, navigate] = useLocation();
 
-  // Customize navigation items
-  const navigationItems: NavItem[] = [
-    {
-      icon: <Bell className="h-6 w-6" />,
-      onClick: () => navigate("/notifications"),
-      label: "Notifications"
-    },
-    {
-      icon: <Settings className="h-6 w-6" />,
-      onClick: () => navigate("/settings"),
-      label: "Settings"
-    }
-  ];
-
   return (
     <div className="flex flex-col min-h-screen bg-[#FDF6E3]">
-      {/* Add TopNavigation component */}
-      <TopNavigation items={navigationItems} className="bg-white/80" />
-
       <div className="container p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-6">
