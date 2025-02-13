@@ -11,11 +11,24 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, UserPlus, Users, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useState } from "react";
 
 export default function ContactsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const currentWalletId = 1; // TODO: Get this from wallet context
+  const [deleteStageContact, setDeleteStageContact] = useState<number | null>(null);
 
   const form = useForm({
     resolver: zodResolver(insertContactSchema),
@@ -56,6 +69,7 @@ export default function ContactsPage() {
     onSuccess: () => {
       toast({ title: "Contact deleted successfully" });
       queryClient.invalidateQueries({ queryKey: ['/api/wallets', currentWalletId, 'contacts'] });
+      setDeleteStageContact(null);
     },
     onError: (error) => {
       toast({
@@ -71,7 +85,13 @@ export default function ContactsPage() {
   });
 
   const handleDelete = (contactId: number) => {
-    deleteMutation.mutate(contactId);
+    if (deleteStageContact === contactId) {
+      deleteMutation.mutate(contactId);
+    } else {
+      setDeleteStageContact(contactId);
+      // Auto-reset after 3 seconds
+      setTimeout(() => setDeleteStageContact(null), 3000);
+    }
   };
 
   return (
@@ -150,20 +170,45 @@ export default function ContactsPage() {
               {contacts.map((contact) => (
                 <div
                   key={contact.id}
-                  className="flex items-center justify-between p-4 rounded-lg border group"
+                  className="flex items-center justify-between p-4 rounded-lg border relative"
                 >
                   <div>
                     <h3 className="font-medium">{contact.name}</h3>
                     <p className="text-sm text-muted-foreground">{contact.address}</p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => handleDelete(contact.id)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={`absolute top-2 right-2 hover:bg-destructive/10 ${
+                          deleteStageContact === contact.id ? 'text-destructive' : 'text-muted-foreground'
+                        }`}
+                        onClick={() => handleDelete(contact.id)}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Contact</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Are you sure you want to delete this contact? This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setDeleteStageContact(null)}>
+                          Cancel
+                        </AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          onClick={() => deleteMutation.mutate(contact.id)}
+                        >
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               ))}
             </div>
