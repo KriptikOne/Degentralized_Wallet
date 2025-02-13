@@ -1,21 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Home } from "lucide-react"; // Added Home import
+import { Send, Plus, Upload, Home } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 export default function Tokens() {
   const [, navigate] = useLocation();
@@ -45,12 +35,6 @@ export default function Tokens() {
       <div className="p-4 mb-16">
         {/* Balance Display with Clickable Logo */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
-          <div 
-            onClick={() => navigate("/")} 
-            className="cursor-pointer inline-block hover:opacity-80 transition-opacity"
-          >
-            <SiDogecoin className="h-12 w-12 mx-auto text-primary mb-2" />
-          </div>
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${balances?.totalBalance || "0.00"}`}
           </h1>
