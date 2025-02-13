@@ -33,7 +33,7 @@ export default function Tokens() {
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
       <div className="p-4 mb-16">
-        {/* Balance Display with Clickable Logo */}
+        {/* Balance Display - Removed clickable logo */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${balances?.totalBalance || "0.00"}`}
