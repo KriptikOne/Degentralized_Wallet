@@ -381,9 +381,13 @@ export default function Dunes() {
                   <p className="text-sm text-black">{dune.amount}</p>
                 </div>
               </div>
-              <div className="text-right bg-[#F5DEB3]/50 p-2 rounded-lg">
+              <div className="text-right">
                 <p className="font-medium text-black">{dune.price}</p>
-                <p className={`text-sm ${dune.change.startsWith('+') ? 'text-green-500' : 'text-red-500'}`}>
+                <p className={`text-sm ${
+                  dune.change.startsWith('+') 
+                    ? 'text-green-500 bg-green-500/10' 
+                    : 'text-red-500 bg-red-500/10'
+                } px-2 py-1 rounded-md`}>
                   {dune.change}
                 </p>
               </div>

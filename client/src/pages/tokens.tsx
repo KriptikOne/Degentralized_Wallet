@@ -176,9 +176,13 @@ export default function Tokens() {
                   <p className="text-sm text-black">{token.amount}</p>
                 </div>
               </div>
-              <div className="text-right bg-[#F5DEB3]/50 p-2 rounded-lg">
+              <div className="text-right">
                 <p className="font-medium text-black">{token.price}</p>
-                <p className={`text-sm ${token.change.startsWith('+') ? 'text-green-500' : 'text-red-500'}`}>
+                <p className={`text-sm ${
+                  token.change.startsWith('+') 
+                    ? 'text-green-500 bg-green-500/10' 
+                    : 'text-red-500 bg-red-500/10'
+                } px-2 py-1 rounded-md`}>
                   {token.change}
                 </p>
               </div>
