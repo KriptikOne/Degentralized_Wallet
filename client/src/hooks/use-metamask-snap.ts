@@ -8,8 +8,7 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
     url: window.location.href,
   },
   shouldShimWeb3: false,
-  connectWithMetaMask: true, // Force connection with MetaMask extension
-  enableDebug: true // Enable debug logs
+  enableAnalytics: true // Use enableAnalytics instead of enableDebug
 };
 
 export function useMetaMaskSnap() {
@@ -114,13 +113,7 @@ export function useMetaMaskSnap() {
         throw new Error('MetaMask not installed');
       }
 
-      // First disconnect the snap
-      await ethereum.request({
-        method: 'wallet_removeSnaps',
-        params: [[SNAP_ID]],
-      });
-
-      // Then disconnect from the site
+      // Revoke site permissions to disconnect
       await ethereum.request({
         method: 'wallet_requestPermissions',
         params: [{ eth_accounts: {} }],
