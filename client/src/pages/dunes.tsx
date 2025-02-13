@@ -381,7 +381,7 @@ export default function Dunes() {
                   <p className="text-sm text-black">{dune.amount}</p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-right bg-[#F5DEB3]/50 p-2 rounded-lg">
                 <p className="font-medium text-black">{dune.price}</p>
                 <p className="text-sm text-green-500">{dune.change}</p>
               </div>

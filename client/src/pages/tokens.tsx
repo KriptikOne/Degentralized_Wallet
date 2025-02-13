@@ -176,7 +176,7 @@ export default function Tokens() {
                   <p className="text-sm text-black">{token.amount}</p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-right bg-[#F5DEB3]/50 p-2 rounded-lg">
                 <p className="font-medium text-black">{token.price}</p>
                 <p className="text-sm text-green-500">{token.change}</p>
               </div>
