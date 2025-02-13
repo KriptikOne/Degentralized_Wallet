@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { type Inscription } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Download, Send, Home } from "lucide-react"; // Added Home import
+import { Home } from "lucide-react"; // Only import Home since we only use it for bottom nav
 import { cn, isMagicNumber, formatPNL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import confetti from 'canvas-confetti';
@@ -81,11 +81,9 @@ export default function Inscriptions() {
         {/* Action Buttons */}
         <div className="flex justify-center gap-4">
           <Button variant="outline" className="flex-1 max-w-[120px]">
-            <Send className="mr-2 h-4 w-4" />
             Send
           </Button>
           <Button variant="outline" className="flex-1 max-w-[120px]">
-            <Download className="mr-2 h-4 w-4" />
             Receive
           </Button>
         </div>
@@ -175,19 +173,6 @@ export default function Inscriptions() {
             ))}
           </div>
         )}
-      </div>
-
-      {/* Bottom Navigation Bar - Only Home button */}
-      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
-        <div className="flex justify-center p-2">
-          <button 
-            className="flex flex-col items-center p-2"
-            onClick={() => navigate("/")}
-          >
-            <Home className="h-5 w-5 mb-1" />
-            <span className="text-xs">Home</span>
-          </button>
-        </div>
       </div>
     </div>
   );
