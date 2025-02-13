@@ -22,16 +22,16 @@ import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 
 export default function NavHeader() {
-  const [location] = useLocation();
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
-  const { isConnected } = useMetaMaskSnap();
+  const { isConnected, disconnectSnap } = useMetaMaskSnap();
   const [renameOpen, setRenameOpen] = useState(false);
   const [currentWalletName, setCurrentWalletName] = useState("");
   const [selectedWallet, setSelectedWallet] = useState<number | null>(null);
   const { toast } = useToast();
   const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
+  const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
 
   useEffect(() => {
     const loadWallets = () => {
@@ -69,6 +69,23 @@ export default function NavHeader() {
     setSelectedWallet(walletId);
     setCurrentWalletName(currentName);
     setRenameOpen(true);
+  };
+
+  const handleDisconnectWallet = async () => {
+    try {
+      await disconnectSnap();
+      setDisconnectDialogOpen(false);
+      toast({
+        title: "Success",
+        description: "Wallet disconnected successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to disconnect wallet",
+        variant: "destructive",
+      });
+    }
   };
 
   const saveWalletName = () => {
@@ -127,8 +144,12 @@ export default function NavHeader() {
                 {isConnected && connectedAddress && (
                   <>
                     <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
-                    <DropdownMenuItem className="flex items-center justify-between cursor-default">
+                    <DropdownMenuItem 
+                      className="flex items-center justify-between cursor-pointer"
+                      onClick={() => setDisconnectDialogOpen(true)}
+                    >
                       <span className="font-mono text-sm truncate">{connectedAddress}</span>
+                      <span className="text-sm text-muted-foreground">(Click to disconnect)</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                   </>
@@ -194,6 +215,26 @@ export default function NavHeader() {
           </div>
         </nav>
       </div>
+
+      {/* Disconnect Confirmation Dialog */}
+      <Dialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Disconnect Wallet</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to disconnect your MetaMask wallet?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDisconnectDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDisconnectWallet}>
+              Disconnect
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Rename Wallet Dialog */}
       <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
