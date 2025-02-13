@@ -174,6 +174,19 @@ export default function Inscriptions() {
           </div>
         )}
       </div>
+
+      {/* Bottom Navigation - Home button centered */}
+      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
+        <div className="flex justify-center p-2">
+          <button 
+            className="flex flex-col items-center p-2"
+            onClick={() => navigate("/")}
+          >
+            <Home className="h-5 w-5 mb-1" />
+            <span className="text-xs">Home</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
