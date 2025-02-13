@@ -161,9 +161,9 @@ export default function Tokens() {
         {/* Token List */}
         <div className="bg-[#F5DEB3]/50 rounded-lg">
           {[
-            { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "+1.00%" },
+            { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%" },
             { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
-            { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "+7.05%" },
+            { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
             { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
           ].map((token) => (
             <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
@@ -178,7 +178,9 @@ export default function Tokens() {
               </div>
               <div className="text-right bg-[#F5DEB3]/50 p-2 rounded-lg">
                 <p className="font-medium text-black">{token.price}</p>
-                <p className="text-sm text-green-500">{token.change}</p>
+                <p className={`text-sm ${token.change.startsWith('+') ? 'text-green-500' : 'text-red-500'}`}>
+                  {token.change}
+                </p>
               </div>
             </div>
           ))}
