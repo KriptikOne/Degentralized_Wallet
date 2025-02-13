@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { SiDogecoin } from "react-icons/si";
+import { Bell, Settings, Send, Plus, Upload, Rocket, Home } from "lucide-react";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Rocket, Home } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { TopNavigation, NavItem } from "@/components/ui/top-navigation";
 
 export default function Dunes() {
   const [, navigate] = useLocation();
@@ -133,8 +133,23 @@ export default function Dunes() {
     }
   });
 
+  // Customize navigation items
+  const navigationItems: NavItem[] = [
+    {
+      icon: <Bell className="h-6 w-6" />,
+      onClick: () => navigate("/notifications"),
+      label: "Notifications"
+    },
+    {
+      icon: <Settings className="h-6 w-6" />,
+      onClick: () => navigate("/settings"),
+      label: "Settings"
+    }
+  ];
+
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30">
+      <TopNavigation items={navigationItems} className="bg-[#F5DEB3]/50" />
       <div className="p-4 mb-16">
         {/* Balance Display */}
         <div className="text-center mb-6 bg-[#F5DEB3]/50 p-4 rounded-lg">
