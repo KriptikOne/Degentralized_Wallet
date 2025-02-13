@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Home } from "lucide-react";
+import { Send, Plus, Upload } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -115,6 +115,7 @@ export default function Tokens() {
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${balances?.totalBalance || "0.00"}`}
           </h1>
+          <p className="text-red-500">↓ Đ846.38</p>
         </div>
 
         {/* Send DRC-20 Button */}
@@ -159,19 +160,25 @@ export default function Tokens() {
 
         {/* Token List */}
         <div className="bg-[#F5DEB3]/50 rounded-lg">
-          {balances?.tokens?.map((token: any) => (
-            <div key={token.ticker} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
+          {[
+            { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "+1.00%" },
+            { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
+            { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "+7.05%" },
+            { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
+          ].map((token) => (
+            <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388]">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full flex items-center justify-center">
                   <SiDogecoin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-black">{token.ticker}</h3>
-                  <p className="text-sm text-black">{token.balance}</p>
+                  <h3 className="font-medium text-black">{token.name}</h3>
+                  <p className="text-sm text-black">{token.amount}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-medium text-black">{`Đ${token.price || '0.00'}`}</p>
+                <p className="font-medium text-black">{token.price}</p>
+                <p className="text-sm text-green-500">{token.change}</p>
               </div>
             </div>
           ))}
@@ -181,13 +188,7 @@ export default function Tokens() {
       {/* Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="flex justify-center p-2">
-          <button 
-            className="flex flex-col items-center p-2"
-            onClick={() => navigate("/")}
-          >
-            <Home className="h-5 w-5 mb-1" />
-            <span className="text-xs">Home</span>
-          </button>
+          {/* Home icon removed */}
         </div>
       </div>
     </div>
