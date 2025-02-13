@@ -1,5 +1,4 @@
 import { MetaMaskInpageProvider } from '@metamask/providers';
-import { Snap } from '@metamask/snaps-types';
 
 declare global {
   interface Window {
@@ -21,13 +20,12 @@ export class SnapService {
     return SnapService.instance;
   }
 
+  // Connect and import wallet methods
   async connectSnap(): Promise<void> {
     const { ethereum } = window;
-
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-
     try {
       await ethereum.request({
         method: 'wallet_requestSnaps',
@@ -43,21 +41,17 @@ export class SnapService {
 
   async importWallet(seedPhrase: string): Promise<void> {
     const { ethereum } = window;
-
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-
     try {
       await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'importWallet',
-            params: {
-              seedPhrase
-            }
+            method: 'doge_importWallet',
+            params: { seedPhrase }
           }
         }
       });
@@ -67,49 +61,92 @@ export class SnapService {
     }
   }
 
-  // Get Dogecoin address and balance
-  async getAccountInfo(): Promise<{ address: string; balance: string }> {
+  // Account and transaction methods
+  async getAddress(addressIndex: number = 0): Promise<string> {
     const { ethereum } = window;
-
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-
     try {
-      const response = await ethereum.request({
+      const address = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'getAccountInfo'
+            method: 'doge_getAddress',
+            params: { addressIndex }
           }
         }
       });
-      return response as { address: string; balance: string };
+      return address as string;
     } catch (error) {
-      console.error('Failed to get account info:', error);
-      throw new Error('Failed to get Dogecoin account information');
+      console.error('Failed to get address:', error);
+      throw new Error('Failed to get Dogecoin address');
     }
   }
 
-  // Send DOGE transaction
-  async sendTransaction(toAddress: string, amount: string): Promise<string> {
+  async getBalance(addressIndex: number = 0): Promise<string> {
     const { ethereum } = window;
-
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
+    try {
+      const balance = await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: 'doge_getBalance',
+            params: { addressIndex }
+          }
+        }
+      });
+      return balance as string;
+    } catch (error) {
+      console.error('Failed to get balance:', error);
+      throw new Error('Failed to get Dogecoin balance');
+    }
+  }
 
+  async getTransactions(addressIndex: number = 0): Promise<any[]> {
+    const { ethereum } = window;
+    if (!ethereum) {
+      throw new Error('MetaMask is not installed');
+    }
+    try {
+      const transactions = await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: 'doge_getTransactions',
+            params: { addressIndex }
+          }
+        }
+      });
+      return transactions as any[];
+    } catch (error) {
+      console.error('Failed to get transactions:', error);
+      throw new Error('Failed to get Dogecoin transactions');
+    }
+  }
+
+  async sendTransaction(toAddress: string, amountInSatoshi: number, addressIndex: number = 0): Promise<string> {
+    const { ethereum } = window;
+    if (!ethereum) {
+      throw new Error('MetaMask is not installed');
+    }
     try {
       const txId = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'sendTransaction',
+            method: 'doge_makeTransaction',
             params: {
-              to: toAddress,
-              amount: amount
+              addressIndex,
+              toAddress,
+              amountInSatoshi
             }
           }
         }
@@ -121,53 +158,120 @@ export class SnapService {
     }
   }
 
-  // DRC-20 Token Operations
-  async mintDRC20(ticker: string, amount: string): Promise<string> {
+  // DRC-20 methods
+  async deployDRC20(params: {
+    ticker: string;
+    maxSupply: number;
+    lim?: number;
+    decimals?: number;
+    addressIndex?: number;
+  }): Promise<[string, string]> {
     const { ethereum } = window;
-
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-
     try {
-      const txId = await ethereum.request({
+      const [commitTxId, revealTxId] = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'mintDRC20',
+            method: 'doge_deployDrc20',
             params: {
-              ticker,
-              amount
+              ...params,
+              addressIndex: params.addressIndex || 0
             }
           }
         }
       });
-      return txId as string;
+      return [commitTxId, revealTxId] as [string, string];
+    } catch (error) {
+      console.error('Failed to deploy DRC-20:', error);
+      throw new Error('Failed to deploy DRC-20 token');
+    }
+  }
+
+  async mintDRC20(params: {
+    ticker: string;
+    amount: string;
+    addressIndex?: number;
+  }): Promise<[string, string]> {
+    const { ethereum } = window;
+    if (!ethereum) {
+      throw new Error('MetaMask is not installed');
+    }
+    try {
+      const [commitTxId, revealTxId] = await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: 'doge_mintDrc20',
+            params: {
+              ...params,
+              addressIndex: params.addressIndex || 0
+            }
+          }
+        }
+      });
+      return [commitTxId, revealTxId] as [string, string];
     } catch (error) {
       console.error('Failed to mint DRC-20:', error);
       throw new Error('Failed to mint DRC-20 token');
     }
   }
 
-  async sendDRC20(ticker: string, toAddress: string, amount: string): Promise<string> {
+  async mintTransferDRC20(params: {
+    ticker: string;
+    amount: string;
+    addressIndex?: number;
+  }): Promise<[string, string]> {
     const { ethereum } = window;
-
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
+    try {
+      const [commitTxId, revealTxId] = await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: 'doge_mintTransferDrc20',
+            params: {
+              ...params,
+              addressIndex: params.addressIndex || 0
+            }
+          }
+        }
+      });
+      return [commitTxId, revealTxId] as [string, string];
+    } catch (error) {
+      console.error('Failed to mint transfer DRC-20:', error);
+      throw new Error('Failed to mint transfer DRC-20 token');
+    }
+  }
 
+  async sendDRC20(params: {
+    ticker: string;
+    amount: string;
+    toAddress: string;
+    utxo: string;
+    addressIndex?: number;
+  }): Promise<string> {
+    const { ethereum } = window;
+    if (!ethereum) {
+      throw new Error('MetaMask is not installed');
+    }
     try {
       const txId = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'sendDRC20',
+            method: 'doge_sendDrc20',
             params: {
-              ticker,
-              to: toAddress,
-              amount
+              ...params,
+              addressIndex: params.addressIndex || 0
             }
           }
         }
@@ -179,24 +283,27 @@ export class SnapService {
     }
   }
 
-  // Doginals Operations
-  async sendDoginal(inscriptionId: string, toAddress: string): Promise<string> {
+  // Doginals methods
+  async sendDoginal(params: {
+    utxo: string;
+    toAddress: string;
+    outputIndex?: number;
+    addressIndex?: number;
+  }): Promise<string> {
     const { ethereum } = window;
-
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-
     try {
       const txId = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'sendDoginal',
+            method: 'doge_sendDoginal',
             params: {
-              inscriptionId,
-              to: toAddress
+              ...params,
+              addressIndex: params.addressIndex || 0
             }
           }
         }
@@ -208,110 +315,36 @@ export class SnapService {
     }
   }
 
-  async inscribeDoginal(content: string, contentType: string): Promise<string> {
+  async inscribeDoginal(params: {
+    data: string;
+    addressIndex?: number;
+  }): Promise<[string, string]> {
     const { ethereum } = window;
-
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-
     try {
-      const txId = await ethereum.request({
+      const [commitTxId, revealTxId] = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'inscribeDoginal',
+            method: 'doge_inscribeData',
             params: {
-              content,
-              contentType
+              ...params,
+              addressIndex: params.addressIndex || 0
             }
           }
         }
       });
-      return txId as string;
+      return [commitTxId, revealTxId] as [string, string];
     } catch (error) {
       console.error('Failed to inscribe Doginal:', error);
       throw new Error('Failed to inscribe Doginal');
     }
   }
 
-  // New methods from README
-  async deployDRC20(ticker: string, maxSupply: number, lim?: number, decimals?: number): Promise<[string, string]> {
-    const { ethereum } = window;
-    if (!ethereum) {
-      throw new Error('MetaMask is not installed');
-    }
-    try {
-      const response = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'deployDRC20',
-            params: {
-              ticker,
-              maxSupply,
-              lim,
-              decimals
-            }
-          }
-        }
-      });
-      return response as [string, string];
-    } catch (error) {
-      console.error('Failed to deploy DRC-20:', error);
-      throw new Error('Failed to deploy DRC-20 token');
-    }
-  }
-
-  async getDRC20Balance(addressIndex: number): Promise<any> {
-    const { ethereum } = window;
-    if (!ethereum) {
-      throw new Error('MetaMask is not installed');
-    }
-    try {
-      const balance = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'getDRC20Balance',
-            params: { addressIndex }
-          }
-        }
-      });
-      return balance;
-    } catch (error) {
-      console.error('Failed to get DRC-20 balance:', error);
-      throw new Error('Failed to get DRC-20 balance');
-    }
-  }
-
-  async getDRC20TokenInfo(ticker: string): Promise<any> {
-    const { ethereum } = window;
-    if (!ethereum) {
-      throw new Error('MetaMask is not installed');
-    }
-    try {
-      const tokenInfo = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'getDRC20TokenInfo',
-            params: { ticker }
-          }
-        }
-      });
-      return tokenInfo;
-    } catch (error) {
-      console.error('Failed to get DRC-20 token info:', error);
-      throw new Error('Failed to get DRC-20 token info');
-    }
-  }
-
-
+  // Dunes methods
   async openDune(params: {
     tick: string;
     symbol: string;
@@ -325,6 +358,7 @@ export class SnapService {
     premine: string;
     turbo: boolean;
     openMint: boolean;
+    addressIndex?: number;
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) {
@@ -336,8 +370,11 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'openDune',
-            params
+            method: 'doge_openDune',
+            params: {
+              ...params,
+              addressIndex: params.addressIndex || 0
+            }
           }
         }
       });
@@ -348,7 +385,12 @@ export class SnapService {
     }
   }
 
-  async mintDune(id: string, amount: string, receiver: string): Promise<string> {
+  async mintDune(params: {
+    id: string;
+    amount: string;
+    receiver: string;
+    addressIndex?: number;
+  }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
@@ -359,8 +401,11 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'mintDune',
-            params: { id, amount, receiver }
+            method: 'doge_mintDune',
+            params: {
+              ...params,
+              addressIndex: params.addressIndex || 0
+            }
           }
         }
       });
@@ -371,7 +416,12 @@ export class SnapService {
     }
   }
 
-  async splitDune(dune: string, addresses: string[], amounts: number[]): Promise<string> {
+  async sendDune(params: {
+    dune: string;
+    amount: number;
+    toAddress: string;
+    addressIndex?: number;
+  }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
@@ -382,8 +432,42 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'splitDune',
-            params: { dune, addresses, amounts }
+            method: 'doge_sendDune',
+            params: {
+              ...params,
+              addressIndex: params.addressIndex || 0
+            }
+          }
+        }
+      });
+      return txId as string;
+    } catch (error) {
+      console.error('Failed to send Dune:', error);
+      throw new Error('Failed to send Dune');
+    }
+  }
+
+  async splitDune(params: {
+    dune: string;
+    addresses: string[];
+    amounts: number[];
+    addressIndex?: number;
+  }): Promise<string> {
+    const { ethereum } = window;
+    if (!ethereum) {
+      throw new Error('MetaMask is not installed');
+    }
+    try {
+      const txId = await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: 'doge_splitDune',
+            params: {
+              ...params,
+              addressIndex: params.addressIndex || 0
+            }
           }
         }
       });
@@ -391,52 +475,6 @@ export class SnapService {
     } catch (error) {
       console.error('Failed to split Dune:', error);
       throw new Error('Failed to split Dune');
-    }
-  }
-
-  async getDuneBalancesForAccount(addressIndex: number): Promise<Map<string, any>> {
-    const { ethereum } = window;
-    if (!ethereum) {
-      throw new Error('MetaMask is not installed');
-    }
-    try {
-      const balances = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'getDuneBalancesForAccount',
-            params: { addressIndex }
-          }
-        }
-      });
-      return balances as Map<string, any>;
-    } catch (error) {
-      console.error('Failed to get Dune balances:', error);
-      throw new Error('Failed to get Dune balances');
-    }
-  }
-
-  async getDuneMetadata(duneId?: string, duneName?: string): Promise<any> {
-    const { ethereum } = window;
-    if (!ethereum) {
-      throw new Error('MetaMask is not installed');
-    }
-    try {
-      const info = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'getDuneMetadata',
-            params: { duneId, duneName }
-          }
-        }
-      });
-      return info;
-    } catch (error) {
-      console.error('Failed to get Dune metadata:', error);
-      throw new Error('Failed to get Dune metadata');
     }
   }
 }
