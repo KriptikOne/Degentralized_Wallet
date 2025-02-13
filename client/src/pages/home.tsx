@@ -30,7 +30,7 @@ export default function Home() {
             <h1 className="text-4xl font-bold text-primary">
               Ð{mainWallet?.balance.toFixed(3) || "0.000"}
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground bg-red-500/10 text-red-500 inline-block px-2 py-1 rounded-md">
               ${((mainWallet?.balance || 0) * 0.252).toFixed(2)} USD
             </p>
           </div>
@@ -73,7 +73,9 @@ export default function Home() {
                   <p className="text-sm text-black/70">{tx.time}</p>
                 </div>
                 <div className={`px-3 py-1 rounded-full ${
-                  tx.amount.startsWith('+') ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
+                  tx.amount.startsWith('+') 
+                    ? 'text-green-500 bg-green-500/10' 
+                    : 'text-red-500 bg-red-500/10'
                 }`}>
                   {tx.amount}
                 </div>
