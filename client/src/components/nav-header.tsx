@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
-import { Bell, Plus, Upload, ChevronRight, Settings, Wallet } from "lucide-react";
+import { Bell, Plus, Upload, ChevronRight, Settings, Wallet, Edit2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +15,11 @@ import { secureStorage } from "@/lib/secure-storage";
 import { useEffect, useState } from "react";
 import { type SecureWallet } from "@/lib/secure-storage";
 import { useMetaMaskSnap } from "@/hooks/use-metamask-snap";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { snapService } from "@/lib/snap-service";
+import { useToast } from "@/hooks/use-toast";
 
 export default function NavHeader() {
   const [location] = useLocation();
@@ -22,6 +27,11 @@ export default function NavHeader() {
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
   const { isConnected } = useMetaMaskSnap();
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [currentWalletName, setCurrentWalletName] = useState("");
+  const [selectedWallet, setSelectedWallet] = useState<number | null>(null);
+  const { toast } = useToast();
+  const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
 
   useEffect(() => {
     const loadWallets = () => {
@@ -34,16 +44,50 @@ export default function NavHeader() {
     return () => window.removeEventListener('storage', loadWallets);
   }, []);
 
+  useEffect(() => {
+    const fetchConnectedAddress = async () => {
+      if (isConnected) {
+        try {
+          const address = await snapService.getAddress();
+          setConnectedAddress(address);
+        } catch (error) {
+          console.error('Error fetching connected address:', error);
+        }
+      } else {
+        setConnectedAddress(null);
+      }
+    };
+    fetchConnectedAddress();
+  }, [isConnected]);
+
   const handleSwitchWallet = (walletId: number) => {
     secureStorage.setCurrentWallet(walletId);
     setCurrentWalletId(walletId);
+  };
+
+  const handleRenameWallet = (walletId: number, currentName: string) => {
+    setSelectedWallet(walletId);
+    setCurrentWalletName(currentName);
+    setRenameOpen(true);
+  };
+
+  const saveWalletName = () => {
+    if (selectedWallet && currentWalletName.trim()) {
+      const updatedWallets = secureStorage.getWallets().map(wallet => 
+        wallet.id === selectedWallet ? { ...wallet, name: currentWalletName.trim() } : wallet
+      );
+      secureStorage.saveWallets(updatedWallets);
+      setWallets(updatedWallets);
+      setRenameOpen(false);
+      toast({ title: "Wallet renamed successfully" });
+    }
   };
 
   return (
     <header className="border-b dark:border-gray-800">
       <div className="container mx-auto px-4 py-4">
         <nav className="flex items-center">
-          {/* Left side - Theme Toggle and Settings (Home removed) */}
+          {/* Left side - Theme Toggle and Settings */}
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Button 
@@ -72,28 +116,49 @@ export default function NavHeader() {
           <div className="flex items-center gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" title="Wallet Options" className="relative">
-                  <Wallet className="h-5 w-5" />
+                <Button variant="ghost" size="icon" title="Wallet Options" className="relative flex items-center gap-2">
                   {isConnected && (
-                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+                    <div className="w-2 h-2 bg-green-500 rounded-full" />
                   )}
+                  <Wallet className="h-5 w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuContent align="end" className="w-72">
+                {isConnected && connectedAddress && (
+                  <>
+                    <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
+                    <DropdownMenuItem className="flex items-center justify-between cursor-default">
+                      <span className="font-mono text-sm truncate">{connectedAddress}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+
                 {wallets.length > 0 && (
                   <>
-                    <DropdownMenuLabel>Connected Wallets</DropdownMenuLabel>
+                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {wallets.map((wallet) => (
                       <DropdownMenuItem
                         key={wallet.id}
-                        onClick={() => handleSwitchWallet(wallet.id)}
                         className="flex items-center justify-between"
                       >
-                        <span className="truncate flex-1">{wallet.name}</span>
-                        {currentWalletId === wallet.id && (
-                          <ChevronRight className="h-4 w-4 ml-2" />
-                        )}
+                        <div className="flex items-center gap-2 flex-1">
+                          <span className="truncate">{wallet.name}</span>
+                          {currentWalletId === wallet.id && (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRenameWallet(wallet.id, wallet.name);
+                          }}
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
                       </DropdownMenuItem>
                     ))}
                     <DropdownMenuSeparator />
@@ -122,12 +187,44 @@ export default function NavHeader() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
             <Button variant="ghost" size="icon" title="Notifications">
               <Bell className="h-5 w-5" />
             </Button>
           </div>
         </nav>
       </div>
+
+      {/* Rename Wallet Dialog */}
+      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename Wallet</DialogTitle>
+            <DialogDescription>
+              Enter a new name for your wallet
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="walletName">Wallet Name</Label>
+              <Input
+                id="walletName"
+                value={currentWalletName}
+                onChange={(e) => setCurrentWalletName(e.target.value)}
+                placeholder="Enter wallet name"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setRenameOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={saveWalletName}>
+                Save
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }
