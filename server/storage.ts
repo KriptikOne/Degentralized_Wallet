@@ -53,7 +53,7 @@ export class MemStorage implements IStorage {
       id: this.currentIds.contact++,
       walletId: 1, // Default wallet ID
       name: "GreatApe42069",
-      address: "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L", 
+      address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH", 
       createdAt: new Date()
     };
     this.contacts.set(creatorContact.id, creatorContact);
