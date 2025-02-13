@@ -113,10 +113,19 @@ export function useMetaMaskSnap() {
       if (!ethereum) {
         throw new Error('MetaMask not installed');
       }
+
+      // First disconnect the snap
       await ethereum.request({
         method: 'wallet_removeSnaps',
         params: [[SNAP_ID]],
       });
+
+      // Then disconnect from the site
+      await ethereum.request({
+        method: 'wallet_requestPermissions',
+        params: [{ eth_accounts: {} }],
+      });
+
       setIsConnected(false);
       setIsInstalled(false);
       setError(null);

@@ -14,12 +14,14 @@ import {
 import { secureStorage } from "@/lib/secure-storage";
 import { useEffect, useState } from "react";
 import { type SecureWallet } from "@/lib/secure-storage";
+import { useMetaMaskSnap } from "@/hooks/use-metamask-snap";
 
 export default function NavHeader() {
   const [location] = useLocation();
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
+  const { isConnected } = useMetaMaskSnap();
 
   useEffect(() => {
     const loadWallets = () => {
@@ -70,8 +72,11 @@ export default function NavHeader() {
           <div className="flex items-center gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" title="Wallet Options">
+                <Button variant="ghost" size="icon" title="Wallet Options" className="relative">
                   <Wallet className="h-5 w-5" />
+                  {isConnected && (
+                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full border-2 border-background" />
+                  )}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
