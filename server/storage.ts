@@ -1,4 +1,4 @@
-import { type Wallet, type Transaction, type Inscription, type InsertWallet, type InsertTransaction, type InsertInscription } from "@shared/schema";
+import { type Wallet, type Transaction, type Inscription, type Contact, type InsertWallet, type InsertTransaction, type InsertInscription, type InsertContact } from "@shared/schema";
 
 export interface IStorage {
   // Wallet operations
@@ -14,19 +14,38 @@ export interface IStorage {
   // Inscription operations
   getInscriptions(walletId: number): Promise<Inscription[]>;
   createInscription(inscription: InsertInscription): Promise<Inscription>;
+
+  // Contact operations
+  getContact(id: number): Promise<Contact | undefined>;
+  getContactByAddress(address: string, walletId: number): Promise<Contact | undefined>;
+  getContactByName(name: string, walletId: number): Promise<Contact | undefined>;
+  listContacts(walletId: number): Promise<Contact[]>;
+  createContact(contact: InsertContact): Promise<Contact>;
 }
 
 export class MemStorage implements IStorage {
   private wallets: Map<number, Wallet>;
   private transactions: Map<number, Transaction>;
   private inscriptions: Map<number, Inscription>;
-  private currentIds: { wallet: number; transaction: number; inscription: number };
+  private contacts: Map<number, Contact>;
+  private currentIds: { 
+    wallet: number; 
+    transaction: number; 
+    inscription: number;
+    contact: number;
+  };
 
   constructor() {
     this.wallets = new Map();
     this.transactions = new Map();
     this.inscriptions = new Map();
-    this.currentIds = { wallet: 1, transaction: 1, inscription: 1 };
+    this.contacts = new Map();
+    this.currentIds = { 
+      wallet: 1, 
+      transaction: 1, 
+      inscription: 1,
+      contact: 1 
+    };
 
     // Add some sample inscriptions
     const sampleInscriptions = [
@@ -75,7 +94,11 @@ export class MemStorage implements IStorage {
 
   async createTransaction(transaction: InsertTransaction): Promise<Transaction> {
     const id = this.currentIds.transaction++;
-    const newTransaction: Transaction = { ...transaction, id };
+    const newTransaction: Transaction = { 
+      ...transaction, 
+      id,
+      timestamp: new Date() 
+    };
     this.transactions.set(id, newTransaction);
     return newTransaction;
   }
@@ -87,9 +110,44 @@ export class MemStorage implements IStorage {
 
   async createInscription(inscription: InsertInscription): Promise<Inscription> {
     const id = this.currentIds.inscription++;
-    const newInscription: Inscription = { ...inscription, id };
+    const newInscription: Inscription = { 
+      ...inscription, 
+      id,
+      metadata: inscription.metadata || {} 
+    };
     this.inscriptions.set(id, newInscription);
     return newInscription;
+  }
+
+  // Contact operations
+  async getContact(id: number): Promise<Contact | undefined> {
+    return this.contacts.get(id);
+  }
+
+  async getContactByAddress(address: string, walletId: number): Promise<Contact | undefined> {
+    return Array.from(this.contacts.values())
+      .find(c => c.address === address && c.walletId === walletId);
+  }
+
+  async getContactByName(name: string, walletId: number): Promise<Contact | undefined> {
+    return Array.from(this.contacts.values())
+      .find(c => c.name === name && c.walletId === walletId);
+  }
+
+  async listContacts(walletId: number): Promise<Contact[]> {
+    return Array.from(this.contacts.values())
+      .filter(c => c.walletId === walletId);
+  }
+
+  async createContact(contact: InsertContact): Promise<Contact> {
+    const id = this.currentIds.contact++;
+    const newContact: Contact = {
+      ...contact,
+      id,
+      createdAt: new Date()
+    };
+    this.contacts.set(id, newContact);
+    return newContact;
   }
 }
 

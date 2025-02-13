@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertWalletSchema, insertTransactionSchema } from "@shared/schema";
+import { insertWalletSchema, insertTransactionSchema, insertContactSchema } from "@shared/schema";
 import { z } from "zod";
 
 export function registerRoutes(app: Express): Server {
@@ -68,6 +68,60 @@ export function registerRoutes(app: Express): Server {
   app.get("/api/wallets/:id/inscriptions", async (req, res) => {
     const inscriptions = await storage.getInscriptions(parseInt(req.params.id));
     res.json(inscriptions);
+  });
+
+  // Contact routes
+  app.get("/api/wallets/:id/contacts", async (req, res) => {
+    const contacts = await storage.listContacts(parseInt(req.params.id));
+    res.json(contacts);
+  });
+
+  app.get("/api/contacts/:id", async (req, res) => {
+    const contact = await storage.getContact(parseInt(req.params.id));
+    if (!contact) {
+      res.status(404).json({ message: "Contact not found" });
+      return;
+    }
+    res.json(contact);
+  });
+
+  app.post("/api/contacts", async (req, res) => {
+    try {
+      const contact = insertContactSchema.parse(req.body);
+      const created = await storage.createContact(contact);
+      res.status(201).json(created);
+    } catch (e) {
+      if (e instanceof z.ZodError) {
+        res.status(400).json({ message: "Invalid contact data", errors: e.errors });
+        return;
+      }
+      throw e;
+    }
+  });
+
+  app.get("/api/contacts/search", async (req, res) => {
+    const { walletId, query } = req.query;
+    if (!walletId || typeof walletId !== 'string') {
+      res.status(400).json({ message: "walletId is required" });
+      return;
+    }
+
+    const parsedWalletId = parseInt(walletId);
+    if (typeof query === 'string') {
+      // Try to find by name first
+      const contactByName = await storage.getContactByName(query, parsedWalletId);
+      if (contactByName) {
+        res.json(contactByName);
+        return;
+      }
+      // Then try by address
+      const contactByAddress = await storage.getContactByAddress(query, parsedWalletId);
+      if (contactByAddress) {
+        res.json(contactByAddress);
+        return;
+      }
+    }
+    res.status(404).json({ message: "Contact not found" });
   });
 
   const httpServer = createServer(app);
