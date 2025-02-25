@@ -294,9 +294,9 @@ export default function Tokens() {
 
       {/* Create DRC20 Token Dialog */}
       <Dialog open={createTokenOpen} onOpenChange={setCreateTokenOpen}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3]/80 dark:bg-[#3A2E24] rounded-md">
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-amber-50 dark:bg-amber-900 rounded-md">
           <div className="relative">
-            <h2 className="text-xl font-semibold p-5 pb-0 text-black dark:text-white">
+            <h2 className="text-xl font-semibold p-5 pb-0 text-amber-900 dark:text-amber-50">
               {activeTab === "deploy" ? "Create" : "MINT"} DRC20 Token
             </h2>
 
@@ -331,7 +331,7 @@ export default function Tokens() {
                     id="address"
                     value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
                     onChange={(e) => setDeployData({ ...deployData, address: e.target.value })}
-                    className="bg-amber-50 dark:bg-amber-950/20"
+                    className="bg-amber-100 dark:bg-amber-800/70"
                   />
                 </div>
 
@@ -342,7 +342,7 @@ export default function Tokens() {
                     value={deployData.ticker}
                     onChange={(e) => setDeployData({ ...deployData, ticker: e.target.value })}
                     placeholder="e.g., DOGE"
-                    className="bg-amber-50 dark:bg-amber-950/20"
+                    className="bg-amber-100 dark:bg-amber-800/70"
                   />
                 </div>
 
@@ -354,7 +354,7 @@ export default function Tokens() {
                     value={deployData.maxSupply}
                     onChange={(e) => setDeployData({ ...deployData, maxSupply: e.target.value })}
                     placeholder="e.g., 21000000"
-                    className="bg-amber-50 dark:bg-amber-950/20"
+                    className="bg-amber-100 dark:bg-amber-800/70"
                   />
                 </div>
 
@@ -366,7 +366,7 @@ export default function Tokens() {
                     value={deployData.lim}
                     onChange={(e) => setDeployData({ ...deployData, lim: e.target.value })}
                     placeholder="e.g., 1000"
-                    className="bg-amber-50 dark:bg-amber-950/20"
+                    className="bg-amber-100 dark:bg-amber-800/70"
                   />
                 </div>
 
@@ -395,7 +395,7 @@ export default function Tokens() {
                   <Input
                     id="mintAddress"
                     value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
-                    className="bg-amber-50 dark:bg-amber-950/20"
+                    className="bg-amber-100 dark:bg-amber-800/70"
                     readOnly
                   />
                 </div>
@@ -407,7 +407,7 @@ export default function Tokens() {
                     value={mintData.ticker}
                     onChange={(e) => setMintData({ ...mintData, ticker: e.target.value })}
                     placeholder="e.g., DOGE"
-                    className="bg-amber-50 dark:bg-amber-950/20"
+                    className="bg-amber-100 dark:bg-amber-800/70"
                   />
                 </div>
 
@@ -418,7 +418,7 @@ export default function Tokens() {
                     value={mintData.amount}
                     onChange={(e) => setMintData({ ...mintData, amount: e.target.value })}
                     placeholder="e.g., 1000"
-                    className="bg-amber-50 dark:bg-amber-950/20"
+                    className="bg-amber-100 dark:bg-amber-800/70"
                   />
                 </div>
 
@@ -483,7 +483,7 @@ export default function Tokens() {
 
       {/* Send Modal */}
       <Dialog open={sendOpen} onOpenChange={setSendOpen}>
-        <DialogContent className="bg-[#F5DEB3]/80 dark:bg-[#3A2E24]">
+        <DialogContent className="bg-amber-50 dark:bg-amber-900">
           <DialogHeader>
             <DialogTitle>Send DRC-20 Tokens</DialogTitle>
             <DialogDescription>
@@ -498,7 +498,7 @@ export default function Tokens() {
                 value={sendData.ticker}
                 onChange={(e) => setSendData({ ...sendData, ticker: e.target.value })}
                 placeholder="e.g., DOGE"
-                className="bg-amber-50 dark:bg-amber-950/20"
+                className="bg-amber-100 dark:bg-amber-800/70"
               />
             </div>
             <div>
@@ -508,7 +508,7 @@ export default function Tokens() {
                 value={sendData.amount}
                 onChange={(e) => setSendData({ ...sendData, amount: e.target.value })}
                 placeholder="e.g., 100"
-                className="bg-amber-50 dark:bg-amber-950/20"
+                className="bg-amber-100 dark:bg-amber-800/70"
               />
             </div>
             <div>
@@ -518,7 +518,7 @@ export default function Tokens() {
                 value={sendData.toAddress}
                 onChange={(e) => setSendData({ ...sendData, toAddress: e.target.value })}
                 placeholder="D..."
-                className="bg-amber-50 dark:bg-amber-950/20"
+                className="bg-amber-100 dark:bg-amber-800/70"
               />
             </div>
             <div>
@@ -528,7 +528,7 @@ export default function Tokens() {
                 value={sendData.utxo}
                 onChange={(e) => setSendData({ ...sendData, utxo: e.target.value })}
                 placeholder="Transaction ID..."
-                className="bg-amber-50 dark:bg-amber-950/20"
+                className="bg-amber-100 dark:bg-amber-800/70"
               />
             </div>
             <Button 
