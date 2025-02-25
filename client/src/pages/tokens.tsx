@@ -195,9 +195,9 @@ export default function Tokens() {
           </h1>
           <p className="text-red-500 bg-red-500/10 inline-block px-2 py-1 rounded-md">↓ Đ846.38</p>
 
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             className="absolute top-2 right-2 text-primary"
             onClick={handleRefreshBalance}
             disabled={refreshing}
@@ -207,8 +207,8 @@ export default function Tokens() {
         </div>
 
         {/* Send DRC-20 Button */}
-        <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           className="w-full mb-4 border-[#E6C388] dark:border-primary"
           onClick={() => setSendOpen(true)}
         >
@@ -218,16 +218,16 @@ export default function Tokens() {
 
         {/* Deploy and Mint Buttons */}
         <div className="grid grid-cols-2 gap-4 mb-4">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             className="border-[#E6C388] dark:border-primary"
             onClick={openDeployModal}
           >
             <Plus className="mr-2 h-4 w-4" />
             Deploy DRC-20
           </Button>
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             className="border-[#E6C388] dark:border-primary"
             onClick={openMintModal}
           >
@@ -237,8 +237,8 @@ export default function Tokens() {
         </div>
 
         {/* Swap Button */}
-        <Button 
-          variant="outline" 
+        <Button
+          variant="outline"
           className="w-full mb-4 rounded-full border-[#E6C388] dark:border-primary"
         >
           Swap DRC-20
@@ -247,7 +247,7 @@ export default function Tokens() {
         {/* DRC-20/Dunes Navigation */}
         <div className="flex gap-2 mb-4">
           <span className="text-primary font-medium">DRC-20</span>
-          <button 
+          <button
             className="text-black dark:text-primary/50 hover:text-primary transition-colors"
             onClick={() => navigate("/dunes")}
           >
@@ -258,7 +258,7 @@ export default function Tokens() {
         {/* Token List with Refresh Button */}
         <div className="bg-[#F5DEB3] dark:bg-black rounded-lg relative">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
-            <h2 className="font-semibold dark:text-amber-400">Your DRC-20 Tokens</h2>
+            <h2 className="font-semibold dark:text-white">Your DRC-20 Tokens</h2>
           </div>
 
           {[
@@ -280,8 +280,8 @@ export default function Tokens() {
               <div className="text-right">
                 <p className="font-medium text-black dark:text-primary">{token.price}</p>
                 <p className={`text-sm ${
-                  token.change.startsWith('+') 
-                    ? 'text-green-500 bg-green-500/10' 
+                  token.change.startsWith('+')
+                    ? 'text-green-500 bg-green-500/10'
                     : 'text-red-500 bg-red-500/10'
                 } px-2 py-1 rounded-md`}>
                   {token.change}
@@ -316,9 +316,9 @@ export default function Tokens() {
               >
                 <span className={activeTab === "mint" ? "text-amber-600 dark:text-amber-400 font-semibold" : "text-amber-600/70 dark:text-amber-400/50"}>Mint</span>
               </Button>
-              <CircleHelp 
-                className="h-5 w-5 text-amber-500 dark:text-amber-400 mr-5 mt-2 cursor-pointer" 
-                onClick={() => setShowHelp(true)} 
+              <CircleHelp
+                className="h-5 w-5 text-amber-500 dark:text-amber-400 mr-5 mt-2 cursor-pointer"
+                onClick={() => setShowHelp(true)}
               />
             </div>
 
@@ -370,7 +370,7 @@ export default function Tokens() {
                   />
                 </div>
 
-                <Button 
+                <Button
                   className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
                   onClick={handleDeploy}
                   disabled={loading || !deployData.ticker || !deployData.maxSupply}
@@ -422,7 +422,7 @@ export default function Tokens() {
                   />
                 </div>
 
-                <Button 
+                <Button
                   className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
                   onClick={handleMint}
                   disabled={loading || !mintData.ticker || !mintData.amount}
@@ -470,8 +470,8 @@ export default function Tokens() {
               Such Documentation! Very Help! Wow! ✨
             </div>
 
-            <Button 
-              onClick={() => setShowHelp(false)} 
+            <Button
+              onClick={() => setShowHelp(false)}
               variant="outline"
               className="w-full border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F8EED8] dark:hover:bg-[#483000]"
             >
@@ -531,7 +531,7 @@ export default function Tokens() {
                 className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
               />
             </div>
-            <Button 
+            <Button
               className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
               onClick={handleSend}
               disabled={loading || !sendData.ticker || !sendData.amount || !sendData.toAddress || !sendData.utxo}
