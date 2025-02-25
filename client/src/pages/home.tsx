@@ -123,7 +123,7 @@ export default function Home() {
               { user: "Heimdall", time: "a month ago", amount: "+0.001" },
               { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
             ].map((tx, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80">
+              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
                 <div className="flex flex-col">
                   <h3 className="font-medium text-black dark:text-primary">{tx.user}</h3>
                   <p className="text-sm text-black/70 dark:text-primary/70">{tx.time}</p>

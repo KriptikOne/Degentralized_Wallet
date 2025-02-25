@@ -167,14 +167,12 @@ export default function Tokens() {
   const openDeployModal = () => {
     setActiveTab("deploy");
     setCreateTokenOpen(true);
-    console.log("Deploy modal opened");
   };
 
   // Function to handle opening mint modal
   const openMintModal = () => {
     setActiveTab("mint");
     setCreateTokenOpen(true);
-    console.log("Mint modal opened");
   };
 
   return (
@@ -261,34 +259,36 @@ export default function Tokens() {
             <h2 className="font-semibold dark:text-amber-400">Your DRC-20 Tokens</h2>
           </div>
 
-          {[
-            { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%" },
-            { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
-            { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
-            { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
-          ].map((token) => (
-            <div key={token.name} className="flex items-center justify-between p-4 border-b border-[#E6C388] dark:border-primary">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center">
-                  <SiDogecoin className="w-5 h-5 text-primary" />
+          <div className="space-y-4 mt-4">
+            {[
+              { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%" },
+              { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
+              { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
+              { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
+            ].map((token) => (
+              <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center">
+                    <SiDogecoin className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-medium text-black dark:text-primary">{token.name}</h3>
+                    <p className="text-sm text-black dark:text-primary/70">{token.amount}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-medium text-black dark:text-primary">{token.name}</h3>
-                  <p className="text-sm text-black dark:text-primary/70">{token.amount}</p>
+                <div className="text-right">
+                  <p className="font-medium text-black dark:text-primary">{token.price}</p>
+                  <p className={`text-sm ${
+                    token.change.startsWith('+')
+                      ? 'text-green-500 bg-green-500/10'
+                      : 'text-red-500 bg-red-500/10'
+                  } px-2 py-1 rounded-md`}>
+                    {token.change}
+                  </p>
                 </div>
               </div>
-              <div className="text-right">
-                <p className="font-medium text-black dark:text-primary">{token.price}</p>
-                <p className={`text-sm ${
-                  token.change.startsWith('+')
-                    ? 'text-green-500 bg-green-500/10'
-                    : 'text-red-500 bg-red-500/10'
-                } px-2 py-1 rounded-md`}>
-                  {token.change}
-                </p>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
 

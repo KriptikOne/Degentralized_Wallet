@@ -416,34 +416,36 @@ export default function Dunes() {
             <h2 className="font-semibold dark:text-amber-400">Your Dunes</h2>
           </div>
 
-          {[
-            { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%" },
-            { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
-            { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
-            { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" }
-          ].map((dune) => (
-            <div key={dune.name} className="flex items-center justify-between p-4 border-b border-[#E6C388] dark:border-primary">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center">
-                  <SiDogecoin className="w-5 h-5 text-primary" />
+          <div className="space-y-4 mt-4">
+            {[
+              { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%" },
+              { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
+              { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
+              { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" }
+            ].map((dune) => (
+              <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center">
+                    <SiDogecoin className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-medium text-black dark:text-primary">{dune.name}</h3>
+                    <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-medium text-black dark:text-primary">{dune.name}</h3>
-                  <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
+                <div className="text-right">
+                  <p className="font-medium text-black dark:text-primary">{dune.price}</p>
+                  <p className={`text-sm ${
+                    dune.change.startsWith('+') 
+                      ? 'text-green-500 bg-green-500/10' 
+                      : 'text-red-500 bg-red-500/10'
+                  } px-2 py-1 rounded-md`}>
+                    {dune.change}
+                  </p>
                 </div>
               </div>
-              <div className="text-right">
-                <p className="font-medium text-black dark:text-primary">{dune.price}</p>
-                <p className={`text-sm ${
-                  dune.change.startsWith('+') 
-                    ? 'text-green-500 bg-green-500/10' 
-                    : 'text-red-500 bg-red-500/10'
-                } px-2 py-1 rounded-md`}>
-                  {dune.change}
-                </p>
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </div>
