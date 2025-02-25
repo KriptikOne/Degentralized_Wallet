@@ -184,7 +184,7 @@ export default function Dunes() {
                 Send Dunes
               </Button>
             </DialogTrigger>
-            <DialogContent className="bg-white dark:bg-background">
+            <DialogContent className="bg-[#F5DEB3]/80 dark:bg-[#3A2E24]">
               <DialogHeader>
                 <DialogTitle>Send Dune</DialogTitle>
                 <DialogDescription>
@@ -198,6 +198,7 @@ export default function Dunes() {
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
                     placeholder="Enter Dune ID"
+                    className="bg-amber-50 dark:bg-amber-950/20"
                   />
                 </div>
                 <div>
@@ -207,6 +208,7 @@ export default function Dunes() {
                     onChange={(e) => setSendAmount(e.target.value)}
                     placeholder="Enter amount to send"
                     type="number"
+                    className="bg-amber-50 dark:bg-amber-950/20"
                   />
                 </div>
                 <div>
@@ -215,12 +217,13 @@ export default function Dunes() {
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
                     placeholder="Enter recipient's address"
+                    className="bg-amber-50 dark:bg-amber-950/20"
                   />
                 </div>
                 <Button 
                   onClick={() => sendMutation.mutate()}
                   disabled={sendMutation.isPending}
-                  className="w-full"
+                  className="w-full bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 text-white"
                 >
                   {sendMutation.isPending ? "Sending..." : "Send"}
                 </Button>
@@ -236,7 +239,7 @@ export default function Dunes() {
                 Mint Dunes
               </Button>
             </DialogTrigger>
-            <DialogContent className="bg-white dark:bg-background">
+            <DialogContent className="bg-[#F5DEB3]/80 dark:bg-[#3A2E24]">
               <DialogHeader>
                 <DialogTitle>Mint Dune</DialogTitle>
                 <DialogDescription>
@@ -250,6 +253,7 @@ export default function Dunes() {
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
                     placeholder="Enter Dune ID"
+                    className="bg-amber-50 dark:bg-amber-950/20"
                   />
                 </div>
                 <div>
@@ -259,6 +263,7 @@ export default function Dunes() {
                     onChange={(e) => setMintAmount(e.target.value)}
                     placeholder="Enter amount to mint"
                     type="number"
+                    className="bg-amber-50 dark:bg-amber-950/20"
                   />
                 </div>
                 <div>
@@ -267,12 +272,13 @@ export default function Dunes() {
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
                     placeholder="Enter recipient's address"
+                    className="bg-amber-50 dark:bg-amber-950/20"
                   />
                 </div>
                 <Button 
                   onClick={() => mintMutation.mutate()}
                   disabled={mintMutation.isPending}
-                  className="w-full"
+                  className="w-full bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 text-white"
                 >
                   {mintMutation.isPending ? "Minting..." : "Mint"}
                 </Button>
@@ -289,7 +295,7 @@ export default function Dunes() {
               Deploy Dunes
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-h-[90vh] overflow-y-auto bg-white dark:bg-background">
+          <DialogContent className="max-h-[90vh] overflow-y-auto bg-[#F5DEB3]/80 dark:bg-[#3A2E24]">
             <DialogHeader>
               <DialogTitle>Deploy New Dune</DialogTitle>
               <DialogDescription>
@@ -303,6 +309,7 @@ export default function Dunes() {
                   value={deployParams.tick}
                   onChange={(e) => setDeployParams({...deployParams, tick: e.target.value})}
                   placeholder="Enter ticker"
+                  className="bg-amber-50 dark:bg-amber-950/20"
                 />
               </div>
               <div>
@@ -311,6 +318,7 @@ export default function Dunes() {
                   value={deployParams.symbol}
                   onChange={(e) => setDeployParams({...deployParams, symbol: e.target.value})}
                   placeholder="Enter symbol"
+                  className="bg-amber-50 dark:bg-amber-950/20"
                 />
               </div>
               <div>
@@ -320,6 +328,7 @@ export default function Dunes() {
                   onChange={(e) => setDeployParams({...deployParams, limit: e.target.value})}
                   placeholder="Enter limit per mint"
                   type="number"
+                  className="bg-amber-50 dark:bg-amber-950/20"
                 />
               </div>
               <div>
@@ -329,6 +338,7 @@ export default function Dunes() {
                   onChange={(e) => setDeployParams({...deployParams, cap: e.target.value})}
                   placeholder="Enter total supply cap"
                   type="number"
+                  className="bg-amber-50 dark:bg-amber-950/20"
                 />
               </div>
               <div>
@@ -338,6 +348,7 @@ export default function Dunes() {
                   onChange={(e) => setDeployParams({...deployParams, divisibility: e.target.value})}
                   placeholder="Enter divisibility"
                   type="number"
+                  className="bg-amber-50 dark:bg-amber-950/20"
                 />
               </div>
               <div>
@@ -347,6 +358,7 @@ export default function Dunes() {
                   onChange={(e) => setDeployParams({...deployParams, premine: e.target.value})}
                   placeholder="Enter premine amount"
                   type="number"
+                  className="bg-amber-50 dark:bg-amber-950/20"
                 />
               </div>
               <div className="flex items-center justify-between">
@@ -366,7 +378,7 @@ export default function Dunes() {
               <Button 
                 onClick={() => deployMutation.mutate()}
                 disabled={deployMutation.isPending}
-                className="w-full"
+                className="w-full bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 text-white"
               >
                 {deployMutation.isPending ? "Deploying..." : "Deploy"}
               </Button>
@@ -397,14 +409,6 @@ export default function Dunes() {
         <div className="bg-[#F5DEB3]/50 dark:bg-background/50 rounded-lg relative">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary/50">
             <h2 className="font-semibold">Your Dunes</h2>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={handleRefreshBalance}
-              disabled={refreshing}
-            >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </Button>
           </div>
 
           {[

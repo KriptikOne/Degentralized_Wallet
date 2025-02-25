@@ -259,14 +259,6 @@ export default function Tokens() {
         <div className="bg-[#F5DEB3]/50 dark:bg-background/50 rounded-lg relative">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary/50">
             <h2 className="font-semibold">Your DRC-20 Tokens</h2>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={handleRefreshBalance}
-              disabled={refreshing}
-            >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </Button>
           </div>
 
           {[
@@ -302,19 +294,11 @@ export default function Tokens() {
 
       {/* Create DRC20 Token Dialog */}
       <Dialog open={createTokenOpen} onOpenChange={setCreateTokenOpen}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-white dark:bg-background rounded-md">
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3]/80 dark:bg-[#3A2E24] rounded-md">
           <div className="relative">
             <h2 className="text-xl font-semibold p-5 pb-0 text-black dark:text-white">
               {activeTab === "deploy" ? "Create" : "MINT"} DRC20 Token
             </h2>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="absolute right-2 top-2"
-              onClick={() => setCreateTokenOpen(false)}
-            >
-              <X className="h-4 w-4" />
-            </Button>
 
             {/* Tab Navigation */}
             <div className="flex mt-4">
@@ -499,7 +483,7 @@ export default function Tokens() {
 
       {/* Send Modal */}
       <Dialog open={sendOpen} onOpenChange={setSendOpen}>
-        <DialogContent className="bg-white dark:bg-background">
+        <DialogContent className="bg-[#F5DEB3]/80 dark:bg-[#3A2E24]">
           <DialogHeader>
             <DialogTitle>Send DRC-20 Tokens</DialogTitle>
             <DialogDescription>
@@ -514,6 +498,7 @@ export default function Tokens() {
                 value={sendData.ticker}
                 onChange={(e) => setSendData({ ...sendData, ticker: e.target.value })}
                 placeholder="e.g., DOGE"
+                className="bg-amber-50 dark:bg-amber-950/20"
               />
             </div>
             <div>
@@ -523,6 +508,7 @@ export default function Tokens() {
                 value={sendData.amount}
                 onChange={(e) => setSendData({ ...sendData, amount: e.target.value })}
                 placeholder="e.g., 100"
+                className="bg-amber-50 dark:bg-amber-950/20"
               />
             </div>
             <div>
@@ -532,6 +518,7 @@ export default function Tokens() {
                 value={sendData.toAddress}
                 onChange={(e) => setSendData({ ...sendData, toAddress: e.target.value })}
                 placeholder="D..."
+                className="bg-amber-50 dark:bg-amber-950/20"
               />
             </div>
             <div>
@@ -541,10 +528,11 @@ export default function Tokens() {
                 value={sendData.utxo}
                 onChange={(e) => setSendData({ ...sendData, utxo: e.target.value })}
                 placeholder="Transaction ID..."
+                className="bg-amber-50 dark:bg-amber-950/20"
               />
             </div>
             <Button 
-              className="w-full" 
+              className="w-full bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 text-white" 
               onClick={handleSend}
               disabled={loading || !sendData.ticker || !sendData.amount || !sendData.toAddress || !sendData.utxo}
             >
