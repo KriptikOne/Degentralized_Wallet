@@ -65,6 +65,8 @@ export function useMetaMaskSnap() {
         setIsInstalled(false);
         setIsConnected(false);
       }
+
+      setError(null);
     } catch (e) {
       console.error('Error initializing MetaMask:', e);
       cleanupState();
@@ -113,6 +115,9 @@ export function useMetaMaskSnap() {
       setIsConnected(true);
       setIsInstalled(true);
       setError(null);
+
+      // Force refresh state after successful connection
+      await initializeMetaMask();
     } catch (e) {
       console.error('Error connecting to snap:', e);
       let errorMessage = 'Failed to connect to Dogecoin snap. ';

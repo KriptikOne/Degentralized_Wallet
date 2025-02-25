@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
-import { WalletInfo } from "@/components/WalletInfo";
 
 export default function ConnectWallet() {
   const { isConnected, isInstalled, error, isInitializing, connectSnap, disconnectSnap } = useMetaMaskSnap();
@@ -94,43 +93,39 @@ export default function ConnectWallet() {
       </Card>
 
       {isConnected && (
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Download className="h-6 w-6" />
-                Import Existing Wallet
-              </CardTitle>
-              <CardDescription>
-                Import your existing Dogecoin wallet using your seed phrase
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Input
-                type="text"
-                placeholder="Enter your seed phrase"
-                value={seedPhrase}
-                onChange={(e) => setSeedPhrase(e.target.value)}
-              />
-              <Button 
-                className="w-full"
-                onClick={handleImportWallet}
-                disabled={isImporting || !seedPhrase.trim()}
-              >
-                {isImporting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Importing...
-                  </>
-                ) : (
-                  "Import Wallet"
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-
-          <WalletInfo />
-        </>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Download className="h-6 w-6" />
+              Import Existing Wallet
+            </CardTitle>
+            <CardDescription>
+              Import your existing Dogecoin wallet using your seed phrase
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Input
+              type="text"
+              placeholder="Enter your seed phrase"
+              value={seedPhrase}
+              onChange={(e) => setSeedPhrase(e.target.value)}
+            />
+            <Button 
+              className="w-full"
+              onClick={handleImportWallet}
+              disabled={isImporting || !seedPhrase.trim()}
+            >
+              {isImporting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Importing...
+                </>
+              ) : (
+                "Import Wallet"
+              )}
+            </Button>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
