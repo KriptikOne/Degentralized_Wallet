@@ -1,7 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Rocket, ArrowLeft, RefreshCw } from "lucide-react";
+import { 
+  Send, 
+  Plus, 
+  Upload, 
+  Rocket, 
+  ArrowLeft, 
+  RefreshCw, 
+  CircleHelp,
+  HelpCircle,
+  Loader2
+} from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
