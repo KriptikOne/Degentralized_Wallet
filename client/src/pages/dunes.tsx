@@ -49,9 +49,12 @@ export default function Dunes() {
     offsetStart: "0",
     offsetEnd: "0",
     premine: "0",
-    turbo: false,
+    turbo: true,
     openMint: true
   });
+  
+  // State to control advanced settings visibility
+  const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
 
   // Get Dune balances
   const { data: duneBalances, isLoading, refetch } = useQuery({
@@ -455,178 +458,228 @@ export default function Dunes() {
                   className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
                 />
               </div>
-
-              {/* Divisibility */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">How many decimals do you want your dune to have?</Label>
-                  <button 
-                    type="button" 
-                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
-                    onClick={() => {
-                      toast({
-                        title: "What is Dune Divisibility?",
-                        description: "This specifies how many decimal places the Dune can be divided into, determining its smallest possible unit. For example, a divisibility of 8 would mean 0.00000001 is the smallest unit.",
-                        duration: 8000,
-                      });
-                    }}
-                  >
-                    <CircleHelp className="h-5 w-5" />
-                  </button>
-                </div>
-                <div className="bg-amber-200/50 dark:bg-amber-900/50 p-3 rounded-md mt-1 mb-2">
-                  <p className="text-sm text-amber-800 dark:text-amber-300 flex items-center">
-                    <span className="bg-amber-300 dark:bg-amber-700 rounded-full p-1 mr-2">
-                      <CircleHelp className="h-4 w-4" />
-                    </span>
-                    Minimal Required Divisibility!
-                  </p>
-                  <p className="text-xs text-amber-700 dark:text-amber-400 ml-7">
-                    Divisibility of Dune should be at least 0 to satisfy provided Supply Cap, Premine or Mint Limit! Maximum Divisibility: 20
-                  </p>
-                </div>
-                <Input
-                  value={deployParams.divisibility}
-                  onChange={(e) => setDeployParams({...deployParams, divisibility: e.target.value})}
-                  placeholder="8"
-                  type="number"
-                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
-                />
-              </div>
-
-              {/* Block Height Section */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Do you want to set a start and end block height?</Label>
-                  <button 
-                    type="button" 
-                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
-                    onClick={() => {
-                      toast({
-                        title: "What is Dune Start Height and End Height?",
-                        description: "Start - This indicates the specific Dogecoin blockchain block height where the Dune minting or its associated rules become active. End - This marks the Dogecoin blockchain block height where the Dune minting or specific rules are no longer valid, ensuring time-based limitations.",
-                        duration: 8000,
-                      });
-                    }}
-                  >
-                    <CircleHelp className="h-5 w-5" />
-                  </button>
-                </div>
-                <p className="text-sm text-amber-700 dark:text-amber-500">Current Block Height: {/* Add current block height here */}</p>
-                <div className="flex flex-col space-y-2">
-                  <div className="flex items-center">
-                    <Label className="w-48 text-amber-900 dark:text-amber-400">Block Height to start:</Label>
-                    <Input
-                      value={deployParams.heightStart}
-                      onChange={(e) => setDeployParams({...deployParams, heightStart: e.target.value})}
-                      placeholder="0"
-                      type="number"
-                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
-                    />
-                  </div>
-                  <div className="flex items-center">
-                    <Label className="w-48 text-amber-900 dark:text-amber-400">Block Height to end:</Label>
-                    <Input
-                      value={deployParams.heightEnd}
-                      onChange={(e) => setDeployParams({...deployParams, heightEnd: e.target.value})}
-                      placeholder="0"
-                      type="number"
-                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
-                    />
-                  </div>
-                </div>
-                <p className="text-sm text-amber-700 dark:text-amber-500 italic">Note: If block height end is specified you must have block height start!</p>
-              </div>
-
-              {/* Offset Section */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Should your dune have an offset on the outputs?</Label>
-                  <button 
-                    type="button" 
-                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
-                    onClick={() => {
-                      toast({
-                        title: "What is Dune Start Offset and End Offset?",
-                        description: "This specifies the relative time or sequence within the blockchain where Dune-specific rules or attributes begin/expire.",
-                        duration: 8000,
-                      });
-                    }}
-                  >
-                    <CircleHelp className="h-5 w-5" />
-                  </button>
-                </div>
-                <div className="flex flex-col space-y-2">
-                  <div className="flex items-center">
-                    <Label className="w-28 text-amber-900 dark:text-amber-400">Offset start:</Label>
-                    <Input
-                      value={deployParams.offsetStart}
-                      onChange={(e) => setDeployParams({...deployParams, offsetStart: e.target.value})}
-                      placeholder="0"
-                      type="number"
-                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
-                    />
-                  </div>
-                  <div className="flex items-center">
-                    <Label className="w-28 text-amber-900 dark:text-amber-400">Offset end:</Label>
-                    <Input
-                      value={deployParams.offsetEnd}
-                      onChange={(e) => setDeployParams({...deployParams, offsetEnd: e.target.value})}
-                      placeholder="0"
-                      type="number"
-                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
-                    />
-                  </div>
-                </div>
-                <p className="text-sm text-amber-700 dark:text-amber-500 italic">Note: If offset end is specified you must have offset start!</p>
-              </div>
-
-              {/* Advanced Options */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-amber-900 dark:text-amber-400">Advanced Settings</h3>
-
-                {/* Turbo Mode */}
-                <div className="flex items-center justify-between bg-amber-200/30 dark:bg-amber-900/30 p-3 rounded-md">
-                  <div>
-                    <Label className="text-amber-900 dark:text-amber-400 font-medium">Do you want to enable Turbo Mode?</Label>
-                    <button 
-                      type="button" 
-                      className="ml-2 bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
-                      onClick={() => {
-                        toast({
-                          title: "What is Dune Turbo Mode?",
-                          description: "The Turbo flag marks this transaction's etching as opting into future protocol changes. These protocol changes may increase light client validation costs, or just be highly degenerate.",
-                          duration: 8000,
-                        });
-                      }}
+              
+              {/* "LET ME COOK!" Button */}
+              <div className="pt-2 pb-3">
+                <div className="bg-amber-200/30 dark:bg-amber-900/30 p-4 rounded-md mb-4">
+                  <h3 className="text-lg font-medium text-amber-900 dark:text-amber-400 mb-2">Would you like to specify the advanced features?</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setShowAdvancedSettings(false)}
+                      className={`p-4 ${!showAdvancedSettings 
+                        ? 'bg-amber-500 text-white dark:bg-amber-600 dark:text-white border-amber-600' 
+                        : 'bg-amber-200/50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'}`}
                     >
-                      <CircleHelp className="h-4 w-4" />
-                    </button>
+                      No, use the recommended defaults
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setShowAdvancedSettings(true)}
+                      className={`p-4 ${showAdvancedSettings 
+                        ? 'bg-amber-500 text-white dark:bg-amber-600 dark:text-white border-amber-600' 
+                        : 'bg-amber-200/50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'}`}
+                    >
+                      Yes, LET ME COOK!
+                    </Button>
                   </div>
-                  <Switch
-                    checked={deployParams.turbo}
-                    onCheckedChange={(checked) => setDeployParams({...deployParams, turbo: checked})}
-                    className="data-[state=checked]:bg-amber-500 dark:data-[state=checked]:bg-amber-600"
-                  />
                 </div>
-
-                {/* Open Mint */}
-                <div className="flex items-center justify-between bg-amber-200/30 dark:bg-amber-900/30 p-3 rounded-md">
-                  <div>
-                    <Label className="text-amber-900 dark:text-amber-400 font-medium">Allow open minting?</Label>
-                    <p className="text-xs text-amber-700 dark:text-amber-500">When enabled, anyone can mint new Dunes</p>
+                
+                {!showAdvancedSettings && (
+                  <div className="bg-amber-200/20 dark:bg-amber-900/20 p-4 rounded-md mb-3">
+                    <h4 className="font-medium text-amber-900 dark:text-amber-400 mb-2">Default Settings</h4>
+                    <ul className="space-y-1 text-sm text-amber-800 dark:text-amber-300">
+                      <li>• Dune Divisibility: 8</li>
+                      <li>• Premine amount: 0</li>
+                      <li>• Dune mining start at block height: None</li>
+                      <li>• Dune mining end at block height: None</li>
+                      <li>• Offset for start: None</li>
+                      <li>• Offset for end: None</li>
+                      <li>• Turbo Mode: Enabled</li>
+                      <li>• Open Mint: Enabled</li>
+                    </ul>
                   </div>
-                  <Switch
-                    checked={deployParams.openMint}
-                    onCheckedChange={(checked) => setDeployParams({...deployParams, openMint: checked})}
-                    className="data-[state=checked]:bg-amber-500 dark:data-[state=checked]:bg-amber-600"
-                  />
-                </div>
+                )}
               </div>
+
+              {/* Advanced Settings Section - Only shown when "LET ME COOK!" is clicked */}
+              {showAdvancedSettings && (
+                <>
+                  {/* Divisibility */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">How many decimals do you want your dune to have?</Label>
+                      <button 
+                        type="button" 
+                        className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                        onClick={() => {
+                          toast({
+                            title: "What is Dune Divisibility?",
+                            description: "This specifies how many decimal places the Dune can be divided into, determining its smallest possible unit. For example, a divisibility of 8 would mean 0.00000001 is the smallest unit.",
+                            duration: 8000,
+                          });
+                        }}
+                      >
+                        <CircleHelp className="h-5 w-5" />
+                      </button>
+                    </div>
+                    <div className="bg-amber-200/50 dark:bg-amber-900/50 p-3 rounded-md mt-1 mb-2">
+                      <p className="text-sm text-amber-800 dark:text-amber-300 flex items-center">
+                        <span className="bg-amber-300 dark:bg-amber-700 rounded-full p-1 mr-2">
+                          <CircleHelp className="h-4 w-4" />
+                        </span>
+                        Minimal Required Divisibility!
+                      </p>
+                      <p className="text-xs text-amber-700 dark:text-amber-400 ml-7">
+                        Divisibility of Dune should be at least 0 to satisfy provided Supply Cap, Premine or Mint Limit! Maximum Divisibility: 20
+                      </p>
+                    </div>
+                    <Input
+                      value={deployParams.divisibility}
+                      onChange={(e) => setDeployParams({...deployParams, divisibility: e.target.value})}
+                      placeholder="8"
+                      type="number"
+                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
+                    />
+                  </div>
+
+                  {/* Block Height Section */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Do you want to set a start and end block height?</Label>
+                      <button 
+                        type="button" 
+                        className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                        onClick={() => {
+                          toast({
+                            title: "What is Dune Start Height and End Height?",
+                            description: "Start - This indicates the specific Dogecoin blockchain block height where the Dune minting or its associated rules become active. End - This marks the Dogecoin blockchain block height where the Dune minting or specific rules are no longer valid, ensuring time-based limitations.",
+                            duration: 8000,
+                          });
+                        }}
+                      >
+                        <CircleHelp className="h-5 w-5" />
+                      </button>
+                    </div>
+                    <p className="text-sm text-amber-700 dark:text-amber-500">Current Block Height: {/* Add current block height here */}</p>
+                    <div className="flex flex-col space-y-2">
+                      <div className="flex items-center">
+                        <Label className="w-48 text-amber-900 dark:text-amber-400">Block Height to start:</Label>
+                        <Input
+                          value={deployParams.heightStart}
+                          onChange={(e) => setDeployParams({...deployParams, heightStart: e.target.value})}
+                          placeholder="0"
+                          type="number"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
+                        />
+                      </div>
+                      <div className="flex items-center">
+                        <Label className="w-48 text-amber-900 dark:text-amber-400">Block Height to end:</Label>
+                        <Input
+                          value={deployParams.heightEnd}
+                          onChange={(e) => setDeployParams({...deployParams, heightEnd: e.target.value})}
+                          placeholder="0"
+                          type="number"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-sm text-amber-700 dark:text-amber-500 italic">Note: If block height end is specified you must have block height start!</p>
+                  </div>
+
+                  {/* Offset Section */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Should your dune have an offset on the outputs?</Label>
+                      <button 
+                        type="button" 
+                        className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                        onClick={() => {
+                          toast({
+                            title: "What is Dune Start Offset and End Offset?",
+                            description: "This specifies the relative time or sequence within the blockchain where Dune-specific rules or attributes begin/expire.",
+                            duration: 8000,
+                          });
+                        }}
+                      >
+                        <CircleHelp className="h-5 w-5" />
+                      </button>
+                    </div>
+                    <div className="flex flex-col space-y-2">
+                      <div className="flex items-center">
+                        <Label className="w-28 text-amber-900 dark:text-amber-400">Offset start:</Label>
+                        <Input
+                          value={deployParams.offsetStart}
+                          onChange={(e) => setDeployParams({...deployParams, offsetStart: e.target.value})}
+                          placeholder="0"
+                          type="number"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
+                        />
+                      </div>
+                      <div className="flex items-center">
+                        <Label className="w-28 text-amber-900 dark:text-amber-400">Offset end:</Label>
+                        <Input
+                          value={deployParams.offsetEnd}
+                          onChange={(e) => setDeployParams({...deployParams, offsetEnd: e.target.value})}
+                          placeholder="0"
+                          type="number"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-sm text-amber-700 dark:text-amber-500 italic">Note: If offset end is specified you must have offset start!</p>
+                  </div>
+
+                  {/* Advanced Options */}
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-medium text-amber-900 dark:text-amber-400">Advanced Settings</h3>
+
+                    {/* Turbo Mode */}
+                    <div className="flex items-center justify-between bg-amber-200/30 dark:bg-amber-900/30 p-3 rounded-md">
+                      <div>
+                        <Label className="text-amber-900 dark:text-amber-400 font-medium">Do you want to enable Turbo Mode?</Label>
+                        <button 
+                          type="button" 
+                          className="ml-2 bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                          onClick={() => {
+                            toast({
+                              title: "What is Dune Turbo Mode?",
+                              description: "The Turbo flag marks this transaction's etching as opting into future protocol changes. These protocol changes may increase light client validation costs, or just be highly degenerate.",
+                              duration: 8000,
+                            });
+                          }}
+                        >
+                          <CircleHelp className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <Switch
+                        checked={deployParams.turbo}
+                        onCheckedChange={(checked) => setDeployParams({...deployParams, turbo: checked})}
+                        className="data-[state=checked]:bg-amber-500 dark:data-[state=checked]:bg-amber-600"
+                      />
+                    </div>
+
+                    {/* Open Mint */}
+                    <div className="flex items-center justify-between bg-amber-200/30 dark:bg-amber-900/30 p-3 rounded-md">
+                      <div>
+                        <Label className="text-amber-900 dark:text-amber-400 font-medium">Allow open minting?</Label>
+                        <p className="text-xs text-amber-700 dark:text-amber-500">When enabled, anyone can mint new Dunes</p>
+                      </div>
+                      <Switch
+                        checked={deployParams.openMint}
+                        onCheckedChange={(checked) => setDeployParams({...deployParams, openMint: checked})}
+                        className="data-[state=checked]:bg-amber-500 dark:data-[state=checked]:bg-amber-600"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
 
               {/* Summary and Deploy Button */}
               <div className="pt-4 border-t border-amber-200 dark:border-amber-700">
-                <h3 className="text-lg font-bold text-amber-900 dark:text-amber-400 mb-3">Your Dune is ready to be minted!</h3>
+                <h3 className="text-lg font-bold text-amber-900 dark:text-amber-400 mb-3">Your Dune is ready to be deployed!</h3>
                 <Button 
                   onClick={() => deployMutation.mutate()}
                   disabled={deployMutation.isPending || !deployParams.tick}
