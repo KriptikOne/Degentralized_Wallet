@@ -278,11 +278,11 @@ export default function Tokens() {
                 </div>
                 <div className="text-right">
                   <p className="font-medium text-black dark:text-primary">{token.price}</p>
-                  <p className={`text-sm ${
+                  <p className={`text-sm px-3 py-1 rounded-full ${
                     token.change.startsWith('+')
                       ? 'text-green-500 bg-green-500/10'
                       : 'text-red-500 bg-red-500/10'
-                  } px-3 py-1 rounded-full`}>
+                  }`}>
                     {token.change}
                   </p>
                 </div>

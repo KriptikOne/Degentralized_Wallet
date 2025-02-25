@@ -435,11 +435,11 @@ export default function Dunes() {
                 </div>
                 <div className="text-right">
                   <p className="font-medium text-black dark:text-primary">{dune.price}</p>
-                  <p className={`text-sm ${
+                  <p className={`text-sm px-3 py-1 rounded-full ${
                     dune.change.startsWith('+') 
                       ? 'text-green-500 bg-green-500/10' 
                       : 'text-red-500 bg-red-500/10'
-                  } px-3 py-1 rounded-full`}>
+                  }`}>
                     {dune.change}
                   </p>
                 </div>
