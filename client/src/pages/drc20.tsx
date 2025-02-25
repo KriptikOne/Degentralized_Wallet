@@ -1,19 +1,18 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, RefreshCw, X } from "lucide-react";
-import { useState } from "react";
+import { Send, Plus, Upload, RefreshCw, X, CircleHelp } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
-import { CircleHelp } from "lucide-react";
 
 export default function DRC20() {
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [tokens, setTokens] = useState([]);
@@ -21,6 +20,9 @@ export default function DRC20() {
   // Create DRC20 Modal State
   const [createTokenOpen, setCreateTokenOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"deploy" | "mint">("deploy");
+
+  // Send Modal State
+  const [sendOpen, setSendOpen] = useState(false);
 
   // Help Dialog State
   const [showHelp, setShowHelp] = useState(false);
@@ -40,13 +42,37 @@ export default function DRC20() {
   });
 
   // Send Modal State
-  const [sendOpen, setSendOpen] = useState(false);
   const [sendData, setSendData] = useState({
     ticker: "",
     amount: "",
     toAddress: "",
     utxo: ""
   });
+
+  // Parse URL query parameters on component mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    const actionParam = params.get('action');
+
+    if (tabParam === 'deploy') {
+      setActiveTab('deploy');
+      setCreateTokenOpen(true);
+    } else if (tabParam === 'mint') {
+      setActiveTab('mint');
+      setCreateTokenOpen(true);
+    }
+
+    if (actionParam === 'send') {
+      setSendOpen(true);
+    }
+
+    // Clear URL parameters after handling
+    if (tabParam || actionParam) {
+      // Use history API to update URL without page refresh
+      window.history.replaceState({}, '', location.split('?')[0]);
+    }
+  }, [location]);
 
   const handleDeploy = async () => {
     try {
