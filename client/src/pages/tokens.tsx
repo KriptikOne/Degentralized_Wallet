@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Home, CircleHelp, X, Loader2, RefreshCw, ArrowLeft } from "lucide-react";
+import { Send, Plus, Upload, ArrowLeft, CircleHelp, X, Loader2, RefreshCw } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -268,7 +268,7 @@ export default function Tokens() {
             ].map((token) => (
               <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/50 dark:bg-black/50 flex items-center justify-center">
                     <SiDogecoin className="w-5 h-5 text-primary" />
                   </div>
                   <div>
