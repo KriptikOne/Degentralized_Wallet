@@ -411,7 +411,7 @@ export default function Dunes() {
         </div>
 
         {/* Dunes List with Refresh Button */}
-        <div className="bg-[#F5DEB3] dark:bg-black rounded-lg relative">
+        <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
             <h2 className="font-semibold dark:text-amber-400">Your Dunes</h2>
           </div>
