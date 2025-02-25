@@ -1,11 +1,20 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, Home } from "lucide-react";
+import { Send, Plus, Upload, Home, CircleHelp, X, Loader2 } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function Tokens() {
   const [, navigate] = useLocation();
@@ -13,9 +22,41 @@ export default function Tokens() {
   const [selectedToken, setSelectedToken] = useState("");
   const [sendAmount, setSendAmount] = useState("");
   const [recipientAddress, setRecipientAddress] = useState("");
-  const [mintAmount, setMintAmount] = useState("");
-  const [deployTicker, setDeployTicker] = useState("");
-  const [deployMaxSupply, setDeployMaxSupply] = useState("");
+
+  // Create/Deploy DRC20 Modal State
+  const [createTokenOpen, setCreateTokenOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"deploy" | "mint">("deploy");
+
+  // Send Modal State
+  const [sendOpen, setSendOpen] = useState(false);
+
+  // Help Dialog State
+  const [showHelp, setShowHelp] = useState(false);
+
+  // Deploy Form State
+  const [deployData, setDeployData] = useState({
+    address: "",
+    ticker: "",
+    maxSupply: "",
+    lim: ""
+  });
+
+  // Mint Form State
+  const [mintData, setMintData] = useState({
+    ticker: "",
+    amount: ""
+  });
+
+  // Send Form State
+  const [sendData, setSendData] = useState({
+    ticker: "",
+    amount: "",
+    toAddress: "",
+    utxo: ""
+  });
+
+  // Loading state
+  const [loading, setLoading] = useState(false);
 
   // Get DRC-20 balance
   const { data: balances, isLoading } = useQuery({
@@ -31,19 +72,97 @@ export default function Tokens() {
     }
   });
 
-  // Navigate to DRC20 page with deploy tab active
-  const handleDeployDRC20 = () => {
-    navigate("/drc20?tab=deploy");
+  // Handle Deploy DRC20
+  const handleDeploy = async () => {
+    try {
+      setLoading(true);
+      const [commitTxId, revealTxId] = await snapService.deployDRC20({
+        ticker: deployData.ticker,
+        maxSupply: parseInt(deployData.maxSupply),
+        lim: deployData.lim ? parseInt(deployData.lim) : undefined,
+        decimals: 8 // Default to 8 decimals
+      });
+
+      toast({
+        title: "Success",
+        description: `Token deployed! Commit TX: ${commitTxId.slice(0, 8)}..., Reveal TX: ${revealTxId.slice(0, 8)}...`,
+      });
+      setCreateTokenOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to deploy token",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Navigate to DRC20 page with mint tab active
-  const handleMintDRC20 = () => {
-    navigate("/drc20?tab=mint");
+  // Handle Mint DRC20
+  const handleMint = async () => {
+    try {
+      setLoading(true);
+      const [commitTxId, revealTxId] = await snapService.mintDRC20({
+        ticker: mintData.ticker,
+        amount: mintData.amount
+      });
+
+      toast({
+        title: "Success",
+        description: `Tokens minted! Commit TX: ${commitTxId.slice(0, 8)}..., Reveal TX: ${revealTxId.slice(0, 8)}...`,
+      });
+      setCreateTokenOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to mint tokens",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Navigate to send DRC20 page
-  const handleSendDRC20 = () => {
-    navigate("/drc20?action=send");
+  // Handle Send DRC20
+  const handleSend = async () => {
+    try {
+      setLoading(true);
+      const txId = await snapService.sendDRC20({
+        ticker: sendData.ticker,
+        amount: sendData.amount,
+        toAddress: sendData.toAddress,
+        utxo: sendData.utxo
+      });
+
+      toast({
+        title: "Success",
+        description: `Tokens sent! TX: ${txId.slice(0, 8)}...`,
+      });
+      setSendOpen(false);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to send tokens",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Function to handle opening deploy modal
+  const openDeployModal = () => {
+    setActiveTab("deploy");
+    setCreateTokenOpen(true);
+    console.log("Deploy modal opened");
+  };
+
+  // Function to handle opening mint modal
+  const openMintModal = () => {
+    setActiveTab("mint");
+    setCreateTokenOpen(true);
+    console.log("Mint modal opened");
   };
 
   return (
@@ -61,7 +180,7 @@ export default function Tokens() {
         <Button 
           variant="outline" 
           className="w-full mb-4 border-[#E6C388]"
-          onClick={handleSendDRC20}
+          onClick={() => setSendOpen(true)}
         >
           <Send className="mr-2 h-4 w-4" />
           Send DRC-20
@@ -72,7 +191,7 @@ export default function Tokens() {
           <Button 
             variant="outline" 
             className="border-[#E6C388]"
-            onClick={handleDeployDRC20}
+            onClick={openDeployModal}
           >
             <Plus className="mr-2 h-4 w-4" />
             Deploy DRC-20
@@ -80,7 +199,7 @@ export default function Tokens() {
           <Button 
             variant="outline" 
             className="border-[#E6C388]"
-            onClick={handleMintDRC20}
+            onClick={openMintModal}
           >
             <Upload className="mr-2 h-4 w-4" />
             Mint DRC-20
@@ -138,6 +257,267 @@ export default function Tokens() {
           ))}
         </div>
       </div>
+
+      {/* Create DRC20 Token Dialog */}
+      <Dialog open={createTokenOpen} onOpenChange={setCreateTokenOpen}>
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-white rounded-md">
+          <div className="relative">
+            <h2 className="text-xl font-semibold p-5 pb-0">
+              {activeTab === "deploy" ? "Create" : "MINT"} DRC20 Token
+            </h2>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="absolute right-2 top-2"
+              onClick={() => setCreateTokenOpen(false)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+
+            {/* Tab Navigation */}
+            <div className="flex mt-4">
+              <Button
+                variant="ghost"
+                className={`flex-1 rounded-none border-b-2 ${activeTab === "deploy" ? "border-amber-500" : "border-transparent"}`}
+                onClick={() => setActiveTab("deploy")}
+              >
+                <span className={activeTab === "deploy" ? "text-amber-600 font-semibold" : ""}>Deploy</span>
+              </Button>
+              <Button
+                variant="ghost"
+                className={`flex-1 rounded-none border-b-2 ${activeTab === "mint" ? "border-amber-500" : "border-transparent"}`}
+                onClick={() => setActiveTab("mint")}
+              >
+                <span className={activeTab === "mint" ? "text-amber-600 font-semibold" : ""}>Mint</span>
+              </Button>
+              <CircleHelp 
+                className="h-5 w-5 text-amber-500 mr-5 mt-2 cursor-pointer" 
+                onClick={() => setShowHelp(true)} 
+              />
+            </div>
+
+            {/* Deploy DRC20 Tab */}
+            {activeTab === "deploy" && (
+              <div className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="address">Address</Label>
+                  <Input
+                    id="address"
+                    value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
+                    onChange={(e) => setDeployData({ ...deployData, address: e.target.value })}
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="ticker">Ticker</Label>
+                  <Input
+                    id="ticker"
+                    value={deployData.ticker}
+                    onChange={(e) => setDeployData({ ...deployData, ticker: e.target.value })}
+                    placeholder="e.g., DOGE"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="maxSupply">Max Supply</Label>
+                  <Input
+                    id="maxSupply"
+                    type="number"
+                    value={deployData.maxSupply}
+                    onChange={(e) => setDeployData({ ...deployData, maxSupply: e.target.value })}
+                    placeholder="e.g., 21000000"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="lim">Mint Limit</Label>
+                  <Input
+                    id="lim"
+                    type="number"
+                    value={deployData.lim}
+                    onChange={(e) => setDeployData({ ...deployData, lim: e.target.value })}
+                    placeholder="e.g., 1000"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <Button 
+                  className="w-full bg-amber-500 hover:bg-amber-600 text-white"
+                  onClick={handleDeploy}
+                  disabled={loading || !deployData.ticker || !deployData.maxSupply}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Deploying...
+                    </>
+                  ) : (
+                    "Deploy DRC20"
+                  )}
+                </Button>
+              </div>
+            )}
+
+            {/* Mint DRC20 Tab */}
+            {activeTab === "mint" && (
+              <div className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="mintAddress">Address</Label>
+                  <Input
+                    id="mintAddress"
+                    value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
+                    className="bg-amber-50"
+                    readOnly
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="mintTicker">Ticker</Label>
+                  <Input
+                    id="mintTicker"
+                    value={mintData.ticker}
+                    onChange={(e) => setMintData({ ...mintData, ticker: e.target.value })}
+                    placeholder="e.g., DOGE"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="mintAmount">Amount</Label>
+                  <Input
+                    id="mintAmount"
+                    value={mintData.amount}
+                    onChange={(e) => setMintData({ ...mintData, amount: e.target.value })}
+                    placeholder="e.g., 1000"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <Button 
+                  className="w-full bg-amber-500 hover:bg-amber-600 text-white"
+                  onClick={handleMint}
+                  disabled={loading || !mintData.ticker || !mintData.amount}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Minting...
+                    </>
+                  ) : (
+                    "Mint DRC20"
+                  )}
+                </Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Help Dialog */}
+      <Dialog open={showHelp} onOpenChange={setShowHelp}>
+        <DialogContent className="bg-amber-100 max-w-md">
+          <div className="space-y-4">
+            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+              <h3 className="text-amber-600 font-bold text-lg mb-2">🐕 Much Deploy! Very Token!</h3>
+              <div className="bg-white p-3 rounded font-mono text-sm text-amber-800">
+                node . drc-20 deploy<br />
+                D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su 'DCAC'<br />
+                100000000 100000000
+                <div className="mt-2 text-amber-600 italic">wow! such deployment! many tokens!</div>
+              </div>
+            </div>
+
+            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+              <h3 className="text-amber-600 font-bold text-lg mb-2">🚀 Very Mint! So Money!</h3>
+              <div className="bg-white p-3 rounded font-mono text-sm text-amber-800">
+                node . drc-20 mint<br />
+                D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su DCAC<br />
+                100000000
+                <div className="mt-2 text-amber-600 italic">to the moon! much minting!</div>
+              </div>
+            </div>
+
+            <div className="text-center text-amber-600 font-semibold">
+              Such Documentation! Very Help! Wow! ✨
+            </div>
+
+            <Button 
+              onClick={() => setShowHelp(false)} 
+              variant="outline"
+              className="w-full border-amber-500 text-amber-600 hover:bg-amber-50"
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Send Modal */}
+      <Dialog open={sendOpen} onOpenChange={setSendOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Send DRC-20 Tokens</DialogTitle>
+            <DialogDescription>
+              Transfer tokens to another address
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="sendTicker">Token Ticker</Label>
+              <Input
+                id="sendTicker"
+                value={sendData.ticker}
+                onChange={(e) => setSendData({ ...sendData, ticker: e.target.value })}
+                placeholder="e.g., DOGE"
+              />
+            </div>
+            <div>
+              <Label htmlFor="sendAmount">Amount</Label>
+              <Input
+                id="sendAmount"
+                value={sendData.amount}
+                onChange={(e) => setSendData({ ...sendData, amount: e.target.value })}
+                placeholder="e.g., 100"
+              />
+            </div>
+            <div>
+              <Label htmlFor="sendAddress">Recipient Address</Label>
+              <Input
+                id="sendAddress"
+                value={sendData.toAddress}
+                onChange={(e) => setSendData({ ...sendData, toAddress: e.target.value })}
+                placeholder="D..."
+              />
+            </div>
+            <div>
+              <Label htmlFor="sendUtxo">UTXO</Label>
+              <Input
+                id="sendUtxo"
+                value={sendData.utxo}
+                onChange={(e) => setSendData({ ...sendData, utxo: e.target.value })}
+                placeholder="Transaction ID..."
+              />
+            </div>
+            <Button 
+              className="w-full" 
+              onClick={handleSend}
+              disabled={loading || !sendData.ticker || !sendData.amount || !sendData.toAddress || !sendData.utxo}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Sending...
+                </>
+              ) : (
+                "Send Tokens"
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Bottom Navigation */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
