@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, RefreshCw } from "lucide-react";
+import { Send, Plus, Upload, RefreshCw, X } from "lucide-react";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
+import { CircleHelp } from "lucide-react";
 
 export default function DRC20() {
   const [, navigate] = useLocation();
@@ -17,13 +18,16 @@ export default function DRC20() {
   const [loading, setLoading] = useState(false);
   const [tokens, setTokens] = useState([]);
 
-  // Deploy Modal State
-  const [deployOpen, setDeployOpen] = useState(false);
+  // Create DRC20 Modal State
+  const [createTokenOpen, setCreateTokenOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"deploy" | "mint">("deploy");
+
+  // Deploy Form State
   const [deployData, setDeployData] = useState({
+    address: "",
     ticker: "",
     maxSupply: "",
-    lim: "",
-    decimals: ""
+    lim: ""
   });
 
   // Mint Modal State
@@ -49,14 +53,14 @@ export default function DRC20() {
         ticker: deployData.ticker,
         maxSupply: parseInt(deployData.maxSupply),
         lim: deployData.lim ? parseInt(deployData.lim) : undefined,
-        decimals: deployData.decimals ? parseInt(deployData.decimals) : undefined
+        decimals: 8 // Default to 8 decimals
       });
 
       toast({
         title: "Success",
         description: `Token deployed! Commit TX: ${commitTxId.slice(0, 8)}..., Reveal TX: ${revealTxId.slice(0, 8)}...`,
       });
-      setDeployOpen(false);
+      setCreateTokenOpen(false);
     } catch (error) {
       toast({
         title: "Error",
@@ -135,14 +139,17 @@ export default function DRC20() {
           <div className="grid grid-cols-2 gap-4">
             <Button 
               variant="outline"
-              onClick={() => setDeployOpen(true)}
+              onClick={() => setCreateTokenOpen(true)}
             >
               <Plus className="mr-2 h-4 w-4" />
               Deploy DRC-20
             </Button>
             <Button 
               variant="outline"
-              onClick={() => setMintOpen(true)}
+              onClick={() => {
+                setActiveTab("mint");
+                setCreateTokenOpen(true);
+              }}
             >
               <Upload className="mr-2 h-4 w-4" />
               Mint DRC-20
@@ -187,115 +194,155 @@ export default function DRC20() {
         </div>
       </div>
 
-      {/* Deploy Modal */}
-      <Dialog open={deployOpen} onOpenChange={setDeployOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Deploy New DRC-20 Token</DialogTitle>
-            <DialogDescription>
-              Create your own DRC-20 token on the Dogecoin network
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="ticker">Ticker Symbol</Label>
-              <Input
-                id="ticker"
-                value={deployData.ticker}
-                onChange={(e) => setDeployData({ ...deployData, ticker: e.target.value })}
-                placeholder="e.g., DOGE"
-              />
-            </div>
-            <div>
-              <Label htmlFor="maxSupply">Maximum Supply</Label>
-              <Input
-                id="maxSupply"
-                type="number"
-                value={deployData.maxSupply}
-                onChange={(e) => setDeployData({ ...deployData, maxSupply: e.target.value })}
-                placeholder="e.g., 1000000"
-              />
-            </div>
-            <div>
-              <Label htmlFor="lim">Limit per Mint (Optional)</Label>
-              <Input
-                id="lim"
-                type="number"
-                value={deployData.lim}
-                onChange={(e) => setDeployData({ ...deployData, lim: e.target.value })}
-                placeholder="e.g., 1000"
-              />
-            </div>
-            <div>
-              <Label htmlFor="decimals">Decimals (Optional)</Label>
-              <Input
-                id="decimals"
-                type="number"
-                value={deployData.decimals}
-                onChange={(e) => setDeployData({ ...deployData, decimals: e.target.value })}
-                placeholder="e.g., 8"
-              />
-            </div>
+      {/* Create DRC20 Token Dialog */}
+      <Dialog open={createTokenOpen} onOpenChange={setCreateTokenOpen}>
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-white rounded-md">
+          <div className="relative">
+            <h2 className="text-xl font-semibold p-5 pb-0">Create DRC20 Token</h2>
             <Button 
-              className="w-full" 
-              onClick={handleDeploy}
-              disabled={loading || !deployData.ticker || !deployData.maxSupply}
+              variant="ghost" 
+              size="icon" 
+              className="absolute right-2 top-2"
+              onClick={() => setCreateTokenOpen(false)}
             >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Deploying...
-                </>
-              ) : (
-                "Deploy Token"
-              )}
+              <X className="h-4 w-4" />
             </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
-      {/* Mint Modal */}
-      <Dialog open={mintOpen} onOpenChange={setMintOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Mint DRC-20 Tokens</DialogTitle>
-            <DialogDescription>
-              Mint new tokens for an existing DRC-20 contract
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="mintTicker">Token Ticker</Label>
-              <Input
-                id="mintTicker"
-                value={mintData.ticker}
-                onChange={(e) => setMintData({ ...mintData, ticker: e.target.value })}
-                placeholder="e.g., DOGE"
-              />
+            {/* Tab Navigation */}
+            <div className="flex mt-4">
+              <Button
+                variant="ghost"
+                className={`flex-1 rounded-none border-b-2 ${activeTab === "deploy" ? "border-amber-500" : "border-transparent"}`}
+                onClick={() => setActiveTab("deploy")}
+              >
+                <span className={activeTab === "deploy" ? "text-amber-600 font-semibold" : ""}>Deploy</span>
+              </Button>
+              <Button
+                variant="ghost"
+                className={`flex-1 rounded-none border-b-2 ${activeTab === "mint" ? "border-amber-500" : "border-transparent"}`}
+                onClick={() => setActiveTab("mint")}
+              >
+                <span className={activeTab === "mint" ? "text-amber-600 font-semibold" : ""}>Mint</span>
+              </Button>
+              <CircleHelp className="h-5 w-5 text-amber-500 mr-5 mt-2" />
             </div>
-            <div>
-              <Label htmlFor="mintAmount">Amount</Label>
-              <Input
-                id="mintAmount"
-                value={mintData.amount}
-                onChange={(e) => setMintData({ ...mintData, amount: e.target.value })}
-                placeholder="e.g., 1000"
-              />
-            </div>
-            <Button 
-              className="w-full" 
-              onClick={handleMint}
-              disabled={loading || !mintData.ticker || !mintData.amount}
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Minting...
-                </>
-              ) : (
-                "Mint Tokens"
-              )}
-            </Button>
+
+            {/* Deploy DRC20 Tab */}
+            {activeTab === "deploy" && (
+              <div className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="address">Address</Label>
+                  <Input
+                    id="address"
+                    value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
+                    onChange={(e) => setDeployData({ ...deployData, address: e.target.value })}
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="ticker">Ticker</Label>
+                  <Input
+                    id="ticker"
+                    value={deployData.ticker}
+                    onChange={(e) => setDeployData({ ...deployData, ticker: e.target.value })}
+                    placeholder="e.g., DOGE"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="maxSupply">Max Supply</Label>
+                  <Input
+                    id="maxSupply"
+                    type="number"
+                    value={deployData.maxSupply}
+                    onChange={(e) => setDeployData({ ...deployData, maxSupply: e.target.value })}
+                    placeholder="e.g., 21000000"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="lim">Mint Limit</Label>
+                  <Input
+                    id="lim"
+                    type="number"
+                    value={deployData.lim}
+                    onChange={(e) => setDeployData({ ...deployData, lim: e.target.value })}
+                    placeholder="e.g., 1000"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <Button 
+                  className="w-full bg-amber-500 hover:bg-amber-600 text-white"
+                  onClick={handleDeploy}
+                  disabled={loading || !deployData.ticker || !deployData.maxSupply}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Deploying...
+                    </>
+                  ) : (
+                    "Deploy DRC20"
+                  )}
+                </Button>
+              </div>
+            )}
+
+            {/* Mint DRC20 Tab */}
+            {activeTab === "mint" && (
+              <div className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="mintAddress">Address</Label>
+                  <Input
+                    id="mintAddress"
+                    value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
+                    className="bg-amber-50"
+                    readOnly
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="mintTicker">Ticker</Label>
+                  <Input
+                    id="mintTicker"
+                    value={mintData.ticker}
+                    onChange={(e) => setMintData({ ...mintData, ticker: e.target.value })}
+                    placeholder="e.g., DOGE"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="mintAmount">Amount</Label>
+                  <Input
+                    id="mintAmount"
+                    value={mintData.amount}
+                    onChange={(e) => setMintData({ ...mintData, amount: e.target.value })}
+                    placeholder="e.g., 1000"
+                    className="bg-amber-50"
+                  />
+                </div>
+
+                <Button 
+                  className="w-full bg-amber-500 hover:bg-amber-600 text-white"
+                  onClick={handleMint}
+                  disabled={loading || !mintData.ticker || !mintData.amount}
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Minting...
+                    </>
+                  ) : (
+                    "Mint DRC20"
+                  )}
+                </Button>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
