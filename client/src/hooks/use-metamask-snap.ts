@@ -27,10 +27,23 @@ export function useMetaMaskSnap() {
     setMMSDK(null);
   };
 
+  const checkMetaMaskInstalled = () => {
+    return typeof window !== 'undefined' && 
+           typeof window.ethereum !== 'undefined' && 
+           window.ethereum.isMetaMask;
+  };
+
   const initializeMetaMask = async () => {
     try {
       setIsInitializing(true);
       setError(null);
+
+      // First check if MetaMask is installed
+      if (!checkMetaMaskInstalled()) {
+        setError('Please install MetaMask to continue');
+        setIsInitializing(false);
+        return;
+      }
 
       const sdk = new MetaMaskSDK(MMSDKOPTIONS);
       await new Promise(resolve => setTimeout(resolve, 1000)); // Give SDK time to initialize
@@ -42,6 +55,7 @@ export function useMetaMaskSnap() {
 
       setMMSDK(sdk);
       setEthereum(provider);
+      setIsInstalled(true);
 
       // Check if MetaMask is already connected
       const accounts = await provider.request({ 
@@ -62,7 +76,6 @@ export function useMetaMaskSnap() {
           setIsConnected(false);
         }
       } else {
-        setIsInstalled(false);
         setIsConnected(false);
       }
 
@@ -87,6 +100,11 @@ export function useMetaMaskSnap() {
     try {
       setError(null);
 
+      if (!checkMetaMaskInstalled()) {
+        window.open('https://metamask.io/download/', '_blank');
+        throw new Error('Please install MetaMask first');
+      }
+
       const provider = MMSDK?.getProvider();
       if (!provider) {
         await initializeMetaMask();
@@ -95,7 +113,7 @@ export function useMetaMaskSnap() {
         }
       }
 
-      // Request account access
+      // Request account access - this will show MetaMask popup if not signed in
       const accounts = await provider.request({
         method: 'eth_requestAccounts'
       });

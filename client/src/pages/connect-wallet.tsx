@@ -1,14 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMetaMaskSnap } from "@/hooks/use-metamask-snap";
+import { useWalletConnect } from "@/hooks/use-wallet-connect";
 import { AlertTriangle, Download, Loader2, Wallet } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
+import { SiMetamask, SiWalletconnect, SiDogecoin } from "react-icons/si";
 
 export default function ConnectWallet() {
-  const { isConnected, isInstalled, error, isInitializing, connectSnap, disconnectSnap } = useMetaMaskSnap();
+  const { isConnected: isMetaMaskConnected, isInstalled, error: metamaskError, isInitializing, connectSnap, disconnectSnap } = useMetaMaskSnap();
+  const { connectWallet, disconnectWallet, isConnected: isWalletConnected, error: walletConnectError } = useWalletConnect();
   const [seedPhrase, setSeedPhrase] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
@@ -49,54 +52,75 @@ export default function ConnectWallet() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Wallet className="h-6 w-6" />
-            Connect with MetaMask
+            Connect Your Wallet
           </CardTitle>
           <CardDescription>
-            Connect your wallet using the Dogecoin MetaMask Snap
+            Choose your preferred wallet to connect
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {error && (
-            <div className="flex items-center gap-2 text-sm text-destructive">
-              <AlertTriangle className="h-4 w-4" />
-              {error}
-            </div>
-          )}
-
-          <Button
-            className="w-full"
-            onClick={isConnected ? disconnectSnap : connectSnap}
-            disabled={isInitializing}
-          >
-            {isInitializing ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Initializing MetaMask...
-              </>
-            ) : isConnected ? (
-              "Disconnect MetaMask"
-            ) : !isInstalled && !error ? (
-              "Connect MetaMask"
-            ) : (
-              <>
-                {error ? "Retry Connection" : "Connect MetaMask"}
-              </>
+          {/* MetaMask Section */}
+          <div className="space-y-2">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <SiMetamask className="h-5 w-5" />
+              MetaMask
+            </h3>
+            {metamaskError && (
+              <div className="flex items-center gap-2 text-sm text-destructive">
+                <AlertTriangle className="h-4 w-4" />
+                {metamaskError}
+              </div>
             )}
-          </Button>
+            <Button
+              className="w-full"
+              onClick={isMetaMaskConnected ? disconnectSnap : connectSnap}
+              disabled={isInitializing}
+            >
+              {isInitializing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Initializing MetaMask...
+                </>
+              ) : isMetaMaskConnected ? (
+                "Disconnect MetaMask"
+              ) : !isInstalled && !metamaskError ? (
+                "Connect MetaMask"
+              ) : (
+                <>
+                  {metamaskError ? "Retry Connection" : "Connect MetaMask"}
+                </>
+              )}
+            </Button>
+          </div>
 
-          {!isInstalled && !isInitializing && !error && (
-            <p className="text-sm text-muted-foreground text-center">
-              Please install MetaMask and the Dogecoin Snap to continue
-            </p>
-          )}
+          {/* WalletConnect Section */}
+          <div className="space-y-2">
+            <h3 className="text-lg font-semibold flex items-center gap-2">
+              <SiWalletconnect className="h-5 w-5" />
+              Other Wallets
+            </h3>
+            {walletConnectError && (
+              <div className="flex items-center gap-2 text-sm text-destructive">
+                <AlertTriangle className="h-4 w-4" />
+                {walletConnectError}
+              </div>
+            )}
+            <Button
+              className="w-full"
+              variant="outline"
+              onClick={() => isWalletConnected ? disconnectWallet() : connectWallet()}
+            >
+              {isWalletConnected ? "Disconnect Wallet" : "Connect with WalletConnect"}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
-      {isConnected && (
+      {(isMetaMaskConnected || isWalletConnected) && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Download className="h-6 w-6" />
+              <SiDogecoin className="h-6 w-6" />
               Import Existing Wallet
             </CardTitle>
             <CardDescription>
