@@ -36,6 +36,8 @@ export default function Dunes() {
   const [recipientAddress, setRecipientAddress] = useState("");
   const [mintAmount, setMintAmount] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [batchMintEnabled, setBatchMintEnabled] = useState(false);
+  const [batchMintCount, setBatchMintCount] = useState("10");
 
   // Deploy Dune state
   const [deployParams, setDeployParams] = useState({
@@ -204,46 +206,107 @@ export default function Dunes() {
             </DialogTrigger>
             <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000]">
               <DialogHeader>
-                <DialogTitle className="dark:text-primary">Send Dune</DialogTitle>
-                <DialogDescription className="dark:text-primary/70">
-                  Enter the details to send Dune
+                <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-400">Send Dune</DialogTitle>
+                <DialogDescription className="text-amber-800 dark:text-amber-300">
+                  Transfer Dune tokens to another address
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
-                  <Label className="dark:text-primary">Dune ID</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Dune ID or Name</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "How to Find Dunes",
+                          description: "You can search for Dune names or IDs on wonky-ord.dogeord.io/dune/. Enter the name in ALL CAPS or the numeric ID.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGE" or "5088000:50"</p>
                   <Input
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
-                    placeholder="Enter Dune ID"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    placeholder="Enter Dune ID or Name"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
+                  <div className="text-xs text-amber-600 dark:text-amber-500 mt-1">
+                    Check Dunes at <a href="https://wonky-ord.dogeord.io/dune/" target="_blank" rel="noopener noreferrer" className="text-amber-900 dark:text-amber-400 underline">wonky-ord.dogeord.io/dune/</a>
+                  </div>
                 </div>
+                
                 <div>
-                  <Label className="dark:text-primary">Amount</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Amount</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Send Amount",
+                          description: "The amount of Dunes you want to send. This value should reflect your available balance of the selected Dune.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
                   <Input
                     value={sendAmount}
                     onChange={(e) => setSendAmount(e.target.value)}
                     placeholder="Enter amount to send"
                     type="number"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
+                
                 <div>
-                  <Label className="dark:text-primary">Recipient Address</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Recipient Address</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Recipient Address",
+                          description: "The Dogecoin address where you want to send the Dunes. Make sure to double-check this address as transactions cannot be reversed.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
                   <Input
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
-                    placeholder="Enter recipient's address"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    placeholder="e.g., DTZSTXecLmSXpRGSfht4tAMyqra1wsL7xb"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
+                
                 <Button 
                   onClick={() => sendMutation.mutate()}
-                  disabled={sendMutation.isPending}
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
+                  disabled={sendMutation.isPending || !selectedDune || !sendAmount || !recipientAddress}
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md mt-4"
                 >
-                  {sendMutation.isPending ? "Sending..." : "Send"}
+                  {sendMutation.isPending ? (
+                    <span className="flex items-center">
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      Sending...
+                    </span>
+                  ) : (
+                    <span className="flex items-center">
+                      Send Dune <span className="ml-2">🚀</span>
+                    </span>
+                  )}
                 </Button>
               </div>
             </DialogContent>
@@ -259,46 +322,151 @@ export default function Dunes() {
             </DialogTrigger>
             <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000]">
               <DialogHeader>
-                <DialogTitle className="dark:text-primary">Mint Dune</DialogTitle>
-                <DialogDescription className="dark:text-primary/70">
-                  Enter the details to mint Dune
+                <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-400">Mint Dune</DialogTitle>
+                <DialogDescription className="text-amber-800 dark:text-amber-300">
+                  Enter the details to mint Dune tokens
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
-                  <Label className="dark:text-primary">Dune ID</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Dune ID or Name</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "How to Find Dunes",
+                          description: "You can search for Dune names or IDs on wonky-ord.dogeord.io/dune/. Enter the name in ALL CAPS or the numeric ID.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGE" or "5088000:50"</p>
                   <Input
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
-                    placeholder="Enter Dune ID"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    placeholder="Enter Dune ID or Name"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
+                  <div className="text-xs text-amber-600 dark:text-amber-500 mt-1">
+                    Check Dunes at <a href="https://wonky-ord.dogeord.io/dune/" target="_blank" rel="noopener noreferrer" className="text-amber-900 dark:text-amber-400 underline">wonky-ord.dogeord.io/dune/</a>
+                  </div>
                 </div>
+                
                 <div>
-                  <Label className="dark:text-primary">Amount</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Amount</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Mint Amount",
+                          description: "The amount of Dunes you want to mint in this transaction. This value is in satoshi units (for example, 100000000 = 1 DOGE).",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Amount in satoshis (100000000 = 1 DOGE)</p>
                   <Input
                     value={mintAmount}
                     onChange={(e) => setMintAmount(e.target.value)}
                     placeholder="Enter amount to mint"
                     type="number"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
+                
+                {/* New Batch Minting Option */}
+                <div className="space-y-2 bg-amber-200/20 dark:bg-amber-900/20 p-4 rounded-md">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Enable Batch Minting</Label>
+                      <p className="text-xs text-amber-700 dark:text-amber-500 mt-1">Mint multiple times in one transaction</p>
+                    </div>
+                    <Switch
+                      checked={batchMintEnabled}
+                      onCheckedChange={(checked) => setBatchMintEnabled(checked)}
+                      className="data-[state=checked]:bg-amber-500 dark:data-[state=checked]:bg-amber-600"
+                    />
+                  </div>
+                  
+                  {batchMintEnabled && (
+                    <div className="mt-3">
+                      <Label className="text-amber-900 dark:text-amber-400">Number of Mints</Label>
+                      <div className="flex items-center gap-2 mt-1">
+                        <Input
+                          value={batchMintCount}
+                          onChange={(e) => setBatchMintCount(e.target.value)}
+                          placeholder="e.g., 100"
+                          type="number"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
+                        />
+                        <button 
+                          type="button" 
+                          className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                          onClick={() => {
+                            toast({
+                              title: "Batch Minting",
+                              description: "Batch minting allows you to mint the same amount multiple times in a single transaction. For example, setting this to 100 will mint 100 times.",
+                              duration: 8000,
+                            });
+                          }}
+                        >
+                          <CircleHelp className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
                 <div>
-                  <Label className="dark:text-primary">Recipient Address</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Recipient Address</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Recipient Address",
+                          description: "The Dogecoin address where the minted Dunes should be sent. You can use your own address or another recipient's address.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
                   <Input
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
-                    placeholder="Enter recipient's address"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    placeholder="e.g., DTZSTXecLmSXpRGSfht4tAMyqra1wsL7xb"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
+                
                 <Button 
                   onClick={() => mintMutation.mutate()}
-                  disabled={mintMutation.isPending}
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
+                  disabled={mintMutation.isPending || !selectedDune || !mintAmount || !recipientAddress}
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md mt-4"
                 >
-                  {mintMutation.isPending ? "Minting..." : "Mint"}
+                  {mintMutation.isPending ? (
+                    <span className="flex items-center">
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      {batchMintEnabled ? "Batch Minting..." : "Minting..."}
+                    </span>
+                  ) : (
+                    <span className="flex items-center">
+                      {batchMintEnabled ? `Batch Mint ${batchMintCount || ''} Dunes` : "Mint Dune"} <span className="ml-2">🐕</span>
+                    </span>
+                  )}
                 </Button>
               </div>
             </DialogContent>
