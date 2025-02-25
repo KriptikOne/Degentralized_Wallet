@@ -462,34 +462,21 @@ export default function Dunes() {
               {/* "LET ME COOK!" Button */}
               <div className="pt-2 pb-3">
                 <div className="bg-amber-200/30 dark:bg-amber-900/30 p-4 rounded-md mb-4">
-                  <h3 className="text-lg font-medium text-amber-900 dark:text-amber-400 mb-2">Would you like to specify the advanced features?</h3>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setShowAdvancedSettings(false)}
-                      className={`p-4 ${!showAdvancedSettings 
-                        ? 'bg-amber-500 text-white dark:bg-amber-600 dark:text-white border-amber-600' 
-                        : 'bg-amber-200/50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'}`}
-                    >
-                      No, use the recommended defaults
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setShowAdvancedSettings(true)}
-                      className={`p-4 ${showAdvancedSettings 
-                        ? 'bg-amber-500 text-white dark:bg-amber-600 dark:text-white border-amber-600' 
-                        : 'bg-amber-200/50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'}`}
-                    >
-                      Yes, LET ME COOK!
-                    </Button>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowAdvancedSettings(!showAdvancedSettings)}
+                    className={`w-full p-4 text-lg font-bold ${showAdvancedSettings 
+                      ? 'bg-amber-500 text-white dark:bg-amber-600 dark:text-white border-amber-600' 
+                      : 'bg-amber-200/50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'}`}
+                  >
+                    {showAdvancedSettings ? "HIDE ADVANCED SETTINGS" : "LET ME COOK!"}
+                  </Button>
                 </div>
                 
                 {!showAdvancedSettings && (
                   <div className="bg-amber-200/20 dark:bg-amber-900/20 p-4 rounded-md mb-3">
-                    <h4 className="font-medium text-amber-900 dark:text-amber-400 mb-2">Default Settings</h4>
+                    <h4 className="font-medium text-amber-900 dark:text-amber-400 mb-2">Using Default Settings:</h4>
                     <ul className="space-y-1 text-sm text-amber-800 dark:text-amber-300">
                       <li>• Dune Divisibility: 8</li>
                       <li>• Premine amount: 0</li>
