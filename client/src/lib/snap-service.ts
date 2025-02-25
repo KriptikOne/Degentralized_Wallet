@@ -171,7 +171,7 @@ export class SnapService {
       throw new Error('MetaMask is not installed');
     }
     try {
-      const [commitTxId, revealTxId] = await ethereum.request({
+      const result = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
@@ -184,7 +184,8 @@ export class SnapService {
           }
         }
       });
-      return [commitTxId, revealTxId] as [string, string];
+      // Cast the result to the expected type [string, string]
+      return result as [string, string];
     } catch (error) {
       console.error('Failed to deploy DRC-20:', error);
       throw new Error('Failed to deploy DRC-20 token');
@@ -201,7 +202,7 @@ export class SnapService {
       throw new Error('MetaMask is not installed');
     }
     try {
-      const [commitTxId, revealTxId] = await ethereum.request({
+      const result = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
@@ -214,7 +215,8 @@ export class SnapService {
           }
         }
       });
-      return [commitTxId, revealTxId] as [string, string];
+      // Cast the result to the expected type [string, string]
+      return result as [string, string];
     } catch (error) {
       console.error('Failed to mint DRC-20:', error);
       throw new Error('Failed to mint DRC-20 token');
@@ -231,7 +233,7 @@ export class SnapService {
       throw new Error('MetaMask is not installed');
     }
     try {
-      const [commitTxId, revealTxId] = await ethereum.request({
+      const result = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
@@ -244,7 +246,8 @@ export class SnapService {
           }
         }
       });
-      return [commitTxId, revealTxId] as [string, string];
+      // Cast the result to the expected type [string, string]
+      return result as [string, string];
     } catch (error) {
       console.error('Failed to mint transfer DRC-20:', error);
       throw new Error('Failed to mint transfer DRC-20 token');
@@ -324,7 +327,7 @@ export class SnapService {
       throw new Error('MetaMask is not installed');
     }
     try {
-      const [commitTxId, revealTxId] = await ethereum.request({
+      const result = await ethereum.request({
         method: 'wallet_invokeSnap',
         params: {
           snapId: SNAP_ID,
@@ -337,7 +340,8 @@ export class SnapService {
           }
         }
       });
-      return [commitTxId, revealTxId] as [string, string];
+      // Cast the result to the expected type [string, string]
+      return result as [string, string];
     } catch (error) {
       console.error('Failed to inscribe Doginal:', error);
       throw new Error('Failed to inscribe Doginal');

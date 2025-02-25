@@ -1,22 +1,67 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, ShoppingCart, QrCode, Bot, Image, Coins, Contact } from "lucide-react";
+import { Send, Download, ShoppingCart, QrCode, Bot, Image, Coins, Contact, RefreshCw } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { snapService } from "@/lib/snap-service";
 
 export default function Home() {
   const [, navigate] = useLocation();
-  const { data: wallets = [], isLoading: walletsLoading } = useQuery<Wallet[]>({
+  const { toast } = useToast();
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Fetch wallet data
+  const { data: wallets = [], isLoading: walletsLoading, refetch: refetchWallets } = useQuery<Wallet[]>({
     queryKey: ["/api/wallets"],
   });
 
-  const { data: transactions = [], isLoading: txLoading } = useQuery<Transaction[]>({
+  // Fetch transaction data
+  const { data: transactions = [], isLoading: txLoading, refetch: refetchTransactions } = useQuery<Transaction[]>({
     queryKey: ["/api/wallets/1/transactions"],
     enabled: wallets.length > 0,
   });
 
+  // Function to refresh wallet data
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.all([refetchWallets(), refetchTransactions()]);
+
+      // Try to get balance from snap if available
+      try {
+        const balance = await snapService.getBalance();
+        // We don't update the state here as the query refetch will handle that
+      } catch (err) {
+        console.error("Failed to fetch balance from snap:", err);
+      }
+
+      toast({
+        title: "Updated",
+        description: "Your wallet information has been refreshed",
+      });
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "Failed to refresh wallet information",
+        variant: "destructive",
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   if (walletsLoading || txLoading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="animate-spin mr-2">
+          <RefreshCw className="h-6 w-6 text-primary" />
+        </div>
+        <p>Loading wallet information...</p>
+      </div>
+    );
   }
 
   const mainWallet = wallets[0];
@@ -25,7 +70,18 @@ export default function Home() {
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 max-w-md mx-auto space-y-8 mb-20">
         <div className="text-center space-y-4">
-          <SiDogecoin className="h-24 w-24 mx-auto text-primary" />
+          <div className="relative">
+            <SiDogecoin className="h-24 w-24 mx-auto text-primary" />
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="absolute top-0 right-0 text-primary" 
+              onClick={handleRefresh}
+              disabled={refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
           <div>
             <h1 className="text-4xl font-bold text-primary">
               Ð{mainWallet?.balance.toFixed(3) || "0.000"}
@@ -38,10 +94,10 @@ export default function Home() {
 
         <div className="grid grid-cols-4 gap-4">
           {[
-            { icon: Send, label: "Send", onClick: () => alert("Send") },
-            { icon: Download, label: "Receive", onClick: () => alert("Receive") },
-            { icon: ShoppingCart, label: "Buy", onClick: () => alert("Buy") },
-            { icon: QrCode, label: "Scan", onClick: () => alert("Scan") },
+            { icon: Send, label: "Send", onClick: () => navigate("/send-doge") },
+            { icon: Download, label: "Receive", onClick: () => navigate("/receive") },
+            { icon: ShoppingCart, label: "Buy", onClick: () => navigate("/buy") },
+            { icon: QrCode, label: "Scan", onClick: () => navigate("/scan") },
           ].map(({ icon: Icon, label, onClick }) => (
             <button
               key={label}
@@ -56,9 +112,9 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="space-y-2 bg-[#F5DEB3]/50 p-4 rounded-lg">
+        <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-background/50 p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-medium text-black">Transactions</h2>
+            <h2 className="text-lg font-medium text-black dark:text-white">Transactions</h2>
             <button className="text-sm text-primary">See All</button>
           </div>
           <div className="space-y-4">
@@ -67,10 +123,10 @@ export default function Home() {
               { user: "Heimdall", time: "a month ago", amount: "+0.001" },
               { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
             ].map((tx, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30">
+              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-background/80">
                 <div className="flex flex-col">
-                  <h3 className="font-medium text-black">{tx.user}</h3>
-                  <p className="text-sm text-black/70">{tx.time}</p>
+                  <h3 className="font-medium text-black dark:text-white">{tx.user}</h3>
+                  <p className="text-sm text-black/70 dark:text-gray-300">{tx.time}</p>
                 </div>
                 <div className={`px-3 py-1 rounded-full ${
                   tx.amount.startsWith('+') 

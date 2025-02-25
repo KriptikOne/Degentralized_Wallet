@@ -3,9 +3,10 @@ import { useToast } from "@/hooks/use-toast";
 import { snapService } from "@/lib/snap-service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw, Send } from "lucide-react";
+import { Loader2, RefreshCw, Send, ArrowLeft } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocation } from "wouter";
 
 interface Transaction {
   txid: string;
@@ -16,10 +17,12 @@ interface Transaction {
 }
 
 export function WalletInfo() {
+  const [, navigate] = useLocation();
   const [address, setAddress] = useState("");
   const [balance, setBalance] = useState("");
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [sendAmount, setSendAmount] = useState("");
   const [recipientAddress, setRecipientAddress] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -36,6 +39,11 @@ export function WalletInfo() {
 
       const fetchedTransactions = await snapService.getTransactions();
       setTransactions(fetchedTransactions);
+
+      toast({
+        title: "Updated",
+        description: "Wallet information has been refreshed",
+      });
     } catch (error) {
       toast({
         title: "Error",
@@ -44,7 +52,13 @@ export function WalletInfo() {
       });
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
+  };
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    fetchWalletInfo();
   };
 
   const handleSend = async () => {
@@ -85,10 +99,27 @@ export function WalletInfo() {
 
   return (
     <div className="space-y-4">
+      {/* Back Button */}
+      <div className="flex items-center mb-4">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/")} className="text-primary">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Dashboard
+        </Button>
+      </div>
+
       <Card>
-        <CardHeader>
+        <CardHeader className="relative">
           <CardTitle>Wallet Information</CardTitle>
           <CardDescription>Your Dogecoin wallet details and balance</CardDescription>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="absolute top-2 right-2" 
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing || loading ? 'animate-spin' : ''}`} />
+          </Button>
         </CardHeader>
         <CardContent className="space-y-4">
           {loading ? (
@@ -99,21 +130,12 @@ export function WalletInfo() {
             <>
               <div className="space-y-2">
                 <Label>Address</Label>
-                <div className="font-mono text-sm break-all">{address}</div>
+                <div className="font-mono text-sm break-all p-2 rounded bg-muted/50">{address}</div>
               </div>
               <div className="space-y-2">
                 <Label>Balance</Label>
-                <div className="text-xl font-bold">{balance} DOGE</div>
+                <div className="text-xl font-bold text-primary">{balance} DOGE</div>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={fetchWalletInfo}
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Refresh
-              </Button>
             </>
           )}
         </CardContent>
@@ -134,6 +156,7 @@ export function WalletInfo() {
               value={sendAmount}
               onChange={(e) => setSendAmount(e.target.value)}
               placeholder="0.00"
+              className="bg-background"
             />
           </div>
           <div className="space-y-2">
@@ -144,6 +167,7 @@ export function WalletInfo() {
               value={recipientAddress}
               onChange={(e) => setRecipientAddress(e.target.value)}
               placeholder="D..."
+              className="bg-background"
             />
           </div>
           <Button 
@@ -167,9 +191,18 @@ export function WalletInfo() {
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="relative">
           <CardTitle>Recent Transactions</CardTitle>
           <CardDescription>Your recent Dogecoin transactions</CardDescription>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="absolute top-2 right-2" 
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing || loading ? 'animate-spin' : ''}`} />
+          </Button>
         </CardHeader>
         <CardContent>
           {loading ? (
@@ -184,7 +217,7 @@ export function WalletInfo() {
                   className="p-4 rounded-lg border flex justify-between items-center"
                 >
                   <div>
-                    <div className="font-mono text-sm">{tx.txid}</div>
+                    <div className="font-mono text-sm">{tx.txid.slice(0, 12)}...{tx.txid.slice(-8)}</div>
                     <div className="text-sm text-muted-foreground">
                       {new Date(tx.time * 1000).toLocaleString()}
                     </div>

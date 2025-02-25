@@ -10,7 +10,6 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
   shouldShimWeb3: false,
   enableAnalytics: true,
   checkInstallationImmediately: true, // Immediately check for MetaMask
-  defaultReadOnlyChainId: "0x1", // Default to mainnet
   preferredNetwork: 'mainnet',
   _sdkOptions: {
     openDeeplink: (link: string) => {
@@ -18,6 +17,8 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
       window.location.href = link;
     },
   },
+  // TypeScript error fix: remove unsupported option
+  // defaultReadOnlyChainId: "0x1", // Default to mainnet
 };
 
 export function useMetaMaskSnap() {
@@ -57,12 +58,13 @@ export function useMetaMaskSnap() {
         method: 'eth_accounts'
       });
 
-      if (accounts && accounts.length > 0) {
+      if (accounts && Array.isArray(accounts) && accounts.length > 0) {
         try {
           const snaps = await provider.request({ 
             method: 'wallet_getSnaps' 
-          });
-          const isSnapInstalled = !!snaps?.[SNAP_ID];
+          }) as Record<string, unknown>;
+
+          const isSnapInstalled = !!snaps && SNAP_ID in snaps;
           setIsInstalled(isSnapInstalled);
           setIsConnected(isSnapInstalled);
         } catch (err) {
@@ -105,16 +107,16 @@ export function useMetaMaskSnap() {
       }
 
       // Request account access - this will trigger the MetaMask popup/deeplink
-      const accounts = await provider.request({
+      const accounts = await MMSDK?.getProvider()?.request({
         method: 'eth_requestAccounts'
       });
 
-      if (!accounts || accounts.length === 0) {
+      if (!accounts || !Array.isArray(accounts) || accounts.length === 0) {
         throw new Error('Please connect MetaMask first');
       }
 
       // Install the snap
-      await provider.request({
+      await MMSDK?.getProvider()?.request({
         method: 'wallet_requestSnaps',
         params: {
           [SNAP_ID]: {}
