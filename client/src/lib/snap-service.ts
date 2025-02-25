@@ -420,6 +420,30 @@ export class SnapService {
     }
   }
 
+  // Add this method to fix the TypeScript error
+  async getDuneBalancesForAccount(addressIndex: number = 0): Promise<any> {
+    const { ethereum } = window;
+    if (!ethereum) {
+      throw new Error('MetaMask is not installed');
+    }
+    try {
+      const balances = await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: 'doge_getDuneBalances',
+            params: { addressIndex }
+          }
+        }
+      });
+      return balances;
+    } catch (error) {
+      console.error('Failed to get Dune balances:', error);
+      throw new Error('Failed to get Dune balances');
+    }
+  }
+
   async sendDune(params: {
     dune: string;
     amount: number;
