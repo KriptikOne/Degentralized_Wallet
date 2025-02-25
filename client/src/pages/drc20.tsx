@@ -34,7 +34,6 @@ export default function DRC20() {
   });
 
   // Mint Modal State
-  const [mintOpen, setMintOpen] = useState(false);
   const [mintData, setMintData] = useState({
     ticker: "",
     amount: ""
@@ -125,6 +124,20 @@ export default function DRC20() {
     }
   };
 
+  // Function to handle opening deploy modal
+  const openDeployModal = () => {
+    setActiveTab("deploy");
+    setCreateTokenOpen(true);
+    console.log("Deploy modal opened, createTokenOpen:", true);
+  };
+
+  // Function to handle opening mint modal
+  const openMintModal = () => {
+    setActiveTab("mint");
+    setCreateTokenOpen(true);
+    console.log("Mint modal opened, createTokenOpen:", true);
+  };
+
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <div className="container p-4 mb-16">
@@ -142,20 +155,14 @@ export default function DRC20() {
           <div className="grid grid-cols-2 gap-4">
             <Button 
               variant="outline"
-              onClick={() => {
-                setActiveTab("deploy");
-                setCreateTokenOpen(true);
-              }}
+              onClick={openDeployModal}
             >
               <Plus className="mr-2 h-4 w-4" />
               Deploy DRC-20
             </Button>
             <Button 
               variant="outline"
-              onClick={() => {
-                setActiveTab("mint");
-                setCreateTokenOpen(true);
-              }}
+              onClick={openMintModal}
             >
               <Upload className="mr-2 h-4 w-4" />
               Mint DRC-20
