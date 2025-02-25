@@ -261,12 +261,12 @@ export default function Tokens() {
 
           <div className="space-y-4 mt-4">
             {[
-              { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%", bgColor: "bg-amber-50 dark:bg-amber-950/30" },
-              { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%", bgColor: "bg-yellow-50 dark:bg-yellow-950/30" },
-              { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%", bgColor: "bg-orange-50 dark:bg-orange-950/30" },
-              { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%", bgColor: "bg-green-50 dark:bg-green-950/30" }
+              { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%" },
+              { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
+              { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
+              { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
             ].map((token) => (
-              <div key={token.name} className={`flex items-center justify-between p-3 rounded-lg ${token.bgColor} border border-[#E6C388]/30 dark:border-primary/20`}>
+              <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full flex items-center justify-center">
                     <SiDogecoin className="w-5 h-5 text-primary" />
