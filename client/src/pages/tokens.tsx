@@ -178,7 +178,7 @@ export default function Tokens() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30 dark:bg-background">
+    <div className="flex flex-col min-h-screen bg-[#F5DEB3]/30 dark:bg-black">
       {/* Back Button */}
       <div className="flex items-center p-2">
         <Button variant="ghost" size="sm" onClick={() => navigate("/")} className="text-primary">
@@ -189,7 +189,7 @@ export default function Tokens() {
 
       <div className="p-4 mb-16">
         {/* Balance Display with Refresh Button */}
-        <div className="text-center mb-6 bg-[#F5DEB3]/50 dark:bg-background/50 p-4 rounded-lg relative">
+        <div className="text-center mb-6 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg relative">
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${balances?.totalBalance || "0.00"}`}
           </h1>
@@ -256,7 +256,7 @@ export default function Tokens() {
         </div>
 
         {/* Token List with Refresh Button */}
-        <div className="bg-[#F5DEB3]/50 dark:bg-background/50 rounded-lg relative">
+        <div className="bg-[#F5DEB3]/50 dark:bg-black/50 rounded-lg relative">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary/50">
             <h2 className="font-semibold">Your DRC-20 Tokens</h2>
           </div>
@@ -294,7 +294,7 @@ export default function Tokens() {
 
       {/* Create DRC20 Token Dialog */}
       <Dialog open={createTokenOpen} onOpenChange={setCreateTokenOpen}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5E7C3] dark:bg-[#3A2F1F] rounded-md">
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3]/30 dark:bg-black rounded-md">
           <div className="relative">
             <h2 className="text-xl font-semibold p-5 pb-0 text-amber-900 dark:text-amber-100">
               {activeTab === "deploy" ? "MINT DRC20 Token" : "MINT DRC20 Token"}
@@ -331,7 +331,7 @@ export default function Tokens() {
                     id="address"
                     value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
                     onChange={(e) => setDeployData({ ...deployData, address: e.target.value })}
-                    className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
                   />
                 </div>
 
@@ -342,7 +342,7 @@ export default function Tokens() {
                     value={deployData.ticker}
                     onChange={(e) => setDeployData({ ...deployData, ticker: e.target.value })}
                     placeholder="e.g., DOGE"
-                    className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
                   />
                 </div>
 
@@ -354,7 +354,7 @@ export default function Tokens() {
                     value={deployData.maxSupply}
                     onChange={(e) => setDeployData({ ...deployData, maxSupply: e.target.value })}
                     placeholder="e.g., 21000000"
-                    className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
                   />
                 </div>
 
@@ -366,12 +366,12 @@ export default function Tokens() {
                     value={deployData.lim}
                     onChange={(e) => setDeployData({ ...deployData, lim: e.target.value })}
                     placeholder="e.g., 1000"
-                    className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
                   />
                 </div>
 
                 <Button 
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-[#BD7B2F] dark:hover:bg-[#A66A20] text-black dark:text-white"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
                   onClick={handleDeploy}
                   disabled={loading || !deployData.ticker || !deployData.maxSupply}
                 >
@@ -395,7 +395,7 @@ export default function Tokens() {
                   <Input
                     id="mintAddress"
                     value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
-                    className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
                     readOnly
                   />
                 </div>
@@ -407,7 +407,7 @@ export default function Tokens() {
                     value={mintData.ticker}
                     onChange={(e) => setMintData({ ...mintData, ticker: e.target.value })}
                     placeholder="e.g., DOGE"
-                    className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
                   />
                 </div>
 
@@ -418,12 +418,12 @@ export default function Tokens() {
                     value={mintData.amount}
                     onChange={(e) => setMintData({ ...mintData, amount: e.target.value })}
                     placeholder="e.g., 1000"
-                    className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
                   />
                 </div>
 
                 <Button 
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-[#BD7B2F] dark:hover:bg-[#A66A20] text-black dark:text-white"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
                   onClick={handleMint}
                   disabled={loading || !mintData.ticker || !mintData.amount}
                 >
@@ -444,11 +444,11 @@ export default function Tokens() {
 
       {/* Help Dialog */}
       <Dialog open={showHelp} onOpenChange={setShowHelp}>
-        <DialogContent className="bg-[#F5E7C3] dark:bg-[#3A2F1F] max-w-md">
+        <DialogContent className="bg-[#F5DEB3]/30 dark:bg-black max-w-md">
           <div className="space-y-4">
-            <div className="bg-[#F8EED8] dark:bg-[#784A1D] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
+            <div className="bg-[#F5DEB3]/50 dark:bg-black/50 p-4 rounded-lg border border-amber-200 dark:border-amber-700">
               <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2">🐕 Much Deploy! Very Token!</h3>
-              <div className="bg-[#F5E7C3] dark:bg-[#3A2F1F] p-3 rounded font-mono text-sm text-amber-800 dark:text-amber-200">
+              <div className="bg-[#F5DEB3]/30 dark:bg-black p-3 rounded font-mono text-sm text-amber-800 dark:text-amber-200">
                 node . drc-20 deploy<br />
                 D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su 'DCAC'<br />
                 100000000 100000000
@@ -456,9 +456,9 @@ export default function Tokens() {
               </div>
             </div>
 
-            <div className="bg-[#F8EED8] dark:bg-[#784A1D] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
+            <div className="bg-[#F5DEB3]/50 dark:bg-black/50 p-4 rounded-lg border border-amber-200 dark:border-amber-700">
               <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2">🚀 Very Mint! So Money!</h3>
-              <div className="bg-[#F5E7C3] dark:bg-[#3A2F1F] p-3 rounded font-mono text-sm text-amber-800 dark:text-amber-200">
+              <div className="bg-[#F5DEB3]/30 dark:bg-black p-3 rounded font-mono text-sm text-amber-800 dark:text-amber-200">
                 node . drc-20 mint<br />
                 D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su DCAC<br />
                 100000000
@@ -473,7 +473,7 @@ export default function Tokens() {
             <Button 
               onClick={() => setShowHelp(false)} 
               variant="outline"
-              className="w-full border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F8EED8] dark:hover:bg-[#784A1D]"
+              className="w-full border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F5DEB3]/50 dark:hover:bg-black"
             >
               Close
             </Button>
@@ -483,7 +483,7 @@ export default function Tokens() {
 
       {/* Send Modal */}
       <Dialog open={sendOpen} onOpenChange={setSendOpen}>
-        <DialogContent className="bg-[#F5E7C3] dark:bg-[#3A2F1F]">
+        <DialogContent className="bg-[#F5DEB3]/30 dark:bg-black">
           <DialogHeader>
             <DialogTitle>Send DRC-20 Tokens</DialogTitle>
             <DialogDescription>
@@ -498,7 +498,7 @@ export default function Tokens() {
                 value={sendData.ticker}
                 onChange={(e) => setSendData({ ...sendData, ticker: e.target.value })}
                 placeholder="e.g., DOGE"
-                className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
               />
             </div>
             <div>
@@ -508,7 +508,7 @@ export default function Tokens() {
                 value={sendData.amount}
                 onChange={(e) => setSendData({ ...sendData, amount: e.target.value })}
                 placeholder="e.g., 100"
-                className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
               />
             </div>
             <div>
@@ -518,7 +518,7 @@ export default function Tokens() {
                 value={sendData.toAddress}
                 onChange={(e) => setSendData({ ...sendData, toAddress: e.target.value })}
                 placeholder="D..."
-                className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
               />
             </div>
             <div>
@@ -528,11 +528,11 @@ export default function Tokens() {
                 value={sendData.utxo}
                 onChange={(e) => setSendData({ ...sendData, utxo: e.target.value })}
                 placeholder="Transaction ID..."
-                className="bg-[#F8EED8] dark:bg-[#784A1D] border-amber-200 dark:border-amber-700"
+                className="bg-[#F5DEB3]/50 dark:bg-black border-amber-200 dark:border-amber-700"
               />
             </div>
             <Button 
-              className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-[#BD7B2F] dark:hover:bg-[#A66A20] text-black dark:text-white"
+              className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
               onClick={handleSend}
               disabled={loading || !sendData.ticker || !sendData.amount || !sendData.toAddress || !sendData.utxo}
             >
@@ -550,7 +550,7 @@ export default function Tokens() {
       </Dialog>
 
       {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
+      <div className="fixed bottom-0 left-0 right-0 border-t dark:bg-black">
         <div className="flex justify-center p-2">
           <button 
             className="flex flex-col items-center p-2"
