@@ -418,12 +418,12 @@ export default function Dunes() {
 
           <div className="space-y-4 mt-4">
             {[
-              { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%" },
-              { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
-              { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
-              { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" }
+              { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%", bgColor: "bg-amber-50 dark:bg-amber-950/30" },
+              { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%", bgColor: "bg-yellow-50 dark:bg-yellow-950/30" },
+              { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%", bgColor: "bg-orange-50 dark:bg-orange-950/30" },
+              { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%", bgColor: "bg-rose-50 dark:bg-rose-950/30" }
             ].map((dune) => (
-              <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+              <div key={dune.name} className={`flex items-center justify-between p-3 rounded-lg ${dune.bgColor} border border-[#E6C388]/30 dark:border-primary/20`}>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full flex items-center justify-center">
                     <SiDogecoin className="w-5 h-5 text-primary" />

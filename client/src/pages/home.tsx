@@ -119,11 +119,11 @@ export default function Home() {
           </div>
           <div className="space-y-4">
             {[
-              { user: "JoanneisinWonderland", time: "23 days ago", amount: "+0.42" },
-              { user: "Heimdall", time: "a month ago", amount: "+0.001" },
-              { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
+              { user: "JoanneisinWonderland", time: "23 days ago", amount: "+0.42", bgColor: "bg-green-50 dark:bg-green-950/30" },
+              { user: "Heimdall", time: "a month ago", amount: "+0.001", bgColor: "bg-emerald-50 dark:bg-emerald-950/30" },
+              { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847", bgColor: "bg-rose-50 dark:bg-rose-950/30" }
             ].map((tx, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+              <div key={i} className={`flex items-center justify-between p-3 rounded-lg ${tx.bgColor} border border-[#E6C388]/30 dark:border-primary/20`}>
                 <div className="flex flex-col">
                   <h3 className="font-medium text-black dark:text-primary">{tx.user}</h3>
                   <p className="text-sm text-black/70 dark:text-primary/70">{tx.time}</p>
