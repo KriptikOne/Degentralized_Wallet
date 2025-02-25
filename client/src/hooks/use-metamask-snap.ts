@@ -8,7 +8,16 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
     url: window.location.href,
   },
   shouldShimWeb3: false,
-  enableAnalytics: true
+  enableAnalytics: true,
+  checkInstallationImmediately: true, // Immediately check for MetaMask
+  defaultReadOnlyChainId: "0x1", // Default to mainnet
+  preferredNetwork: 'mainnet',
+  _sdkOptions: {
+    openDeeplink: (link: string) => {
+      // Force open MetaMask
+      window.location.href = link;
+    },
+  },
 };
 
 export function useMetaMaskSnap() {
@@ -91,11 +100,11 @@ export function useMetaMaskSnap() {
       if (!provider) {
         await initializeMetaMask();
         if (!MMSDK?.getProvider()) {
-          throw new Error('MetaMask not installed');
+          throw new Error('Please install MetaMask from metamask.io');
         }
       }
 
-      // Request account access
+      // Request account access - this will trigger the MetaMask popup/deeplink
       const accounts = await provider.request({
         method: 'eth_requestAccounts'
       });
@@ -123,7 +132,9 @@ export function useMetaMaskSnap() {
       let errorMessage = 'Failed to connect to Dogecoin snap. ';
       if (e instanceof Error) {
         if (e.message.includes('Already processing eth_requestAccounts')) {
-          errorMessage = 'Please check MetaMask extension popup';
+          errorMessage = 'Please open MetaMask to continue';
+        } else if (e.message.includes('Please install MetaMask')) {
+          errorMessage = 'Please install MetaMask from metamask.io';
         } else {
           errorMessage += e.message;
         }
