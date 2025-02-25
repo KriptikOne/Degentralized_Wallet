@@ -312,7 +312,7 @@ export default function Dunes() {
           </DialogTrigger>
           <DialogContent className="max-h-[90vh] overflow-y-auto bg-[#F5DEB3] dark:bg-[#322000]">
             <DialogHeader>
-              <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-400">Mint a new Dune!</DialogTitle>
+              <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-400">Deploy a new Dune!</DialogTitle>
               <DialogDescription className="text-amber-800 dark:text-amber-300">
                 Create your own Dune with customized parameters
               </DialogDescription>
@@ -639,7 +639,7 @@ export default function Dunes() {
                     </span>
                   ) : (
                     <span className="flex items-center">
-                      Create DUNE! <span className="ml-2">🐕</span>
+                      Deploy DUNE! <span className="ml-2">🐕</span>
                     </span>
                   )}
                 </Button>
