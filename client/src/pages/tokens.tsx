@@ -191,7 +191,7 @@ export default function Tokens() {
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${balances || "0.00"}`}
           </h1>
-          <p className="text-red-500 bg-red-500/10 inline-block px-2 py-1 rounded-md">↓ Đ846.38</p>
+          <p className="text-red-500 bg-red-500/10 inline-block px-3 py-1 rounded-full">↓ Đ846.38</p>
 
           <Button
             variant="ghost"
@@ -282,7 +282,7 @@ export default function Tokens() {
                     token.change.startsWith('+')
                       ? 'text-green-500 bg-green-500/10'
                       : 'text-red-500 bg-red-500/10'
-                  } px-2 py-1 rounded-md`}>
+                  } px-3 py-1 rounded-full`}>
                     {token.change}
                   </p>
                 </div>
