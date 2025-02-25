@@ -191,14 +191,14 @@ export default function Dunes() {
             </DialogTrigger>
             <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000]">
               <DialogHeader>
-                <DialogTitle>Send Dune</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className="dark:text-primary">Send Dune</DialogTitle>
+                <DialogDescription className="dark:text-primary/70">
                   Enter the details to send Dune
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <Label>Dune ID</Label>
+                  <Label className="dark:text-primary">Dune ID</Label>
                   <Input
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
@@ -207,7 +207,7 @@ export default function Dunes() {
                   />
                 </div>
                 <div>
-                  <Label>Amount</Label>
+                  <Label className="dark:text-primary">Amount</Label>
                   <Input
                     value={sendAmount}
                     onChange={(e) => setSendAmount(e.target.value)}
@@ -217,7 +217,7 @@ export default function Dunes() {
                   />
                 </div>
                 <div>
-                  <Label>Recipient Address</Label>
+                  <Label className="dark:text-primary">Recipient Address</Label>
                   <Input
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
@@ -246,14 +246,14 @@ export default function Dunes() {
             </DialogTrigger>
             <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000]">
               <DialogHeader>
-                <DialogTitle>Mint Dune</DialogTitle>
-                <DialogDescription>
+                <DialogTitle className="dark:text-primary">Mint Dune</DialogTitle>
+                <DialogDescription className="dark:text-primary/70">
                   Enter the details to mint Dune
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div>
-                  <Label>Dune ID</Label>
+                  <Label className="dark:text-primary">Dune ID</Label>
                   <Input
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
@@ -262,7 +262,7 @@ export default function Dunes() {
                   />
                 </div>
                 <div>
-                  <Label>Amount</Label>
+                  <Label className="dark:text-primary">Amount</Label>
                   <Input
                     value={mintAmount}
                     onChange={(e) => setMintAmount(e.target.value)}
@@ -272,7 +272,7 @@ export default function Dunes() {
                   />
                 </div>
                 <div>
-                  <Label>Recipient Address</Label>
+                  <Label className="dark:text-primary">Recipient Address</Label>
                   <Input
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
@@ -302,14 +302,14 @@ export default function Dunes() {
           </DialogTrigger>
           <DialogContent className="max-h-[90vh] overflow-y-auto bg-[#F5DEB3] dark:bg-[#322000]">
             <DialogHeader>
-              <DialogTitle>Deploy New Dune</DialogTitle>
-              <DialogDescription>
+              <DialogTitle className="dark:text-primary">Deploy New Dune</DialogTitle>
+              <DialogDescription className="dark:text-primary/70">
                 Enter the details for your new Dune
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <Label>Ticker</Label>
+                <Label className="dark:text-primary">Ticker</Label>
                 <Input
                   value={deployParams.tick}
                   onChange={(e) => setDeployParams({...deployParams, tick: e.target.value})}
@@ -318,7 +318,7 @@ export default function Dunes() {
                 />
               </div>
               <div>
-                <Label>Symbol</Label>
+                <Label className="dark:text-primary">Symbol</Label>
                 <Input
                   value={deployParams.symbol}
                   onChange={(e) => setDeployParams({...deployParams, symbol: e.target.value})}
@@ -327,7 +327,7 @@ export default function Dunes() {
                 />
               </div>
               <div>
-                <Label>Limit per mint</Label>
+                <Label className="dark:text-primary">Limit per mint</Label>
                 <Input
                   value={deployParams.limit}
                   onChange={(e) => setDeployParams({...deployParams, limit: e.target.value})}
@@ -337,7 +337,7 @@ export default function Dunes() {
                 />
               </div>
               <div>
-                <Label>Total Supply Cap</Label>
+                <Label className="dark:text-primary">Total Supply Cap</Label>
                 <Input
                   value={deployParams.cap}
                   onChange={(e) => setDeployParams({...deployParams, cap: e.target.value})}
@@ -347,7 +347,7 @@ export default function Dunes() {
                 />
               </div>
               <div>
-                <Label>Divisibility</Label>
+                <Label className="dark:text-primary">Divisibility</Label>
                 <Input
                   value={deployParams.divisibility}
                   onChange={(e) => setDeployParams({...deployParams, divisibility: e.target.value})}
@@ -357,7 +357,7 @@ export default function Dunes() {
                 />
               </div>
               <div>
-                <Label>Premine Amount</Label>
+                <Label className="dark:text-primary">Premine Amount</Label>
                 <Input
                   value={deployParams.premine}
                   onChange={(e) => setDeployParams({...deployParams, premine: e.target.value})}
@@ -367,14 +367,14 @@ export default function Dunes() {
                 />
               </div>
               <div className="flex items-center justify-between">
-                <Label>Turbo Mode</Label>
+                <Label className="dark:text-primary">Turbo Mode</Label>
                 <Switch
                   checked={deployParams.turbo}
                   onCheckedChange={(checked) => setDeployParams({...deployParams, turbo: checked})}
                 />
               </div>
               <div className="flex items-center justify-between">
-                <Label>Open Mint</Label>
+                <Label className="dark:text-primary">Open Mint</Label>
                 <Switch
                   checked={deployParams.openMint}
                   onCheckedChange={(checked) => setDeployParams({...deployParams, openMint: checked})}
@@ -402,7 +402,7 @@ export default function Dunes() {
         {/* DRC-20/Dunes Navigation */}
         <div className="flex gap-2 mb-4">
           <button 
-            className="text-black dark:text-white hover:text-primary transition-colors"
+            className="text-black dark:text-primary/50 hover:text-primary transition-colors"
             onClick={() => navigate("/tokens")}
           >
             DRC-20
@@ -413,7 +413,7 @@ export default function Dunes() {
         {/* Dunes List with Refresh Button */}
         <div className="bg-[#F5DEB3] dark:bg-black rounded-lg relative">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
-            <h2 className="font-semibold">Your Dunes</h2>
+            <h2 className="font-semibold dark:text-primary">Your Dunes</h2>
           </div>
 
           {[
@@ -428,12 +428,12 @@ export default function Dunes() {
                   <SiDogecoin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-black dark:text-white">{dune.name}</h3>
-                  <p className="text-sm text-black dark:text-gray-300">{dune.amount}</p>
+                  <h3 className="font-medium text-black dark:text-primary">{dune.name}</h3>
+                  <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-medium text-black dark:text-white">{dune.price}</p>
+                <p className="font-medium text-black dark:text-primary">{dune.price}</p>
                 <p className={`text-sm ${
                   dune.change.startsWith('+') 
                     ? 'text-green-500 bg-green-500/10' 

@@ -248,7 +248,7 @@ export default function Tokens() {
         <div className="flex gap-2 mb-4">
           <span className="text-primary font-medium">DRC-20</span>
           <button 
-            className="text-black dark:text-white hover:text-primary transition-colors"
+            className="text-black dark:text-primary/50 hover:text-primary transition-colors"
             onClick={() => navigate("/dunes")}
           >
             Dunes
@@ -258,7 +258,7 @@ export default function Tokens() {
         {/* Token List with Refresh Button */}
         <div className="bg-[#F5DEB3] dark:bg-black rounded-lg relative">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
-            <h2 className="font-semibold">Your DRC-20 Tokens</h2>
+            <h2 className="font-semibold dark:text-primary">Your DRC-20 Tokens</h2>
           </div>
 
           {[
@@ -273,12 +273,12 @@ export default function Tokens() {
                   <SiDogecoin className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-medium text-black dark:text-white">{token.name}</h3>
-                  <p className="text-sm text-black dark:text-gray-300">{token.amount}</p>
+                  <h3 className="font-medium text-black dark:text-primary">{token.name}</h3>
+                  <p className="text-sm text-black dark:text-primary/70">{token.amount}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-medium text-black dark:text-white">{token.price}</p>
+                <p className="font-medium text-black dark:text-primary">{token.price}</p>
                 <p className={`text-sm ${
                   token.change.startsWith('+') 
                     ? 'text-green-500 bg-green-500/10' 
@@ -307,14 +307,14 @@ export default function Tokens() {
                 className={`flex-1 rounded-none border-b-2 ${activeTab === "deploy" ? "border-amber-500" : "border-transparent"}`}
                 onClick={() => setActiveTab("deploy")}
               >
-                <span className={activeTab === "deploy" ? "text-amber-600 dark:text-amber-400 font-semibold" : ""}>Deploy</span>
+                <span className={activeTab === "deploy" ? "text-amber-600 dark:text-amber-400 font-semibold" : "text-amber-600/70 dark:text-amber-400/50"}>Deploy</span>
               </Button>
               <Button
                 variant="ghost"
                 className={`flex-1 rounded-none border-b-2 ${activeTab === "mint" ? "border-amber-500" : "border-transparent"}`}
                 onClick={() => setActiveTab("mint")}
               >
-                <span className={activeTab === "mint" ? "text-amber-600 dark:text-amber-400 font-semibold" : ""}>Mint</span>
+                <span className={activeTab === "mint" ? "text-amber-600 dark:text-amber-400 font-semibold" : "text-amber-600/70 dark:text-amber-400/50"}>Mint</span>
               </Button>
               <CircleHelp 
                 className="h-5 w-5 text-amber-500 dark:text-amber-400 mr-5 mt-2 cursor-pointer" 
@@ -326,7 +326,7 @@ export default function Tokens() {
             {activeTab === "deploy" && (
               <div className="p-5 space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="address">Address</Label>
+                  <Label htmlFor="address" className="dark:text-primary">Address</Label>
                   <Input
                     id="address"
                     value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
@@ -336,7 +336,7 @@ export default function Tokens() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="ticker">Ticker</Label>
+                  <Label htmlFor="ticker" className="dark:text-primary">Ticker</Label>
                   <Input
                     id="ticker"
                     value={deployData.ticker}
@@ -347,7 +347,7 @@ export default function Tokens() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="maxSupply">Max Supply</Label>
+                  <Label htmlFor="maxSupply" className="dark:text-primary">Max Supply</Label>
                   <Input
                     id="maxSupply"
                     type="number"
@@ -359,7 +359,7 @@ export default function Tokens() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="lim">Mint Limit</Label>
+                  <Label htmlFor="lim" className="dark:text-primary">Mint Limit</Label>
                   <Input
                     id="lim"
                     type="number"
@@ -391,7 +391,7 @@ export default function Tokens() {
             {activeTab === "mint" && (
               <div className="p-5 space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="mintAddress">Address</Label>
+                  <Label htmlFor="mintAddress" className="dark:text-primary">Address</Label>
                   <Input
                     id="mintAddress"
                     value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
@@ -401,7 +401,7 @@ export default function Tokens() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="mintTicker">Ticker</Label>
+                  <Label htmlFor="mintTicker" className="dark:text-primary">Ticker</Label>
                   <Input
                     id="mintTicker"
                     value={mintData.ticker}
@@ -412,7 +412,7 @@ export default function Tokens() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="mintAmount">Amount</Label>
+                  <Label htmlFor="mintAmount" className="dark:text-primary">Amount</Label>
                   <Input
                     id="mintAmount"
                     value={mintData.amount}
@@ -485,14 +485,14 @@ export default function Tokens() {
       <Dialog open={sendOpen} onOpenChange={setSendOpen}>
         <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000]">
           <DialogHeader>
-            <DialogTitle>Send DRC-20 Tokens</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="dark:text-primary">Send DRC-20 Tokens</DialogTitle>
+            <DialogDescription className="dark:text-primary/70">
               Transfer tokens to another address
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label htmlFor="sendTicker">Token Ticker</Label>
+              <Label htmlFor="sendTicker" className="dark:text-primary">Token Ticker</Label>
               <Input
                 id="sendTicker"
                 value={sendData.ticker}
@@ -502,7 +502,7 @@ export default function Tokens() {
               />
             </div>
             <div>
-              <Label htmlFor="sendAmount">Amount</Label>
+              <Label htmlFor="sendAmount" className="dark:text-primary">Amount</Label>
               <Input
                 id="sendAmount"
                 value={sendData.amount}
@@ -512,7 +512,7 @@ export default function Tokens() {
               />
             </div>
             <div>
-              <Label htmlFor="sendAddress">Recipient Address</Label>
+              <Label htmlFor="sendAddress" className="dark:text-primary">Recipient Address</Label>
               <Input
                 id="sendAddress"
                 value={sendData.toAddress}
@@ -522,7 +522,7 @@ export default function Tokens() {
               />
             </div>
             <div>
-              <Label htmlFor="sendUtxo">UTXO</Label>
+              <Label htmlFor="sendUtxo" className="dark:text-primary">UTXO</Label>
               <Input
                 id="sendUtxo"
                 value={sendData.utxo}
