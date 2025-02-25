@@ -187,7 +187,7 @@ export default function Tokens() {
         </Button>
       </div>
 
-      <div className="p-4 mb-16">
+      <div className="p-4 mb-6">
         {/* Balance Display with Refresh Button */}
         <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg relative">
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
@@ -548,19 +548,6 @@ export default function Tokens() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 border-t dark:bg-black">
-        <div className="flex justify-center p-2">
-          <button 
-            className="flex flex-col items-center p-2"
-            onClick={() => navigate("/")}
-          >
-            <Home className="h-5 w-5 mb-1" />
-            <span className="text-xs">Home</span>
-          </button>
-        </div>
-      </div>
     </div>
   );
 }
