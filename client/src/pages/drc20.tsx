@@ -22,6 +22,9 @@ export default function DRC20() {
   const [createTokenOpen, setCreateTokenOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"deploy" | "mint">("deploy");
 
+  // Help Dialog State
+  const [showHelp, setShowHelp] = useState(false);
+
   // Deploy Form State
   const [deployData, setDeployData] = useState({
     address: "",
@@ -84,7 +87,7 @@ export default function DRC20() {
         title: "Success",
         description: `Tokens minted! Commit TX: ${commitTxId.slice(0, 8)}..., Reveal TX: ${revealTxId.slice(0, 8)}...`,
       });
-      setMintOpen(false);
+      setCreateTokenOpen(false);
     } catch (error) {
       toast({
         title: "Error",
@@ -139,7 +142,10 @@ export default function DRC20() {
           <div className="grid grid-cols-2 gap-4">
             <Button 
               variant="outline"
-              onClick={() => setCreateTokenOpen(true)}
+              onClick={() => {
+                setActiveTab("deploy");
+                setCreateTokenOpen(true);
+              }}
             >
               <Plus className="mr-2 h-4 w-4" />
               Deploy DRC-20
@@ -198,7 +204,9 @@ export default function DRC20() {
       <Dialog open={createTokenOpen} onOpenChange={setCreateTokenOpen}>
         <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-white rounded-md">
           <div className="relative">
-            <h2 className="text-xl font-semibold p-5 pb-0">Create DRC20 Token</h2>
+            <h2 className="text-xl font-semibold p-5 pb-0">
+              {activeTab === "deploy" ? "Create" : "MINT"} DRC20 Token
+            </h2>
             <Button 
               variant="ghost" 
               size="icon" 
@@ -224,7 +232,10 @@ export default function DRC20() {
               >
                 <span className={activeTab === "mint" ? "text-amber-600 font-semibold" : ""}>Mint</span>
               </Button>
-              <CircleHelp className="h-5 w-5 text-amber-500 mr-5 mt-2" />
+              <CircleHelp 
+                className="h-5 w-5 text-amber-500 mr-5 mt-2 cursor-pointer" 
+                onClick={() => setShowHelp(true)} 
+              />
             </div>
 
             {/* Deploy DRC20 Tab */}
@@ -343,6 +354,45 @@ export default function DRC20() {
                 </Button>
               </div>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Help Dialog */}
+      <Dialog open={showHelp} onOpenChange={setShowHelp}>
+        <DialogContent className="bg-amber-100 max-w-md">
+          <div className="space-y-4">
+            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+              <h3 className="text-amber-600 font-bold text-lg mb-2">🐕 Much Deploy! Very Token!</h3>
+              <div className="bg-white p-3 rounded font-mono text-sm text-amber-800">
+                node . drc-20 deploy<br />
+                D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su 'DCAC'<br />
+                100000000 100000000
+                <div className="mt-2 text-amber-600 italic">wow! such deployment! many tokens!</div>
+              </div>
+            </div>
+
+            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+              <h3 className="text-amber-600 font-bold text-lg mb-2">🚀 Very Mint! So Money!</h3>
+              <div className="bg-white p-3 rounded font-mono text-sm text-amber-800">
+                node . drc-20 mint<br />
+                D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su DCAC<br />
+                100000000
+                <div className="mt-2 text-amber-600 italic">to the moon! much minting!</div>
+              </div>
+            </div>
+
+            <div className="text-center text-amber-600 font-semibold">
+              Such Documentation! Very Help! Wow! ✨
+            </div>
+
+            <Button 
+              onClick={() => setShowHelp(false)} 
+              variant="outline"
+              className="w-full border-amber-500 text-amber-600 hover:bg-amber-50"
+            >
+              Close
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
