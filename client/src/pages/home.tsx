@@ -112,9 +112,9 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-background/50 p-4 rounded-lg">
+        <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-medium text-black dark:text-white">Transactions</h2>
+            <h2 className="text-lg font-medium text-black dark:text-amber-400">Transactions</h2>
             <button className="text-sm text-primary">See All</button>
           </div>
           <div className="space-y-4">
@@ -123,10 +123,10 @@ export default function Home() {
               { user: "Heimdall", time: "a month ago", amount: "+0.001" },
               { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
             ].map((tx, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-background/80">
+              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80">
                 <div className="flex flex-col">
-                  <h3 className="font-medium text-black dark:text-white">{tx.user}</h3>
-                  <p className="text-sm text-black/70 dark:text-gray-300">{tx.time}</p>
+                  <h3 className="font-medium text-black dark:text-primary">{tx.user}</h3>
+                  <p className="text-sm text-black/70 dark:text-primary/70">{tx.time}</p>
                 </div>
                 <div className={`px-3 py-1 rounded-full ${
                   tx.amount.startsWith('+') 
