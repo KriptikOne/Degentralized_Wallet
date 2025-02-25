@@ -266,9 +266,9 @@ export default function Tokens() {
               { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
               { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
             ].map((token) => (
-              <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+              <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/50 dark:bg-black/50 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
                     <SiDogecoin className="w-5 h-5 text-primary" />
                   </div>
                   <div>

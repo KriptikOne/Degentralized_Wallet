@@ -423,9 +423,9 @@ export default function Dunes() {
               { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
               { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" }
             ].map((dune) => (
-              <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+              <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/50 dark:bg-black/50 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
                     <SiDogecoin className="w-5 h-5 text-primary" />
                   </div>
                   <div>
