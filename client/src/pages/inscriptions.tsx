@@ -182,6 +182,12 @@ export default function Inscriptions() {
         feeRate: rate.toString()
       }));
       
+      // Show toast notification for fee rate update
+      toast({
+        title: "Fee rate updated",
+        description: `Current recommended rate: ${rate.toFixed(4)} DOGE/kB`,
+      });
+      
     } catch (error) {
       console.error("Failed to update fee rate:", error);
       toast({
@@ -200,6 +206,11 @@ export default function Inscriptions() {
       updateFeeRate();
     }
   }, [inscribeDialogOpen, inscribeData.useCustomFee, toast]);
+  
+  // Also fetch fee rate on component mount
+  useEffect(() => {
+    updateFeeRate();
+  }, [toast]);
 
   useEffect(() => {
     if (isMagicNumber(price)) {

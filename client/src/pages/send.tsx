@@ -53,10 +53,34 @@ export default function Send() {
     async function updateExchangeRate() {
       setIsRateLoading(true);
       try {
+        // Check if we have global settings with manual override
+        const savedSettings = localStorage.getItem("doge_settings");
+        if (savedSettings) {
+          const globalSettings = JSON.parse(savedSettings);
+          if (globalSettings.manualRateOverride && globalSettings.manualExchangeRate) {
+            const globalRate = parseFloat(globalSettings.manualExchangeRate);
+            if (!isNaN(globalRate) && globalRate > 0) {
+              setDogeToUsdRate(globalRate);
+              console.log(`Exchange rate updated from global settings: $${globalRate}`);
+              toast({
+                title: "Exchange rate loaded",
+                description: `Using manual rate: $${globalRate.toFixed(5)}`,
+              });
+              setIsRateLoading(false);
+              return;
+            }
+          }
+        }
+        
+        // If no global override, fetch from API
         const rate = await fetchCurrentExchangeRate();
         if (rate > 0) {
           setDogeToUsdRate(rate);
           console.log(`Exchange rate updated: ${rate}`);
+          toast({
+            title: "Exchange rate loaded",
+            description: `Current DOGE/USD rate: $${rate.toFixed(5)}`,
+          });
         }
       } catch (error) {
         console.error("Failed to update exchange rate:", error);
@@ -73,7 +97,7 @@ export default function Send() {
     }, 3 * 60 * 1000);
     
     return () => clearInterval(interval);
-  }, []);
+  }, [toast]);
 
   // Load wallet and contacts on component mount
   useEffect(() => {
