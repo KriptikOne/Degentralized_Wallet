@@ -144,7 +144,7 @@ export function DogeGuide({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3] dark:bg-[#322000] rounded-lg border-2 border-amber-400 dark:border-amber-700 max-h-[80vh]">
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3] dark:bg-[#322000] rounded-lg border-2 border-amber-400 dark:border-amber-700 max-h-[90vh] max-w-[95vw]">
           <DialogHeader className="p-4 border-b border-amber-200 dark:border-amber-800 bg-[#E6C388]/60 dark:bg-[#3D2800]/60">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
@@ -173,23 +173,21 @@ export function DogeGuide({
                   )}
                 </div>
               </div>
-              <div className="flex space-x-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={minimizeGuide}
-                  className="h-8 w-8 p-0 text-amber-700 dark:text-amber-400 hover:bg-amber-200/50 dark:hover:bg-amber-800/50"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={minimizeGuide}
+                className="h-8 w-8 p-0 text-amber-700 dark:text-amber-400 hover:bg-amber-200/50 dark:hover:bg-amber-800/50"
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
             <DialogDescription className="text-amber-700 dark:text-amber-400 text-sm">
               Ask me anything about Dogecoin, wallets, inscriptions, or tokens!
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea className="h-[300px] p-4 overflow-y-auto">
+          <ScrollArea className="h-[40vh] sm:h-[45vh] md:h-[50vh] p-4 overflow-y-auto">
             <div className="space-y-4">
               {messages.map((message, index) => (
                 <div 
@@ -197,10 +195,10 @@ export function DogeGuide({
                   className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div 
-                    className={`max-w-[80%] rounded-lg p-3 
+                    className={`max-w-[90%] sm:max-w-[80%] rounded-lg p-3 
                       ${message.sender === 'user' 
-                        ? 'bg-amber-600/90 dark:bg-amber-700/90 text-white ml-12' 
-                        : 'bg-[#F8EED8] dark:bg-[#483000] text-amber-900 dark:text-amber-200 mr-12'
+                        ? 'bg-amber-600/90 dark:bg-amber-700/90 text-white ml-4 sm:ml-12' 
+                        : 'bg-[#F8EED8] dark:bg-[#483000] text-amber-900 dark:text-amber-200 mr-4 sm:mr-12'
                       }
                     `}
                   >
@@ -217,7 +215,7 @@ export function DogeGuide({
               ))}
               {thinking && (
                 <div className="flex justify-start">
-                  <div className="max-w-[80%] rounded-lg p-3 bg-[#F8EED8] dark:bg-[#483000] text-amber-900 dark:text-amber-200 mr-12">
+                  <div className="max-w-[90%] sm:max-w-[80%] rounded-lg p-3 bg-[#F8EED8] dark:bg-[#483000] text-amber-900 dark:text-amber-200 mr-4 sm:mr-12">
                     <div className="flex space-x-1">
                       <div className="animate-bounce">.</div>
                       <div className="animate-bounce delay-100">.</div>
