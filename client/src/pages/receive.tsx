@@ -1,19 +1,46 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Copy, QrCode } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { 
+  ArrowLeft, 
+  Copy, 
+  QrCode, 
+  Download, 
+  Send, 
+  CreditCard,
+  ClipboardCopy,
+  Check,
+  Share2
+} from "lucide-react";
 import { secureStorage } from "@/lib/secure-storage";
 import { SiDogecoin } from "react-icons/si";
+
+interface PaymentRequest {
+  id: string;
+  amount: number;
+  description: string;
+  sender: string;
+  date: string;
+  status: "pending" | "completed" | "expired";
+}
 
 export default function Receive() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("qr");
   const [walletAddress, setWalletAddress] = useState("");
   const [wallet, setWallet] = useState<any>(null);
+  const [showAmountDialog, setShowAmountDialog] = useState(false);
+  const [requestAmount, setRequestAmount] = useState("");
+  const [requestDescription, setRequestDescription] = useState("");
+  const [qrWithAmount, setQrWithAmount] = useState(false);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
   
   // Load wallet on component mount
   useEffect(() => {
@@ -23,7 +50,20 @@ export default function Receive() {
       const currentWallet = wallets.find(w => w.id === walletId);
       if (currentWallet) {
         setWallet(currentWallet);
-        setWalletAddress(currentWallet.address);
+        setWalletAddress(currentWallet.address || "DC8iWy...GoHH");
+      }
+    } else {
+      // Mock address if no wallet found
+      setWalletAddress("DC8iWy...GoHH");
+    }
+    
+    // Load saved payment requests (in a real app from API or localStorage)
+    const savedRequests = localStorage.getItem("payment_requests");
+    if (savedRequests) {
+      try {
+        setPaymentRequests(JSON.parse(savedRequests));
+      } catch (e) {
+        console.error("Error parsing payment requests:", e);
       }
     }
   }, []);
@@ -36,92 +76,328 @@ export default function Receive() {
       description: "Wallet address copied to clipboard",
     });
   };
+  
+  // Create payment request
+  const handleCreateRequest = () => {
+    if (!requestAmount || parseFloat(requestAmount) <= 0) {
+      toast({
+        title: "Invalid amount",
+        description: "Please enter a valid amount",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    const newRequest: PaymentRequest = {
+      id: crypto.randomUUID(),
+      amount: parseFloat(requestAmount),
+      description: requestDescription || "Payment request",
+      sender: "You",
+      date: new Date().toISOString(),
+      status: "pending",
+    };
+    
+    const updatedRequests = [...paymentRequests, newRequest];
+    setPaymentRequests(updatedRequests);
+    localStorage.setItem("payment_requests", JSON.stringify(updatedRequests));
+    
+    setQrWithAmount(true);
+    setShowAmountDialog(false);
+    
+    toast({
+      title: "Request created",
+      description: "Payment request has been created and is ready to share",
+    });
+  };
+  
+  // Save QR code (in a real app, this would save the image)
+  const handleSaveQR = () => {
+    toast({
+      title: "QR code saved",
+      description: "QR code has been saved to your device",
+    });
+  };
+  
+  // Format date string
+  const formatDate = (dateString: string): string => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
 
   return (
-    <div className="container max-w-md py-6 px-4">
-      <div className="flex items-center mb-6">
+    <div className="container max-w-md py-4 px-0">
+      <div className="flex items-center justify-between mb-4 px-4">
+        <div className="flex items-center gap-2">
+          <QrCode className="h-8 w-8 text-amber-500" />
+          <h1 className="text-2xl font-bold">Receive DOGE</h1>
+        </div>
         <Button 
-          variant="ghost" 
-          size="sm" 
+          variant="outline" 
+          size="sm"
+          className="rounded-full px-4"
           onClick={() => navigate("/")}
-          className="mr-auto p-0 h-auto"
         >
-          <ArrowLeft className="h-6 w-6" />
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back
         </Button>
-        <h1 className="text-xl font-bold text-center flex-1 pr-6">Receive Doge</h1>
       </div>
       
-      <Card className="shadow-md mb-6 overflow-hidden border-0">
-        <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 pb-12">
-          <div className="flex justify-center">
-            <SiDogecoin className="text-white h-16 w-16" />
-          </div>
-        </CardHeader>
-        <CardContent className="pt-0 relative">
-          <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-lg mx-auto -mt-10 max-w-[90%] relative border border-amber-200 dark:border-gray-700">
-            <div className="flex justify-center mb-4">
-              {/* This would be a real QR code in a production app */}
-              <div className="h-52 w-52 bg-white dark:bg-black rounded-lg p-4 flex items-center justify-center">
-                <QrCode className="h-full w-full text-black dark:text-white" />
+      <Tabs 
+        value={activeTab} 
+        onValueChange={setActiveTab} 
+        className="w-full"
+      >
+        <TabsList className="w-full rounded-full mb-4 p-1 bg-amber-950/10 border border-amber-200/20">
+          <TabsTrigger 
+            value="qr" 
+            className="flex-1 rounded-full data-[state=active]:bg-amber-500 data-[state=active]:text-white"
+          >
+            <QrCode className="h-4 w-4 mr-2" />
+            Scan QR
+          </TabsTrigger>
+          <TabsTrigger 
+            value="requests" 
+            className="flex-1 rounded-full data-[state=active]:bg-amber-500 data-[state=active]:text-white"
+          >
+            <CreditCard className="h-4 w-4 mr-2" />
+            Payment Requests
+          </TabsTrigger>
+        </TabsList>
+        
+        {/* QR Code Tab */}
+        <TabsContent value="qr" className="mt-0 px-4">
+          <Card className="border-0 bg-black text-white overflow-hidden">
+            <CardContent className="p-6 flex flex-col items-center">
+              {/* QR Code Display */}
+              <div className="bg-white rounded-xl p-2 mb-4 w-64 h-64">
+                <div className="relative w-full h-full flex items-center justify-center">
+                  {/* This would be a real QR code in a production app */}
+                  <div className="absolute inset-0 rounded-lg">
+                    {/* Simulated QR code for display */}
+                    <svg width="100%" height="100%" viewBox="0 0 100 100">
+                      <rect x="10" y="10" width="20" height="20" fill="black" />
+                      <rect x="70" y="10" width="20" height="20" fill="black" />
+                      <rect x="10" y="70" width="20" height="20" fill="black" />
+                      
+                      {/* Simulated QR dots */}
+                      {Array.from({ length: 15 }).map((_, i) => (
+                        Array.from({ length: 15 }).map((_, j) => (
+                          <circle 
+                            key={`${i}-${j}`} 
+                            cx={20 + i * 4} 
+                            cy={20 + j * 4} 
+                            r="1" 
+                            fill="black" 
+                            style={{ opacity: Math.random() > 0.5 ? 1 : 0 }}
+                          />
+                        ))
+                      ))}
+                      
+                      {/* Doge logo in center */}
+                      <circle cx="50" cy="50" r="10" fill="#f3f4f6" stroke="#1f2937" strokeWidth="0.5" />
+                      <image 
+                        href="https://cryptologos.cc/logos/dogecoin-doge-logo.png" 
+                        x="40" 
+                        y="40" 
+                        height="20" 
+                        width="20" 
+                      />
+                    </svg>
+                  </div>
+                  
+                  {qrWithAmount && (
+                    <div className="absolute bottom-1 right-1 bg-amber-500 text-black text-xs rounded-md px-2 py-1 font-bold">
+                      Ð{requestAmount}
+                    </div>
+                  )}
+                </div>
+                
+                {/* Logo Overlay */}
+                <div className="flex justify-center items-center">
+                  <div className="flex items-center rounded-md bg-white text-black px-2 py-1 text-xs">
+                    <SiDogecoin className="h-4 w-4 mr-1 text-amber-500" />
+                    <span className="font-bold">MyDoge</span>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="wallet-address" className="text-sm text-muted-foreground">Your Wallet Address</Label>
-              <div className="flex items-center">
-                <Input 
-                  id="wallet-address"
-                  value={walletAddress} 
-                  readOnly
-                  className="pr-10 font-mono text-sm"
-                />
+              
+              {/* Actions under QR */}
+              <div className="flex w-full justify-between mt-2 mb-6">
                 <Button 
                   variant="ghost" 
-                  size="sm" 
-                  onClick={handleCopyAddress}
-                  className="absolute right-7"
+                  className="text-amber-400 hover:text-amber-500 hover:bg-amber-950/20"
+                  onClick={() => setShowAmountDialog(true)}
                 >
-                  <Copy className="h-4 w-4" />
+                  Set Amount
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  className="text-amber-400 hover:text-amber-500 hover:bg-amber-950/20"
+                  onClick={handleSaveQR}
+                >
+                  Save QR
                 </Button>
               </div>
+              
+              {/* Wallet Address Section */}
+              <div className="w-full bg-gray-900 rounded-lg p-3 flex items-center justify-between">
+                <div>
+                  <div className="text-xs text-gray-400 mb-1">WALLET ADDRESS</div>
+                  <div className="font-mono text-amber-400">{walletAddress}</div>
+                </div>
+                <Button 
+                  className="bg-gray-800 hover:bg-gray-700 text-white rounded-full"
+                  size="sm"
+                  onClick={handleCopyAddress}
+                >
+                  <Copy className="h-4 w-4 mr-1 text-gray-300" />
+                  Copy
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <div className="mt-4 flex flex-col gap-2">
+            <Button 
+              variant="outline" 
+              className="w-full flex items-center justify-center gap-2"
+              onClick={() => {
+                navigator.share({
+                  title: 'My Dogecoin Address',
+                  text: `My Dogecoin address: ${walletAddress}`,
+                  url: `dogecoin:${walletAddress}${qrWithAmount ? `?amount=${requestAmount}` : ''}`
+                }).catch(err => {
+                  toast({
+                    title: "Sharing not supported",
+                    description: "Please copy the address manually.",
+                  });
+                });
+              }}
+            >
+              <Share2 className="h-4 w-4" />
+              Share Address
+            </Button>
+          </div>
+        </TabsContent>
+        
+        {/* Payment Requests Tab */}
+        <TabsContent value="requests" className="space-y-4 mt-0">
+          <Card className="border-0 bg-black text-white">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-2xl text-amber-400">Payment Requests</CardTitle>
+              <CardDescription className="text-gray-400">
+                View and manage payment requests
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="py-6">
+              {paymentRequests.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <CreditCard className="h-16 w-16 text-gray-600 mb-4" />
+                  <h3 className="text-lg font-medium text-gray-300 mb-2">No payment requests</h3>
+                  <p className="text-sm text-gray-500 mb-6">
+                    Payment requests received from stores will appear here
+                  </p>
+                  <Button 
+                    variant="outline" 
+                    className="bg-gray-800 border-gray-700 text-amber-400 hover:bg-gray-700"
+                    onClick={() => navigate("/scan")}
+                  >
+                    <QrCode className="h-4 w-4 mr-2" />
+                    Scan a Payment QR Code
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {paymentRequests.map(request => (
+                    <Card key={request.id} className="bg-gray-800 border-gray-700">
+                      <CardContent className="p-4">
+                        <div className="flex justify-between items-start mb-2">
+                          <div>
+                            <h3 className="font-medium text-white">{request.description}</h3>
+                            <p className="text-sm text-gray-400">{formatDate(request.date)}</p>
+                          </div>
+                          <div className={`px-2 py-1 rounded text-xs ${
+                            request.status === 'completed' 
+                              ? 'bg-green-900/30 text-green-400' 
+                              : request.status === 'expired'
+                              ? 'bg-red-900/30 text-red-400'
+                              : 'bg-amber-900/30 text-amber-400'
+                          }`}>
+                            {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                          </div>
+                        </div>
+                        <div className="flex justify-between items-center mt-3">
+                          <div className="text-xl font-bold text-amber-400">Ð{request.amount.toFixed(2)}</div>
+                          {request.status === 'pending' && (
+                            <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-black">
+                              Pay Now
+                            </Button>
+                          )}
+                          {request.status === 'completed' && (
+                            <div className="flex items-center text-green-400 text-sm">
+                              <Check className="h-4 w-4 mr-1" />
+                              Paid
+                            </div>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+      
+      {/* Set Amount Dialog */}
+      <Dialog open={showAmountDialog} onOpenChange={setShowAmountDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create Payment Request</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="amount">Amount (DOGE)</Label>
+              <Input 
+                id="amount" 
+                type="number" 
+                placeholder="Enter amount" 
+                value={requestAmount}
+                onChange={(e) => setRequestAmount(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="description">Description (optional)</Label>
+              <Input 
+                id="description" 
+                placeholder="What's this payment for?" 
+                value={requestDescription}
+                onChange={(e) => setRequestDescription(e.target.value)}
+              />
             </div>
           </div>
-        </CardContent>
-      </Card>
-      
-      <div className="space-y-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="space-y-3">
-              <CardTitle className="text-base">Share your address</CardTitle>
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="justify-start">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-4 w-4"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
-                  Email
-                </Button>
-                <Button variant="outline" className="justify-start">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2 h-4 w-4"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
-                  Copy Link
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardContent className="p-4">
-            <div className="space-y-3">
-              <CardTitle className="text-base">Request a specific amount</CardTitle>
-              <div className="space-y-2">
-                <Label htmlFor="amount">Amount (DOGE)</Label>
-                <Input id="amount" type="number" placeholder="Enter amount" />
-              </div>
-              <Button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white">
-                Generate Request
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          <div className="flex justify-end space-x-2">
+            <Button 
+              variant="outline" 
+              onClick={() => setShowAmountDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleCreateRequest} 
+              className="bg-gradient-to-r from-amber-500 to-orange-500"
+            >
+              Create Request
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
