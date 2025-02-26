@@ -175,12 +175,12 @@ export default function Inscriptions() {
     id: 1000 + index,
     walletId: 1,
     content: `https://wonky-ord.dogeord.io/content/${id}`,
-    type: "image",
+    type: "image" as const, // Type assertion to prevent type error
     metadata: {
       title: `Wonky #${index + 1}`,
       description: `Example Wonky inscription from Doginals`
     },
-    createdAt: new Date().toISOString()
+    createdAt: new Date() // Use Date object directly instead of string
   }));
 
   // Combine API and example inscriptions
@@ -374,6 +374,16 @@ export default function Inscriptions() {
                         src={inscription.content}
                         alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
                         className="object-cover w-full h-full"
+                        onError={(e) => {
+                          // Set a fallback image on error
+                          (e.target as HTMLImageElement).onerror = null; // Prevent infinite loop
+                          (e.target as HTMLImageElement).src = "https://api.dicebear.com/7.x/shapes/svg?seed=" + inscription.id;
+                          // Alternatively, apply a background color and show the title
+                          (e.target as HTMLImageElement).style.backgroundColor = "#3D2506";
+                          (e.target as HTMLImageElement).style.display = "flex";
+                          (e.target as HTMLImageElement).style.alignItems = "center";
+                          (e.target as HTMLImageElement).style.justifyContent = "center";
+                        }}
                       />
                     </AspectRatio>
                     <div className="p-2">
