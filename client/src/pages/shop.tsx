@@ -167,6 +167,10 @@ export default function Shop() {
                 exchangeRate: globalRate
               }));
               console.log(`Exchange rate updated from global settings: $${globalRate}`);
+              toast({
+                title: "Exchange rate updated",
+                description: `Using manual setting: $${globalRate.toFixed(5)}`,
+              });
             }
           }
         }
@@ -180,7 +184,7 @@ export default function Shop() {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, [isRateManual]);
+  }, [isRateManual, toast]);
 
   // Fetch the current exchange rate from API if not manually set
   useEffect(() => {

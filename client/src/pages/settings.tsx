@@ -177,6 +177,11 @@ export default function Settings() {
             console.log(`Exchange rate fetched (source: ${data.source}): $${data.rate}`);
             setCurrentRate(data.rate);
             rateSource = data.source || "api";
+            // Display toast notification for rate update
+            toast({
+              title: "Exchange rate updated",
+              description: `Current DOGE/USD rate: $${data.rate.toFixed(5)}`,
+            });
             setIsRateLoading(false);
             return data.rate;
           }

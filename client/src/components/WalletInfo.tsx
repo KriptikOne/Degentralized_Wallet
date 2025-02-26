@@ -128,6 +128,10 @@ export function WalletInfo() {
             if (!isNaN(globalRate) && globalRate > 0) {
               setDogeToUsdRate(globalRate);
               console.log(`Exchange rate updated from global settings: $${globalRate}`);
+              toast({
+                title: "Exchange rate updated",
+                description: `Using global settings: $${globalRate.toFixed(5)}`,
+              });
             }
           }
         }
@@ -141,7 +145,7 @@ export function WalletInfo() {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, []);
+  }, [toast]);
 
   // Fetch exchange rate
   useEffect(() => {
@@ -157,6 +161,10 @@ export function WalletInfo() {
             if (!isNaN(globalRate) && globalRate > 0) {
               setDogeToUsdRate(globalRate);
               console.log(`Exchange rate updated from global settings: $${globalRate}`);
+              toast({
+                title: "Exchange rate updated",
+                description: `Using manual rate: $${globalRate.toFixed(5)}`,
+              });
               setIsRateLoading(false);
               return;
             }
@@ -168,6 +176,10 @@ export function WalletInfo() {
         if (rate > 0) {
           setDogeToUsdRate(rate);
           console.log(`Exchange rate updated in WalletInfo: ${rate}`);
+          toast({
+            title: "Exchange rate updated",
+            description: `Current DOGE/USD rate: $${rate.toFixed(5)}`,
+          });
         }
       } catch (error) {
         console.error("Failed to update exchange rate:", error);
@@ -199,7 +211,7 @@ export function WalletInfo() {
     }, updateInterval);
     
     return () => clearInterval(interval);
-  }, []);
+  }, [toast]);
 
   useEffect(() => {
     fetchWalletInfo();
