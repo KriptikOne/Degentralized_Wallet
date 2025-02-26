@@ -287,6 +287,8 @@ export default function Send() {
                     size="sm" 
                     className="ml-1 h-7 w-7 p-0"
                     onClick={async () => {
+                      if (isRateLoading) return; // Prevent multiple clicks
+                      
                       setIsRateLoading(true);
                       try {
                         const rate = await fetchCurrentExchangeRate();
@@ -308,7 +310,9 @@ export default function Send() {
                           variant: "destructive"
                         });
                       } finally {
-                        setIsRateLoading(false);
+                        setTimeout(() => {
+                          setIsRateLoading(false);
+                        }, 500); // Add a slight delay to give visual feedback
                       }
                     }}
                   >

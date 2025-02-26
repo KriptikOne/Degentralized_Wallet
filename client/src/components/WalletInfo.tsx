@@ -16,6 +16,25 @@ interface Transaction {
   type: "received" | "sent";
 }
 
+// Function to fetch current DOGE to USD exchange rate from our backend
+async function fetchCurrentExchangeRate(): Promise<number> {
+  try {
+    // Use our backend proxy endpoint to avoid CORS issues
+    const response = await fetch("/api/exchange-rate/doge");
+    const data = await response.json();
+    
+    if (data && data.rate) {
+      console.log(`Exchange rate fetched (source: ${data.source}): $${data.rate}`);
+      return data.rate;
+    }
+    
+    throw new Error("Invalid response from exchange rate API");
+  } catch (error) {
+    console.error("Error fetching exchange rate:", error);
+    return 0.12; // Fallback default rate
+  }
+}
+
 export function WalletInfo() {
   const [, navigate] = useLocation();
   const [address, setAddress] = useState("");
@@ -26,6 +45,8 @@ export function WalletInfo() {
   const [sendAmount, setSendAmount] = useState("");
   const [recipientAddress, setRecipientAddress] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [dogeToUsdRate, setDogeToUsdRate] = useState(0.12);
+  const [isRateLoading, setIsRateLoading] = useState(false);
   const { toast } = useToast();
 
   const fetchWalletInfo = async () => {
@@ -93,6 +114,33 @@ export function WalletInfo() {
     }
   };
 
+  // Fetch exchange rate
+  useEffect(() => {
+    async function updateExchangeRate() {
+      setIsRateLoading(true);
+      try {
+        const rate = await fetchCurrentExchangeRate();
+        if (rate > 0) {
+          setDogeToUsdRate(rate);
+          console.log(`Exchange rate updated: ${rate}`);
+        }
+      } catch (error) {
+        console.error("Failed to update exchange rate:", error);
+      } finally {
+        setIsRateLoading(false);
+      }
+    }
+    
+    updateExchangeRate();
+    
+    // Update rate every 3 minutes
+    const interval = setInterval(() => {
+      updateExchangeRate();
+    }, 3 * 60 * 1000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
   useEffect(() => {
     fetchWalletInfo();
   }, []);
@@ -134,7 +182,48 @@ export function WalletInfo() {
               </div>
               <div className="space-y-2">
                 <Label>Balance</Label>
-                <div className="text-xl font-bold text-primary">{balance} DOGE</div>
+                <div className="flex flex-col">
+                  <div className="text-xl font-bold text-primary">{balance} DOGE</div>
+                  <div className="flex items-center text-sm text-muted-foreground">
+                    <span>≈ ${(parseFloat(balance || "0") * dogeToUsdRate).toFixed(2)} USD</span>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-5 w-5 p-0 ml-1"
+                      onClick={async () => {
+                        if (isRateLoading) return; // Prevent multiple clicks
+                        
+                        setIsRateLoading(true);
+                        try {
+                          const rate = await fetchCurrentExchangeRate();
+                          if (rate > 0) {
+                            setDogeToUsdRate(rate);
+                            toast({
+                              title: "Rate updated",
+                              description: `Current DOGE/USD rate: $${rate.toFixed(4)}`
+                            });
+                          }
+                        } catch (error) {
+                          console.error("Failed to update exchange rate:", error);
+                          toast({
+                            title: "Failed to update rate",
+                            description: "Using previous rate",
+                            variant: "destructive"
+                          });
+                        } finally {
+                          setTimeout(() => {
+                            setIsRateLoading(false);
+                          }, 500);
+                        }
+                      }}
+                    >
+                      <RefreshCw className={`h-3 w-3 ${isRateLoading ? 'animate-spin' : ''}`} />
+                    </Button>
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-1">
+                    Rate: 1 DOGE = ${dogeToUsdRate.toFixed(4)} USD
+                  </div>
+                </div>
               </div>
             </>
           )}
@@ -158,6 +247,11 @@ export function WalletInfo() {
               placeholder="0.00"
               className="bg-background"
             />
+            {sendAmount && parseFloat(sendAmount) > 0 && (
+              <div className="text-xs text-muted-foreground mt-1">
+                ≈ ${(parseFloat(sendAmount) * dogeToUsdRate).toFixed(2)} USD
+              </div>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="recipient">Recipient Address</Label>
@@ -222,8 +316,13 @@ export function WalletInfo() {
                       {new Date(tx.time * 1000).toLocaleString()}
                     </div>
                   </div>
-                  <div className={tx.type === "received" ? "text-green-600" : "text-red-600"}>
-                    {tx.type === "received" ? "+" : "-"}{tx.amount} DOGE
+                  <div className="flex flex-col items-end">
+                    <div className={tx.type === "received" ? "text-green-600" : "text-red-600"}>
+                      {tx.type === "received" ? "+" : "-"}{tx.amount} DOGE
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      ≈ ${(tx.amount * dogeToUsdRate).toFixed(2)} USD
+                    </div>
                   </div>
                 </div>
               ))}

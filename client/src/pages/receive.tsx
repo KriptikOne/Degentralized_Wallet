@@ -444,6 +444,8 @@ export default function Receive() {
                   <div 
                     className="ml-1 rounded-full bg-muted h-4 w-4 flex items-center justify-center cursor-pointer"
                     onClick={async () => {
+                      if (isRateLoading) return; // Prevent multiple clicks
+                      
                       setIsRateLoading(true);
                       try {
                         const rate = await fetchCurrentExchangeRate();
@@ -462,7 +464,9 @@ export default function Receive() {
                           variant: "destructive"
                         });
                       } finally {
-                        setIsRateLoading(false);
+                        setTimeout(() => {
+                          setIsRateLoading(false);
+                        }, 500); // Add a slight delay to give visual feedback
                       }
                     }}
                   >
