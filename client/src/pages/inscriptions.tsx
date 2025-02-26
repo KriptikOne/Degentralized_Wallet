@@ -157,17 +157,13 @@ export default function Inscriptions() {
                   <AspectRatio ratio={1}>
                     <img
                       src={inscription.content}
-                      alt={typeof inscription.metadata === 'object' && inscription.metadata && 'title' in inscription.metadata 
-                        ? String(inscription.metadata.title) 
-                        : "Inscription"}
+                      alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
                       className="object-cover w-full h-full"
                     />
                   </AspectRatio>
                   <div className="p-2">
                     <h3 className="text-sm font-medium truncate">
-                      {typeof inscription.metadata === 'object' && inscription.metadata && 'title' in inscription.metadata 
-                        ? String(inscription.metadata.title) 
-                        : "Inscription"}
+                      {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
                     </h3>
                   </div>
                 </CardContent>
