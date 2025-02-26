@@ -4,7 +4,7 @@ import { useLocation } from "wouter";
 import { type Inscription } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Home, Send, CircleHelp, Loader2, Upload, FileUp } from "lucide-react";
+import { Home, Send, CircleHelp, Loader2, Upload, FileUp, RefreshCw } from "lucide-react";
 import { cn, isMagicNumber, formatPNL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import confetti from 'canvas-confetti';
@@ -22,6 +22,45 @@ interface InscriptionMetadata {
 
 type View = "collectibles" | "listings" | "history";
 
+// Function to fetch current recommended network fee rate
+async function fetchCurrentFeeRate(): Promise<number> {
+  try {
+    // In a production app, this would call an API for real blockchain data
+    // For now, we'll simulate network congestion with slight variations
+    
+    // Check if we have settings with API keys for fee estimation
+    const savedSettings = localStorage.getItem("doge_settings");
+    let settings = null;
+    if (savedSettings) {
+      try {
+        settings = JSON.parse(savedSettings);
+      } catch (e) {
+        console.error("Error parsing settings:", e);
+      }
+    }
+    
+    // If we have node settings with a fee rate, use that
+    if (settings?.nodeSettings?.feeRate) {
+      const nodeRate = parseFloat(settings.nodeSettings.feeRate);
+      if (!isNaN(nodeRate) && nodeRate > 0) {
+        console.log(`Fee rate from node settings: ${nodeRate} doge/kB`);
+        return nodeRate;
+      }
+    }
+    
+    // Simulate network congestion - in reality, this would call a fee estimator API
+    const baseRate = 0.042;
+    const networkCongestion = Math.random() * 0.2 - 0.1; // -10% to +10% variation
+    const recommendedRate = baseRate * (1 + networkCongestion);
+    
+    console.log(`Network fee rate estimate (source: default-mode): ${recommendedRate.toFixed(4)} doge/kB`);
+    return parseFloat(recommendedRate.toFixed(4));
+  } catch (error) {
+    console.error("Error fetching fee rate:", error);
+    return 0.042; // Default fallback rate
+  }
+}
+
 export default function Inscriptions() {
   const [, navigate] = useLocation();
   const [activeView, setActiveView] = useState<View>("collectibles");
@@ -32,6 +71,8 @@ export default function Inscriptions() {
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [inscribeDialogOpen, setInscribeDialogOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [recommendedFeeRate, setRecommendedFeeRate] = useState(0.042);
+  const [isRateLoading, setIsRateLoading] = useState(false);
   
   // Form states
   const [sendData, setSendData] = useState({
@@ -54,6 +95,45 @@ export default function Inscriptions() {
   // Set to a magic number for testing celebration effect
   const price = 69.420;
   const pnl = 39.76;
+
+  // Fetch recommended fee rate when dialog opens
+  useEffect(() => {
+    if (inscribeDialogOpen) {
+      const updateFeeRate = async () => {
+        setIsRateLoading(true);
+        try {
+          const rate = await fetchCurrentFeeRate();
+          setRecommendedFeeRate(rate);
+          
+          // Also update the fee rate in inscribeData if not using custom fee
+          if (!inscribeData.useCustomFee) {
+            setInscribeData(prevData => ({
+              ...prevData,
+              feeRate: rate.toString()
+            }));
+          }
+          
+          // Update sendData fee rate too for consistency
+          setSendData(prevData => ({
+            ...prevData,
+            feeRate: rate.toString()
+          }));
+          
+        } catch (error) {
+          console.error("Failed to update fee rate:", error);
+          toast({
+            title: "Fee rate estimation",
+            description: "Using default fee rate (0.042 DOGE/kB)",
+            variant: "default"
+          });
+        } finally {
+          setIsRateLoading(false);
+        }
+      };
+      
+      updateFeeRate();
+    }
+  }, [inscribeDialogOpen, inscribeData.useCustomFee, toast]);
 
   useEffect(() => {
     if (isMagicNumber(price)) {
@@ -389,7 +469,47 @@ export default function Inscriptions() {
             
             {/* Fee Options */}
             <div className="space-y-1.5">
-              <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Network fee:</Label>
+              <div className="flex items-center justify-between">
+                <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Network fee:</Label>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 w-8 p-0"
+                  onClick={async () => {
+                    if (isRateLoading) return; // Prevent multiple clicks
+                    
+                    setIsRateLoading(true);
+                    try {
+                      const rate = await fetchCurrentFeeRate();
+                      setRecommendedFeeRate(rate);
+                      
+                      // Also update form data if not using custom fee
+                      if (!inscribeData.useCustomFee) {
+                        setInscribeData(prevData => ({
+                          ...prevData,
+                          feeRate: rate.toString()
+                        }));
+                      }
+                      
+                      toast({
+                        title: "Fee rate updated",
+                        description: `Current recommended rate: ${rate.toFixed(4)} DOGE/kB`
+                      });
+                    } catch (error) {
+                      console.error("Failed to update fee rate:", error);
+                      toast({
+                        title: "Failed to update rate",
+                        description: "Using previous rate",
+                        variant: "destructive"
+                      });
+                    } finally {
+                      setIsRateLoading(false);
+                    }
+                  }}
+                >
+                  <RefreshCw className={`h-4 w-4 ${isRateLoading ? 'animate-spin' : ''}`} />
+                </Button>
+              </div>
               <div className="grid grid-cols-2 gap-4 mt-2">
                 <Button
                   type="button"
@@ -398,11 +518,23 @@ export default function Inscriptions() {
                     ? "bg-amber-500 hover:bg-amber-600 text-white dark:bg-amber-600 dark:hover:bg-amber-700"
                     : "border-amber-500 text-amber-700 dark:border-amber-600 dark:text-amber-400"
                   }
-                  onClick={() => setInscribeData({...inscribeData, useCustomFee: false})}
+                  onClick={() => {
+                    // When switching to recommended fee, update to current recommended rate
+                    setInscribeData(prev => ({
+                      ...prev, 
+                      useCustomFee: false,
+                      feeRate: recommendedFeeRate.toString()
+                    }))
+                  }}
                 >
                   <div className="text-center w-full">
-                    <div>Recommended</div>
-                    <div className="text-sm">0.042 doge/kB</div>
+                    <div className="flex items-center justify-center gap-1">
+                      Recommended
+                      {isRateLoading && <RefreshCw className="h-3 w-3 animate-spin" />}
+                    </div>
+                    <div className="text-sm">
+                      {recommendedFeeRate.toFixed(4)} doge/kB
+                    </div>
                   </div>
                 </Button>
                 <Button
