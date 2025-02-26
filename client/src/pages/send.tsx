@@ -168,24 +168,24 @@ export default function Send() {
         <h1 className="text-xl font-bold text-center flex-1 pr-6">Send Doge</h1>
       </div>
       
-      <Card className="shadow-lg border-0 bg-black text-white mb-6">
+      <Card className="shadow-lg mb-6">
         <CardHeader className="pb-2">
           <div className="flex items-center gap-3">
-            <Avatar className="h-12 w-12 bg-yellow-400 flex items-center justify-center rounded-full">
+            <Avatar className="h-12 w-12 bg-primary flex items-center justify-center rounded-full">
               <span className="text-black font-bold text-lg">{recipient && savedContact ? recipient.charAt(0).toUpperCase() : "?"}</span>
             </Avatar>
             <div className="flex-1">
               <div className="flex justify-between items-center">
                 <span className="font-medium">Sending to:</span>
                 {savedContact && (
-                  <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-200">
+                  <Badge variant="secondary">
                     <Save className="h-3 w-3 mr-1" />
                     Saved
                   </Badge>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <p className="font-bold text-amber-400">{savedContact ? recipient : recipient || "Enter address"}</p>
+                <p className="font-bold text-primary">{savedContact ? recipient : recipient || "Enter address"}</p>
               </div>
             </div>
           </div>
@@ -200,14 +200,13 @@ export default function Send() {
                   setSavedContact(false);
                 }}
                 placeholder="Paste wallet address" 
-                className="border-gray-700 bg-gray-800 focus:border-amber-500"
               />
               <div className="flex gap-2 mt-2">
                 <Select onValueChange={handleContactSelect}>
-                  <SelectTrigger className="bg-gray-800 border-gray-700 text-amber-400">
+                  <SelectTrigger>
                     <SelectValue placeholder="Select contact" />
                   </SelectTrigger>
-                  <SelectContent className="bg-gray-800 border-gray-700">
+                  <SelectContent>
                     {contacts.map(contact => (
                       <SelectItem key={contact.id} value={contact.name}>
                         {contact.name}
@@ -215,8 +214,8 @@ export default function Send() {
                     ))}
                   </SelectContent>
                 </Select>
-                <Button variant="outline" size="icon" className="border-gray-700 bg-gray-800 hover:bg-gray-700">
-                  <Copy className="h-4 w-4 text-amber-400" />
+                <Button variant="outline" size="icon">
+                  <Copy className="h-4 w-4" />
                 </Button>
               </div>
             </div>
@@ -224,8 +223,8 @@ export default function Send() {
           
           <div className="flex justify-center my-8">
             <div className="text-center">
-              <div className="text-5xl font-bold flex items-center justify-center mb-2 text-white">
-                <span className="mr-2">Ð</span>
+              <div className="text-5xl font-bold flex items-center justify-center mb-2">
+                <span className="mr-2 text-primary">Ð</span>
                 <Input
                   value={amount}
                   onChange={(e) => handleAmountChange(e.target.value)}
@@ -234,12 +233,12 @@ export default function Send() {
                 />
               </div>
               <div className="flex items-center justify-center gap-2">
-                <span className="text-xl text-gray-400">${usdAmount}</span>
+                <span className="text-xl text-muted-foreground">${usdAmount}</span>
                 <Button 
                   variant="outline" 
                   size="sm" 
                   onClick={handleUseMax}
-                  className="text-xs h-7 px-2 border-amber-600 bg-amber-950/30 hover:bg-amber-900/50 text-amber-400"
+                  className="text-xs h-7 px-2"
                 >
                   Max
                 </Button>
@@ -247,21 +246,20 @@ export default function Send() {
             </div>
           </div>
           
-          <div className="pt-4 border-t border-gray-700">
-            <Label htmlFor="note" className="text-gray-400 text-sm mb-1 block">ADD NOTE</Label>
+          <div className="pt-4 border-t">
+            <Label htmlFor="note" className="text-muted-foreground text-sm mb-1 block">ADD NOTE</Label>
             <Textarea 
               id="note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Optional message"
-              className="bg-gray-800 border-gray-700 resize-none focus-visible:ring-amber-500"
             />
           </div>
         </CardContent>
       </Card>
       
       <Button 
-        className="w-full h-14 bg-amber-400 hover:bg-amber-500 text-black font-bold rounded-full"
+        className="w-full h-14 bg-primary hover:bg-primary/90 text-black font-bold rounded-full"
         disabled={isSending || !recipient || !amount || parseFloat(amount) <= 0}
         onClick={handleSend}
       >
