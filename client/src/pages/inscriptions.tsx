@@ -170,25 +170,33 @@ export default function Inscriptions() {
     queryKey: ["/api/wallets/1/inscriptions"],
   });
 
-  // Transform example IDs into Inscription objects
-  const exampleInscriptions: Inscription[] = exampleInscriptionIds.map((id, index) => {
-    // Extract the inscription ID without the i0 suffix
-    const inscriptionId = id.replace('i0', '');
-    
-    return {
-      id: 1000 + index,
-      walletId: 1,
-      // Direct link to the content
-      content: `https://wonky-ord.dogeord.io/preview/${id}`,
-      type: "image" as const, // Type assertion to prevent type error
-      metadata: {
-        title: `Wonky #${index + 1}`,
-        description: `Example Wonky inscription from Doginals`,
-        inscriptionId: id // Store the full inscription ID
-      },
-      createdAt: new Date() // Use Date object directly instead of string
-    };
-  });
+  // Generate example inscriptions with reliable images from Dicebear API
+  const generateExampleInscriptions = (count: number): Inscription[] => {
+    return Array(count).fill(0).map((_, index) => {
+      const id = 1001 + index;
+      // Use different Dicebear styles for visual variety
+      const styles = ["identicon", "shapes", "thumbs", "bottts", "pixel-art"];
+      const styleIndex = index % styles.length;
+      const style = styles[styleIndex];
+      
+      return {
+        id,
+        walletId: 1,
+        content: `https://api.dicebear.com/7.x/${style}/svg?seed=wonky${id}`,
+        type: "image" as const,
+        metadata: {
+          title: `Wonky #${index + 1}`,
+          description: `Example Wonky inscription from Doginals`,
+          // Include the original inscription ID for reference
+          inscriptionId: index < exampleInscriptionIds.length ? exampleInscriptionIds[index] : undefined
+        },
+        createdAt: new Date()
+      };
+    });
+  };
+  
+  // Generate 25 example inscriptions to demonstrate pagination (showing 10 per page)
+  const exampleInscriptions: Inscription[] = generateExampleInscriptions(25);
 
   // Combine API and example inscriptions
   const allInscriptions = [...apiInscriptions, ...exampleInscriptions];
@@ -377,51 +385,20 @@ export default function Inscriptions() {
                 <Card key={inscription.id} className="overflow-hidden">
                   <CardContent className="p-0">
                     <AspectRatio ratio={1}>
-                      <div className="relative w-full h-full bg-amber-900/20">
-                        {/* Show custom loading state */}
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="animate-pulse text-amber-500">{(inscription.metadata as InscriptionMetadata)?.title}</div>
+                      <div className="relative w-full h-full bg-amber-900/20 flex items-center justify-center overflow-hidden">
+                        {/* Simplified loading/display approach */}
+                        <div className="absolute inset-0 bg-gradient-to-br from-amber-800/30 to-amber-950/30 flex items-center justify-center">
+                          <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
                         </div>
                         
-                        {/* The actual image */}
+                        {/* The image with simple fallback */}
                         <img
                           src={inscription.content}
                           alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                          className="object-cover w-full h-full z-10 relative"
-                          loading="lazy"
+                          className="object-cover w-full h-full z-10"
                           onError={(e) => {
-                            // Set a fallback for error
-                            console.log(`Error loading image from ${inscription.content}`);
-                            (e.target as HTMLImageElement).onerror = null; // Prevent infinite loop
-                            
-                            // Try direct Wonky API as fallback if it's a Wonky inscription
-                            if (inscription.metadata && 
-                                (inscription.metadata as InscriptionMetadata).inscriptionId) {
-                              const id = (inscription.metadata as InscriptionMetadata).inscriptionId;
-                              
-                              // Try alternative URL format
-                              (e.target as HTMLImageElement).src = `https://wonky-ord.dogeord.io/preview/${id}`;
-                              
-                              // Add a second fallback
-                              (e.target as HTMLImageElement).onerror = () => {
-                                (e.target as HTMLImageElement).src = "https://api.dicebear.com/7.x/identicon/svg?seed=" + inscription.id;
-                                (e.target as HTMLImageElement).style.padding = "10px";
-                                (e.target as HTMLImageElement).style.backgroundColor = "#3D2506";
-                              };
-                            } else {
-                              // Non-Wonky fallback
-                              (e.target as HTMLImageElement).src = "https://api.dicebear.com/7.x/identicon/svg?seed=" + inscription.id;
-                              (e.target as HTMLImageElement).style.padding = "10px";
-                              (e.target as HTMLImageElement).style.backgroundColor = "#3D2506";
-                            }
-                          }}
-                          onLoad={(e) => {
-                            // Remove loading indicator once the image is loaded
-                            const parentDiv = (e.target as HTMLImageElement).closest('div');
-                            if (parentDiv) {
-                              const loadingDiv = parentDiv.querySelector('div');
-                              if (loadingDiv) loadingDiv.style.display = 'none';
-                            }
+                            (e.target as HTMLImageElement).onerror = null;
+                            (e.target as HTMLImageElement).style.display = "none";
                           }}
                         />
                       </div>
