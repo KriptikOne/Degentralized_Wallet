@@ -176,24 +176,44 @@ export function registerRoutes(app: Express): Server {
       
       // Try SoChain API
       try {
-        const apiResponse = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD");
-        const apiDataRaw = await apiResponse.json();
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
         
-        // Type guard to check if apiData has expected structure
-        const apiData = apiDataRaw as any;
+        const apiResponse = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD", {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          },
+          signal: controller.signal
+        });
         
-        if (apiData?.status === "success" && apiData?.data?.prices) {
-          const prices = apiData.data.prices as Array<{price_base: string, price: string}>;
-          const sochainPrice = prices.find(p => p.price_base === "sochain");
+        clearTimeout(timeoutId);
+        
+        if (apiResponse.ok) {
+          const apiData = await apiResponse.json() as { 
+            status?: string, 
+            data?: { 
+              prices?: Array<{price_base: string, price: string}>
+            } 
+          };
           
-          if (sochainPrice && sochainPrice.price) {
-            const price = parseFloat(sochainPrice.price);
-            console.log(`Fetched DOGE price from SoChain API: $${price}`);
-            return res.json({ 
-              rate: price,
-              source: "sochain-api" 
-            });
+          if (apiData?.status === "success" && apiData?.data?.prices) {
+            const prices = apiData.data.prices;
+            const sochainPrice = prices.find(p => p.price_base === "sochain");
+            
+            if (sochainPrice && typeof sochainPrice.price === 'string') {
+              const price = parseFloat(sochainPrice.price);
+              console.log(`Fetched DOGE price from SoChain API: $${price}`);
+              return res.json({ 
+                rate: price,
+                source: "sochain-api" 
+              });
+            }
+          } else {
+            console.error("SoChain API response missing expected data structure:", apiData);
           }
+        } else {
+          console.error(`SoChain API responded with status: ${apiResponse.status}`);
         }
       } catch (apiError) {
         console.error("Error fetching from SoChain API:", apiError);
@@ -201,16 +221,32 @@ export function registerRoutes(app: Express): Server {
       
       // Try Binance API
       try {
-        const binanceResponse = await fetch("https://api.binance.com/api/v3/ticker/price?symbol=DOGEUSDT");
-        const binanceData = await binanceResponse.json();
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
         
-        if (binanceData && binanceData.price) {
-          const price = parseFloat(binanceData.price);
-          console.log(`Fetched DOGE price from Binance API: $${price}`);
-          return res.json({ 
-            rate: price,
-            source: "binance-api" 
-          });
+        const binanceResponse = await fetch("https://api.binance.com/api/v3/ticker/price?symbol=DOGEUSDT", {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          },
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (binanceResponse.ok) {
+          const binanceData = await binanceResponse.json() as { symbol?: string, price?: string };
+          
+          if (binanceData && typeof binanceData.price === 'string') {
+            const price = parseFloat(binanceData.price);
+            console.log(`Fetched DOGE price from Binance API: $${price}`);
+            return res.json({ 
+              rate: price,
+              source: "binance-api" 
+            });
+          }
+        } else {
+          console.error(`Binance API responded with status: ${binanceResponse.status}`);
         }
       } catch (binanceError) {
         console.error("Error fetching from Binance API:", binanceError);

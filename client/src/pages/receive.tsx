@@ -204,17 +204,12 @@ export default function Receive() {
         onValueChange={setActiveTab} 
         className="w-full"
       >
-        <TabsList className="w-full rounded-full mb-6 p-0 h-14 overflow-hidden">
-          <TabsTrigger 
-            value="qr" 
-            className="flex-1 rounded-none h-full text-base font-semibold"
-          >
+        <TabsList className="mb-6 w-full">
+          <TabsTrigger value="qr" className="flex-1">
+            <QrCode className="h-4 w-4 mr-2" />
             QR Code
           </TabsTrigger>
-          <TabsTrigger 
-            value="requests" 
-            className="flex-1 rounded-none h-full text-base font-semibold"
-          >
+          <TabsTrigger value="requests" className="flex-1">
             <CreditCard className="h-4 w-4 mr-2" />
             Payment Requests
           </TabsTrigger>
