@@ -150,12 +150,68 @@ export default function Shop() {
     }
   }, []);
   
-  // Fetch the current exchange rate from sochain.com if not manually set
+  // Listen for settings changes
+  useEffect(() => {
+    // Function to handle storage changes (when settings are updated)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'doge_settings') {
+        // If we have global settings, check if we need to update our exchange rate
+        const globalSettings = e.newValue ? JSON.parse(e.newValue) : null;
+        if (globalSettings && !isRateManual) {
+          // Update to the global manual rate if manual override is enabled
+          if (globalSettings.manualRateOverride && globalSettings.manualExchangeRate) {
+            const globalRate = parseFloat(globalSettings.manualExchangeRate);
+            if (!isNaN(globalRate) && globalRate > 0) {
+              setStoreSettings(prev => ({
+                ...prev,
+                exchangeRate: globalRate
+              }));
+              console.log(`Exchange rate updated from global settings: $${globalRate}`);
+            }
+          }
+        }
+      }
+    };
+    
+    // Add event listener for storage changes
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Clean up event listener on component unmount
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [isRateManual]);
+
+  // Fetch the current exchange rate from API if not manually set
   useEffect(() => {
     async function updateExchangeRate() {
       if (!isRateManual) {
         setIsRateLoading(true);
         try {
+          // Check if we have global settings with manual override
+          const savedSettings = localStorage.getItem("doge_settings");
+          if (savedSettings) {
+            const globalSettings = JSON.parse(savedSettings);
+            if (globalSettings.manualRateOverride && globalSettings.manualExchangeRate) {
+              const globalRate = parseFloat(globalSettings.manualExchangeRate);
+              if (!isNaN(globalRate) && globalRate > 0) {
+                setStoreSettings(prev => ({
+                  ...prev,
+                  exchangeRate: globalRate,
+                  isManualRate: false
+                }));
+                console.log(`Exchange rate updated from global settings: $${globalRate}`);
+                toast({
+                  title: "Exchange rate updated",
+                  description: `Using global settings: $${globalRate.toFixed(5)}`,
+                });
+                setIsRateLoading(false);
+                return;
+              }
+            }
+          }
+          
+          // If no global override, fetch from API
           const rate = await fetchCurrentExchangeRate();
           if (rate > 0) {
             setStoreSettings(prev => ({
@@ -163,9 +219,10 @@ export default function Shop() {
               exchangeRate: rate,
               isManualRate: false
             }));
+            console.log(`Exchange rate updated: ${rate}`);
             toast({
               title: "Exchange rate updated",
-              description: `Current DOGE/USD rate: $${rate.toFixed(4)}`,
+              description: `Current DOGE/USD rate: $${rate.toFixed(5)}`,
             });
           }
         } catch (error) {
@@ -183,12 +240,27 @@ export default function Shop() {
     
     updateExchangeRate();
     
-    // Update rate every 3 minutes if not manual
+    // Get update frequency from global settings or use default (3 minutes)
+    let updateInterval = 3 * 60 * 1000; // Default: 3 minutes
+    
+    try {
+      const savedSettings = localStorage.getItem("doge_settings");
+      if (savedSettings) {
+        const globalSettings = JSON.parse(savedSettings);
+        if (globalSettings.exchangeUpdateFrequency) {
+          updateInterval = parseInt(globalSettings.exchangeUpdateFrequency, 10);
+        }
+      }
+    } catch (error) {
+      console.error("Error reading update frequency:", error);
+    }
+    
+    // Update rate at the configured interval if not manual
     const interval = setInterval(() => {
       if (!isRateManual) {
         updateExchangeRate();
       }
-    }, 3 * 60 * 1000);
+    }, updateInterval);
     
     return () => clearInterval(interval);
   }, [isRateManual, toast]);

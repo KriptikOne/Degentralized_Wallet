@@ -114,11 +114,56 @@ export function WalletInfo() {
     }
   };
 
+  // Listen for global settings changes
+  useEffect(() => {
+    // Function to handle storage changes (when settings are updated)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'doge_settings') {
+        // If we have global settings, check if we need to update our exchange rate
+        const globalSettings = e.newValue ? JSON.parse(e.newValue) : null;
+        if (globalSettings) {
+          // Update to the global manual rate if manual override is enabled
+          if (globalSettings.manualRateOverride && globalSettings.manualExchangeRate) {
+            const globalRate = parseFloat(globalSettings.manualExchangeRate);
+            if (!isNaN(globalRate) && globalRate > 0) {
+              setDogeToUsdRate(globalRate);
+              console.log(`Exchange rate updated from global settings: $${globalRate}`);
+            }
+          }
+        }
+      }
+    };
+    
+    // Add event listener for storage changes
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Clean up event listener on component unmount
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   // Fetch exchange rate
   useEffect(() => {
     async function updateExchangeRate() {
       setIsRateLoading(true);
       try {
+        // Check if we have global settings with manual override
+        const savedSettings = localStorage.getItem("doge_settings");
+        if (savedSettings) {
+          const globalSettings = JSON.parse(savedSettings);
+          if (globalSettings.manualRateOverride && globalSettings.manualExchangeRate) {
+            const globalRate = parseFloat(globalSettings.manualExchangeRate);
+            if (!isNaN(globalRate) && globalRate > 0) {
+              setDogeToUsdRate(globalRate);
+              console.log(`Exchange rate updated from global settings: $${globalRate}`);
+              setIsRateLoading(false);
+              return;
+            }
+          }
+        }
+        
+        // If no global override, fetch from API
         const rate = await fetchCurrentExchangeRate();
         if (rate > 0) {
           setDogeToUsdRate(rate);
@@ -133,10 +178,25 @@ export function WalletInfo() {
     
     updateExchangeRate();
     
-    // Update rate every 3 minutes
+    // Get update frequency from global settings or use default (3 minutes)
+    let updateInterval = 3 * 60 * 1000; // Default: 3 minutes
+    
+    try {
+      const savedSettings = localStorage.getItem("doge_settings");
+      if (savedSettings) {
+        const globalSettings = JSON.parse(savedSettings);
+        if (globalSettings.exchangeUpdateFrequency) {
+          updateInterval = parseInt(globalSettings.exchangeUpdateFrequency, 10);
+        }
+      }
+    } catch (error) {
+      console.error("Error reading update frequency:", error);
+    }
+    
+    // Update rate at the configured interval
     const interval = setInterval(() => {
       updateExchangeRate();
-    }, 3 * 60 * 1000);
+    }, updateInterval);
     
     return () => clearInterval(interval);
   }, []);
@@ -195,12 +255,33 @@ export function WalletInfo() {
                         
                         setIsRateLoading(true);
                         try {
+                          // Check if we have global settings with manual override
+                          const savedSettings = localStorage.getItem("doge_settings");
+                          if (savedSettings) {
+                            const globalSettings = JSON.parse(savedSettings);
+                            if (globalSettings.manualRateOverride && globalSettings.manualExchangeRate) {
+                              const globalRate = parseFloat(globalSettings.manualExchangeRate);
+                              if (!isNaN(globalRate) && globalRate > 0) {
+                                setDogeToUsdRate(globalRate);
+                                toast({
+                                  title: "Rate updated",
+                                  description: `Using manual rate: $${globalRate.toFixed(5)}`
+                                });
+                                setTimeout(() => {
+                                  setIsRateLoading(false);
+                                }, 500);
+                                return;
+                              }
+                            }
+                          }
+                          
+                          // If no manual override, fetch from API
                           const rate = await fetchCurrentExchangeRate();
                           if (rate > 0) {
                             setDogeToUsdRate(rate);
                             toast({
                               title: "Rate updated",
-                              description: `Current DOGE/USD rate: $${rate.toFixed(4)}`
+                              description: `Current DOGE/USD rate: $${rate.toFixed(5)}`
                             });
                           }
                         } catch (error) {
