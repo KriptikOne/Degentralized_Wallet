@@ -76,7 +76,7 @@ export function DogeGuide({
   // Function to generate response based on current mode
   const generateResponse = (userInput: string): string => {
     // First check if this is a web search query (date, time, weather, etc.)
-    const webSearchResponse = simulateWebSearch(userInput);
+    const webSearchResponse = simulateWebSearch(userInput, aiSettings);
     if (webSearchResponse) {
       setSearchMode("web");
       return webSearchResponse;
@@ -260,8 +260,22 @@ export function DogeGuide({
               <Send className="h-4 w-4" />
             </Button>
           </div>
-          <div className="mt-2 text-xs text-center text-amber-700/70 dark:text-amber-400/70">
-            DogeSeekAI runs entirely in your browser - no API keys needed!
+          <div className="mt-2 text-xs text-center text-amber-700/70 dark:text-amber-400/70 flex items-center justify-center gap-1">
+            {!aiSettings || !aiSettings.apiKeys || 
+             (aiSettings.preferredAIProvider === "openai" && !aiSettings.apiKeys.openai) ||
+             (aiSettings.preferredAIProvider === "grok" && !aiSettings.apiKeys.grok) ||
+             (aiSettings.preferredAIProvider === "replit" && !aiSettings.apiKeys.replit) ? (
+              <>
+                <span>DogeSeekAI running in local mode - configure in</span>
+                <a href="/settings" className="text-amber-600 dark:text-amber-400 flex items-center hover:underline">
+                  <Settings className="h-3 w-3 mr-0.5" />
+                  <span>Settings</span>
+                </a>
+                <span>for web search!</span>
+              </>
+            ) : (
+              "DogeSeekAI running in enhanced mode with web search enabled!"
+            )}
           </div>
         </div>
       </CustomDialogContent>

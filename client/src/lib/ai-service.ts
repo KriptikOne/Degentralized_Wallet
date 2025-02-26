@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 
-interface AISettings {
+export interface AISettings {
   preferredAIProvider: string;
   apiKeys: {
     openai?: string;
