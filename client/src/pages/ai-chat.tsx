@@ -20,7 +20,7 @@ export default function AIChat() {
         open={guideOpen} 
         onOpenChange={setGuideOpen} 
         setShowGuide={setShowGuide} 
-        initialGreeting="Much hello! I'm DogeSeekAI. How can I help with your Dogecoin wallet, Dunes, or DRC-20 tokens today? Wow!"
+        initialGreeting="Much hello! I'm DogeSeekAI. How can I help with your Degentralized Wallet, Dunes, or DRC-20 tokens today? Wow!"
       />
     </div>
   );

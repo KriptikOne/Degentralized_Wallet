@@ -125,7 +125,7 @@ export default function NavHeader() {
               onClick={() => navigate("/")}
             >
               <SiDogecoin className="h-6 w-6" />
-              <span>DogeWallet</span>
+              <span>Degentralized Wallet</span>
             </Button>
           </div>
 

@@ -22,13 +22,13 @@ export function SeedPhraseWarning({ isOpen, onConfirm, onCancel }: SeedPhraseWar
             </p>
             <p>
               Your seed phrase is the only way to recover your wallet if you lose access.
-              Keep it in a safe place and never share it with anyone, not even the DogeWallet team.
+              Keep it in a safe place and never share it with anyone, not even the Degentralized Wallet team.
             </p>
             <ul className="list-disc list-inside space-y-1 text-sm">
               <li>Write it down on paper or store it securely offline</li>
               <li>Never share it with anyone or enter it on any website</li>
               <li>Anyone with your seed phrase can access your funds</li>
-              <li>DogeWallet never stores your seed phrase on any server</li>
+              <li>Degentralized Wallet never stores your seed phrase on any server</li>
             </ul>
           </AlertDialogDescription>
         </AlertDialogHeader>

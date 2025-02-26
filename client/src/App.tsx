@@ -47,7 +47,7 @@ function Router() {
         open={showGuide} 
         onOpenChange={setShowGuide} 
         setShowGuide={setShowGuide} 
-        initialGreeting="Much welcome to DogeWallet! I'm DogeSeekAI. Very happy to help with wallet, Dunes, DRC-20 tokens, and inscriptions. What can I help with today? Wow!"
+        initialGreeting="Much welcome to Degentralized Wallet! I'm DogeSeekAI. Very happy to help with wallet, Dunes, DRC-20 tokens, and inscriptions. What can I help with today? Wow!"
       />
     </div>
   );

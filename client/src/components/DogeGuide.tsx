@@ -189,15 +189,7 @@ export function DogeGuide({
         </DialogContent>
       </Dialog>
 
-      {/* Floating action button when guide is minimized */}
-      {!open && (
-        <Button
-          onClick={() => setShowGuide(true)}
-          className="fixed bottom-20 right-4 rounded-full h-12 w-12 bg-amber-500 hover:bg-amber-600 text-white shadow-lg border-2 border-amber-400 p-0 flex items-center justify-center"
-        >
-          <MessageCircle className="h-6 w-6" />
-        </Button>
-      )}
+      {/* Removed floating action button since we now use the bottom navigation bar */}
     </>
   );
 }
