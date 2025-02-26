@@ -28,7 +28,7 @@ interface DogeGuideProps {
 }
 
 export function DogeGuide({ 
-  initialGreeting = "Much hello! I'm your Dogecoin Guide. Very happy to help with wallet, Dunes, and DRC-20 tokens. What can I answer for you today?", 
+  initialGreeting = "Much hello! I'm DogeSeekAI. Very happy to help with wallet, Dunes, and DRC-20 tokens. What can I answer for you today? Wow!", 
   open, 
   onOpenChange,
   setShowGuide
@@ -92,7 +92,7 @@ export function DogeGuide({
   const minimizeGuide = () => {
     onOpenChange(false);
     toast({
-      title: "Guide minimized",
+      title: "DogeSeekAI minimized",
       description: "Click the Doge icon in the corner to reopen",
       duration: 3000,
     });
@@ -109,7 +109,7 @@ export function DogeGuide({
                   <PawPrint className="h-5 w-5 text-yellow-700 dark:text-yellow-200" />
                 </div>
                 <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-300">
-                  Doge Guide
+                  DogeSeekAI
                 </DialogTitle>
               </div>
               <div className="flex space-x-1">

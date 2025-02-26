@@ -146,7 +146,7 @@ export default function Home() {
         <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-2">
           {[
             { icon: Contact, label: "Contacts", onClick: () => navigate("/contacts") },
-            { icon: Bot, label: "DogeSeekAI", onClick: () => navigate("/ai-chat") },
+            { icon: Bot, label: "DogeSeekAI", onClick: () => setShowGuide(true) },
             { icon: Image, label: "Doginal NFTs", onClick: () => navigate("/inscriptions") },
             { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") }
           ].map(({ icon: Icon, label, onClick }) => (

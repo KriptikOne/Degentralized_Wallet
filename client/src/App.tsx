@@ -26,7 +26,7 @@ function Router() {
       <NavHeader />
       <main className="container mx-auto px-4 py-8 dark:bg-black">
         <Switch>
-          <Route path="/" component={Home} />
+          <Route path="/"><Home setShowGuide={setShowGuide} /></Route>
           <Route path="/create" component={CreateWallet} />
           <Route path="/import" component={ImportWallet} />
           <Route path="/inscriptions" component={Inscriptions} />
@@ -40,12 +40,12 @@ function Router() {
         </Switch>
       </main>
       
-      {/* Dogecoin Guide Assistant */}
+      {/* DogeSeekAI Assistant */}
       <DogeGuide 
         open={showGuide} 
         onOpenChange={setShowGuide} 
         setShowGuide={setShowGuide} 
-        initialGreeting="Much welcome to DogeWallet! I'm your personal Doge Guide. Very happy to help with wallet, Dunes, DRC-20 tokens, and inscriptions. What can I help with today? Wow!"
+        initialGreeting="Much welcome to DogeWallet! I'm DogeSeekAI. Very happy to help with wallet, Dunes, DRC-20 tokens, and inscriptions. What can I help with today? Wow!"
       />
     </div>
   );
