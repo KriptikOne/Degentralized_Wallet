@@ -59,35 +59,19 @@ interface Invoice {
   currency: "USD" | "DOGE";
 }
 
-// Function to fetch current DOGE to USD exchange rate by parsing the HTML of sochain.com
+// Function to fetch current DOGE to USD exchange rate from our backend
 async function fetchCurrentExchangeRate(): Promise<number> {
   try {
-    // Fetch the HTML content of the sochain DOGE page
-    const response = await fetch("https://sochain.com/DOGE");
-    const html = await response.text();
+    // Use our backend proxy endpoint to avoid CORS issues
+    const response = await fetch("/api/exchange-rate/doge");
+    const data = await response.json();
     
-    // Parse the HTML to find the price
-    // Look for the pattern that matches "Price" followed by a value in USD
-    const priceRegex = /Price\s*<\/div>\s*<div[^>]*>\s*([\d.]+)\s*USD/i;
-    const match = html.match(priceRegex);
-    
-    if (match && match[1]) {
-      const price = parseFloat(match[1]);
-      console.log(`Parsed DOGE price from HTML: $${price}`);
-      return price;
+    if (data && data.rate) {
+      console.log(`Exchange rate fetched (source: ${data.source}): $${data.rate}`);
+      return data.rate;
     }
     
-    // Try an alternative regex pattern if the first one fails
-    const altPriceRegex = /<span[^>]*id="price"[^>]*>\s*([\d.]+)\s*<\/span>/i;
-    const altMatch = html.match(altPriceRegex);
-    
-    if (altMatch && altMatch[1]) {
-      const price = parseFloat(altMatch[1]);
-      console.log(`Parsed DOGE price from HTML (alt method): $${price}`);
-      return price;
-    }
-    
-    throw new Error("Could not find price information in HTML");
+    throw new Error("Invalid response from exchange rate API");
   } catch (error) {
     console.error("Error fetching exchange rate:", error);
     return 0.12; // Fallback default rate

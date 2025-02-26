@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertWalletSchema, insertTransactionSchema, insertContactSchema } from "@shared/schema";
 import { z } from "zod";
+import fetch from "node-fetch";
 
 export function registerRoutes(app: Express): Server {
   // AI Token route
@@ -132,6 +133,81 @@ export function registerRoutes(app: Express): Server {
     } catch (e) {
       console.error("Error deleting contact:", e);
       res.status(500).json({ message: "Failed to delete contact" });
+    }
+  });
+  
+  // Exchange rate API endpoint
+  app.get("/api/exchange-rate/doge", async (_req, res) => {
+    try {
+      // Try to fetch from SoChain API
+      try {
+        const apiResponse = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD");
+        const apiDataRaw = await apiResponse.json();
+        
+        // Type guard to check if apiData has expected structure
+        const apiData = apiDataRaw as any;
+        
+        if (apiData?.status === "success" && apiData?.data?.prices) {
+          const prices = apiData.data.prices as Array<{price_base: string, price: string}>;
+          const sochainPrice = prices.find(p => p.price_base === "sochain");
+          
+          if (sochainPrice && sochainPrice.price) {
+            return res.json({ 
+              rate: parseFloat(sochainPrice.price),
+              source: "sochain-api" 
+            });
+          }
+        }
+      } catch (apiError) {
+        console.error("Error fetching from SoChain API:", apiError);
+      }
+      
+      // Fallback to HTML parsing
+      try {
+        const response = await fetch("https://sochain.com/DOGE");
+        const html = await response.text();
+        
+        // First pattern: look for "Price" followed by a value in USD
+        const priceRegex = /Price\s*<\/div>\s*<div[^>]*>\s*([\d.]+)\s*USD/i;
+        const match = html.match(priceRegex);
+        
+        if (match && match[1]) {
+          const price = parseFloat(match[1]);
+          console.log(`Parsed DOGE price from HTML: $${price}`);
+          return res.json({ 
+            rate: price,
+            source: "sochain-html-primary" 
+          });
+        }
+        
+        // Try an alternative regex pattern
+        const altPriceRegex = /<span[^>]*id="price"[^>]*>\s*([\d.]+)\s*<\/span>/i;
+        const altMatch = html.match(altPriceRegex);
+        
+        if (altMatch && altMatch[1]) {
+          const price = parseFloat(altMatch[1]);
+          console.log(`Parsed DOGE price from HTML (alt method): $${price}`);
+          return res.json({ 
+            rate: price,
+            source: "sochain-html-alt" 
+          });
+        }
+      } catch (htmlError) {
+        console.error("Error parsing HTML:", htmlError);
+      }
+      
+      // Default fallback rate
+      return res.json({ 
+        rate: 0.12, 
+        source: "default-fallback" 
+      });
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      return res.status(500).json({ 
+        rate: 0.12, 
+        error: "Failed to fetch exchange rate",
+        source: "error-fallback" 
+      });
     }
   });
 
