@@ -10,10 +10,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { X, Send, PawPrint, Search, BookOpen, Brain } from "lucide-react";
+import { X, Send, PawPrint, Search, BookOpen, Brain, Globe } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { findBestResponse } from "@/lib/doge-guide-responses";
 import { findMostRelevantContent, formatDogeResponse } from "@/lib/vector-search";
+import { simulateWebSearch } from "@/lib/web-search-simulation";
 
 interface Message {
   content: string;
@@ -37,7 +38,7 @@ export function DogeGuide({
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [thinking, setThinking] = useState(false);
-  const [searchMode, setSearchMode] = useState<"keyword" | "vector">("keyword");
+  const [searchMode, setSearchMode] = useState<"keyword" | "vector" | "web">("keyword");
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -63,7 +64,14 @@ export function DogeGuide({
 
   // Function to generate response based on current mode
   const generateResponse = (userInput: string): string => {
-    // First try keyword search for exact matches
+    // First check if this is a web search query (date, time, weather, etc.)
+    const webSearchResponse = simulateWebSearch(userInput);
+    if (webSearchResponse) {
+      setSearchMode("web");
+      return webSearchResponse;
+    }
+  
+    // Then try keyword search for exact matches
     const keywordResponse = findBestResponse(userInput);
     
     // If keyword search gave a default response, try vector search
@@ -152,10 +160,15 @@ export function DogeGuide({
                       <BookOpen className="h-3 w-3" />
                       <span>keyword</span>
                     </>
-                  ) : (
+                  ) : searchMode === "vector" ? (
                     <>
                       <Brain className="h-3 w-3" />
                       <span>semantic</span>
+                    </>
+                  ) : (
+                    <>
+                      <Globe className="h-3 w-3" />
+                      <span>web</span>
                     </>
                   )}
                 </div>
