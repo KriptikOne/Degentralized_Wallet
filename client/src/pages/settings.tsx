@@ -263,12 +263,15 @@ export default function Settings() {
       <h1 className="text-3xl font-bold mb-6">Settings</h1>
       
       <Tabs defaultValue="ai" className="w-full">
-        <TabsList className="mb-6">
-          <TabsTrigger value="ai">AI Assistant</TabsTrigger>
-          <TabsTrigger value="exchange">Exchange Rate</TabsTrigger>
-          <TabsTrigger value="node">Node Configuration</TabsTrigger>
-          <TabsTrigger value="backup">Backup & Restore</TabsTrigger>
-        </TabsList>
+        <div className="relative mb-6 bg-muted rounded-md">
+          <div className="absolute inset-y-0 right-0 w-8 pointer-events-none bg-gradient-to-l from-muted to-transparent" />
+          <TabsList className="w-full overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-1">
+            <TabsTrigger value="ai" className="flex-shrink-0 min-w-[100px] snap-start">AI Assistant</TabsTrigger>
+            <TabsTrigger value="exchange" className="flex-shrink-0 min-w-[100px] snap-start">Exchange Rate</TabsTrigger>
+            <TabsTrigger value="node" className="flex-shrink-0 min-w-[100px] snap-start">Node Config</TabsTrigger>
+            <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start">Backup</TabsTrigger>
+          </TabsList>
+        </div>
         
         <TabsContent value="ai" className="space-y-6">
           <Card>
