@@ -110,6 +110,8 @@ export default function Inscriptions() {
   const [activeView, setActiveView] = useState<View>("collectibles");
   const [isBlinking, setIsBlinking] = useState(false);
   const { toast } = useToast();
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   
   // Dialog states
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
@@ -132,10 +134,42 @@ export default function Inscriptions() {
     useCustomFee: false
   });
   
-  const { data: inscriptions = [], isLoading } = useQuery<Inscription[]>({
+  // Example inscription IDs from Wonky
+  const exampleInscriptionIds = [
+    "5c4e39b917b700ce2c9e4840130c825a8365e8b6ff516e82f7680f194f39ba78i0",
+    "6b1ad2788d6933118dce167f5b59eaefea0b96cf26a893ee647c26849523e7d3i0",
+    "c724722bdfbc159c9162dae0acc1e8eabb26cc08ea7b831d2fb9be02094a80a7i0",
+    "2f007b97ae7b2d0543c28a421ec5f1072fba80eb7d38857eb39ea70c6998497bi0",
+    "4f7823c3abd377bd7bcabcbac42d5a0c8045261666e8442852c3f19fd93bf77ai0"
+  ];
+  
+  const { data: apiInscriptions = [], isLoading } = useQuery<Inscription[]>({
     queryKey: ["/api/wallets/1/inscriptions"],
   });
 
+  // Transform example IDs into Inscription objects
+  const exampleInscriptions: Inscription[] = exampleInscriptionIds.map((id, index) => ({
+    id: 1000 + index,
+    walletId: 1,
+    content: `https://wonky-ord.dogeord.io/content/${id}`,
+    type: "image",
+    metadata: {
+      title: `Wonky #${index + 1}`,
+      description: `Example Wonky inscription from Doginals`
+    },
+    createdAt: new Date().toISOString()
+  }));
+
+  // Combine API and example inscriptions
+  const allInscriptions = [...apiInscriptions, ...exampleInscriptions];
+  
+  // Pagination logic
+  const totalPages = Math.ceil(allInscriptions.length / itemsPerPage);
+  const paginatedInscriptions = allInscriptions.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+  
   // Set to a magic number for testing celebration effect
   const price = 69.420;
   const pnl = 39.76;
@@ -307,26 +341,55 @@ export default function Inscriptions() {
 
         {/* Content */}
         {activeView === "collectibles" && (
-          <div className="grid grid-cols-2 gap-4">
-            {inscriptions.map((inscription) => (
-              <Card key={inscription.id} className="overflow-hidden">
-                <CardContent className="p-0">
-                  <AspectRatio ratio={1}>
-                    <img
-                      src={inscription.content}
-                      alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                      className="object-cover w-full h-full"
-                    />
-                  </AspectRatio>
-                  <div className="p-2">
-                    <h3 className="text-sm font-medium truncate">
-                      {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                    </h3>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-4">
+              {paginatedInscriptions.map((inscription: Inscription) => (
+                <Card key={inscription.id} className="overflow-hidden">
+                  <CardContent className="p-0">
+                    <AspectRatio ratio={1}>
+                      <img
+                        src={inscription.content}
+                        alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                        className="object-cover w-full h-full"
+                      />
+                    </AspectRatio>
+                    <div className="p-2">
+                      <h3 className="text-sm font-medium truncate">
+                        {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                      </h3>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex justify-center mt-4 gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <div className="flex items-center">
+                  <span className="text-sm">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            )}
+          </>
         )}
 
         {activeView === "listings" && (
