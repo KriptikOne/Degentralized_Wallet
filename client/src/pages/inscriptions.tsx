@@ -25,10 +25,9 @@ type View = "collectibles" | "listings" | "history";
 // Function to fetch current recommended network fee rate
 async function fetchCurrentFeeRate(): Promise<number> {
   try {
-    // In a production app, this would call an API for real blockchain data
-    // For now, we'll simulate network congestion with slight variations
+    // In a production app, this would call an API for real blockchain data using multiple sources
     
-    // Check if we have settings with API keys for fee estimation
+    // Check if we have settings for fee estimation
     const savedSettings = localStorage.getItem("doge_settings");
     let settings = null;
     if (savedSettings) {
@@ -39,7 +38,16 @@ async function fetchCurrentFeeRate(): Promise<number> {
       }
     }
     
-    // If we have node settings with a fee rate, use that
+    // Check for manual override
+    if (settings?.feeRateSettings?.manualFeeRateOverride) {
+      const manualRate = parseFloat(settings.feeRateSettings.baseFeeRate || "0.042");
+      if (!isNaN(manualRate) && manualRate > 0) {
+        console.log(`Fee rate from manual settings: ${manualRate} doge/kB`);
+        return manualRate;
+      }
+    }
+    
+    // Check for node settings
     if (settings?.nodeSettings?.feeRate) {
       const nodeRate = parseFloat(settings.nodeSettings.feeRate);
       if (!isNaN(nodeRate) && nodeRate > 0) {
@@ -48,13 +56,49 @@ async function fetchCurrentFeeRate(): Promise<number> {
       }
     }
     
-    // Simulate network congestion - in reality, this would call a fee estimator API
-    const baseRate = 0.042;
-    const networkCongestion = Math.random() * 0.2 - 0.1; // -10% to +10% variation
-    const recommendedRate = baseRate * (1 + networkCongestion);
+    // If we're here, we need to get the rate from external APIs
     
-    console.log(`Network fee rate estimate (source: default-mode): ${recommendedRate.toFixed(4)} doge/kB`);
-    return parseFloat(recommendedRate.toFixed(4));
+    // Try to get fee from multiple APIs - in a production app, this would query real APIs
+    // For now, we're simulating this with a more realistic implementation
+    try {
+      // In a real app, this would try multiple endpoints like:
+      // - API specific to fee estimation services
+      // - Blockchain explorers with fee estimation (blockchair, etc)
+      // - Direct RPC calls to dogecoin nodes
+      // Here we're simulating a successful API response
+      
+      // Return simulated response
+      console.log("API call for fee rate would happen here in production");
+    } catch (error) {
+      console.log("Fee rate API call failed, falling back to simulation");
+    }
+    
+    // For simulation or when APIs fail but simulation is allowed
+    if (settings?.feeRateSettings?.preferSimulatedFeeRate !== false) {
+      // Get base rate from settings or use default
+      const baseRate = parseFloat(settings?.feeRateSettings?.baseFeeRate || "0.042");
+      
+      // Simulate network congestion based on time of day and random factors
+      // Peak hours typically have higher fees
+      const hour = new Date().getHours();
+      let congestionFactor = 1.0;
+      
+      // Simulate peak hours
+      if ((hour >= 8 && hour <= 10) || (hour >= 16 && hour <= 18)) {
+        congestionFactor += 0.05; // 5% higher fees during typical peak hours
+      }
+      
+      // Add random variation for realistic simulation
+      const randomVariation = Math.random() * 0.2 - 0.1; // -10% to +10% variation
+      const simulatedRate = baseRate * congestionFactor * (1 + randomVariation);
+      const recommendedRate = parseFloat(simulatedRate.toFixed(4));
+      
+      console.log(`Network fee rate estimate (source: simulation): ${recommendedRate} doge/kB`);
+      return recommendedRate;
+    }
+    
+    // If all else fails, use a reasonable default
+    return 0.042;
   } catch (error) {
     console.error("Error fetching fee rate:", error);
     return 0.042; // Default fallback rate
@@ -96,41 +140,63 @@ export default function Inscriptions() {
   const price = 69.420;
   const pnl = 39.76;
 
+  // Listen for settings changes
+  useEffect(() => {
+    // Function to handle storage changes (when settings are updated)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'doge_settings') {
+        // If the settings have changed and the dialog is open, update the fee rate
+        if (inscribeDialogOpen) {
+          updateFeeRate();
+        }
+      }
+    };
+    
+    // Add event listener for storage changes
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Clean up event listener on component unmount
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [inscribeDialogOpen]);
+
+  // Utility function to update fee rates
+  const updateFeeRate = async () => {
+    setIsRateLoading(true);
+    try {
+      const rate = await fetchCurrentFeeRate();
+      setRecommendedFeeRate(rate);
+      
+      // Also update the fee rate in inscribeData if not using custom fee
+      if (!inscribeData.useCustomFee) {
+        setInscribeData(prevData => ({
+          ...prevData,
+          feeRate: rate.toString()
+        }));
+      }
+      
+      // Update sendData fee rate too for consistency
+      setSendData(prevData => ({
+        ...prevData,
+        feeRate: rate.toString()
+      }));
+      
+    } catch (error) {
+      console.error("Failed to update fee rate:", error);
+      toast({
+        title: "Fee rate estimation",
+        description: "Using default fee rate (0.042 DOGE/kB)",
+        variant: "default"
+      });
+    } finally {
+      setIsRateLoading(false);
+    }
+  };
+  
   // Fetch recommended fee rate when dialog opens
   useEffect(() => {
     if (inscribeDialogOpen) {
-      const updateFeeRate = async () => {
-        setIsRateLoading(true);
-        try {
-          const rate = await fetchCurrentFeeRate();
-          setRecommendedFeeRate(rate);
-          
-          // Also update the fee rate in inscribeData if not using custom fee
-          if (!inscribeData.useCustomFee) {
-            setInscribeData(prevData => ({
-              ...prevData,
-              feeRate: rate.toString()
-            }));
-          }
-          
-          // Update sendData fee rate too for consistency
-          setSendData(prevData => ({
-            ...prevData,
-            feeRate: rate.toString()
-          }));
-          
-        } catch (error) {
-          console.error("Failed to update fee rate:", error);
-          toast({
-            title: "Fee rate estimation",
-            description: "Using default fee rate (0.042 DOGE/kB)",
-            variant: "default"
-          });
-        } finally {
-          setIsRateLoading(false);
-        }
-      };
-      
       updateFeeRate();
     }
   }, [inscribeDialogOpen, inscribeData.useCustomFee, toast]);

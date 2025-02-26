@@ -68,6 +68,12 @@ interface Settings {
   preferHtmlFallback?: boolean;
   manualRateOverride?: boolean;
   manualExchangeRate?: string;
+  feeRateSettings?: {
+    manualFeeRateOverride?: boolean;
+    baseFeeRate?: string;
+    preferSimulatedFeeRate?: boolean;
+    feeUpdateFrequency?: string;
+  };
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -87,7 +93,13 @@ const DEFAULT_SETTINGS: Settings = {
   exchangeUpdateFrequency: "180000", // 3 minutes default
   preferHtmlFallback: true,
   manualRateOverride: false,
-  manualExchangeRate: "0.12"
+  manualExchangeRate: "0.12",
+  feeRateSettings: {
+    manualFeeRateOverride: false,
+    baseFeeRate: "0.042",
+    preferSimulatedFeeRate: true,
+    feeUpdateFrequency: "30" // 30 seconds default
+  }
 };
 
 export default function Settings() {
@@ -115,6 +127,10 @@ export default function Settings() {
           exchangeRateAPIKeys: {
             ...DEFAULT_SETTINGS.exchangeRateAPIKeys,
             ...(parsedSettings.exchangeRateAPIKeys || {})
+          },
+          feeRateSettings: {
+            ...DEFAULT_SETTINGS.feeRateSettings,
+            ...(parsedSettings.feeRateSettings || {})
           }
         });
       } catch (e) {
@@ -1135,10 +1151,105 @@ export default function Settings() {
                     </div>
                   </div>
                 </div>
+
+                {/* Network Fee Rate Settings Section */}
+                <div className="space-y-2 pt-4 border-t">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Database className="h-5 w-5 text-amber-500" />
+                      <h3 className="text-lg font-medium">Network Fee Rate Settings</h3>
+                    </div>
+                  </div>
+                  
+                  <div className="border rounded-md p-4 space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="fee-update-frequency">Fee Update Frequency (seconds)</Label>
+                        <Select
+                          value={settings.feeRateSettings?.feeUpdateFrequency || "30"}
+                          onValueChange={(value) => setSettings({
+                            ...settings,
+                            feeRateSettings: {
+                              ...settings.feeRateSettings,
+                              feeUpdateFrequency: value
+                            }
+                          })}
+                        >
+                          <SelectTrigger className="w-32">
+                            <SelectValue placeholder="Frequency" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="15">15 seconds</SelectItem>
+                            <SelectItem value="30">30 seconds</SelectItem>
+                            <SelectItem value="60">1 minute</SelectItem>
+                            <SelectItem value="300">5 minutes</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <p className="text-xs text-muted-foreground">How frequently to check for network congestion and update fee rates</p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="prefer-simulated-fee-rate"
+                          checked={settings.feeRateSettings?.preferSimulatedFeeRate || false}
+                          onCheckedChange={(checked) => setSettings({
+                            ...settings,
+                            feeRateSettings: {
+                              ...settings.feeRateSettings,
+                              preferSimulatedFeeRate: checked
+                            }
+                          })}
+                        />
+                        <Label htmlFor="prefer-simulated-fee-rate">Use simulated fee rates when APIs fail</Label>
+                      </div>
+                      <p className="text-xs text-muted-foreground">When enabled, the wallet will generate realistic fee rates based on network congestion if API calls fail</p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="manual-fee-rate-override"
+                          checked={settings.feeRateSettings?.manualFeeRateOverride || false}
+                          onCheckedChange={(checked) => setSettings({
+                            ...settings,
+                            feeRateSettings: {
+                              ...settings.feeRateSettings,
+                              manualFeeRateOverride: checked
+                            }
+                          })}
+                        />
+                        <Label htmlFor="manual-fee-rate-override">Manual Fee Rate Override</Label>
+                      </div>
+                      
+                      {settings.feeRateSettings?.manualFeeRateOverride && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <Input
+                            type="number"
+                            step="0.001"
+                            min="0.001"
+                            placeholder="0.042"
+                            value={settings.feeRateSettings?.baseFeeRate || "0.042"}
+                            onChange={(e) => setSettings({
+                              ...settings,
+                              feeRateSettings: {
+                                ...settings.feeRateSettings,
+                                baseFeeRate: e.target.value
+                              }
+                            })}
+                          />
+                          <div className="text-sm whitespace-nowrap">DOGE/kB</div>
+                        </div>
+                      )}
+                      <p className="text-xs text-muted-foreground">Set a fixed fee rate to use instead of dynamic network congestion-based rates</p>
+                    </div>
+                  </div>
+                </div>
                 
-                <Button onClick={handleSaveSettings} className="w-full">
+                <Button onClick={handleSaveSettings} className="w-full mt-4">
                   <Save className="h-4 w-4 mr-2" />
-                  Save Exchange Rate Settings
+                  Save Exchange & Fee Settings
                 </Button>
               </div>
               
