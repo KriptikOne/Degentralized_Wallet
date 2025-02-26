@@ -101,12 +101,15 @@ export default function Receive() {
     setPaymentRequests(updatedRequests);
     localStorage.setItem("payment_requests", JSON.stringify(updatedRequests));
     
+    // Set amount in QR code tab
     setQrWithAmount(true);
     setShowAmountDialog(false);
+    // Switch to the QR tab to show the generated QR with amount
+    setActiveTab("qr");
     
     toast({
       title: "Request created",
-      description: "Payment request has been created and is ready to share",
+      description: "Payment request created successfully. You can now share it with others.",
     });
   };
   
@@ -157,7 +160,7 @@ export default function Receive() {
             value="qr" 
             className="flex-1 rounded-none h-full data-[state=active]:bg-amber-800 data-[state=inactive]:bg-gray-900 data-[state=active]:text-white text-base font-semibold"
           >
-            Scan QR
+            QR Code
           </TabsTrigger>
           <TabsTrigger 
             value="requests" 
@@ -299,15 +302,15 @@ export default function Receive() {
                   <CreditCard className="h-16 w-16 text-amber-200/40 mb-4" />
                   <h3 className="text-xl font-medium text-white mb-2">No payment requests</h3>
                   <p className="text-sm text-gray-400 mb-6">
-                    Payment requests received from stores will appear here
+                    Create payment requests to receive Dogecoin from others
                   </p>
                   <Button 
                     variant="outline" 
                     className="rounded-full border-gray-700 bg-black text-amber-400 hover:bg-gray-900 mt-4"
-                    onClick={() => navigate("/scan")}
+                    onClick={() => setShowAmountDialog(true)}
                   >
-                    <QrCode className="h-5 w-5 mr-2" />
-                    Scan a Payment QR Code
+                    <CreditCard className="h-5 w-5 mr-2" />
+                    Create Payment Request
                   </Button>
                 </div>
               ) : (
@@ -333,8 +336,23 @@ export default function Receive() {
                         <div className="flex justify-between items-center mt-3">
                           <div className="text-xl font-bold text-amber-400">Ð{request.amount.toFixed(2)}</div>
                           {request.status === 'pending' && (
-                            <Button size="sm" className="bg-amber-500 hover:bg-amber-600 text-black">
-                              Pay Now
+                            <Button 
+                              size="sm" 
+                              className="bg-amber-500 hover:bg-amber-600 text-black"
+                              onClick={() => {
+                                // Set the current request amount in the QR code and switch to QR tab
+                                setRequestAmount(request.amount.toString());
+                                setRequestDescription(request.description);
+                                setQrWithAmount(true);
+                                setActiveTab("qr");
+                                toast({
+                                  title: "Ready to share",
+                                  description: "QR code generated. You can now share it with the recipient."
+                                });
+                              }}
+                            >
+                              <QrCode className="h-4 w-4 mr-1" />
+                              Show QR
                             </Button>
                           )}
                           {request.status === 'completed' && (
