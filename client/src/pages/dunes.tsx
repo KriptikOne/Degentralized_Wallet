@@ -229,11 +229,11 @@ export default function Dunes() {
                       <CircleHelp className="h-5 w-5" />
                     </button>
                   </div>
-                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGE" or "5088000:50"</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGECOIN•DUNES" or "5120026:114"</p>
                   <Input
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
-                    placeholder="Enter Dune ID or Name"
+                    placeholder="DOGECOIN•DUNES or 5120026:114"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                   <div className="text-xs text-amber-600 dark:text-amber-500 mt-1">
@@ -261,7 +261,7 @@ export default function Dunes() {
                   <Input
                     value={sendAmount}
                     onChange={(e) => setSendAmount(e.target.value)}
-                    placeholder="Enter amount to send"
+                    placeholder="100000000"
                     type="number"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
@@ -287,7 +287,7 @@ export default function Dunes() {
                   <Input
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
-                    placeholder="e.g., DTZSTXecLmSXpRGSfht4tAMyqra1wsL7xb"
+                    placeholder="DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
@@ -345,11 +345,11 @@ export default function Dunes() {
                       <CircleHelp className="h-5 w-5" />
                     </button>
                   </div>
-                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGE" or "5088000:50"</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGECOIN•DUNES" or "5120026:114"</p>
                   <Input
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
-                    placeholder="Enter Dune ID or Name"
+                    placeholder="DOGECOIN•DUNES or 5120026:114"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                   <div className="text-xs text-amber-600 dark:text-amber-500 mt-1">
@@ -359,14 +359,14 @@ export default function Dunes() {
                 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Amount</Label>
+                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Amount Per mint</Label>
                     <button 
                       type="button" 
                       className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
                       onClick={() => {
                         toast({
-                          title: "Mint Amount",
-                          description: "The amount of Dunes you want to mint in this transaction. This value is in satoshi units (for example, 100000000 = 1 DOGE).",
+                          title: "Amount Per mint",
+                          description: "The max limit amount of Dunes per mint in each transaction",
                           duration: 8000,
                         });
                       }}
@@ -374,17 +374,17 @@ export default function Dunes() {
                       <CircleHelp className="h-5 w-5" />
                     </button>
                   </div>
-                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Amount in satoshis (100000000 = 1 DOGE)</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">The max limit amount of Dunes per mint in each transaction</p>
                   <Input
                     value={mintAmount}
                     onChange={(e) => setMintAmount(e.target.value)}
-                    placeholder="Enter amount to mint"
+                    placeholder="100000000"
                     type="number"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
                 
-                {/* New Batch Minting Option */}
+                {/* Batch Minting Option */}
                 <div className="space-y-2 bg-amber-200/20 dark:bg-amber-900/20 p-4 rounded-md">
                   <div className="flex items-center justify-between">
                     <div>
@@ -400,12 +400,12 @@ export default function Dunes() {
                   
                   {batchMintEnabled && (
                     <div className="mt-3">
-                      <Label className="text-amber-900 dark:text-amber-400">Number of Mints</Label>
+                      <Label className="text-amber-900 dark:text-amber-400">Number of times to mint</Label>
                       <div className="flex items-center gap-2 mt-1">
                         <Input
                           value={batchMintCount}
                           onChange={(e) => setBatchMintCount(e.target.value)}
-                          placeholder="e.g., 100"
+                          placeholder="10"
                           type="number"
                           className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
                         />
@@ -415,7 +415,7 @@ export default function Dunes() {
                           onClick={() => {
                             toast({
                               title: "Batch Minting",
-                              description: "Batch minting allows you to mint the same amount multiple times in a single transaction. For example, setting this to 100 will mint 100 times.",
+                              description: "Batch minting allows you to mint the same amount multiple times in a single transaction. For example, setting this to 10 will mint 10 times.",
                               duration: 8000,
                             });
                           }}
@@ -447,7 +447,7 @@ export default function Dunes() {
                   <Input
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
-                    placeholder="e.g., DTZSTXecLmSXpRGSfht4tAMyqra1wsL7xb"
+                    placeholder="DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
@@ -464,7 +464,7 @@ export default function Dunes() {
                     </span>
                   ) : (
                     <span className="flex items-center">
-                      {batchMintEnabled ? `Batch Mint ${batchMintCount || ''} Dunes` : "Mint Dune"} <span className="ml-2">🐕</span>
+                      Mint Dune <span className="ml-2">🐕</span>
                     </span>
                   )}
                 </Button>
