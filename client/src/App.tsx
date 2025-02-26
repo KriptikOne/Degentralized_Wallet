@@ -18,6 +18,8 @@ import Dunes from "./pages/dunes";
 import Contacts from "./pages/contacts";
 import Shop from "./pages/shop";
 import Scan from "./pages/scan";
+import Send from "./pages/send";
+import Receive from "./pages/receive";
 import { DogeGuide } from "@/components/DogeGuide";
 
 function Router() {
@@ -42,6 +44,8 @@ function Router() {
           <Route path="/contacts" component={Contacts} />
           <Route path="/shop" component={Shop} />
           <Route path="/scan" component={Scan} />
+          <Route path="/send" component={Send} />
+          <Route path="/receive" component={Receive} />
           <Route component={NotFound} />
         </Switch>
       </main>
