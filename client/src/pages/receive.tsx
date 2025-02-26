@@ -16,7 +16,8 @@ import {
   CreditCard,
   ClipboardCopy,
   Check,
-  Share2
+  Share2,
+  RefreshCw
 } from "lucide-react";
 import { secureStorage } from "@/lib/secure-storage";
 import { SiDogecoin } from "react-icons/si";
@@ -30,6 +31,25 @@ interface PaymentRequest {
   status: "pending" | "completed" | "expired";
 }
 
+// Function to fetch current DOGE to USD exchange rate from our backend
+async function fetchCurrentExchangeRate(): Promise<number> {
+  try {
+    // Use our backend proxy endpoint to avoid CORS issues
+    const response = await fetch("/api/exchange-rate/doge");
+    const data = await response.json();
+    
+    if (data && data.rate) {
+      console.log(`Exchange rate fetched (source: ${data.source}): $${data.rate}`);
+      return data.rate;
+    }
+    
+    throw new Error("Invalid response from exchange rate API");
+  } catch (error) {
+    console.error("Error fetching exchange rate:", error);
+    return 0.12; // Fallback default rate
+  }
+}
+
 export default function Receive() {
   const [, navigate] = useLocation();
   const { toast } = useToast();
@@ -41,6 +61,8 @@ export default function Receive() {
   const [requestDescription, setRequestDescription] = useState("");
   const [qrWithAmount, setQrWithAmount] = useState(false);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
+  const [dogeToUsdRate, setDogeToUsdRate] = useState(0.12);
+  const [isRateLoading, setIsRateLoading] = useState(false);
   
   // Load wallet on component mount
   useEffect(() => {
@@ -66,6 +88,33 @@ export default function Receive() {
         console.error("Error parsing payment requests:", e);
       }
     }
+  }, []);
+  
+  // Fetch and update exchange rate
+  useEffect(() => {
+    async function updateExchangeRate() {
+      setIsRateLoading(true);
+      try {
+        const rate = await fetchCurrentExchangeRate();
+        if (rate > 0) {
+          setDogeToUsdRate(rate);
+          console.log(`Exchange rate updated: ${rate}`);
+        }
+      } catch (error) {
+        console.error("Failed to update exchange rate:", error);
+      } finally {
+        setIsRateLoading(false);
+      }
+    }
+    
+    updateExchangeRate();
+    
+    // Update rate every 3 minutes
+    const interval = setInterval(() => {
+      updateExchangeRate();
+    }, 3 * 60 * 1000);
+    
+    return () => clearInterval(interval);
   }, []);
 
   // Copy wallet address to clipboard
@@ -213,8 +262,9 @@ export default function Receive() {
                   </div>
                   
                   {qrWithAmount && (
-                    <div className="absolute bottom-1 right-1 bg-primary text-black text-xs rounded-md px-2 py-1 font-bold">
-                      Ð{requestAmount}
+                    <div className="absolute bottom-1 right-1 bg-primary text-black text-xs rounded-md px-2 py-1 font-bold flex flex-col items-end">
+                      <div>Ð{requestAmount}</div>
+                      <div className="text-[10px] opacity-80">${(parseFloat(requestAmount) * dogeToUsdRate).toFixed(2)}</div>
                     </div>
                   )}
                 </div>
@@ -330,7 +380,12 @@ export default function Receive() {
                           </div>
                         </div>
                         <div className="flex justify-between items-center mt-3">
-                          <div className="text-xl font-bold text-primary">Ð{request.amount.toFixed(2)}</div>
+                          <div>
+                            <div className="text-xl font-bold text-primary">Ð{request.amount.toFixed(2)}</div>
+                            <div className="text-xs text-muted-foreground">
+                              ≈ ${(request.amount * dogeToUsdRate).toFixed(2)} USD
+                            </div>
+                          </div>
                           {request.status === 'pending' && (
                             <Button 
                               size="sm" 
@@ -383,6 +438,38 @@ export default function Receive() {
                 value={requestAmount}
                 onChange={(e) => setRequestAmount(e.target.value)}
               />
+              {requestAmount && parseFloat(requestAmount) > 0 && (
+                <div className="text-xs text-muted-foreground mt-1 flex items-center">
+                  <span>≈ ${(parseFloat(requestAmount) * dogeToUsdRate).toFixed(2)} USD</span>
+                  <div 
+                    className="ml-1 rounded-full bg-muted h-4 w-4 flex items-center justify-center cursor-pointer"
+                    onClick={async () => {
+                      setIsRateLoading(true);
+                      try {
+                        const rate = await fetchCurrentExchangeRate();
+                        if (rate > 0) {
+                          setDogeToUsdRate(rate);
+                          toast({
+                            title: "Rate updated",
+                            description: `Current DOGE/USD rate: $${rate.toFixed(4)}`
+                          });
+                        }
+                      } catch (error) {
+                        console.error("Failed to update exchange rate:", error);
+                        toast({
+                          title: "Failed to update rate",
+                          description: "Using previous rate",
+                          variant: "destructive"
+                        });
+                      } finally {
+                        setIsRateLoading(false);
+                      }
+                    }}
+                  >
+                    <RefreshCw className={`h-3 w-3 ${isRateLoading ? 'animate-spin' : ''}`} />
+                  </div>
+                </div>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="description">Description (optional)</Label>
