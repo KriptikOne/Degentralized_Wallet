@@ -24,9 +24,10 @@ export const transactions = pgTable("transactions", {
 export const inscriptions = pgTable("inscriptions", {
   id: serial("id").primaryKey(),
   walletId: integer("wallet_id").notNull(),
-  type: text("type", { enum: ["image", "token"] }).notNull(),
+  type: text("type", { enum: ["image", "token", "html", "3d", "gltf", "glb", "video", "audio", "gif", "webp", "text"] }).notNull(),
   content: text("content").notNull(), // URL for images, token details for tokens
   metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 // New contacts table for storing friend's addresses
