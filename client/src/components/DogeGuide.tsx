@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogClose,
 } from "@/components/ui/dialog";
+import { CustomDialogContent } from "@/components/custom-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -142,126 +143,118 @@ export function DogeGuide({
   };
 
   return (
-    <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3] dark:bg-[#322000] rounded-lg border-2 border-amber-400 dark:border-amber-700 max-h-[90vh] max-w-[95vw]">
-          {/* Custom close button in header instead of the default one */}
-          <div className="absolute right-4 top-4 rounded-sm opacity-0 pointer-events-none">
-            <X className="h-4 w-4" />
-            <span className="sr-only">Close</span>
-          </div>
-          
-          <DialogHeader className="p-4 border-b border-amber-200 dark:border-amber-800 bg-[#E6C388]/60 dark:bg-[#3D2800]/60">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <div className="bg-yellow-300 dark:bg-yellow-600 rounded-full p-1">
-                  <PawPrint className="h-5 w-5 text-yellow-700 dark:text-yellow-200" />
-                </div>
-                <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-300">
-                  DogeSeekAI
-                </DialogTitle>
-                <div className="flex items-center space-x-1 text-xs text-amber-700 dark:text-amber-400 bg-amber-200/50 dark:bg-amber-800/50 px-2 py-0.5 rounded-full">
-                  {searchMode === "keyword" ? (
-                    <>
-                      <BookOpen className="h-3 w-3" />
-                      <span>keyword</span>
-                    </>
-                  ) : searchMode === "vector" ? (
-                    <>
-                      <Brain className="h-3 w-3" />
-                      <span>semantic</span>
-                    </>
-                  ) : (
-                    <>
-                      <Globe className="h-3 w-3" />
-                      <span>web</span>
-                    </>
-                  )}
-                </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <CustomDialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3] dark:bg-[#322000] rounded-lg border-2 border-amber-400 dark:border-amber-700 max-h-[90vh] max-w-[95vw]">
+        <DialogHeader className="p-4 border-b border-amber-200 dark:border-amber-800 bg-[#E6C388]/60 dark:bg-[#3D2800]/60">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <div className="bg-yellow-300 dark:bg-yellow-600 rounded-full p-1">
+                <PawPrint className="h-5 w-5 text-yellow-700 dark:text-yellow-200" />
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={minimizeGuide}
-                className="h-8 w-8 p-0 text-amber-700 dark:text-amber-400 hover:bg-amber-200/50 dark:hover:bg-amber-800/50"
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <DialogDescription className="text-amber-700 dark:text-amber-400 text-sm">
-              Ask me anything about Dogecoin, wallets, inscriptions, or tokens!
-            </DialogDescription>
-          </DialogHeader>
-
-          <ScrollArea className="h-[40vh] sm:h-[45vh] md:h-[50vh] p-4 overflow-y-auto">
-            <div className="space-y-4">
-              {messages.map((message, index) => (
-                <div 
-                  key={index} 
-                  className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div 
-                    className={`max-w-[90%] sm:max-w-[80%] rounded-lg p-3 
-                      ${message.sender === 'user' 
-                        ? 'bg-amber-600/90 dark:bg-amber-700/90 text-white ml-4 sm:ml-12' 
-                        : 'bg-[#F8EED8] dark:bg-[#483000] text-amber-900 dark:text-amber-200 mr-4 sm:mr-12'
-                      }
-                    `}
-                  >
-                    {message.content}
-                    <div 
-                      className={`text-xs mt-1 ${message.sender === 'user' 
-                        ? 'text-amber-200/70 dark:text-amber-200/50' 
-                        : 'text-amber-700/70 dark:text-amber-400/50'}`}
-                    >
-                      {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {thinking && (
-                <div className="flex justify-start">
-                  <div className="max-w-[90%] sm:max-w-[80%] rounded-lg p-3 bg-[#F8EED8] dark:bg-[#483000] text-amber-900 dark:text-amber-200 mr-4 sm:mr-12">
-                    <div className="flex space-x-1">
-                      <div className="animate-bounce">.</div>
-                      <div className="animate-bounce delay-100">.</div>
-                      <div className="animate-bounce delay-200">.</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-          </ScrollArea>
-
-          <div className="p-4 border-t border-amber-200 dark:border-amber-800 bg-[#E6C388]/30 dark:bg-[#3D2800]/30">
-            <div className="flex space-x-2">
-              <div className="relative flex-1">
-                <Input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyPress}
-                  placeholder="Type your question here..."
-                  className="w-full pr-8 bg-[#F8EED8] dark:bg-[#483000] border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 focus-visible:ring-amber-500"
-                />
-                {input.length > 0 && (
-                  <Search className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-amber-500 dark:text-amber-400" />
+              <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-300">
+                DogeSeekAI
+              </DialogTitle>
+              <div className="flex items-center space-x-1 text-xs text-amber-700 dark:text-amber-400 bg-amber-200/50 dark:bg-amber-800/50 px-2 py-0.5 rounded-full">
+                {searchMode === "keyword" ? (
+                  <>
+                    <BookOpen className="h-3 w-3" />
+                    <span>keyword</span>
+                  </>
+                ) : searchMode === "vector" ? (
+                  <>
+                    <Brain className="h-3 w-3" />
+                    <span>semantic</span>
+                  </>
+                ) : (
+                  <>
+                    <Globe className="h-3 w-3" />
+                    <span>web</span>
+                  </>
                 )}
               </div>
-              <Button 
-                onClick={handleSendMessage}
-                className="bg-amber-500 hover:bg-amber-600 text-white"
-                disabled={thinking || !input.trim()}
-              >
-                <Send className="h-4 w-4" />
-              </Button>
             </div>
-            <div className="mt-2 text-xs text-center text-amber-700/70 dark:text-amber-400/70">
-              DogeSeekAI runs entirely in your browser - no API keys needed!
-            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={minimizeGuide}
+              className="h-8 w-8 p-0 text-amber-700 dark:text-amber-400 hover:bg-amber-200/50 dark:hover:bg-amber-800/50"
+            >
+              <X className="h-4 w-4" />
+            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
-    </>
+          <DialogDescription className="text-amber-700 dark:text-amber-400 text-sm">
+            Ask me anything about Dogecoin, wallets, inscriptions, or tokens!
+          </DialogDescription>
+        </DialogHeader>
+
+        <ScrollArea className="h-[40vh] sm:h-[45vh] md:h-[50vh] p-4 overflow-y-auto">
+          <div className="space-y-4">
+            {messages.map((message, index) => (
+              <div 
+                key={index} 
+                className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                <div 
+                  className={`max-w-[90%] sm:max-w-[80%] rounded-lg p-3 
+                    ${message.sender === 'user' 
+                      ? 'bg-amber-600/90 dark:bg-amber-700/90 text-white ml-4 sm:ml-12' 
+                      : 'bg-[#F8EED8] dark:bg-[#483000] text-amber-900 dark:text-amber-200 mr-4 sm:mr-12'
+                    }
+                  `}
+                >
+                  {message.content}
+                  <div 
+                    className={`text-xs mt-1 ${message.sender === 'user' 
+                      ? 'text-amber-200/70 dark:text-amber-200/50' 
+                      : 'text-amber-700/70 dark:text-amber-400/50'}`}
+                  >
+                    {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {thinking && (
+              <div className="flex justify-start">
+                <div className="max-w-[90%] sm:max-w-[80%] rounded-lg p-3 bg-[#F8EED8] dark:bg-[#483000] text-amber-900 dark:text-amber-200 mr-4 sm:mr-12">
+                  <div className="flex space-x-1">
+                    <div className="animate-bounce">.</div>
+                    <div className="animate-bounce delay-100">.</div>
+                    <div className="animate-bounce delay-200">.</div>
+                  </div>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+        </ScrollArea>
+
+        <div className="p-4 border-t border-amber-200 dark:border-amber-800 bg-[#E6C388]/30 dark:bg-[#3D2800]/30">
+          <div className="flex space-x-2">
+            <div className="relative flex-1">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyPress}
+                placeholder="Type your question here..."
+                className="w-full pr-8 bg-[#F8EED8] dark:bg-[#483000] border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 focus-visible:ring-amber-500"
+              />
+              {input.length > 0 && (
+                <Search className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-amber-500 dark:text-amber-400" />
+              )}
+            </div>
+            <Button 
+              onClick={handleSendMessage}
+              className="bg-amber-500 hover:bg-amber-600 text-white"
+              disabled={thinking || !input.trim()}
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="mt-2 text-xs text-center text-amber-700/70 dark:text-amber-400/70">
+            DogeSeekAI runs entirely in your browser - no API keys needed!
+          </div>
+        </div>
+      </CustomDialogContent>
+    </Dialog>
   );
 }
