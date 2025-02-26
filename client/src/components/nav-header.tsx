@@ -127,7 +127,7 @@ export default function NavHeader() {
             >
               <SiDogecoin className="h-5 w-5 sm:h-6 sm:w-6" />
               <span className="hidden sm:inline">Degentralized Wallet</span>
-              <span className="sm:hidden">Wallet</span>
+              <span className="sm:hidden">Degentralized Wallet</span>
             </Button>
           </div>
 

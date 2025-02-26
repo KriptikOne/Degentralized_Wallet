@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw } from "lucide-react";
+import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ShoppingCart } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -72,7 +72,7 @@ export default function Home({ setShowGuide }: HomeProps) {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <div className="flex-1 max-w-md mx-auto px-3 sm:px-0 space-y-6 sm:space-y-8 mb-20 pt-4">
+      <div className="flex-1 max-w-md w-full mx-auto px-3 sm:px-4 space-y-6 sm:space-y-8 mb-20 pt-4">
         <div className="text-center space-y-3 sm:space-y-4">
           <div className="relative">
             <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
