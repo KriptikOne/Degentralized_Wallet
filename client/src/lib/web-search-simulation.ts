@@ -76,6 +76,11 @@ const webSearchPatterns: WebSearchPattern[] = [
 function hasConfiguredAPIKeys(settings?: AISettings): boolean {
   if (!settings) return false;
   
+  // First check if we're in enhanced mode
+  if (settings.aiMode !== 'enhanced') {
+    return false;
+  }
+  
   const { preferredAIProvider, apiKeys } = settings;
   
   if (preferredAIProvider === 'openai' && apiKeys.openai) {
@@ -105,7 +110,7 @@ export function simulateWebSearch(input: string, settings?: AISettings): string 
     if (hasConfiguredAPIKeys(settings)) {
       return `Searching the web for information... One moment please!`;
     } else {
-      return `I don't have internet access to search the web. Very offline! Much local! I'm currently running in local mode without external API access.\n\nTo enable web search and advanced AI capabilities, please:\n\n1. Go to Settings\n2. Choose your preferred AI provider (OpenAI, Grok, or Replit)\n3. Enter your API key\n4. Save your settings\n\nWith API keys configured, I'll be able to search the web and provide more detailed responses. Wow!`;
+      return `I don't have internet access to search the web. Very offline! Much local! I'm currently running in local mode without external API access.\n\nTo enable web search and advanced AI capabilities, please:\n\n1. Go to Settings\n2. Select Enhanced Mode\n3. Choose your preferred AI provider\n4. Enter your API key\n5. Save your settings\n\nWith Enhanced Mode enabled, I'll be able to search the web and provide more detailed responses. Wow!`;
     }
   }
   

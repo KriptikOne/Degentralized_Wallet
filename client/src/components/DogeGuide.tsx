@@ -51,6 +51,19 @@ export function DogeGuide({
     if (savedSettings) {
       setAISettings(JSON.parse(savedSettings));
     }
+
+    // Set up listener for settings changes
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "doge_settings") {
+        const newSettings = localStorage.getItem("doge_settings");
+        if (newSettings) {
+          setAISettings(JSON.parse(newSettings));
+        }
+      }
+    };
+    
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
 
   // Initialize with a greeting
@@ -120,20 +133,62 @@ export function DogeGuide({
     setInput("");
     setThinking(true);
 
-    // Simulate AI thinking and response generation
-    setTimeout(() => {
-      // Get response based on search mode
-      const responseContent = generateResponse(userInput);
-      
-      const dogeMessage: Message = {
-        content: responseContent,
-        sender: "doge",
-        timestamp: new Date()
-      };
-      
-      setMessages(prev => [...prev, dogeMessage]);
-      setThinking(false);
-    }, Math.random() * 800 + 700); // Random delay between 700-1500ms for more natural feel
+    // Check if this is a query that requires web search or enhanced capabilities
+    // and we have API settings configured
+    const isWebSearchQuery = /search (the |)web|google|find online|look (up|for) online/i.test(userInput) ||
+                            /what('s| is) (the |)weather|how('s| is) (the |)weather/i.test(userInput) ||
+                            /(dogecoin|doge)( price| value| worth)/i.test(userInput);
+    
+    const hasValidApiKeys = aiSettings && 
+      ((aiSettings.preferredAIProvider === "openai" && aiSettings.apiKeys.openai) ||
+       (aiSettings.preferredAIProvider === "grok" && aiSettings.apiKeys.grok) ||
+       (aiSettings.preferredAIProvider === "replit" && aiSettings.apiKeys.replit));
+
+    if (isWebSearchQuery && hasValidApiKeys) {
+      // Use the API service for enhanced capabilities
+      import("@/lib/ai-service").then(({ getAIResponse }) => {
+        getAIResponse(userInput, aiSettings!)
+          .then(apiResponse => {
+            const dogeMessage: Message = {
+              content: apiResponse,
+              sender: "doge",
+              timestamp: new Date()
+            };
+            
+            setMessages(prev => [...prev, dogeMessage]);
+            setSearchMode("web");
+            setThinking(false);
+          })
+          .catch(error => {
+            console.error("AI API Error:", error);
+            // Fall back to local response on error
+            const fallbackResponse = generateResponse(userInput);
+            const dogeMessage: Message = {
+              content: fallbackResponse + "\n\n(Note: There was an error connecting to the AI service. This is a local fallback response.)",
+              sender: "doge",
+              timestamp: new Date()
+            };
+            
+            setMessages(prev => [...prev, dogeMessage]);
+            setThinking(false);
+          });
+      });
+    } else {
+      // Use local processing for standard queries
+      setTimeout(() => {
+        // Get response based on search mode
+        const responseContent = generateResponse(userInput);
+        
+        const dogeMessage: Message = {
+          content: responseContent,
+          sender: "doge",
+          timestamp: new Date()
+        };
+        
+        setMessages(prev => [...prev, dogeMessage]);
+        setThinking(false);
+      }, Math.random() * 800 + 700); // Random delay between 700-1500ms for more natural feel
+    }
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {

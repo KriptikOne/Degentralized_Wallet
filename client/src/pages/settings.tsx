@@ -1,8 +1,25 @@
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { HelpCircle, Settings as SettingsIcon, Server } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -39,6 +56,11 @@ export default function Settings() {
 
   const handleSaveSettings = () => {
     localStorage.setItem("doge_settings", JSON.stringify(settings));
+    // Simulate a storage event to update other components
+    window.dispatchEvent(new StorageEvent("storage", {
+      key: "doge_settings",
+      newValue: JSON.stringify(settings)
+    }));
   };
 
   const handleApiKeyChange = (provider: keyof APIKeys, value: string) => {

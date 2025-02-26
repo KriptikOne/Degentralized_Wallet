@@ -1,12 +1,27 @@
 import OpenAI from "openai";
+import { findMostRelevantContent, formatDogeResponse } from "./vector-search";
+import { findBestResponse } from "./doge-guide-responses";
+import { simulateWebSearch } from "./web-search-simulation";
+
+export interface NodeSettings {
+  rpcUrl: string;
+  rpcUsername: string;
+  rpcPassword: string;
+  walletPath: string;
+  network: string;
+  feeRate: string;
+  outputValue: string;
+}
 
 export interface AISettings {
   preferredAIProvider: string;
+  aiMode?: "local" | "enhanced";
   apiKeys: {
     openai?: string;
     grok?: string;
     replit?: string;
   };
+  nodeSettings?: NodeSettings;
 }
 
 // Create OpenAI instance for each provider
