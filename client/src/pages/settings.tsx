@@ -151,47 +151,73 @@ export default function Settings() {
   // Function to fetch current exchange rate
   const fetchCurrentExchangeRate = async () => {
     setIsRateLoading(true);
+    let rateSource = "";
     try {
-      // Try CoinGecko first if API key exists
-      if (settings.exchangeRateAPIKeys?.coingecko) {
-        const response = await fetch(
-          `https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd&x_cg_api_key=${settings.exchangeRateAPIKeys.coingecko}`
-        );
+      // First try to get the rate from our backend API (which handles caching and multiple providers)
+      try {
+        const response = await fetch('/api/exchange-rate/doge');
         if (response.ok) {
           const data = await response.json();
-          if (data.dogecoin && data.dogecoin.usd) {
-            setCurrentRate(data.dogecoin.usd);
+          if (data && data.rate) {
+            console.log(`Exchange rate fetched (source: ${data.source}): $${data.rate}`);
+            setCurrentRate(data.rate);
+            rateSource = data.source || "api";
             setIsRateLoading(false);
-            return data.dogecoin.usd;
+            return data.rate;
           }
+        }
+      } catch (error) {
+        console.log("Backend API unavailable, falling back to direct API calls");
+      }
+      
+      // Try CoinGecko if API key exists
+      if (settings.exchangeRateAPIKeys?.coingecko) {
+        try {
+          const response = await fetch(
+            `https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd&x_cg_api_key=${settings.exchangeRateAPIKeys.coingecko}`
+          );
+          if (response.ok) {
+            const data = await response.json();
+            if (data.dogecoin && data.dogecoin.usd) {
+              console.log(`Exchange rate fetched (source: coingecko): $${data.dogecoin.usd}`);
+              setCurrentRate(data.dogecoin.usd);
+              rateSource = "coingecko";
+              setIsRateLoading(false);
+              return data.dogecoin.usd;
+            }
+          }
+        } catch (error) {
+          console.log("CoinGecko API failed, trying next source");
         }
       }
       
       // Fall back to SoChain
       if (settings.exchangeRateAPIKeys?.sochain) {
-        const response = await fetch(
-          `https://sochain.com/api/v2/get_price/DOGE/USD?api_key=${settings.exchangeRateAPIKeys.sochain}`
-        );
-        if (response.ok) {
-          const data = await response.json();
-          if (data.data && data.data.prices && data.data.prices[0].price) {
-            const rate = parseFloat(data.data.prices[0].price);
-            setCurrentRate(rate);
-            setIsRateLoading(false);
-            return rate;
+        try {
+          const response = await fetch(
+            `https://sochain.com/api/v2/get_price/DOGE/USD?api_key=${settings.exchangeRateAPIKeys.sochain}`
+          );
+          if (response.ok) {
+            const data = await response.json();
+            if (data.data && data.data.prices && data.data.prices[0].price) {
+              const rate = parseFloat(data.data.prices[0].price);
+              console.log(`Exchange rate fetched (source: sochain): $${rate}`);
+              setCurrentRate(rate);
+              rateSource = "sochain";
+              setIsRateLoading(false);
+              return rate;
+            }
           }
+        } catch (error) {
+          console.log("SoChain API failed, trying next source");
         }
       }
       
-      // Use a simulated or fallback rate
-      if (true) { // Always try fallback methods regardless of settings to improve reliability
+      // Use a simulated or fallback rate only if enabled or all else has failed
+      if (settings.preferHtmlFallback) {
         try {
           // Define a baseline rate from stored settings or a reasonable default
           const baseRate = parseFloat(settings.manualExchangeRate || "0.12");
-          
-          // Try to use a proxy endpoint if we're in development
-          // Note: In a production app, we would use a proper backend proxy endpoint
-          // but for this demo we'll use a simulation approach
           
           // Generate a slightly randomized rate to simulate market fluctuations
           // within a realistic range (based on historical DOGE volatility)
@@ -217,25 +243,25 @@ export default function Settings() {
           // Round to 5 decimal places for display
           const rate = Math.round(simulatedRate * 100000) / 100000;
           setCurrentRate(rate);
+          rateSource = "simulation";
           setIsRateLoading(false);
           
-          // Avoid logging errors in console by using info level
-          if (settings.preferHtmlFallback) {
-            console.info("Using enhanced rate simulation for demo purposes:", rate);
-          }
+          console.log("Exchange rate updated:", rate);
           return rate;
         } catch (error) {
-          // Silent catch to prevent error display
+          console.error("Simulation failed:", error);
         }
       }
       
       // If all else fails, use manual rate from settings
       setCurrentRate(parseFloat(settings.manualExchangeRate || "0.12"));
+      rateSource = "manual";
       return parseFloat(settings.manualExchangeRate || "0.12");
     } catch (error) {
       console.error("Error fetching exchange rate:", error);
       // Fallback to manual rate
       setCurrentRate(parseFloat(settings.manualExchangeRate || "0.12"));
+      rateSource = "manual";
       return parseFloat(settings.manualExchangeRate || "0.12");
     } finally {
       setIsRateLoading(false);
