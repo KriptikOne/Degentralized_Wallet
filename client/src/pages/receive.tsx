@@ -131,15 +131,15 @@ export default function Receive() {
 
   return (
     <div className="container max-w-md py-4 px-0">
-      <div className="flex items-center justify-between mb-4 px-4">
-        <div className="flex items-center gap-2">
-          <QrCode className="h-8 w-8 text-amber-500" />
-          <h1 className="text-2xl font-bold">Receive DOGE</h1>
+      <div className="flex items-center mb-6">
+        <div className="flex-1 flex items-center pl-4">
+          <QrCode className="h-10 w-10 text-amber-500" />
+          <h1 className="text-3xl font-serif font-semibold ml-4 text-amber-400">Receive DOGE</h1>
         </div>
         <Button 
           variant="outline" 
           size="sm"
-          className="rounded-full px-4"
+          className="rounded-full px-4 py-6 mr-4 border-gray-700 bg-gray-900 text-white"
           onClick={() => navigate("/")}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -152,17 +152,16 @@ export default function Receive() {
         onValueChange={setActiveTab} 
         className="w-full"
       >
-        <TabsList className="w-full rounded-full mb-4 p-1 bg-amber-950/10 border border-amber-200/20">
+        <TabsList className="w-full rounded-full mb-6 p-0 h-14 overflow-hidden border-2 border-amber-800 bg-transparent">
           <TabsTrigger 
             value="qr" 
-            className="flex-1 rounded-full data-[state=active]:bg-amber-500 data-[state=active]:text-white"
+            className="flex-1 rounded-none h-full data-[state=active]:bg-amber-800 data-[state=inactive]:bg-gray-900 data-[state=active]:text-white text-base font-semibold"
           >
-            <QrCode className="h-4 w-4 mr-2" />
             Scan QR
           </TabsTrigger>
           <TabsTrigger 
             value="requests" 
-            className="flex-1 rounded-full data-[state=active]:bg-amber-500 data-[state=active]:text-white"
+            className="flex-1 rounded-none h-full data-[state=active]:bg-amber-800 data-[state=inactive]:bg-gray-900 data-[state=active]:text-white text-base font-semibold"
           >
             <CreditCard className="h-4 w-4 mr-2" />
             Payment Requests
@@ -170,8 +169,8 @@ export default function Receive() {
         </TabsList>
         
         {/* QR Code Tab */}
-        <TabsContent value="qr" className="mt-0 px-4">
-          <Card className="border-0 bg-black text-white overflow-hidden">
+        <TabsContent value="qr" className="mt-0 px-2">
+          <Card className="border-0 bg-black text-white overflow-hidden rounded-2xl">
             <CardContent className="p-6 flex flex-col items-center">
               {/* QR Code Display */}
               <div className="bg-white rounded-xl p-2 mb-4 w-64 h-64">
@@ -227,17 +226,17 @@ export default function Receive() {
               </div>
               
               {/* Actions under QR */}
-              <div className="flex w-full justify-between mt-2 mb-6">
+              <div className="flex w-full justify-between mt-4 mb-6">
                 <Button 
                   variant="ghost" 
-                  className="text-amber-400 hover:text-amber-500 hover:bg-amber-950/20"
+                  className="text-amber-400 hover:text-amber-500 hover:bg-amber-950/20 text-lg font-bold"
                   onClick={() => setShowAmountDialog(true)}
                 >
                   Set Amount
                 </Button>
                 <Button 
                   variant="ghost" 
-                  className="text-amber-400 hover:text-amber-500 hover:bg-amber-950/20"
+                  className="text-amber-400 hover:text-amber-500 hover:bg-amber-950/20 text-lg font-bold"
                   onClick={handleSaveQR}
                 >
                   Save QR
@@ -286,10 +285,10 @@ export default function Receive() {
         </TabsContent>
         
         {/* Payment Requests Tab */}
-        <TabsContent value="requests" className="space-y-4 mt-0">
-          <Card className="border-0 bg-black text-white">
+        <TabsContent value="requests" className="space-y-4 mt-0 px-2">
+          <Card className="border-0 bg-[#1f1800] text-white rounded-xl">
             <CardHeader className="pb-2">
-              <CardTitle className="text-2xl text-amber-400">Payment Requests</CardTitle>
+              <CardTitle className="text-3xl text-amber-400 font-serif">Payment Requests</CardTitle>
               <CardDescription className="text-gray-400">
                 View and manage payment requests
               </CardDescription>
@@ -297,17 +296,17 @@ export default function Receive() {
             <CardContent className="py-6">
               {paymentRequests.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
-                  <CreditCard className="h-16 w-16 text-gray-600 mb-4" />
-                  <h3 className="text-lg font-medium text-gray-300 mb-2">No payment requests</h3>
-                  <p className="text-sm text-gray-500 mb-6">
+                  <CreditCard className="h-16 w-16 text-amber-200/40 mb-4" />
+                  <h3 className="text-xl font-medium text-white mb-2">No payment requests</h3>
+                  <p className="text-sm text-gray-400 mb-6">
                     Payment requests received from stores will appear here
                   </p>
                   <Button 
                     variant="outline" 
-                    className="bg-gray-800 border-gray-700 text-amber-400 hover:bg-gray-700"
+                    className="rounded-full border-gray-700 bg-black text-amber-400 hover:bg-gray-900 mt-4"
                     onClick={() => navigate("/scan")}
                   >
-                    <QrCode className="h-4 w-4 mr-2" />
+                    <QrCode className="h-5 w-5 mr-2" />
                     Scan a Payment QR Code
                   </Button>
                 </div>
