@@ -34,6 +34,7 @@ interface StoreSettings {
   address: string;
   currency: "USD" | "DOGE";
   exchangeRate: number;
+  isManualRate?: boolean;
 }
 
 // Interface for a product/item in the store
@@ -58,7 +59,26 @@ interface Invoice {
   currency: "USD" | "DOGE";
 }
 
-// Default exchange rate - in a real app, this would be fetched from an API
+// Function to fetch current DOGE to USD exchange rate from sochain.com
+async function fetchCurrentExchangeRate(): Promise<number> {
+  try {
+    const response = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD");
+    const data = await response.json();
+    if (data.status === "success" && data.data && data.data.prices) {
+      // Find the sochain price in the response
+      const sochainPrice = data.data.prices.find((p: any) => p.price_base === "sochain");
+      if (sochainPrice) {
+        return parseFloat(sochainPrice.price);
+      }
+    }
+    throw new Error("Could not parse exchange rate from API response");
+  } catch (error) {
+    console.error("Error fetching exchange rate:", error);
+    return 0.12; // Fallback default rate
+  }
+}
+
+// Default exchange rate as fallback
 const DEFAULT_EXCHANGE_RATE = 0.12; // 1 DOGE = $0.12 USD
 
 export default function Shop() {
@@ -88,6 +108,8 @@ export default function Shop() {
   const [customerAddress, setCustomerAddress] = useState("");
   const [invoiceNotes, setInvoiceNotes] = useState("");
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [isRateManual, setIsRateManual] = useState(false);
+  const [isRateLoading, setIsRateLoading] = useState(false);
   
   const { toast } = useToast();
 
@@ -99,7 +121,13 @@ export default function Shop() {
 
     if (savedStoreSettings) {
       try {
-        setStoreSettings(JSON.parse(savedStoreSettings));
+        const settings = JSON.parse(savedStoreSettings);
+        setStoreSettings(settings);
+        
+        // Check if the rate is manually set
+        if (settings.isManualRate) {
+          setIsRateManual(true);
+        }
       } catch (e) {
         console.error("Error parsing store settings:", e);
       }
@@ -121,6 +149,49 @@ export default function Shop() {
       }
     }
   }, []);
+  
+  // Fetch the current exchange rate from sochain.com if not manually set
+  useEffect(() => {
+    async function updateExchangeRate() {
+      if (!isRateManual) {
+        setIsRateLoading(true);
+        try {
+          const rate = await fetchCurrentExchangeRate();
+          if (rate > 0) {
+            setStoreSettings(prev => ({
+              ...prev,
+              exchangeRate: rate,
+              isManualRate: false
+            }));
+            toast({
+              title: "Exchange rate updated",
+              description: `Current DOGE/USD rate: $${rate.toFixed(4)}`,
+            });
+          }
+        } catch (error) {
+          console.error("Failed to update exchange rate:", error);
+          toast({
+            title: "Exchange rate update failed",
+            description: "Using default rate. You can set it manually in settings.",
+            variant: "destructive"
+          });
+        } finally {
+          setIsRateLoading(false);
+        }
+      }
+    }
+    
+    updateExchangeRate();
+    
+    // Update rate every 30 minutes if not manual
+    const interval = setInterval(() => {
+      if (!isRateManual) {
+        updateExchangeRate();
+      }
+    }, 30 * 60 * 1000);
+    
+    return () => clearInterval(interval);
+  }, [isRateManual, toast]);
 
   // Save settings to localStorage whenever they change
   useEffect(() => {
@@ -940,44 +1011,120 @@ export default function Shop() {
                   </p>
                 </div>
                 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between mb-2">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between mb-1">
                     <Label htmlFor="exchange-rate">DOGE to USD Exchange Rate</Label>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="text-xs h-7 px-2"
-                      onClick={() => {
-                        // In a real app, this would fetch the current exchange rate
-                        // For now, we'll just simulate it
+                    <div className="flex items-center gap-2">
+                      {isRateLoading ? (
+                        <div className="text-xs text-muted-foreground animate-pulse">
+                          Updating...
+                        </div>
+                      ) : (
+                        <div className="text-xs text-muted-foreground">
+                          {isRateManual ? "Manual rate" : "Auto-updated"}
+                        </div>
+                      )}
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        className="text-xs h-7 px-2"
+                        disabled={isRateLoading}
+                        onClick={async () => {
+                          setIsRateLoading(true);
+                          try {
+                            const rate = await fetchCurrentExchangeRate();
+                            if (rate > 0) {
+                              setStoreSettings({
+                                ...storeSettings,
+                                exchangeRate: rate,
+                                isManualRate: false
+                              });
+                              setIsRateManual(false);
+                              
+                              toast({
+                                title: "Exchange Rate Updated",
+                                description: `Current rate from sochain.com: 1 DOGE = $${rate.toFixed(5)}`,
+                              });
+                            }
+                          } catch (error) {
+                            console.error("Failed to update exchange rate:", error);
+                            toast({
+                              title: "Failed to update rate",
+                              description: "Could not fetch the current rate from sochain.com",
+                              variant: "destructive"
+                            });
+                          } finally {
+                            setIsRateLoading(false);
+                          }
+                        }}
+                      >
+                        Fetch Current Rate
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1">
+                      <Input 
+                        id="exchange-rate" 
+                        type="number"
+                        value={storeSettings.exchangeRate}
+                        onChange={(e) => {
+                          const value = parseFloat(e.target.value);
+                          if (!isNaN(value) && value > 0) {
+                            setStoreSettings({
+                              ...storeSettings,
+                              exchangeRate: value,
+                              isManualRate: true
+                            });
+                            setIsRateManual(true);
+                          }
+                        }}
+                        placeholder="Enter DOGE to USD rate"
+                        step="0.00001"
+                        disabled={isRateLoading}
+                      />
+                    </div>
+                    <div className="text-sm leading-tight">
+                      1 DOGE = ${storeSettings.exchangeRate.toFixed(5)}
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="manual-rate"
+                      checked={isRateManual}
+                      onCheckedChange={(checked) => {
+                        setIsRateManual(checked);
                         setStoreSettings({
                           ...storeSettings,
-                          exchangeRate: DEFAULT_EXCHANGE_RATE
+                          isManualRate: checked
                         });
                         
-                        toast({
-                          title: "Exchange Rate Updated",
-                          description: "Using latest market rate: 1 DOGE = $" + DEFAULT_EXCHANGE_RATE.toFixed(5),
-                        });
+                        if (!checked) {
+                          // If switching to auto, fetch current rate
+                          fetchCurrentExchangeRate().then(rate => {
+                            if (rate > 0) {
+                              setStoreSettings(prev => ({
+                                ...prev,
+                                exchangeRate: rate,
+                                isManualRate: false
+                              }));
+                            }
+                          }).catch(console.error);
+                        }
                       }}
-                    >
-                      Update Rate
-                    </Button>
+                    />
+                    <Label htmlFor="manual-rate" className="text-sm font-normal">
+                      Use manual exchange rate
+                    </Label>
                   </div>
-                  <Input 
-                    id="exchange-rate" 
-                    type="number"
-                    value={storeSettings.exchangeRate.toString()}
-                    onChange={(e) => setStoreSettings({
-                      ...storeSettings, 
-                      exchangeRate: parseFloat(e.target.value) || DEFAULT_EXCHANGE_RATE
-                    })}
-                    placeholder="0.12"
-                    min="0"
-                    step="0.00001"
-                  />
+                  
                   <p className="text-xs text-muted-foreground">
-                    Current rate: 1 DOGE = ${storeSettings.exchangeRate.toFixed(5)} USD
+                    {isRateManual 
+                      ? "You are using a manually set exchange rate. Turn off to automatically fetch rates from sochain.com."
+                      : "Exchange rate is automatically updated from sochain.com. Toggle the switch to set a manual rate."
+                    }
                   </p>
                 </div>
                 
