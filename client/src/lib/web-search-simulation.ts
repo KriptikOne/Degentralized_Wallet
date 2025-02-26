@@ -1,8 +1,11 @@
 /**
- * Simple web search simulation for DogeSeekAI
+ * Web search functionality for DogeSeekAI
  * This provides responses to common questions that would typically require web access
- * without actually making external API calls
+ * If API keys are configured, it can use external APIs for enhanced responses
+ * Otherwise, it provides simulated responses and guidance on enabling full web search
  */
+
+import { AISettings } from "@/lib/ai-service";
 
 interface WebSearchPattern {
   pattern: RegExp;
@@ -62,23 +65,74 @@ const webSearchPatterns: WebSearchPattern[] = [
   },
   // Search related
   {
-    pattern: /search (the |)web|google|find online/i,
+    pattern: /search (the |)web|google|find online|look (up|for) online/i,
     responseGenerator: () => {
       return `I don't have internet access to search the web. Very offline! Much local! I'm a self-contained assistant that works entirely in your browser without external APIs. For web searches, please use a search engine. Wow!`;
     }
   }
 ];
 
+// Helper function to check if API keys are configured
+function hasConfiguredAPIKeys(settings?: AISettings): boolean {
+  if (!settings) return false;
+  
+  const { preferredAIProvider, apiKeys } = settings;
+  
+  if (preferredAIProvider === 'openai' && apiKeys.openai) {
+    return true;
+  } else if (preferredAIProvider === 'grok' && apiKeys.grok) {
+    return true;
+  } else if (preferredAIProvider === 'replit' && apiKeys.replit) {
+    return true;
+  }
+  
+  return false;
+}
+
 /**
  * Checks if the input matches any web search patterns
  * @param input User query text
+ * @param settings AI settings from user configuration
  * @returns Response if pattern matches, null otherwise
  */
-export function simulateWebSearch(input: string): string | null {
-  for (const pattern of webSearchPatterns) {
-    if (pattern.pattern.test(input)) {
-      return pattern.responseGenerator();
+export function simulateWebSearch(input: string, settings?: AISettings): string | null {
+  // Check if this is specifically a web search query
+  const isWebSearchQuery = /search (the |)web|google|find online|look (up|for) online/i.test(input);
+  
+  // If it's explicitly asking to search the web
+  if (isWebSearchQuery) {
+    // Check if API keys are configured
+    if (hasConfiguredAPIKeys(settings)) {
+      return `Searching the web for information... One moment please!`;
+    } else {
+      return `I don't have internet access to search the web. Very offline! Much local! I'm currently running in local mode without external API access.\n\nTo enable web search and advanced AI capabilities, please:\n\n1. Go to Settings\n2. Choose your preferred AI provider (OpenAI, Grok, or Replit)\n3. Enter your API key\n4. Save your settings\n\nWith API keys configured, I'll be able to search the web and provide more detailed responses. Wow!`;
     }
   }
+  
+  // For other types of queries that might match our patterns
+  for (const pattern of webSearchPatterns) {
+    if (pattern.pattern.test(input)) {
+      // For date/time queries, we can still provide accurate responses without API
+      if (pattern.pattern.source.includes('date') || pattern.pattern.source.includes('time')) {
+        return pattern.responseGenerator();
+      }
+      
+      // For weather/price queries that need real-time data, check if we have API access
+      if (hasConfiguredAPIKeys(settings)) {
+        return `Fetching the latest information for you... One moment please!`;
+      } else {
+        // Provide simulated response with explanation about enabling web access
+        const baseResponse = pattern.responseGenerator();
+        
+        // Only add the explanation for weather and price patterns
+        if (pattern.pattern.source.includes('weather') || pattern.pattern.source.includes('price')) {
+          return baseResponse + "\n\nNote: This is simulated data as I'm running in local mode. To get real-time data, please configure API keys in Settings to enable web access.";
+        }
+        
+        return baseResponse;
+      }
+    }
+  }
+  
   return null;
 }

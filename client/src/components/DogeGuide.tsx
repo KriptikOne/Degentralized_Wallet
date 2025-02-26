@@ -11,11 +11,12 @@ import { CustomDialogContent } from "@/components/custom-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { X, Send, PawPrint, Search, BookOpen, Brain, Globe } from "lucide-react";
+import { X, Send, PawPrint, Search, BookOpen, Brain, Globe, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { findBestResponse } from "@/lib/doge-guide-responses";
 import { findMostRelevantContent, formatDogeResponse } from "@/lib/vector-search";
 import { simulateWebSearch } from "@/lib/web-search-simulation";
+import { AISettings } from "@/lib/ai-service";
 
 interface Message {
   content: string;
@@ -40,8 +41,17 @@ export function DogeGuide({
   const [messages, setMessages] = useState<Message[]>([]);
   const [thinking, setThinking] = useState(false);
   const [searchMode, setSearchMode] = useState<"keyword" | "vector" | "web">("keyword");
+  const [aiSettings, setAISettings] = useState<AISettings | undefined>(undefined);
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // Load AI settings from localStorage
+  useEffect(() => {
+    const savedSettings = localStorage.getItem("doge_settings");
+    if (savedSettings) {
+      setAISettings(JSON.parse(savedSettings));
+    }
+  }, []);
 
   // Initialize with a greeting
   useEffect(() => {
