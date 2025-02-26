@@ -170,10 +170,29 @@ export default function Inscriptions() {
     queryKey: ["/api/wallets/1/inscriptions"],
   });
 
-  // Generate example inscriptions with reliable images from Dicebear API
-  const generateExampleInscriptions = (count: number): Inscription[] => {
-    return Array(count).fill(0).map((_, index) => {
-      const id = 1001 + index;
+  // Create real Wonky inscriptions with correct content URLs
+  const createWonkyInscriptions = (): Inscription[] => {
+    // Use the IDs we have first
+    const realWonkyInscriptions = exampleInscriptionIds.map((id, index) => {
+      return {
+        id: 1001 + index,
+        walletId: 1,
+        // Use the correct content URL format (not preview)
+        content: `https://wonky-ord.dogeord.io/content/${id}`,
+        type: "image" as const,
+        metadata: {
+          title: `Wonky #${index + 1}`,
+          description: `Real Wonky inscription from Doginals`,
+          inscriptionId: id
+        },
+        createdAt: new Date()
+      };
+    });
+    
+    // Add some Dicebear images to reach 25 total inscriptions for pagination
+    const remainingCount = 25 - realWonkyInscriptions.length;
+    const dicebearInscriptions = Array(remainingCount).fill(0).map((_, index) => {
+      const id = 1001 + realWonkyInscriptions.length + index;
       // Use different Dicebear styles for visual variety
       const styles = ["identicon", "shapes", "thumbs", "bottts", "pixel-art"];
       const styleIndex = index % styles.length;
@@ -185,18 +204,18 @@ export default function Inscriptions() {
         content: `https://api.dicebear.com/7.x/${style}/svg?seed=wonky${id}`,
         type: "image" as const,
         metadata: {
-          title: `Wonky #${index + 1}`,
-          description: `Example Wonky inscription from Doginals`,
-          // Include the original inscription ID for reference
-          inscriptionId: index < exampleInscriptionIds.length ? exampleInscriptionIds[index] : undefined
+          title: `Wonky #${realWonkyInscriptions.length + index + 1}`,
+          description: `Example Wonky inscription`
         },
         createdAt: new Date()
       };
     });
+    
+    return [...realWonkyInscriptions, ...dicebearInscriptions];
   };
   
-  // Generate 25 example inscriptions to demonstrate pagination (showing 10 per page)
-  const exampleInscriptions: Inscription[] = generateExampleInscriptions(25);
+  // Create inscriptions for display with pagination (showing 10 per page)
+  const exampleInscriptions: Inscription[] = createWonkyInscriptions();
 
   // Combine API and example inscriptions
   const allInscriptions = [...apiInscriptions, ...exampleInscriptions];
