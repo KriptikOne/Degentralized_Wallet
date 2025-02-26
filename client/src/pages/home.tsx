@@ -147,13 +147,12 @@ export default function Home({ setShowGuide }: HomeProps) {
 
       {/* Bottom Navigation Bar */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background z-10">
-        <div className="max-w-md mx-auto grid grid-cols-5 gap-1 p-1 sm:p-2">
+        <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-1 sm:p-2">
           {[
             { icon: Contact, label: "Contacts", onClick: () => navigate("/contacts") },
             { icon: Bot, label: "DogeSeekAI", onClick: () => setShowGuide(true) },
             { icon: Image, label: "NFTs", onClick: () => navigate("/inscriptions") },
-            { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") },
-            { icon: Settings, label: "Settings", onClick: () => navigate("/settings") }
+            { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") }
           ].map(({ icon: Icon, label, onClick }) => (
             <button
               key={label}

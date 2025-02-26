@@ -866,10 +866,20 @@ export default function Settings() {
         <TabsContent value="exchange" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Exchange Rate API Settings</CardTitle>
-              <CardDescription>
-                Configure API keys for different exchange rate providers
-              </CardDescription>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Exchange Rate API Settings</CardTitle>
+                  <CardDescription>
+                    Configure API keys for different exchange rate providers
+                  </CardDescription>
+                </div>
+                <Badge variant="outline" className="bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800">
+                  <div className="flex items-center gap-1">
+                    <RefreshCw className="h-3 w-3 mr-1" />
+                    Demo Mode
+                  </div>
+                </Badge>
+              </div>
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Exchange Rate Settings */}
@@ -990,9 +1000,6 @@ export default function Settings() {
                     <div className="flex items-center gap-2">
                       <RefreshCw className="h-5 w-5 text-amber-500" />
                       <h3 className="text-lg font-medium">Exchange Rate Settings</h3>
-                      <Badge variant="outline" className="ml-2 bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800">
-                        Demo Mode
-                      </Badge>
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="relative px-3 py-1 bg-amber-100 dark:bg-amber-900/30 rounded-md">
