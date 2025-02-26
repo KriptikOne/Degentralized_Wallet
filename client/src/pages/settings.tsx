@@ -142,10 +142,9 @@ export default function Settings() {
   
   // Fetch exchange rate when component mounts or when API keys change
   useEffect(() => {
-    if (settings.exchangeRateAPIKeys) {
-      fetchCurrentExchangeRate();
-    }
-  }, [settings.exchangeRateAPIKeys]);
+    // Always fetch exchange rate on mount, even if there are no API keys
+    fetchCurrentExchangeRate();
+  }, []);
   
   // Set up auto-refresh interval based on user settings
   useEffect(() => {
