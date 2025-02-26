@@ -170,29 +170,18 @@ export default function Inscriptions() {
     queryKey: ["/api/wallets/1/inscriptions"],
   });
 
-  // Transform example IDs into Inscription objects with various file types
-  const exampleInscriptions: Inscription[] = exampleInscriptionIds.map((id, index) => {
-    // Assign different types to showcase different rendering options
-    let type = "image";
-    if (index % 7 === 2) type = "html";
-    if (index % 7 === 3) type = "3d";
-    if (index % 7 === 4) type = "gltf";
-    if (index % 7 === 5) type = "webp";
-    if (index % 7 === 6) type = "gif";
-    
-    return {
-      id: 1000 + index,
-      walletId: 1,
-      content: `https://wonky-ord.dogeord.io/content/${id}`,
-      type: type,
-      metadata: {
-        title: `Wonky #${index + 1}`,
-        description: `Example Wonky inscription from Doginals`,
-        fileType: type
-      },
-      createdAt: new Date().toISOString()
-    };
-  });
+  // Transform example IDs into Inscription objects
+  const exampleInscriptions: Inscription[] = exampleInscriptionIds.map((id, index) => ({
+    id: 1000 + index,
+    walletId: 1,
+    content: `https://wonky-ord.dogeord.io/content/${id}`,
+    type: "image",
+    metadata: {
+      title: `Wonky #${index + 1}`,
+      description: `Example Wonky inscription from Doginals`
+    },
+    createdAt: new Date().toISOString()
+  }));
 
   // Combine API and example inscriptions
   const allInscriptions = [...apiInscriptions, ...exampleInscriptions];
@@ -381,35 +370,11 @@ export default function Inscriptions() {
                 <Card key={inscription.id} className="overflow-hidden">
                   <CardContent className="p-0">
                     <AspectRatio ratio={1}>
-                      {inscription.type === 'html' ? (
-                        <iframe 
-                          src={inscription.content}
-                          title={(inscription.metadata as InscriptionMetadata)?.title || "HTML Inscription"}
-                          className="w-full h-full border-0"
-                          sandbox="allow-scripts"
-                        />
-                      ) : inscription.type === '3d' || inscription.type === 'gltf' || inscription.type === 'glb' ? (
-                        <div className="w-full h-full flex items-center justify-center bg-black/10">
-                          <span className="text-xs text-center p-2">
-                            {(inscription.metadata as InscriptionMetadata)?.title || "3D Model"}<br/>
-                            <span className="opacity-70">Click to view</span>
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="relative w-full h-full bg-black/5 flex items-center justify-center">
-                          <img
-                            src={inscription.content}
-                            alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                            className="max-w-full max-h-full object-contain"
-                            onError={(e) => {
-                              // Fallback for broken images
-                              (e.target as HTMLImageElement).onerror = null;
-                              (e.target as HTMLImageElement).src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f8f8f8'/%3E%3Cpath d='M30,30 L70,70 M30,70 L70,30' stroke='%23ccc' stroke-width='4'/%3E%3C/svg%3E";
-                              (e.target as HTMLImageElement).classList.add("opacity-30");
-                            }}
-                          />
-                        </div>
-                      )}
+                      <img
+                        src={inscription.content}
+                        alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                        className="object-cover w-full h-full"
+                      />
                     </AspectRatio>
                     <div className="p-2">
                       <h3 className="text-sm font-medium truncate">
