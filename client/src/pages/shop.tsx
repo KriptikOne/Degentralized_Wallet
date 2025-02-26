@@ -59,19 +59,35 @@ interface Invoice {
   currency: "USD" | "DOGE";
 }
 
-// Function to fetch current DOGE to USD exchange rate from sochain.com
+// Function to fetch current DOGE to USD exchange rate by parsing the HTML of sochain.com
 async function fetchCurrentExchangeRate(): Promise<number> {
   try {
-    const response = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD");
-    const data = await response.json();
-    if (data.status === "success" && data.data && data.data.prices) {
-      // Find the sochain price in the response
-      const sochainPrice = data.data.prices.find((p: any) => p.price_base === "sochain");
-      if (sochainPrice) {
-        return parseFloat(sochainPrice.price);
-      }
+    // Fetch the HTML content of the sochain DOGE page
+    const response = await fetch("https://sochain.com/DOGE");
+    const html = await response.text();
+    
+    // Parse the HTML to find the price
+    // Look for the pattern that matches "Price" followed by a value in USD
+    const priceRegex = /Price\s*<\/div>\s*<div[^>]*>\s*([\d.]+)\s*USD/i;
+    const match = html.match(priceRegex);
+    
+    if (match && match[1]) {
+      const price = parseFloat(match[1]);
+      console.log(`Parsed DOGE price from HTML: $${price}`);
+      return price;
     }
-    throw new Error("Could not parse exchange rate from API response");
+    
+    // Try an alternative regex pattern if the first one fails
+    const altPriceRegex = /<span[^>]*id="price"[^>]*>\s*([\d.]+)\s*<\/span>/i;
+    const altMatch = html.match(altPriceRegex);
+    
+    if (altMatch && altMatch[1]) {
+      const price = parseFloat(altMatch[1]);
+      console.log(`Parsed DOGE price from HTML (alt method): $${price}`);
+      return price;
+    }
+    
+    throw new Error("Could not find price information in HTML");
   } catch (error) {
     console.error("Error fetching exchange rate:", error);
     return 0.12; // Fallback default rate
@@ -183,12 +199,12 @@ export default function Shop() {
     
     updateExchangeRate();
     
-    // Update rate every 30 minutes if not manual
+    // Update rate every 3 minutes if not manual
     const interval = setInterval(() => {
       if (!isRateManual) {
         updateExchangeRate();
       }
-    }, 30 * 60 * 1000);
+    }, 3 * 60 * 1000);
     
     return () => clearInterval(interval);
   }, [isRateManual, toast]);
