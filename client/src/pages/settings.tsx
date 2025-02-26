@@ -246,7 +246,7 @@ export default function Settings() {
           rateSource = "simulation";
           setIsRateLoading(false);
           
-          console.log("Exchange rate updated:", rate);
+          console.log(`Exchange rate updated (source: default-mode): $${rate}`);
           return rate;
         } catch (error) {
           console.error("Simulation failed:", error);
@@ -905,7 +905,7 @@ export default function Settings() {
                 <Badge variant="outline" className="bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800">
                   <div className="flex items-center gap-1">
                     <RefreshCw className="h-3 w-3 mr-1" />
-                    Demo Mode
+                    Default Mode
                   </div>
                 </Badge>
               </div>

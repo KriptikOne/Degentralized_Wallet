@@ -122,7 +122,7 @@ export function WalletInfo() {
         const rate = await fetchCurrentExchangeRate();
         if (rate > 0) {
           setDogeToUsdRate(rate);
-          console.log(`Exchange rate updated: ${rate}`);
+          console.log(`Exchange rate updated in WalletInfo: ${rate}`);
         }
       } catch (error) {
         console.error("Failed to update exchange rate:", error);
