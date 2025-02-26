@@ -139,7 +139,42 @@ export function registerRoutes(app: Express): Server {
   // Exchange rate API endpoint
   app.get("/api/exchange-rate/doge", async (_req, res) => {
     try {
-      // Try to fetch from SoChain API
+      // Try multiple API sources for price data
+      
+      // Try CoinGecko API first
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+        
+        const cgResponse = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd", {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          },
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (cgResponse.ok) {
+          const cgData = await cgResponse.json() as Record<string, { usd: number }>;
+          
+          if (cgData && 'dogecoin' in cgData && typeof cgData.dogecoin?.usd === 'number') {
+            const price = cgData.dogecoin.usd;
+            console.log(`Fetched DOGE price from CoinGecko: $${price}`);
+            return res.json({ 
+              rate: price,
+              source: "coingecko-api" 
+            });
+          }
+        } else {
+          console.error(`CoinGecko API responded with status: ${cgResponse.status}`);
+        }
+      } catch (cgError) {
+        console.error("Error fetching from CoinGecko API:", cgError);
+      }
+      
+      // Try SoChain API
       try {
         const apiResponse = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD");
         const apiDataRaw = await apiResponse.json();
@@ -152,8 +187,10 @@ export function registerRoutes(app: Express): Server {
           const sochainPrice = prices.find(p => p.price_base === "sochain");
           
           if (sochainPrice && sochainPrice.price) {
+            const price = parseFloat(sochainPrice.price);
+            console.log(`Fetched DOGE price from SoChain API: $${price}`);
             return res.json({ 
-              rate: parseFloat(sochainPrice.price),
+              rate: price,
               source: "sochain-api" 
             });
           }
@@ -162,7 +199,24 @@ export function registerRoutes(app: Express): Server {
         console.error("Error fetching from SoChain API:", apiError);
       }
       
-      // Fallback to HTML parsing
+      // Try Binance API
+      try {
+        const binanceResponse = await fetch("https://api.binance.com/api/v3/ticker/price?symbol=DOGEUSDT");
+        const binanceData = await binanceResponse.json();
+        
+        if (binanceData && binanceData.price) {
+          const price = parseFloat(binanceData.price);
+          console.log(`Fetched DOGE price from Binance API: $${price}`);
+          return res.json({ 
+            rate: price,
+            source: "binance-api" 
+          });
+        }
+      } catch (binanceError) {
+        console.error("Error fetching from Binance API:", binanceError);
+      }
+      
+      // Fallback to HTML parsing from SoChain
       try {
         const response = await fetch("https://sochain.com/DOGE");
         const html = await response.text();
@@ -196,7 +250,8 @@ export function registerRoutes(app: Express): Server {
         console.error("Error parsing HTML:", htmlError);
       }
       
-      // Default fallback rate
+      // Static fallback rate as last resort
+      console.log("All exchange rate sources failed, using fallback rate.");
       return res.json({ 
         rate: 0.12, 
         source: "default-fallback" 
