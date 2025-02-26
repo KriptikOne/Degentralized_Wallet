@@ -229,11 +229,11 @@ export default function Dunes() {
                       <CircleHelp className="h-5 w-5" />
                     </button>
                   </div>
-                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGECOIN•DUNES" or "5120026:114"</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGE" or "5088000:50"</p>
                   <Input
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
-                    placeholder="DOGECOIN•DUNES or 5120026:114"
+                    placeholder="Enter Dune ID or Name"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                   <div className="text-xs text-amber-600 dark:text-amber-500 mt-1">
@@ -287,7 +287,7 @@ export default function Dunes() {
                   <Input
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
-                    placeholder="DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"
+                    placeholder="e.g., DTZSTXecLmSXpRGSfht4tAMyqra1wsL7xb"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
@@ -345,11 +345,11 @@ export default function Dunes() {
                       <CircleHelp className="h-5 w-5" />
                     </button>
                   </div>
-                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGECOIN•DUNES" or "5120026:114"</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Enter Dune ID or Name in ALL CAPS, e.g., "DOGE" or "5088000:50"</p>
                   <Input
                     value={selectedDune}
                     onChange={(e) => setSelectedDune(e.target.value)}
-                    placeholder="DOGECOIN•DUNES or 5120026:114"
+                    placeholder="Enter Dune ID or Name"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                   <div className="text-xs text-amber-600 dark:text-amber-500 mt-1">
@@ -359,14 +359,14 @@ export default function Dunes() {
                 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Amount Per mint</Label>
+                    <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Amount</Label>
                     <button 
                       type="button" 
                       className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
                       onClick={() => {
                         toast({
                           title: "Mint Amount",
-                          description: "The max limit amount of Dunes per mint in each transaction.",
+                          description: "The amount of Dunes you want to mint in this transaction. This value is in satoshi units (for example, 100000000 = 1 DOGE).",
                           duration: 8000,
                         });
                       }}
@@ -374,11 +374,11 @@ export default function Dunes() {
                       <CircleHelp className="h-5 w-5" />
                     </button>
                   </div>
-                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">The max limit amount of Dunes per mint in each transaction</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Amount in satoshis (100000000 = 1 DOGE)</p>
                   <Input
                     value={mintAmount}
                     onChange={(e) => setMintAmount(e.target.value)}
-                    placeholder="100000000"
+                    placeholder="Enter amount to mint"
                     type="number"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
@@ -400,12 +400,12 @@ export default function Dunes() {
                   
                   {batchMintEnabled && (
                     <div className="mt-3">
-                      <Label className="text-amber-900 dark:text-amber-400">Number of times to mint</Label>
+                      <Label className="text-amber-900 dark:text-amber-400">Number of Mints</Label>
                       <div className="flex items-center gap-2 mt-1">
                         <Input
                           value={batchMintCount}
                           onChange={(e) => setBatchMintCount(e.target.value)}
-                          placeholder="10"
+                          placeholder="e.g., 100"
                           type="number"
                           className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
                         />
@@ -447,7 +447,7 @@ export default function Dunes() {
                   <Input
                     value={recipientAddress}
                     onChange={(e) => setRecipientAddress(e.target.value)}
-                    placeholder="DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"
+                    placeholder="e.g., DTZSTXecLmSXpRGSfht4tAMyqra1wsL7xb"
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
@@ -497,9 +497,10 @@ export default function Dunes() {
                     type="button" 
                     className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
                     onClick={() => {
+                      // Show tooltip or explanation
                       toast({
-                        title: "Dune Name",
-                        description: "Choose a unique name for your Dune. Names must be in ALL CAPS and can include special characters like •",
+                        title: "What is Dune Name?",
+                        description: "The Name is a identifier for the Dune, similar to a ticker symbol for stocks (e.g., DOGE). It helps users quickly identify a specific Dune. Must contain only capitalized letters or spacers.",
                         duration: 8000,
                       });
                     }}
@@ -509,125 +510,207 @@ export default function Dunes() {
                 </div>
                 <Input
                   value={deployParams.tick}
-                  onChange={(e) => setDeployParams({...deployParams, tick: e.target.value.toUpperCase()})}
-                  placeholder="DOGECOIN•DUNES"
-                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
-                />
-                <p className="text-xs text-amber-700 dark:text-amber-500">Must be in ALL CAPS</p>
-              </div>
-              
-              {/* Symbol - Optional */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Symbol (Optional)</Label>
-                  <button 
-                    type="button" 
-                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
-                    onClick={() => {
-                      toast({
-                        title: "Dune Symbol",
-                        description: "An optional short symbol for your Dune, similar to stock symbols. If not provided, your Dune's name will be used.",
-                        duration: 8000,
-                      });
-                    }}
-                  >
-                    <CircleHelp className="h-5 w-5" />
-                  </button>
-                </div>
-                <Input
-                  value={deployParams.symbol}
-                  onChange={(e) => setDeployParams({...deployParams, symbol: e.target.value.toUpperCase()})}
-                  placeholder="DOGE"
-                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-4 text-lg rounded-md"
-                />
-              </div>
-              
-              {/* Limit */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Max Per Mint</Label>
-                  <button 
-                    type="button" 
-                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
-                    onClick={() => {
-                      toast({
-                        title: "Max Per Mint",
-                        description: "The maximum amount that can be minted in one transaction. Common values are 100000000 (1 DOGE) or higher.",
-                        duration: 8000,
-                      });
-                    }}
-                  >
-                    <CircleHelp className="h-5 w-5" />
-                  </button>
-                </div>
-                <Input
-                  value={deployParams.limit}
-                  onChange={(e) => setDeployParams({...deployParams, limit: e.target.value})}
-                  placeholder="100000000"
-                  type="number"
-                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-4 text-lg rounded-md"
-                />
-                <p className="text-xs text-amber-700 dark:text-amber-500">Recommended: 100000000 (1 DOGE)</p>
-              </div>
-              
-              {/* Toggle for Advanced Settings */}
-              <div className="flex items-center justify-between bg-amber-200/50 dark:bg-amber-900/30 p-3 rounded-md">
-                <div>
-                  <h3 className="text-lg font-medium text-amber-900 dark:text-amber-400">LET ME COOK! 👨‍🍳</h3>
-                  <p className="text-xs text-amber-700 dark:text-amber-500">Show advanced Dune settings</p>
-                </div>
-                <Switch
-                  checked={showAdvancedSettings}
-                  onCheckedChange={setShowAdvancedSettings}
-                  className="data-[state=checked]:bg-amber-500 dark:data-[state=checked]:bg-amber-600"
+                  onChange={(e) => setDeployParams({...deployParams, tick: e.target.value})}
+                  placeholder="e.g., DOGE·TO·THE·MOON"
+                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
                 />
               </div>
 
+              {/* Symbol */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Give it a Symbol!</Label>
+                  <button 
+                    type="button" 
+                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                    onClick={() => {
+                      toast({
+                        title: "What is Dune Symbol?",
+                        description: "The symbol is a unique identifier or representation of the Dune, often visual or alphanumeric. It may complement the tick for branding or recognition purposes. Should be a valid UTF-8 character.",
+                        duration: 8000,
+                      });
+                    }}
+                  >
+                    <CircleHelp className="h-5 w-5" />
+                  </button>
+                </div>
+                <p className="text-sm text-amber-700 dark:text-amber-500">(One letter/character to encompass this masterpiece)</p>
+                <Input
+                  value={deployParams.symbol}
+                  onChange={(e) => setDeployParams({...deployParams, symbol: e.target.value})}
+                  placeholder="e.g., 🐕"
+                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
+                />
+              </div>
+
+              {/* Premine Amount */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Premine your Dune?</Label>
+                  <button 
+                    type="button" 
+                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                    onClick={() => {
+                      toast({
+                        title: "What is Dune Premine?",
+                        description: "The premine refers to the initial amount of Dunes minted into creator wallet. This is 0 by default, but you can increase it if you want to start with some tokens.",
+                        duration: 8000,
+                      });
+                    }}
+                  >
+                    <CircleHelp className="h-5 w-5" />
+                  </button>
+                </div>
+                <p className="text-sm text-amber-700 dark:text-amber-500">This is 0 by default, but you can if you want :)</p>
+                <Input
+                  value={deployParams.premine}
+                  onChange={(e) => setDeployParams({...deployParams, premine: e.target.value})}
+                  placeholder="0"
+                  type="number"
+                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
+                />
+              </div>
+
+              {/* Total Supply Cap */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Does your token have a supply cap?</Label>
+                  <button 
+                    type="button" 
+                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                    onClick={() => {
+                      toast({
+                        title: "What is Dune Supply Cap?",
+                        description: "The supply cap is the maximum amount of Dunes that can exist or be distributed at any given time, including restrictions on minting or circulation.",
+                        duration: 8000,
+                      });
+                    }}
+                  >
+                    <CircleHelp className="h-5 w-5" />
+                  </button>
+                </div>
+                <p className="text-sm text-amber-700 dark:text-amber-500">How many dunes can ever be minted?</p>
+                <Input
+                  value={deployParams.cap}
+                  onChange={(e) => setDeployParams({...deployParams, cap: e.target.value})}
+                  placeholder="e.g., 21000000"
+                  type="number"
+                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
+                />
+              </div>
+
+              {/* Limit per mint */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Does your token have a mint limit?</Label>
+                  <button 
+                    type="button" 
+                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                    onClick={() => {
+                      toast({
+                        title: "What is Dune Mint Limit?",
+                        description: "The Limit is the max amount of Dunes each mint transaction can receives. This is how much of your token can be minted per mint while the mint is still open!",
+                        duration: 8000,
+                      });
+                    }}
+                  >
+                    <CircleHelp className="h-5 w-5" />
+                  </button>
+                </div>
+                <p className="text-sm text-amber-700 dark:text-amber-500">This is how much of your token can be minted per mint while the mint is still open!</p>
+                <Input
+                  value={deployParams.limit}
+                  onChange={(e) => setDeployParams({...deployParams, limit: e.target.value})}
+                  placeholder="e.g., 1000"
+                  type="number"
+                  className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
+                />
+              </div>
+              
+              {/* "LET ME COOK!" Button */}
+              <div className="pt-2 pb-3">
+                <div className="bg-amber-200/30 dark:bg-amber-900/30 p-4 rounded-md mb-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowAdvancedSettings(!showAdvancedSettings)}
+                    className={`w-full p-4 text-lg font-bold ${showAdvancedSettings 
+                      ? 'bg-amber-500 text-white dark:bg-amber-600 dark:text-white border-amber-600' 
+                      : 'bg-amber-200/50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'}`}
+                  >
+                    {showAdvancedSettings ? "HIDE ADVANCED SETTINGS" : "LET ME COOK!"}
+                  </Button>
+                </div>
+                
+                {!showAdvancedSettings && (
+                  <div className="bg-amber-200/20 dark:bg-amber-900/20 p-4 rounded-md mb-3">
+                    <h4 className="font-medium text-amber-900 dark:text-amber-400 mb-2">Using Default Settings:</h4>
+                    <ul className="space-y-1 text-sm text-amber-800 dark:text-amber-300">
+                      <li>• Dune Divisibility: 8</li>
+                      <li>• Premine amount: 0</li>
+                      <li>• Dune mining start at block height: None</li>
+                      <li>• Dune mining end at block height: None</li>
+                      <li>• Offset for start: None</li>
+                      <li>• Offset for end: None</li>
+                      <li>• Turbo Mode: Enabled</li>
+                      <li>• Open Mint: Enabled</li>
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              {/* Advanced Settings Section - Only shown when "LET ME COOK!" is clicked */}
               {showAdvancedSettings && (
-                <div className="space-y-6 border-2 border-amber-400/50 dark:border-amber-700/30 p-4 rounded-md">
-                  <h3 className="text-lg font-bold text-amber-900 dark:text-amber-400">Advanced Settings</h3>
-                  
+                <>
                   {/* Divisibility */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Label className="text-md font-medium text-amber-900 dark:text-amber-400">Divisibility</Label>
+                      <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">How many decimals do you want your dune to have?</Label>
                       <button 
                         type="button" 
                         className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
                         onClick={() => {
                           toast({
-                            title: "Divisibility",
-                            description: "How many decimal places your Dune can be divided into. Standard is 8 (like Bitcoin).",
+                            title: "What is Dune Divisibility?",
+                            description: "This specifies how many decimal places the Dune can be divided into, determining its smallest possible unit. For example, a divisibility of 8 would mean 0.00000001 is the smallest unit.",
                             duration: 8000,
                           });
                         }}
                       >
                         <CircleHelp className="h-5 w-5" />
                       </button>
+                    </div>
+                    <div className="bg-amber-200/50 dark:bg-amber-900/50 p-3 rounded-md mt-1 mb-2">
+                      <p className="text-sm text-amber-800 dark:text-amber-300 flex items-center">
+                        <span className="bg-amber-300 dark:bg-amber-700 rounded-full p-1 mr-2">
+                          <CircleHelp className="h-4 w-4" />
+                        </span>
+                        Minimal Required Divisibility!
+                      </p>
+                      <p className="text-xs text-amber-700 dark:text-amber-400 ml-7">
+                        Divisibility of Dune should be at least 0 to satisfy provided Supply Cap, Premine or Mint Limit! Maximum Divisibility: 20
+                      </p>
                     </div>
                     <Input
                       value={deployParams.divisibility}
                       onChange={(e) => setDeployParams({...deployParams, divisibility: e.target.value})}
                       placeholder="8"
                       type="number"
-                      min="0"
-                      max="18"
-                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-6 text-lg rounded-md"
                     />
-                    <p className="text-xs text-amber-700 dark:text-amber-500">Recommended: 8</p>
                   </div>
-                  
-                  {/* Cap */}
+
+                  {/* Block Height Section */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Label className="text-md font-medium text-amber-900 dark:text-amber-400">Cap (Total Supply)</Label>
+                      <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Do you want to set a start and end block height?</Label>
                       <button 
                         type="button" 
                         className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
                         onClick={() => {
                           toast({
-                            title: "Cap (Total Supply)",
-                            description: "The maximum total supply of your Dune. If you leave it empty, there will be no max supply.",
+                            title: "What is Dune Start Height and End Height?",
+                            description: "Start - This indicates the specific Dogecoin blockchain block height where the Dune minting or its associated rules become active. End - This marks the Dogecoin blockchain block height where the Dune minting or specific rules are no longer valid, ensuring time-based limitations.",
                             duration: 8000,
                           });
                         }}
@@ -635,105 +718,96 @@ export default function Dunes() {
                         <CircleHelp className="h-5 w-5" />
                       </button>
                     </div>
-                    <Input
-                      value={deployParams.cap}
-                      onChange={(e) => setDeployParams({...deployParams, cap: e.target.value})}
-                      placeholder="Leave empty for no cap"
-                      type="number"
-                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
-                    />
-                  </div>
-                  
-                  {/* Premine */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-md font-medium text-amber-900 dark:text-amber-400">Premine Amount</Label>
-                      <button 
-                        type="button" 
-                        className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
-                        onClick={() => {
-                          toast({
-                            title: "Premine Amount",
-                            description: "Amount of tokens to mint immediately upon deployment. Default is 0.",
-                            duration: 8000,
-                          });
-                        }}
-                      >
-                        <CircleHelp className="h-5 w-5" />
-                      </button>
-                    </div>
-                    <Input
-                      value={deployParams.premine}
-                      onChange={(e) => setDeployParams({...deployParams, premine: e.target.value})}
-                      placeholder="0"
-                      type="number"
-                      className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
-                    />
-                  </div>
-                  
-                  {/* Height and Offset */}
-                  <div className="space-y-4">
-                    <h4 className="text-md font-medium text-amber-900 dark:text-amber-400">Height and Offset Restrictions</h4>
-                    <p className="text-xs text-amber-700 dark:text-amber-500">
-                      These settings allow you to restrict minting to specific block ranges. 
-                      Leave at default for no restrictions.
-                    </p>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label className="text-sm text-amber-900 dark:text-amber-400">Height Start</Label>
+                    <p className="text-sm text-amber-700 dark:text-amber-500">Current Block Height: {/* Add current block height here */}</p>
+                    <div className="flex flex-col space-y-2">
+                      <div className="flex items-center">
+                        <Label className="w-48 text-amber-900 dark:text-amber-400">Block Height to start:</Label>
                         <Input
                           value={deployParams.heightStart}
                           onChange={(e) => setDeployParams({...deployParams, heightStart: e.target.value})}
                           placeholder="0"
                           type="number"
-                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
                         />
                       </div>
-                      <div>
-                        <Label className="text-sm text-amber-900 dark:text-amber-400">Height End</Label>
+                      <div className="flex items-center">
+                        <Label className="w-48 text-amber-900 dark:text-amber-400">Block Height to end:</Label>
                         <Input
                           value={deployParams.heightEnd}
                           onChange={(e) => setDeployParams({...deployParams, heightEnd: e.target.value})}
                           placeholder="0"
                           type="number"
-                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
                         />
                       </div>
                     </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label className="text-sm text-amber-900 dark:text-amber-400">Offset Start</Label>
+                    <p className="text-sm text-amber-700 dark:text-amber-500 italic">Note: If block height end is specified you must have block height start!</p>
+                  </div>
+
+                  {/* Offset Section */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-lg font-medium text-amber-900 dark:text-amber-400">Should your dune have an offset on the outputs?</Label>
+                      <button 
+                        type="button" 
+                        className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                        onClick={() => {
+                          toast({
+                            title: "What is Dune Start Offset and End Offset?",
+                            description: "This specifies the relative time or sequence within the blockchain where Dune-specific rules or attributes begin/expire.",
+                            duration: 8000,
+                          });
+                        }}
+                      >
+                        <CircleHelp className="h-5 w-5" />
+                      </button>
+                    </div>
+                    <div className="flex flex-col space-y-2">
+                      <div className="flex items-center">
+                        <Label className="w-28 text-amber-900 dark:text-amber-400">Offset start:</Label>
                         <Input
                           value={deployParams.offsetStart}
                           onChange={(e) => setDeployParams({...deployParams, offsetStart: e.target.value})}
                           placeholder="0"
                           type="number"
-                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
                         />
                       </div>
-                      <div>
-                        <Label className="text-sm text-amber-900 dark:text-amber-400">Offset End</Label>
+                      <div className="flex items-center">
+                        <Label className="w-28 text-amber-900 dark:text-amber-400">Offset end:</Label>
                         <Input
                           value={deployParams.offsetEnd}
                           onChange={(e) => setDeployParams({...deployParams, offsetEnd: e.target.value})}
                           placeholder="0"
                           type="number"
-                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                          className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 rounded-md"
                         />
                       </div>
                     </div>
+                    <p className="text-sm text-amber-700 dark:text-amber-500 italic">Note: If offset end is specified you must have offset start!</p>
                   </div>
-                  
-                  {/* Flags */}
+
+                  {/* Advanced Options */}
                   <div className="space-y-4">
-                    <h4 className="text-md font-medium text-amber-900 dark:text-amber-400">Dune Features</h4>
-                    
-                    <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-medium text-amber-900 dark:text-amber-400">Advanced Settings</h3>
+
+                    {/* Turbo Mode */}
+                    <div className="flex items-center justify-between bg-amber-200/30 dark:bg-amber-900/30 p-3 rounded-md">
                       <div>
-                        <Label className="text-md font-medium text-amber-900 dark:text-amber-400">Enable Turbo</Label>
-                        <p className="text-xs text-amber-700 dark:text-amber-500">Allows fast minting of Dunes</p>
+                        <Label className="text-amber-900 dark:text-amber-400 font-medium">Do you want to enable Turbo Mode?</Label>
+                        <button 
+                          type="button" 
+                          className="ml-2 bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                          onClick={() => {
+                            toast({
+                              title: "What is Dune Turbo Mode?",
+                              description: "The Turbo flag marks this transaction's etching as opting into future protocol changes. These protocol changes may increase light client validation costs, or just be highly degenerate.",
+                              duration: 8000,
+                            });
+                          }}
+                        >
+                          <CircleHelp className="h-4 w-4" />
+                        </button>
                       </div>
                       <Switch
                         checked={deployParams.turbo}
@@ -741,11 +815,12 @@ export default function Dunes() {
                         className="data-[state=checked]:bg-amber-500 dark:data-[state=checked]:bg-amber-600"
                       />
                     </div>
-                    
-                    <div className="flex items-center justify-between">
+
+                    {/* Open Mint */}
+                    <div className="flex items-center justify-between bg-amber-200/30 dark:bg-amber-900/30 p-3 rounded-md">
                       <div>
-                        <Label className="text-md font-medium text-amber-900 dark:text-amber-400">Open Mint</Label>
-                        <p className="text-xs text-amber-700 dark:text-amber-500">Allow anyone to mint this Dune</p>
+                        <Label className="text-amber-900 dark:text-amber-400 font-medium">Allow open minting?</Label>
+                        <p className="text-xs text-amber-700 dark:text-amber-500">When enabled, anyone can mint new Dunes</p>
                       </div>
                       <Switch
                         checked={deployParams.openMint}
@@ -754,85 +829,89 @@ export default function Dunes() {
                       />
                     </div>
                   </div>
-                </div>
+                </>
               )}
-              
-              {/* Deploy Button */}
-              <Button 
-                variant="default" 
-                className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg"
-                onClick={() => deployMutation.mutate()}
-                disabled={deployMutation.isPending || !deployParams.tick || !deployParams.limit}
-              >
-                {deployMutation.isPending ? (
-                  <span className="flex items-center">
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    Deploying...
-                  </span>
-                ) : (
-                  <span className="flex items-center">
-                    Deploy Dune <span className="ml-2">🚀</span>
-                  </span>
-                )}
-              </Button>
+
+              {/* Summary and Deploy Button */}
+              <div className="pt-4 border-t border-amber-200 dark:border-amber-700">
+                <h3 className="text-lg font-bold text-amber-900 dark:text-amber-400 mb-3">Your Dune is ready to be deployed!</h3>
+                <Button 
+                  onClick={() => deployMutation.mutate()}
+                  disabled={deployMutation.isPending || !deployParams.tick}
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md"
+                >
+                  {deployMutation.isPending ? (
+                    <span className="flex items-center">
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                      Deploying...
+                    </span>
+                  ) : (
+                    <span className="flex items-center">
+                      Deploy DUNE! <span className="ml-2">🐕</span>
+                    </span>
+                  )}
+                </Button>
+              </div>
             </div>
           </DialogContent>
         </Dialog>
 
-        {/* Dune List */}
-        {isLoading ? (
-          <div className="text-center p-10">
-            <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
-            <p className="text-primary">Loading your Dunes...</p>
+        {/* Swap Button */}
+        <Button 
+          variant="outline" 
+          className="w-full mb-4 rounded-full border-[#E6C388] dark:border-primary"
+        >
+          Swap Dunes
+        </Button>
+
+        {/* DRC-20/Dunes Navigation */}
+        <div className="flex gap-2 mb-4">
+          <button 
+            className="text-black dark:text-primary/50 hover:text-primary transition-colors"
+            onClick={() => navigate("/tokens")}
+          >
+            DRC-20
+          </button>
+          <span className="text-primary font-medium">Dunes</span>
+        </div>
+
+        {/* Dunes List with Refresh Button */}
+        <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg">
+          <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
+            <h2 className="font-semibold dark:text-amber-400">Your Dunes</h2>
           </div>
-        ) : duneBalances?.dunes && duneBalances.dunes.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4">
-            {duneBalances.dunes.map((dune, idx) => (
-              <div key={idx} className="bg-[#F8EED8]/60 dark:bg-[#322000] p-4 rounded-lg flex justify-between items-center">
-                <div>
-                  <h3 className="text-xl font-bold text-amber-900 dark:text-amber-400">
-                    {dune.tick || dune.id}
-                  </h3>
-                  <p className="text-sm text-amber-700 dark:text-amber-500">
-                    Balance: {dune.balance || "0"}
-                  </p>
+
+          <div className="space-y-4 mt-4">
+            {[
+              { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%" },
+              { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
+              { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
+              { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" }
+            ].map((dune) => (
+              <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
+                    <SiDogecoin className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-medium text-black dark:text-primary">{dune.name}</h3>
+                    <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="border-amber-400 dark:border-amber-700"
-                    onClick={() => {
-                      setSelectedDune(dune.id);
-                      document.getElementById('send-dialog-trigger')?.click();
-                    }}
-                  >
-                    <Send className="h-4 w-4" />
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="border-amber-400 dark:border-amber-700"
-                    onClick={() => {
-                      setSelectedDune(dune.id);
-                      document.getElementById('mint-dialog-trigger')?.click();
-                    }}
-                  >
-                    <Upload className="h-4 w-4" />
-                  </Button>
+                <div className="text-right">
+                  <p className="font-medium text-black dark:text-primary">{dune.price}</p>
+                  <p className={`text-sm px-3 py-1 rounded-full ${
+                    dune.change.startsWith('+') 
+                      ? 'text-green-500 bg-green-500/10' 
+                      : 'text-red-500 bg-red-500/10'
+                  }`}>
+                    {dune.change}
+                  </p>
                 </div>
               </div>
             ))}
           </div>
-        ) : (
-          <div className="text-center p-10 bg-[#F8EED8]/60 dark:bg-[#322000] rounded-lg">
-            <SiDogecoin className="w-12 h-12 mx-auto text-amber-600 dark:text-amber-400 mb-4" />
-            <h3 className="text-xl font-bold text-amber-900 dark:text-amber-400 mb-2">No Dunes Found</h3>
-            <p className="text-amber-700 dark:text-amber-500 mb-4">
-              You don't have any Dunes yet. Deploy a new one or mint an existing Dune!
-            </p>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );
