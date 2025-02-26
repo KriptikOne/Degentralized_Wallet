@@ -66,24 +66,13 @@ export function DogeGuide({
     setInput("");
     setThinking(true);
 
-    // Simulate AI response with dogeisms
+    // Use the keyword-based response system
     setTimeout(() => {
-      const responses = [
-        "Wow! Much question! For tokens, you need to connect your wallet first, then click 'Deploy DRC-20' button. So easy!",
-        "Such transaction! Very blockchain! To send Dogecoins, use 'Send' button and enter recipient address. Wow!",
-        "Many inscriptions! Doginals are like digital collectibles on Dogecoin blockchain. Very unique! Much value!",
-        "Doge wisdom: Always double-check addresses before sending. Such important! Safety first!",
-        "Much Dunes! Very tokens! To mint Dunes, click on 'Dunes' tab and use the mint form. So simple!",
-        "Wallet security is important! Much private! Very protect! Never share seed phrase with anyone!",
-        "Such fees! Network fees depend on blockchain congestion. Higher fee = faster transaction. Wow!",
-        "DRC-20 tokens are like magic internet money on Dogecoin blockchain. Much innovative! Very future!",
-        "To moon! Diamond paws! HODL your Dogecoins for long-term growth. Such strategy!"
-      ];
-      
-      const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+      // Get a personalized response based on the user's question
+      const personalizedResponse = findBestResponse(input);
       
       const dogeMessage: Message = {
-        content: randomResponse,
+        content: personalizedResponse,
         sender: "doge",
         timestamp: new Date()
       };

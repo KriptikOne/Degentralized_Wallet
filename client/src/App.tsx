@@ -1,4 +1,5 @@
 import { Switch, Route } from "wouter";
+import { useState } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -15,8 +16,11 @@ import NavHeader from "@/components/nav-header";
 import Tokens from "./pages/tokens";
 import Dunes from "./pages/dunes";
 import Contacts from "./pages/contacts";
+import { DogeGuide } from "@/components/DogeGuide";
 
 function Router() {
+  const [showGuide, setShowGuide] = useState(false);
+  
   return (
     <div className="min-h-screen bg-background">
       <NavHeader />
@@ -35,6 +39,14 @@ function Router() {
           <Route component={NotFound} />
         </Switch>
       </main>
+      
+      {/* Dogecoin Guide Assistant */}
+      <DogeGuide 
+        open={showGuide} 
+        onOpenChange={setShowGuide} 
+        setShowGuide={setShowGuide} 
+        initialGreeting="Much welcome to DogeWallet! I'm your personal Doge Guide. Very happy to help with wallet, Dunes, DRC-20 tokens, and inscriptions. What can I help with today? Wow!"
+      />
     </div>
   );
 }

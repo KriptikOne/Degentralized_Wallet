@@ -13,6 +13,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 
+// Define a specific type for metadata
+interface InscriptionMetadata {
+  title?: string;
+  description?: string;
+  [key: string]: any; // Allow for other properties
+}
+
 type View = "collectibles" | "listings" | "history";
 
 export default function Inscriptions() {
@@ -150,12 +157,18 @@ export default function Inscriptions() {
                   <AspectRatio ratio={1}>
                     <img
                       src={inscription.content}
-                      alt={inscription.metadata?.title || "Inscription"}
+                      alt={typeof inscription.metadata === 'object' && inscription.metadata && 'title' in inscription.metadata 
+                        ? String(inscription.metadata.title) 
+                        : "Inscription"}
                       className="object-cover w-full h-full"
                     />
                   </AspectRatio>
                   <div className="p-2">
-                    <h3 className="text-sm font-medium truncate">{inscription.metadata?.title}</h3>
+                    <h3 className="text-sm font-medium truncate">
+                      {typeof inscription.metadata === 'object' && inscription.metadata && 'title' in inscription.metadata 
+                        ? String(inscription.metadata.title) 
+                        : "Inscription"}
+                    </h3>
                   </div>
                 </CardContent>
               </Card>
