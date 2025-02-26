@@ -145,6 +145,12 @@ export function DogeGuide({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3] dark:bg-[#322000] rounded-lg border-2 border-amber-400 dark:border-amber-700 max-h-[90vh] max-w-[95vw]">
+          {/* Custom close button in header instead of the default one */}
+          <div className="absolute right-4 top-4 rounded-sm opacity-0 pointer-events-none">
+            <X className="h-4 w-4" />
+            <span className="sr-only">Close</span>
+          </div>
+          
           <DialogHeader className="p-4 border-b border-amber-200 dark:border-amber-800 bg-[#E6C388]/60 dark:bg-[#3D2800]/60">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
