@@ -26,7 +26,9 @@ function Router() {
       <NavHeader />
       <main className="container mx-auto px-4 py-8 dark:bg-black">
         <Switch>
-          <Route path="/"><Home setShowGuide={setShowGuide} /></Route>
+          <Route path="/">
+            {() => <Home setShowGuide={setShowGuide} />}
+          </Route>
           <Route path="/create" component={CreateWallet} />
           <Route path="/import" component={ImportWallet} />
           <Route path="/inscriptions" component={Inscriptions} />

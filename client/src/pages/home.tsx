@@ -8,7 +8,11 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { snapService } from "@/lib/snap-service";
 
-export default function Home() {
+interface HomeProps {
+  setShowGuide: (show: boolean) => void;
+}
+
+export default function Home({ setShowGuide }: HomeProps) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
