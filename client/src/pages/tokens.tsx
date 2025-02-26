@@ -176,7 +176,7 @@ export default function Tokens() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F5DEB3] dark:bg-black">
+    <div className="flex flex-col min-h-screen bg-[#F5DEB3] dark:bg-black overflow-y-auto">
       {/* Back Button */}
       <div className="flex items-center p-2">
         <Button variant="ghost" size="sm" onClick={() => navigate("/")} className="text-primary">
@@ -294,7 +294,7 @@ export default function Tokens() {
 
       {/* Create DRC20 Token Dialog */}
       <Dialog open={createTokenOpen} onOpenChange={setCreateTokenOpen}>
-        <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-[#F5DEB3] dark:bg-[#322000] rounded-md">
+        <DialogContent className="sm:max-w-md p-0 bg-[#F5DEB3] dark:bg-[#322000] rounded-md max-h-[90vh] overflow-y-auto">
           <div className="relative">
             <h2 className="text-xl font-semibold p-5 pb-0 text-amber-900 dark:text-amber-100">
               {activeTab === "deploy" ? "Deploy DRC20 Token" : "Mint DRC20 Token"}
@@ -557,7 +557,7 @@ export default function Tokens() {
 
       {/* Help Dialog */}
       <Dialog open={showHelp} onOpenChange={setShowHelp}>
-        <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000] max-w-md">
+        <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000] max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="dark:text-primary text-xl font-bold text-center">DRC-20 Token Guide</DialogTitle>
             <DialogDescription className="dark:text-primary/70 text-center">
@@ -633,7 +633,7 @@ export default function Tokens() {
 
       {/* Send Modal */}
       <Dialog open={sendOpen} onOpenChange={setSendOpen}>
-        <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000]">
+        <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="dark:text-primary text-xl font-bold">Send DRC-20 Tokens</DialogTitle>
             <DialogDescription className="dark:text-primary/70">
