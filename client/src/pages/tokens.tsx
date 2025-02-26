@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, ArrowLeft, CircleHelp, X, Loader2, RefreshCw } from "lucide-react";
+import { Send, Plus, Upload, ArrowLeft, CircleHelp, X, Loader2, RefreshCw, Ban, CircleDollarSign, Rocket } from "lucide-react";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -326,47 +326,111 @@ export default function Tokens() {
             {activeTab === "deploy" && (
               <div className="p-5 space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="address" className="dark:text-primary">Address</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label htmlFor="address" className="text-lg font-medium text-amber-900 dark:text-amber-400">Address</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Wallet Address",
+                          description: "The Dogecoin address that will be used to deploy the DRC-20 token. This address must have sufficient funds to cover transaction fees.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Your Dogecoin wallet address that will be used to deploy the token</p>
                   <Input
                     id="address"
                     value={deployData.address || "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"}
                     onChange={(e) => setDeployData({ ...deployData, address: e.target.value })}
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="ticker" className="dark:text-primary">Ticker</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label htmlFor="ticker" className="text-lg font-medium text-amber-900 dark:text-amber-400">Ticker</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "DRC-20 Ticker",
+                          description: "The ticker symbol for your token (e.g., DOGE, PEPE). This should be unique and usually 3-5 characters in uppercase. Once deployed, this cannot be changed.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">The unique identifier for your token, typically 3-5 uppercase letters</p>
                   <Input
                     id="ticker"
                     value={deployData.ticker}
                     onChange={(e) => setDeployData({ ...deployData, ticker: e.target.value })}
                     placeholder="e.g., DOGE"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="maxSupply" className="dark:text-primary">Max Supply</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label htmlFor="maxSupply" className="text-lg font-medium text-amber-900 dark:text-amber-400">Max Supply</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Maximum Supply",
+                          description: "The total number of tokens that will ever exist. This sets a hard cap on your token and cannot be changed after deployment. Common values range from 1 million to 1 billion.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Total number of tokens that can ever exist (e.g., 21000000)</p>
                   <Input
                     id="maxSupply"
                     type="number"
                     value={deployData.maxSupply}
                     onChange={(e) => setDeployData({ ...deployData, maxSupply: e.target.value })}
-                    placeholder="e.g., 21000000"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    placeholder="21000000"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="lim" className="dark:text-primary">Mint Limit</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label htmlFor="lim" className="text-lg font-medium text-amber-900 dark:text-amber-400">Mint Limit</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Mint Limit",
+                          description: "The maximum number of tokens that can be minted in a single transaction. This helps control the minting rate and distribution of your token.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Maximum tokens that can be minted in one transaction</p>
                   <Input
                     id="lim"
                     type="number"
                     value={deployData.lim}
                     onChange={(e) => setDeployData({ ...deployData, lim: e.target.value })}
-                    placeholder="e.g., 1000"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    placeholder="1000"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
 
@@ -391,34 +455,83 @@ export default function Tokens() {
             {activeTab === "mint" && (
               <div className="p-5 space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="mintAddress" className="dark:text-primary">Address</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label htmlFor="mintAddress" className="text-lg font-medium text-amber-900 dark:text-amber-400">Address</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Wallet Address",
+                          description: "The Dogecoin address that will be used to mint tokens. This is your address and will be the recipient of the minted tokens.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Your wallet address that will receive the minted tokens</p>
                   <Input
                     id="mintAddress"
                     value={deployData.address || "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"}
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                     readOnly
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="mintTicker" className="dark:text-primary">Ticker</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label htmlFor="mintTicker" className="text-lg font-medium text-amber-900 dark:text-amber-400">Ticker</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Token Ticker",
+                          description: "The ticker symbol of the DRC-20 token you want to mint. This must be an existing token that has already been deployed (e.g., DOGE, PEPE).",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">The exact ticker of the token you want to mint</p>
                   <Input
                     id="mintTicker"
                     value={mintData.ticker}
                     onChange={(e) => setMintData({ ...mintData, ticker: e.target.value })}
                     placeholder="e.g., DOGE"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="mintAmount" className="dark:text-primary">Amount</Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label htmlFor="mintAmount" className="text-lg font-medium text-amber-900 dark:text-amber-400">Amount</Label>
+                    <button 
+                      type="button" 
+                      className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                      onClick={() => {
+                        toast({
+                          title: "Mint Amount",
+                          description: "The number of tokens you want to mint in this transaction. This value cannot exceed the mint limit set during token deployment, and the total supply can't exceed the max supply.",
+                          duration: 8000,
+                        });
+                      }}
+                    >
+                      <CircleHelp className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Number of tokens to mint in this transaction</p>
                   <Input
                     id="mintAmount"
                     value={mintData.amount}
                     onChange={(e) => setMintData({ ...mintData, amount: e.target.value })}
-                    placeholder="e.g., 1000"
-                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                    placeholder="1000"
+                    type="number"
+                    className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
                   />
                 </div>
 
@@ -445,28 +558,65 @@ export default function Tokens() {
       {/* Help Dialog */}
       <Dialog open={showHelp} onOpenChange={setShowHelp}>
         <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000] max-w-md">
-          <div className="space-y-4">
+          <DialogHeader>
+            <DialogTitle className="dark:text-primary text-xl font-bold text-center">DRC-20 Token Guide</DialogTitle>
+            <DialogDescription className="dark:text-primary/70 text-center">
+              Everything you need to know about DRC-20 tokens
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-5 p-2">
             <div className="bg-[#F8EED8] dark:bg-[#483000] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
-              <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2">🐕 Much Deploy! Very Token!</h3>
-              <div className="bg-[#F5DEB3] dark:bg-[#322000] p-3 rounded font-mono text-sm text-amber-800 dark:text-amber-200">
-                node . drc-20 deploy<br />
-                DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH 'DCAC'<br />
-                100000000 100000000
-                <div className="mt-2 text-amber-700 dark:text-amber-300 italic">wow! such deployment! many tokens!</div>
-              </div>
+              <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2 flex items-center">
+                <Rocket className="mr-2 h-5 w-5" /> 
+                What are DRC-20 Tokens?
+              </h3>
+              <p className="text-amber-800 dark:text-amber-300 text-sm">
+                DRC-20 is a token standard for Dogecoin, similar to ERC-20 on Ethereum. These tokens live on the Dogecoin blockchain and can represent various digital assets, collectibles, or utilities.
+              </p>
             </div>
 
             <div className="bg-[#F8EED8] dark:bg-[#483000] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
-              <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2">🚀 Very Mint! So Money!</h3>
-              <div className="bg-[#F5DEB3] dark:bg-[#322000] p-3 rounded font-mono text-sm text-amber-800 dark:text-amber-200">
-                node . drc-20 mint<br />
-                DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH DCAC<br />
-                100000000
-                <div className="mt-2 text-amber-700 dark:text-amber-300 italic">to the moon! much minting!</div>
-              </div>
+              <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2 flex items-center">
+                <Ban className="mr-2 h-5 w-5" />
+                Deploying Tokens
+              </h3>
+              <p className="text-amber-800 dark:text-amber-300 text-sm mb-2">
+                When you deploy a new DRC-20 token, you're creating a unique token with these properties:
+              </p>
+              <ul className="list-disc pl-5 text-sm text-amber-800 dark:text-amber-300 space-y-1">
+                <li><span className="font-semibold">Ticker:</span> Your token's unique ID (e.g., DOGE, PEPE)</li>
+                <li><span className="font-semibold">Max Supply:</span> The total number of tokens that can ever exist</li>
+                <li><span className="font-semibold">Mint Limit:</span> How many tokens can be minted in a single transaction</li>
+              </ul>
             </div>
 
-            <div className="text-center text-amber-700 dark:text-amber-300 font-semibold">
+            <div className="bg-[#F8EED8] dark:bg-[#483000] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
+              <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2 flex items-center">
+                <CircleDollarSign className="mr-2 h-5 w-5" />
+                Minting Tokens
+              </h3>
+              <p className="text-amber-800 dark:text-amber-300 text-sm mb-2">
+                After deployment, tokens need to be minted to increase the circulating supply:
+              </p>
+              <ul className="list-disc pl-5 text-sm text-amber-800 dark:text-amber-300 space-y-1">
+                <li>You can mint tokens up to the mint limit per transaction</li>
+                <li>Total minted tokens cannot exceed the max supply</li>
+                <li>Minting requires a small network fee to process the transaction</li>
+                <li>Minted tokens will appear in your wallet after blockchain confirmation</li>
+              </ul>
+            </div>
+
+            <div className="bg-[#F8EED8] dark:bg-[#483000] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
+              <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2 flex items-center">
+                <Send className="mr-2 h-5 w-5" />
+                Sending Tokens
+              </h3>
+              <p className="text-amber-800 dark:text-amber-300 text-sm">
+                You can transfer your DRC-20 tokens to any Dogecoin address. Make sure to specify the correct ticker, amount, and recipient address. You'll also need the UTXO (transaction ID) that contains your tokens.
+              </p>
+            </div>
+
+            <div className="text-center text-amber-700 dark:text-amber-300 font-semibold mt-2">
               Such Documentation! Very Help! Wow! ✨
             </div>
 
@@ -485,64 +635,133 @@ export default function Tokens() {
       <Dialog open={sendOpen} onOpenChange={setSendOpen}>
         <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000]">
           <DialogHeader>
-            <DialogTitle className="dark:text-primary">Send DRC-20 Tokens</DialogTitle>
+            <DialogTitle className="dark:text-primary text-xl font-bold">Send DRC-20 Tokens</DialogTitle>
             <DialogDescription className="dark:text-primary/70">
-              Transfer tokens to another address
+              Transfer your DRC-20 tokens to another wallet address
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="sendTicker" className="dark:text-primary">Token Ticker</Label>
+          <div className="space-y-4 p-2">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between mb-1">
+                <Label htmlFor="sendTicker" className="text-lg font-medium text-amber-900 dark:text-amber-400">Token Ticker</Label>
+                <button 
+                  type="button" 
+                  className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                  onClick={() => {
+                    toast({
+                      title: "Token Ticker",
+                      description: "Enter the ticker symbol of the DRC-20 token you want to send (e.g., DOGE, PEPE). You must own these tokens in your wallet to send them.",
+                      duration: 8000,
+                    });
+                  }}
+                >
+                  <CircleHelp className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">The ticker of the token you want to send</p>
               <Input
                 id="sendTicker"
                 value={sendData.ticker}
                 onChange={(e) => setSendData({ ...sendData, ticker: e.target.value })}
                 placeholder="e.g., DOGE"
-                className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
               />
             </div>
-            <div>
-              <Label htmlFor="sendAmount" className="dark:text-primary">Amount</Label>
+            
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between mb-1">
+                <Label htmlFor="sendAmount" className="text-lg font-medium text-amber-900 dark:text-amber-400">Amount</Label>
+                <button 
+                  type="button" 
+                  className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                  onClick={() => {
+                    toast({
+                      title: "Token Amount",
+                      description: "The quantity of tokens you want to send. You cannot send more tokens than you currently own in your wallet.",
+                      duration: 8000,
+                    });
+                  }}
+                >
+                  <CircleHelp className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Number of tokens to transfer to the recipient</p>
               <Input
                 id="sendAmount"
                 value={sendData.amount}
                 onChange={(e) => setSendData({ ...sendData, amount: e.target.value })}
-                placeholder="e.g., 100"
-                className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                placeholder="100"
+                type="number"
+                className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
               />
             </div>
-            <div>
-              <Label htmlFor="sendAddress" className="dark:text-primary">Recipient Address</Label>
+            
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between mb-1">
+                <Label htmlFor="sendAddress" className="text-lg font-medium text-amber-900 dark:text-amber-400">Recipient Address</Label>
+                <button 
+                  type="button" 
+                  className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                  onClick={() => {
+                    toast({
+                      title: "Recipient Address",
+                      description: "Enter the Dogecoin wallet address of the person you're sending tokens to. Double-check this address as transactions cannot be reversed once sent.",
+                      duration: 8000,
+                    });
+                  }}
+                >
+                  <CircleHelp className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">The wallet address that will receive the tokens</p>
               <Input
                 id="sendAddress"
                 value={sendData.toAddress}
                 onChange={(e) => setSendData({ ...sendData, toAddress: e.target.value })}
                 placeholder="DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"
-                className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
               />
             </div>
-            <div>
-              <Label htmlFor="sendUtxo" className="dark:text-primary">UTXO</Label>
+            
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between mb-1">
+                <Label htmlFor="sendUtxo" className="text-lg font-medium text-amber-900 dark:text-amber-400">UTXO</Label>
+                <button 
+                  type="button" 
+                  className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                  onClick={() => {
+                    toast({
+                      title: "UTXO Identifier",
+                      description: "The Transaction ID (UTXO) that contains the tokens you want to send. This is the specific UTXO where your tokens are stored on the blockchain.",
+                      duration: 8000,
+                    });
+                  }}
+                >
+                  <CircleHelp className="h-5 w-5" />
+                </button>
+              </div>
+              <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Transaction ID containing the tokens you want to send</p>
               <Input
                 id="sendUtxo"
                 value={sendData.utxo}
                 onChange={(e) => setSendData({ ...sendData, utxo: e.target.value })}
                 placeholder="Transaction ID..."
-                className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
+                className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700 text-black dark:text-amber-200 p-5 text-lg rounded-md"
               />
             </div>
+            
             <Button
-              className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
+              className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white p-6 text-lg font-bold mt-4"
               onClick={handleSend}
               disabled={loading || !sendData.ticker || !sendData.amount || !sendData.toAddress || !sendData.utxo}
             >
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Sending...
+                  Sending Tokens...
                 </>
               ) : (
-                "Send Tokens"
+                "Send DRC-20 Tokens"
               )}
             </Button>
           </div>
