@@ -171,17 +171,24 @@ export default function Inscriptions() {
   });
 
   // Transform example IDs into Inscription objects
-  const exampleInscriptions: Inscription[] = exampleInscriptionIds.map((id, index) => ({
-    id: 1000 + index,
-    walletId: 1,
-    content: `https://wonky-ord.dogeord.io/content/${id}`,
-    type: "image" as const, // Type assertion to prevent type error
-    metadata: {
-      title: `Wonky #${index + 1}`,
-      description: `Example Wonky inscription from Doginals`
-    },
-    createdAt: new Date() // Use Date object directly instead of string
-  }));
+  const exampleInscriptions: Inscription[] = exampleInscriptionIds.map((id, index) => {
+    // Extract the inscription ID without the i0 suffix
+    const inscriptionId = id.replace('i0', '');
+    
+    return {
+      id: 1000 + index,
+      walletId: 1,
+      // Direct link to the content
+      content: `https://wonky-ord.dogeord.io/preview/${id}`,
+      type: "image" as const, // Type assertion to prevent type error
+      metadata: {
+        title: `Wonky #${index + 1}`,
+        description: `Example Wonky inscription from Doginals`,
+        inscriptionId: id // Store the full inscription ID
+      },
+      createdAt: new Date() // Use Date object directly instead of string
+    };
+  });
 
   // Combine API and example inscriptions
   const allInscriptions = [...apiInscriptions, ...exampleInscriptions];
@@ -370,21 +377,54 @@ export default function Inscriptions() {
                 <Card key={inscription.id} className="overflow-hidden">
                   <CardContent className="p-0">
                     <AspectRatio ratio={1}>
-                      <img
-                        src={inscription.content}
-                        alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                        className="object-cover w-full h-full"
-                        onError={(e) => {
-                          // Set a fallback image on error
-                          (e.target as HTMLImageElement).onerror = null; // Prevent infinite loop
-                          (e.target as HTMLImageElement).src = "https://api.dicebear.com/7.x/shapes/svg?seed=" + inscription.id;
-                          // Alternatively, apply a background color and show the title
-                          (e.target as HTMLImageElement).style.backgroundColor = "#3D2506";
-                          (e.target as HTMLImageElement).style.display = "flex";
-                          (e.target as HTMLImageElement).style.alignItems = "center";
-                          (e.target as HTMLImageElement).style.justifyContent = "center";
-                        }}
-                      />
+                      <div className="relative w-full h-full bg-amber-900/20">
+                        {/* Show custom loading state */}
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="animate-pulse text-amber-500">{(inscription.metadata as InscriptionMetadata)?.title}</div>
+                        </div>
+                        
+                        {/* The actual image */}
+                        <img
+                          src={inscription.content}
+                          alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                          className="object-cover w-full h-full z-10 relative"
+                          loading="lazy"
+                          onError={(e) => {
+                            // Set a fallback for error
+                            console.log(`Error loading image from ${inscription.content}`);
+                            (e.target as HTMLImageElement).onerror = null; // Prevent infinite loop
+                            
+                            // Try direct Wonky API as fallback if it's a Wonky inscription
+                            if (inscription.metadata && 
+                                (inscription.metadata as InscriptionMetadata).inscriptionId) {
+                              const id = (inscription.metadata as InscriptionMetadata).inscriptionId;
+                              
+                              // Try alternative URL format
+                              (e.target as HTMLImageElement).src = `https://wonky-ord.dogeord.io/preview/${id}`;
+                              
+                              // Add a second fallback
+                              (e.target as HTMLImageElement).onerror = () => {
+                                (e.target as HTMLImageElement).src = "https://api.dicebear.com/7.x/identicon/svg?seed=" + inscription.id;
+                                (e.target as HTMLImageElement).style.padding = "10px";
+                                (e.target as HTMLImageElement).style.backgroundColor = "#3D2506";
+                              };
+                            } else {
+                              // Non-Wonky fallback
+                              (e.target as HTMLImageElement).src = "https://api.dicebear.com/7.x/identicon/svg?seed=" + inscription.id;
+                              (e.target as HTMLImageElement).style.padding = "10px";
+                              (e.target as HTMLImageElement).style.backgroundColor = "#3D2506";
+                            }
+                          }}
+                          onLoad={(e) => {
+                            // Remove loading indicator once the image is loaded
+                            const parentDiv = (e.target as HTMLImageElement).closest('div');
+                            if (parentDiv) {
+                              const loadingDiv = parentDiv.querySelector('div');
+                              if (loadingDiv) loadingDiv.style.display = 'none';
+                            }
+                          }}
+                        />
+                      </div>
                     </AspectRatio>
                     <div className="p-2">
                       <h3 className="text-sm font-medium truncate">
