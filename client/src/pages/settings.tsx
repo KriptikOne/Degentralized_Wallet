@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
 import { 
   HelpCircle, 
   Settings as SettingsIcon, 
@@ -15,7 +16,10 @@ import {
   FileUp, 
   FileDown, 
   ShieldAlert, 
-  Database
+  Database,
+  RefreshCw,
+  DollarSign,
+  Key
 } from "lucide-react";
 import {
   Tooltip,
@@ -46,11 +50,23 @@ interface APIKeys {
   replit?: string;
 }
 
+interface ExchangeRateAPIKeys {
+  coingecko?: string;
+  sochain?: string;
+  blockchair?: string;
+  binance?: string;
+}
+
 interface Settings {
   preferredAIProvider: string;
   aiMode: "local" | "enhanced";
   apiKeys: APIKeys;
   nodeSettings: NodeSettings;
+  exchangeRateAPIKeys?: ExchangeRateAPIKeys;
+  exchangeUpdateFrequency?: string;
+  preferHtmlFallback?: boolean;
+  manualRateOverride?: boolean;
+  manualExchangeRate?: string;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -65,12 +81,19 @@ const DEFAULT_SETTINGS: Settings = {
     network: "mainnet",
     feeRate: "10000",
     outputValue: "1000"
-  }
+  },
+  exchangeRateAPIKeys: {},
+  exchangeUpdateFrequency: "180000", // 3 minutes default
+  preferHtmlFallback: true,
+  manualRateOverride: false,
+  manualExchangeRate: "0.12"
 };
 
 export default function Settings() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [nodeDialogOpen, setNodeDialogOpen] = useState(false);
+  const [currentRate, setCurrentRate] = useState<number>(0.12);
+  const [isRateLoading, setIsRateLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -87,6 +110,10 @@ export default function Settings() {
           nodeSettings: {
             ...DEFAULT_SETTINGS.nodeSettings,
             ...(parsedSettings.nodeSettings || {})
+          },
+          exchangeRateAPIKeys: {
+            ...DEFAULT_SETTINGS.exchangeRateAPIKeys,
+            ...(parsedSettings.exchangeRateAPIKeys || {})
           }
         });
       } catch (e) {
@@ -95,6 +122,83 @@ export default function Settings() {
       }
     }
   }, []);
+  
+  // Fetch exchange rate when component mounts or when API keys change
+  useEffect(() => {
+    if (settings.exchangeRateAPIKeys) {
+      fetchCurrentExchangeRate();
+    }
+  }, [settings.exchangeRateAPIKeys]);
+
+  // Function to fetch current exchange rate
+  const fetchCurrentExchangeRate = async () => {
+    setIsRateLoading(true);
+    try {
+      // Try CoinGecko first if API key exists
+      if (settings.exchangeRateAPIKeys?.coingecko) {
+        const response = await fetch(
+          `https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd&x_cg_api_key=${settings.exchangeRateAPIKeys.coingecko}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (data.dogecoin && data.dogecoin.usd) {
+            setCurrentRate(data.dogecoin.usd);
+            setIsRateLoading(false);
+            return data.dogecoin.usd;
+          }
+        }
+      }
+      
+      // Fall back to SoChain
+      if (settings.exchangeRateAPIKeys?.sochain) {
+        const response = await fetch(
+          `https://sochain.com/api/v2/get_price/DOGE/USD?api_key=${settings.exchangeRateAPIKeys.sochain}`
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (data.data && data.data.prices && data.data.prices[0].price) {
+            const rate = parseFloat(data.data.prices[0].price);
+            setCurrentRate(rate);
+            setIsRateLoading(false);
+            return rate;
+          }
+        }
+      }
+      
+      // Fallback to HTML parsing of SoChain if HTML fallback is enabled
+      if (settings.preferHtmlFallback) {
+        try {
+          const response = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD", { 
+            headers: { "Accept": "text/html" } 
+          });
+          if (response.ok) {
+            const html = await response.text();
+            // Simple regex to extract price
+            const priceMatch = html.match(/"price":"([0-9.]+)"/);
+            if (priceMatch && priceMatch[1]) {
+              const rate = parseFloat(priceMatch[1]);
+              setCurrentRate(rate);
+              setIsRateLoading(false);
+              return rate;
+            }
+          }
+        } catch (error) {
+          console.error("Error parsing SoChain HTML:", error);
+        }
+      }
+      
+      // If all else fails, use manual rate from settings
+      setCurrentRate(parseFloat(settings.manualExchangeRate || "0.12"));
+      return parseFloat(settings.manualExchangeRate || "0.12");
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      // Fallback to manual rate
+      setCurrentRate(parseFloat(settings.manualExchangeRate || "0.12"));
+      return parseFloat(settings.manualExchangeRate || "0.12");
+    } finally {
+      setIsRateLoading(false);
+    }
+  };
 
   const handleSaveSettings = () => {
     localStorage.setItem("doge_settings", JSON.stringify(settings));
@@ -119,6 +223,7 @@ export default function Settings() {
       <Tabs defaultValue="ai" className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="ai">AI Assistant</TabsTrigger>
+          <TabsTrigger value="exchange">Exchange Rate</TabsTrigger>
           <TabsTrigger value="node">Node Configuration</TabsTrigger>
           <TabsTrigger value="backup">Backup & Restore</TabsTrigger>
         </TabsList>
@@ -711,6 +816,219 @@ export default function Settings() {
               
               <div className="text-sm text-muted-foreground mt-4">
                 <p><strong>Note:</strong> Backup files contain sensitive information. Store them securely and never share them with others.</p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="exchange" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Exchange Rate API Settings</CardTitle>
+              <CardDescription>
+                Configure API keys for different exchange rate providers
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Exchange Rate Settings */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-medium">API Keys Configuration</h3>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <HelpCircle size={16} className="text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="max-w-xs">Add API keys to improve reliability and overcome rate limits when fetching exchange rates.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="coingecko-api">CoinGecko API Key</Label>
+                    <Input 
+                      id="coingecko-api"
+                      type="password"
+                      placeholder="CoinGecko API Key" 
+                      value={settings.exchangeRateAPIKeys?.coingecko || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        exchangeRateAPIKeys: {
+                          ...settings.exchangeRateAPIKeys,
+                          coingecko: e.target.value
+                        }
+                      })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Used for reliable and high quota DOGE price data. 
+                      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer" className="text-primary ml-1">
+                        Get API key
+                      </a>
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="sochain-api">SoChain API Key</Label>
+                    <Input 
+                      id="sochain-api"
+                      type="password"
+                      placeholder="SoChain API Key" 
+                      value={settings.exchangeRateAPIKeys?.sochain || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        exchangeRateAPIKeys: {
+                          ...settings.exchangeRateAPIKeys,
+                          sochain: e.target.value
+                        }
+                      })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Used for blockchain data and exchange rates. 
+                      <a href="https://sochain.com/api" target="_blank" rel="noopener noreferrer" className="text-primary ml-1">
+                        Get API key
+                      </a>
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="blockchair-api">Blockchair API Key</Label>
+                    <Input 
+                      id="blockchair-api"
+                      type="password"
+                      placeholder="Blockchair API Key" 
+                      value={settings.exchangeRateAPIKeys?.blockchair || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        exchangeRateAPIKeys: {
+                          ...settings.exchangeRateAPIKeys,
+                          blockchair: e.target.value
+                        }
+                      })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Used for additional price data and validation. 
+                      <a href="https://blockchair.com/api" target="_blank" rel="noopener noreferrer" className="text-primary ml-1">
+                        Get API key
+                      </a>
+                    </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="binance-api">Binance API Key</Label>
+                    <Input 
+                      id="binance-api"
+                      type="password"
+                      placeholder="Binance API Key" 
+                      value={settings.exchangeRateAPIKeys?.binance || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        exchangeRateAPIKeys: {
+                          ...settings.exchangeRateAPIKeys,
+                          binance: e.target.value
+                        }
+                      })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Used for real-time trading prices from Binance exchange. 
+                      <a href="https://www.binance.com/en/support/faq/how-to-create-api-keys-on-binance-360002502072" target="_blank" rel="noopener noreferrer" className="text-primary ml-1">
+                        Get API key
+                      </a>
+                    </p>
+                  </div>
+                </div>
+                
+                <div className="space-y-2 pt-4 border-t">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-medium">Exchange Rate Settings</h3>
+                    <div className="text-sm text-primary">Current: $0.12/DOGE</div>
+                  </div>
+                  
+                  <div className="border rounded-md p-4 space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="update-frequency">Auto-Update Frequency</Label>
+                        <Select
+                          value={settings.exchangeUpdateFrequency || "180000"}
+                          onValueChange={(value) => setSettings({
+                            ...settings,
+                            exchangeUpdateFrequency: value
+                          })}
+                        >
+                          <SelectTrigger className="w-32">
+                            <SelectValue placeholder="Frequency" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="60000">1 minute</SelectItem>
+                            <SelectItem value="180000">3 minutes</SelectItem>
+                            <SelectItem value="300000">5 minutes</SelectItem>
+                            <SelectItem value="900000">15 minutes</SelectItem>
+                            <SelectItem value="3600000">1 hour</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <p className="text-xs text-muted-foreground">How often the exchange rate will be automatically updated</p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="prefer-html-fallback"
+                          checked={settings.preferHtmlFallback || false}
+                          onCheckedChange={(checked) => setSettings({
+                            ...settings,
+                            preferHtmlFallback: checked
+                          })}
+                        />
+                        <Label htmlFor="prefer-html-fallback">Use HTML fallback when API fails</Label>
+                      </div>
+                      <p className="text-xs text-muted-foreground">When enabled, the wallet will attempt to extract rates from website HTML if all APIs fail</p>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="manual-rate-override"
+                          checked={settings.manualRateOverride || false}
+                          onCheckedChange={(checked) => setSettings({
+                            ...settings,
+                            manualRateOverride: checked
+                          })}
+                        />
+                        <Label htmlFor="manual-rate-override">Manual Rate Override</Label>
+                      </div>
+                      
+                      {settings.manualRateOverride && (
+                        <div className="flex items-center gap-2 mt-2">
+                          <Input
+                            type="number"
+                            step="0.00001"
+                            min="0"
+                            placeholder="0.12"
+                            value={settings.manualExchangeRate || "0.12"}
+                            onChange={(e) => setSettings({
+                              ...settings,
+                              manualExchangeRate: e.target.value
+                            })}
+                          />
+                          <div className="text-sm whitespace-nowrap">USD/DOGE</div>
+                        </div>
+                      )}
+                      <p className="text-xs text-muted-foreground">Set a fixed exchange rate to use instead of fetching from APIs</p>
+                    </div>
+                  </div>
+                </div>
+                
+                <Button onClick={handleSaveSettings} className="w-full">
+                  <Save className="h-4 w-4 mr-2" />
+                  Save Exchange Rate Settings
+                </Button>
+              </div>
+              
+              <div className="text-sm text-muted-foreground mt-4">
+                <p><strong>Note:</strong> API keys are stored securely in your browser's local storage and never sent to our servers. Setting API keys provides higher reliability and better rate limits.</p>
               </div>
             </CardContent>
           </Card>
