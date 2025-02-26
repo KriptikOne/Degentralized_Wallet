@@ -402,8 +402,7 @@ export default function Receive() {
               Cancel
             </Button>
             <Button 
-              onClick={handleCreateRequest} 
-              className="bg-gradient-to-r from-amber-500 to-orange-500"
+              onClick={handleCreateRequest}
             >
               Create Request
             </Button>

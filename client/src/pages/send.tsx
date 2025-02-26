@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Copy, Save, Contact2, Coins } from "lucide-react";
+import { ArrowLeft, Copy, Save, Contact2, Coins, RefreshCw } from "lucide-react";
 import { secureStorage } from "@/lib/secure-storage";
 import { snapService } from "@/lib/snap-service";
 import { Avatar } from "@/components/ui/avatar";
@@ -25,8 +25,48 @@ export default function Send() {
   const [wallet, setWallet] = useState<any>(null);
   const [savedContact, setSavedContact] = useState(false);
   
-  // Exchange rate - in a real app, this would be fetched from an API
-  const dogeToUsdRate = 0.12;
+  // Exchange rate
+  const [dogeToUsdRate, setDogeToUsdRate] = useState(0.12);
+  const [isRateLoading, setIsRateLoading] = useState(false);
+  
+  // Function to fetch current DOGE to USD exchange rate from sochain.com
+  async function fetchCurrentExchangeRate(): Promise<number> {
+    try {
+      const response = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD");
+      const data = await response.json();
+      if (data.status === "success" && data.data && data.data.prices) {
+        // Find the sochain price in the response
+        const sochainPrice = data.data.prices.find((p: any) => p.price_base === "sochain");
+        if (sochainPrice) {
+          return parseFloat(sochainPrice.price);
+        }
+      }
+      throw new Error("Could not parse exchange rate from API response");
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      return 0.12; // Fallback default rate
+    }
+  }
+  
+  // Update exchange rate on component mount
+  useEffect(() => {
+    async function updateExchangeRate() {
+      setIsRateLoading(true);
+      try {
+        const rate = await fetchCurrentExchangeRate();
+        if (rate > 0) {
+          setDogeToUsdRate(rate);
+          console.log(`Exchange rate updated: ${rate}`);
+        }
+      } catch (error) {
+        console.error("Failed to update exchange rate:", error);
+      } finally {
+        setIsRateLoading(false);
+      }
+    }
+    
+    updateExchangeRate();
+  }, []);
 
   // Load wallet and contacts on component mount
   useEffect(() => {
@@ -233,7 +273,41 @@ export default function Send() {
                 />
               </div>
               <div className="flex items-center justify-center gap-2">
-                <span className="text-xl text-muted-foreground">${usdAmount}</span>
+                <div className="flex items-center">
+                  <span className="text-xl text-muted-foreground">${usdAmount}</span>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="ml-1 h-7 w-7 p-0"
+                    onClick={async () => {
+                      setIsRateLoading(true);
+                      try {
+                        const rate = await fetchCurrentExchangeRate();
+                        if (rate > 0) {
+                          setDogeToUsdRate(rate);
+                          // Recalculate USD based on current DOGE amount
+                          const dogeAmount = parseFloat(amount) || 0;
+                          setUsdAmount((dogeAmount * rate).toFixed(2));
+                          toast({
+                            title: "Rate updated",
+                            description: `Current DOGE/USD rate: $${rate.toFixed(4)}`
+                          });
+                        }
+                      } catch (error) {
+                        console.error("Failed to update exchange rate:", error);
+                        toast({
+                          title: "Failed to update rate",
+                          description: "Using previous rate",
+                          variant: "destructive"
+                        });
+                      } finally {
+                        setIsRateLoading(false);
+                      }
+                    }}
+                  >
+                    <RefreshCw className={`h-3 w-3 ${isRateLoading ? 'animate-spin' : ''}`} />
+                  </Button>
+                </div>
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -242,6 +316,9 @@ export default function Send() {
                 >
                   Max
                 </Button>
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                Rate: 1 DOGE = ${dogeToUsdRate.toFixed(4)} USD
               </div>
             </div>
           </div>
