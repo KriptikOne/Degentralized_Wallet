@@ -6,7 +6,7 @@ const STORAGE_KEYS = {
   CURRENT_WALLET: "doge_current_wallet"
 } as const;
 
-interface SecureWallet extends Wallet {
+export interface SecureWallet extends Wallet {
   encryptedKey: string;
   encryptedSeedPhrase?: string;
 }
@@ -77,5 +77,14 @@ export const secureStorage = {
   clearWallets() {
     localStorage.removeItem(STORAGE_KEYS.WALLETS);
     localStorage.removeItem(STORAGE_KEYS.CURRENT_WALLET);
+  },
+  
+  saveWallets(wallets: SecureWallet[]) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.WALLETS, JSON.stringify(wallets));
+    } catch (error) {
+      console.error("Error saving wallets to local storage:", error);
+      throw new Error("Failed to save wallets securely");
+    }
   }
 };
