@@ -329,7 +329,7 @@ export default function Tokens() {
                   <Label htmlFor="address" className="dark:text-primary">Address</Label>
                   <Input
                     id="address"
-                    value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
+                    value={deployData.address || "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"}
                     onChange={(e) => setDeployData({ ...deployData, address: e.target.value })}
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
                   />
@@ -394,7 +394,7 @@ export default function Tokens() {
                   <Label htmlFor="mintAddress" className="dark:text-primary">Address</Label>
                   <Input
                     id="mintAddress"
-                    value={deployData.address || "D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su"}
+                    value={deployData.address || "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"}
                     className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
                     readOnly
                   />
@@ -450,7 +450,7 @@ export default function Tokens() {
               <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2">🐕 Much Deploy! Very Token!</h3>
               <div className="bg-[#F5DEB3] dark:bg-[#322000] p-3 rounded font-mono text-sm text-amber-800 dark:text-amber-200">
                 node . drc-20 deploy<br />
-                D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su 'DCAC'<br />
+                DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH 'DCAC'<br />
                 100000000 100000000
                 <div className="mt-2 text-amber-700 dark:text-amber-300 italic">wow! such deployment! many tokens!</div>
               </div>
@@ -460,7 +460,7 @@ export default function Tokens() {
               <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-2">🚀 Very Mint! So Money!</h3>
               <div className="bg-[#F5DEB3] dark:bg-[#322000] p-3 rounded font-mono text-sm text-amber-800 dark:text-amber-200">
                 node . drc-20 mint<br />
-                D5KBUgH7KiZQPaSUhvoQY5DVraWKn345su DCAC<br />
+                DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH DCAC<br />
                 100000000
                 <div className="mt-2 text-amber-700 dark:text-amber-300 italic">to the moon! much minting!</div>
               </div>
@@ -517,7 +517,7 @@ export default function Tokens() {
                 id="sendAddress"
                 value={sendData.toAddress}
                 onChange={(e) => setSendData({ ...sendData, toAddress: e.target.value })}
-                placeholder="D..."
+                placeholder="DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH"
                 className="bg-[#F8EED8] dark:bg-[#483000] border-amber-200 dark:border-amber-700"
               />
             </div>
