@@ -139,12 +139,13 @@ export function DogeGuide({
                             /what('s| is) (the |)weather|how('s| is) (the |)weather/i.test(userInput) ||
                             /(dogecoin|doge)( price| value| worth)/i.test(userInput);
     
-    const hasValidApiKeys = aiSettings && 
+    const isEnhancedMode = aiSettings && 
+      aiSettings.aiMode === "enhanced" && 
       ((aiSettings.preferredAIProvider === "openai" && aiSettings.apiKeys.openai) ||
        (aiSettings.preferredAIProvider === "grok" && aiSettings.apiKeys.grok) ||
        (aiSettings.preferredAIProvider === "replit" && aiSettings.apiKeys.replit));
 
-    if (isWebSearchQuery && hasValidApiKeys) {
+    if (isWebSearchQuery && isEnhancedMode) {
       // Use the API service for enhanced capabilities
       import("@/lib/ai-service").then(({ getAIResponse }) => {
         getAIResponse(userInput, aiSettings!)
@@ -316,12 +317,9 @@ export function DogeGuide({
             </Button>
           </div>
           <div className="mt-2 text-xs text-center text-amber-700/70 dark:text-amber-400/70 flex items-center justify-center gap-1">
-            {!aiSettings || !aiSettings.apiKeys || 
-             (aiSettings.preferredAIProvider === "openai" && !aiSettings.apiKeys.openai) ||
-             (aiSettings.preferredAIProvider === "grok" && !aiSettings.apiKeys.grok) ||
-             (aiSettings.preferredAIProvider === "replit" && !aiSettings.apiKeys.replit) ? (
+            {!aiSettings || aiSettings.aiMode !== "enhanced" ? (
               <>
-                <span>DogeSeekAI running in local mode - configure in</span>
+                <span>DogeSeekAI running in Local Mode - configure in</span>
                 <a href="/settings" className="text-amber-600 dark:text-amber-400 flex items-center hover:underline">
                   <Settings className="h-3 w-3 mr-0.5" />
                   <span>Settings</span>
@@ -329,7 +327,7 @@ export function DogeGuide({
                 <span>for web search!</span>
               </>
             ) : (
-              "DogeSeekAI running in enhanced mode with web search enabled!"
+              "DogeSeekAI running in Enhanced Mode with web search enabled!"
             )}
           </div>
         </div>
