@@ -72,14 +72,14 @@ export default function Home({ setShowGuide }: HomeProps) {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <div className="flex-1 max-w-md mx-auto space-y-8 mb-20">
-        <div className="text-center space-y-4">
+      <div className="flex-1 max-w-md mx-auto px-3 sm:px-0 space-y-6 sm:space-y-8 mb-20 pt-4">
+        <div className="text-center space-y-3 sm:space-y-4">
           <div className="relative">
-            <SiDogecoin className="h-24 w-24 mx-auto text-primary" />
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
             <Button 
               variant="ghost" 
               size="sm" 
-              className="absolute top-0 right-0 text-primary" 
+              className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
               onClick={handleRefresh}
               disabled={refreshing}
             >
@@ -87,16 +87,16 @@ export default function Home({ setShowGuide }: HomeProps) {
             </Button>
           </div>
           <div>
-            <h1 className="text-4xl font-bold text-primary">
+            <h1 className="text-3xl sm:text-4xl font-bold text-primary">
               Ð{mainWallet?.balance.toFixed(3) || "0.000"}
             </h1>
-            <p className="text-muted-foreground bg-red-500/10 text-red-500 inline-block px-2 py-1 rounded-md">
+            <p className="text-sm sm:text-base text-muted-foreground bg-red-500/10 text-red-500 inline-block px-2 py-1 rounded-md">
               ${((mainWallet?.balance || 0) * 0.252).toFixed(2)} USD
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-4 gap-2 sm:gap-4">
           {[
             { icon: Send, label: "Send", onClick: () => navigate("/send") },
             { icon: Download, label: "Receive", onClick: () => navigate("/receive") },
@@ -106,33 +106,33 @@ export default function Home({ setShowGuide }: HomeProps) {
             <button
               key={label}
               onClick={onClick}
-              className="flex flex-col items-center p-4 rounded-lg hover:bg-muted/50 transition-colors"
+              className="flex flex-col items-center p-2 sm:p-4 rounded-lg hover:bg-muted/50 transition-colors"
             >
-              <div className="bg-primary/10 p-3 rounded-full mb-2">
-                <Icon className="h-6 w-6 text-primary" />
+              <div className="bg-primary/10 p-2 sm:p-3 rounded-full mb-1 sm:mb-2">
+                <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
               </div>
-              <span className="text-sm">{label}</span>
+              <span className="text-xs sm:text-sm">{label}</span>
             </button>
           ))}
         </div>
 
-        <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg">
+        <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-medium text-black dark:text-amber-400">Transactions</h2>
-            <button className="text-sm text-primary">See All</button>
+            <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400">Transactions</h2>
+            <button className="text-xs sm:text-sm text-primary">See All</button>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-3 sm:space-y-4">
             {[
               { user: "JoanneisinWonderland", time: "23 days ago", amount: "+0.42" },
               { user: "Heimdall", time: "a month ago", amount: "+0.001" },
               { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
             ].map((tx, i) => (
-              <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+              <div key={i} className="flex items-center justify-between p-2 sm:p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
                 <div className="flex flex-col">
-                  <h3 className="font-medium text-black dark:text-primary">{tx.user}</h3>
-                  <p className="text-sm text-black/70 dark:text-primary/70">{tx.time}</p>
+                  <h3 className="font-medium text-sm sm:text-base text-black dark:text-primary overflow-hidden text-ellipsis max-w-[180px]">{tx.user}</h3>
+                  <p className="text-xs sm:text-sm text-black/70 dark:text-primary/70">{tx.time}</p>
                 </div>
-                <div className={`px-3 py-1 rounded-full ${
+                <div className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
                   tx.amount.startsWith('+') 
                     ? 'text-green-500 bg-green-500/10' 
                     : 'text-red-500 bg-red-500/10'
@@ -146,21 +146,21 @@ export default function Home({ setShowGuide }: HomeProps) {
       </div>
 
       {/* Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
-        <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-2">
+      <div className="fixed bottom-0 left-0 right-0 border-t bg-background z-10">
+        <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-1 sm:p-2">
           {[
             { icon: Contact, label: "Contacts", onClick: () => navigate("/contacts") },
             { icon: Bot, label: "DogeSeekAI", onClick: () => setShowGuide(true) },
-            { icon: Image, label: "Doginal NFTs", onClick: () => navigate("/inscriptions") },
+            { icon: Image, label: "NFTs", onClick: () => navigate("/inscriptions") },
             { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") }
           ].map(({ icon: Icon, label, onClick }) => (
             <button
               key={label}
               onClick={onClick}
-              className="flex flex-col items-center p-2 hover:bg-muted/50 rounded-lg transition-colors"
+              className="flex flex-col items-center p-1 sm:p-2 hover:bg-muted/50 rounded-lg transition-colors"
             >
-              <Icon className="h-5 w-5 mb-1" />
-              <span className="text-xs">{label}</span>
+              <Icon className="h-4 w-4 sm:h-5 sm:w-5 mb-1" />
+              <span className="text-[10px] sm:text-xs">{label}</span>
             </button>
           ))}
         </div>

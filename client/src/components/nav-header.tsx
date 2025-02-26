@@ -101,43 +101,50 @@ export default function NavHeader() {
   };
 
   return (
-    <header className="border-b dark:border-gray-800">
-      <div className="container mx-auto px-4 py-4">
-        <nav className="flex items-center">
+    <header className="border-b dark:border-gray-800 sticky top-0 z-50 bg-background">
+      <div className="container mx-auto px-2 sm:px-4 py-2 sm:py-3">
+        <nav className="flex items-center justify-between">
           {/* Left side - Theme Toggle and Settings */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
             <Button 
               variant="ghost" 
               size="icon"
               onClick={() => navigate("/settings")}
               title="Settings"
+              className="h-8 w-8 sm:h-9 sm:w-9"
             >
-              <Settings className="h-5 w-5" />
+              <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
           </div>
 
           {/* Center - Logo and Name */}
-          <div className="flex-1 flex justify-center">
+          <div className="flex justify-center">
             <Button
               variant="ghost"
-              className="flex items-center gap-2 text-xl font-bold text-primary p-0 hover:bg-transparent"
+              className="flex items-center gap-1 sm:gap-2 text-base sm:text-xl font-bold text-primary p-0 hover:bg-transparent"
               onClick={() => navigate("/")}
             >
-              <SiDogecoin className="h-6 w-6" />
-              <span>Degentralized Wallet</span>
+              <SiDogecoin className="h-5 w-5 sm:h-6 sm:w-6" />
+              <span className="hidden sm:inline">Degentralized Wallet</span>
+              <span className="sm:hidden">Wallet</span>
             </Button>
           </div>
 
           {/* Right side - Wallet and Notifications */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1 sm:gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" title="Wallet Options" className="relative flex items-center gap-2">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  title="Wallet Options" 
+                  className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
+                >
                   {isConnected && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full" />
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
                   )}
-                  <Wallet className="h-5 w-5" />
+                  <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
@@ -209,8 +216,13 @@ export default function NavHeader() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button variant="ghost" size="icon" title="Notifications">
-              <Bell className="h-5 w-5" />
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              title="Notifications"
+              className="h-8 w-8 sm:h-9 sm:w-9"
+            >
+              <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
           </div>
         </nav>
