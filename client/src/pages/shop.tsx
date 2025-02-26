@@ -17,8 +17,10 @@ import {
   Plus,
   Trash,
   Send,
-  ShoppingBag
+  ShoppingBag,
+  ArrowRight
 } from "lucide-react";
+import { useLocation } from "wouter";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -60,6 +62,7 @@ interface Invoice {
 const DEFAULT_EXCHANGE_RATE = 0.12; // 1 DOGE = $0.12 USD
 
 export default function Shop() {
+  const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("shop");
   const [storeSettings, setStoreSettings] = useState<StoreSettings>({
     name: "My Dogecoin Store",
@@ -262,10 +265,21 @@ export default function Shop() {
 
   return (
     <div className="container py-8 max-w-4xl">
-      <h1 className="text-3xl font-bold mb-6 flex items-center gap-2">
-        <Store className="h-8 w-8 text-amber-500" />
-        Dogecoin Store Management
-      </h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold flex items-center gap-2">
+          <Store className="h-8 w-8 text-amber-500" />
+          Dogecoin Store Management
+        </h1>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => navigate("/")}
+          className="flex items-center"
+        >
+          <ArrowRight className="h-4 w-4 mr-1 rotate-180" />
+          Back
+        </Button>
+      </div>
       
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-6">

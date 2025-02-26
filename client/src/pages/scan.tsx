@@ -184,10 +184,21 @@ export default function Scan() {
   
   return (
     <div className="container py-8 max-w-2xl">
-      <h1 className="text-3xl font-bold mb-6 flex items-center gap-2">
-        <QrCode className="h-8 w-8 text-amber-500" />
-        Scan & Pay
-      </h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold flex items-center gap-2">
+          <QrCode className="h-8 w-8 text-amber-500" />
+          Scan & Pay
+        </h1>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => navigate("/")}
+          className="flex items-center"
+        >
+          <ArrowRight className="h-4 w-4 mr-1 rotate-180" />
+          Back
+        </Button>
+      </div>
       
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-6 w-full">
