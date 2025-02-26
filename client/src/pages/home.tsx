@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, ShoppingCart, QrCode, Bot, Image, Coins, Contact, RefreshCw } from "lucide-react";
+import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -98,9 +98,9 @@ export default function Home({ setShowGuide }: HomeProps) {
 
         <div className="grid grid-cols-4 gap-4">
           {[
-            { icon: Send, label: "Send", onClick: () => navigate("/send-doge") },
+            { icon: Send, label: "Send", onClick: () => navigate("/send") },
             { icon: Download, label: "Receive", onClick: () => navigate("/receive") },
-            { icon: ShoppingCart, label: "Buy", onClick: () => navigate("/buy") },
+            { icon: Store, label: "Shop", onClick: () => navigate("/shop") },
             { icon: QrCode, label: "Scan", onClick: () => navigate("/scan") },
           ].map(({ icon: Icon, label, onClick }) => (
             <button

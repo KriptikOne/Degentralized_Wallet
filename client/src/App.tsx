@@ -16,6 +16,8 @@ import NavHeader from "@/components/nav-header";
 import Tokens from "./pages/tokens";
 import Dunes from "./pages/dunes";
 import Contacts from "./pages/contacts";
+import Shop from "./pages/shop";
+import Scan from "./pages/scan";
 import { DogeGuide } from "@/components/DogeGuide";
 
 function Router() {
@@ -38,6 +40,8 @@ function Router() {
           <Route path="/dunes" component={Dunes} />
           <Route path="/settings" component={Settings} />
           <Route path="/contacts" component={Contacts} />
+          <Route path="/shop" component={Shop} />
+          <Route path="/scan" component={Scan} />
           <Route component={NotFound} />
         </Switch>
       </main>
