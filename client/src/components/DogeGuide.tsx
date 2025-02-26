@@ -10,9 +10,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { X, Send, PawPrint, HelpCircle, MessageCircle } from "lucide-react";
+import { X, Send, PawPrint, Search, BookOpen, Brain } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { findBestResponse } from "@/lib/doge-guide-responses";
+import { findMostRelevantContent, formatDogeResponse } from "@/lib/vector-search";
 
 interface Message {
   content: string;
@@ -28,7 +29,7 @@ interface DogeGuideProps {
 }
 
 export function DogeGuide({ 
-  initialGreeting = "Much hello! I'm DogeSeekAI. Very happy to help with wallet, Dunes, and DRC-20 tokens. What can I answer for you today? Wow!", 
+  initialGreeting = "Much hello! I'm DogeSeekAI. Very happy to help with Degentralized Wallet, Dunes, and DRC-20 tokens. What can I answer for you today? Wow!", 
   open, 
   onOpenChange,
   setShowGuide
@@ -36,7 +37,9 @@ export function DogeGuide({
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [thinking, setThinking] = useState(false);
+  const [searchMode, setSearchMode] = useState<"keyword" | "vector">("keyword");
   const { toast } = useToast();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Initialize with a greeting
   useEffect(() => {
@@ -50,6 +53,37 @@ export function DogeGuide({
       ]);
     }
   }, [open, initialGreeting, messages.length]);
+  
+  // Scroll to bottom of messages
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, thinking]);
+
+  // Function to generate response based on current mode
+  const generateResponse = (userInput: string): string => {
+    // First try keyword search for exact matches
+    const keywordResponse = findBestResponse(userInput);
+    
+    // If keyword search gave a default response, try vector search
+    if (keywordResponse.includes("Hmm, not sure about that one") || 
+        keywordResponse.includes("Much curious!") || 
+        keywordResponse.includes("Very how-to!") || 
+        keywordResponse.includes("Such question!")) {
+      
+      // Try vector similarity search instead
+      const vectorContent = findMostRelevantContent(userInput, 0.3);
+      if (vectorContent) {
+        setSearchMode("vector");
+        return formatDogeResponse(vectorContent);
+      }
+    } else {
+      setSearchMode("keyword");
+    }
+    
+    return keywordResponse;
+  };
 
   // Function to handle user input
   const handleSendMessage = () => {
@@ -62,24 +96,25 @@ export function DogeGuide({
       timestamp: new Date()
     };
     
+    const userInput = input;
     setMessages(prev => [...prev, userMessage]);
     setInput("");
     setThinking(true);
 
-    // Use the keyword-based response system
+    // Simulate AI thinking and response generation
     setTimeout(() => {
-      // Get a personalized response based on the user's question
-      const personalizedResponse = findBestResponse(input);
+      // Get response based on search mode
+      const responseContent = generateResponse(userInput);
       
       const dogeMessage: Message = {
-        content: personalizedResponse,
+        content: responseContent,
         sender: "doge",
         timestamp: new Date()
       };
       
       setMessages(prev => [...prev, dogeMessage]);
       setThinking(false);
-    }, 1500);
+    }, Math.random() * 800 + 700); // Random delay between 700-1500ms for more natural feel
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -93,7 +128,7 @@ export function DogeGuide({
     onOpenChange(false);
     toast({
       title: "DogeSeekAI minimized",
-      description: "Click the Doge icon in the corner to reopen",
+      description: "Click the icon in the navigation bar to reopen",
       duration: 3000,
     });
   };
@@ -111,6 +146,19 @@ export function DogeGuide({
                 <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-300">
                   DogeSeekAI
                 </DialogTitle>
+                <div className="flex items-center space-x-1 text-xs text-amber-700 dark:text-amber-400 bg-amber-200/50 dark:bg-amber-800/50 px-2 py-0.5 rounded-full">
+                  {searchMode === "keyword" ? (
+                    <>
+                      <BookOpen className="h-3 w-3" />
+                      <span>keyword</span>
+                    </>
+                  ) : (
+                    <>
+                      <Brain className="h-3 w-3" />
+                      <span>semantic</span>
+                    </>
+                  )}
+                </div>
               </div>
               <div className="flex space-x-1">
                 <Button
@@ -165,18 +213,24 @@ export function DogeGuide({
                   </div>
                 </div>
               )}
+              <div ref={messagesEndRef} />
             </div>
           </ScrollArea>
 
           <div className="p-4 border-t border-amber-200 dark:border-amber-800 bg-[#E6C388]/30 dark:bg-[#3D2800]/30">
             <div className="flex space-x-2">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyPress}
-                placeholder="Type your question here..."
-                className="flex-1 bg-[#F8EED8] dark:bg-[#483000] border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 focus-visible:ring-amber-500"
-              />
+              <div className="relative flex-1">
+                <Input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyPress}
+                  placeholder="Type your question here..."
+                  className="w-full pr-8 bg-[#F8EED8] dark:bg-[#483000] border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 focus-visible:ring-amber-500"
+                />
+                {input.length > 0 && (
+                  <Search className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-amber-500 dark:text-amber-400" />
+                )}
+              </div>
               <Button 
                 onClick={handleSendMessage}
                 className="bg-amber-500 hover:bg-amber-600 text-white"
@@ -185,11 +239,12 @@ export function DogeGuide({
                 <Send className="h-4 w-4" />
               </Button>
             </div>
+            <div className="mt-2 text-xs text-center text-amber-700/70 dark:text-amber-400/70">
+              DogeSeekAI runs entirely in your browser - no API keys needed!
+            </div>
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Removed floating action button since we now use the bottom navigation bar */}
     </>
   );
 }
