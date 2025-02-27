@@ -5,7 +5,7 @@ import { Send, Plus, Upload, ArrowLeft, CircleHelp, X, Loader2, RefreshCw, Ban, 
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { 
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 export default function Tokens() {
   const [, navigate] = useLocation();
@@ -32,6 +40,10 @@ export default function Tokens() {
 
   // Help Dialog State
   const [showHelp, setShowHelp] = useState(false);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const tokensPerPage = 25; // 25 tokens per page
 
   // Deploy Form State
   const [deployData, setDeployData] = useState({
@@ -174,6 +186,46 @@ export default function Tokens() {
     setActiveTab("mint");
     setCreateTokenOpen(true);
   };
+  
+  // Sample token data with more tokens to demonstrate pagination
+  const tokenData = [
+    { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%" },
+    { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
+    { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
+    { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" },
+    { name: "WONKY", amount: "35", price: "Đ8,420.69", change: "+14.20%" },
+    { name: "DUNES", amount: "3", price: "Đ12,400.00", change: "+22.50%" },
+    { name: "PZUKI", amount: "42", price: "Đ280.86", change: "+1.50%" },
+    { name: "CHEEMS", amount: "750", price: "Đ490.00", change: "-3.70%" },
+    { name: "HUSKY", amount: "175", price: "Đ245.50", change: "+0.25%" },
+    { name: "TOBI", amount: "1,200", price: "Đ63.45", change: "-2.30%" },
+    { name: "DOGE20", amount: "20,000", price: "Đ15.25", change: "+4.20%" },
+    { name: "SHIBB", amount: "50,000", price: "Đ0.0089", change: "-1.50%" },
+    { name: "PUPS", amount: "2,500", price: "Đ120.35", change: "+8.70%" },
+    { name: "BARK", amount: "8,350", price: "Đ42.00", change: "+1.05%" },
+    { name: "SHIBE", amount: "1,475", price: "Đ320.80", change: "-5.30%" },
+    { name: "COIN", amount: "950", price: "Đ73.60", change: "+2.75%" },
+    { name: "HODL", amount: "600", price: "Đ185.40", change: "+0.90%" },
+    { name: "WOOF", amount: "3,200", price: "Đ17.25", change: "-0.50%" },
+    { name: "MOON", amount: "1,000", price: "Đ520.10", change: "+15.30%" },
+    { name: "DEXT", amount: "5,600", price: "Đ8.75", change: "+0.25%" },
+    { name: "TOSA", amount: "875", price: "Đ135.60", change: "-2.10%" },
+    { name: "AKITA", amount: "2,100", price: "Đ72.35", change: "+3.80%" },
+    { name: "ELON", amount: "15,000", price: "Đ1.25", change: "+0.75%" },
+    { name: "FLOKI", amount: "4,200", price: "Đ35.80", change: "+5.60%" },
+    { name: "SAMO", amount: "750", price: "Đ260.45", change: "-1.20%" },
+    { name: "HOGE", amount: "9,800", price: "Đ4.50", change: "+0.30%" },
+    { name: "CORGI", amount: "1,600", price: "Đ95.20", change: "+2.40%" },
+    { name: "KISHU", amount: "25,000", price: "Đ0.85", change: "-0.15%" },
+    { name: "SHIBX", amount: "7,500", price: "Đ6.30", change: "+1.10%" },
+    { name: "BABYD", amount: "12,000", price: "Đ3.75", change: "-0.90%" }
+  ];
+  
+  // Calculate pagination
+  const totalPages = Math.ceil(tokenData.length / tokensPerPage);
+  const indexOfLastToken = currentPage * tokensPerPage;
+  const indexOfFirstToken = indexOfLastToken - tokensPerPage;
+  const currentTokens = tokenData.slice(indexOfFirstToken, indexOfLastToken);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3] dark:bg-black overflow-y-auto">
@@ -260,12 +312,7 @@ export default function Tokens() {
           </div>
 
           <div className="space-y-4 mt-4">
-            {[
-              { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%" },
-              { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
-              { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
-              { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" }
-            ].map((token) => (
+            {currentTokens.map((token) => (
               <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
@@ -288,6 +335,34 @@ export default function Tokens() {
                 </div>
               </div>
             ))}
+            
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <Pagination className="mt-6">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious 
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    />
+                  </PaginationItem>
+                  
+                  {/* Show current page indicator */}
+                  <PaginationItem>
+                    <span className="text-sm text-muted-foreground">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                  </PaginationItem>
+                  
+                  <PaginationItem>
+                    <PaginationNext 
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
           </div>
         </div>
       </div>
