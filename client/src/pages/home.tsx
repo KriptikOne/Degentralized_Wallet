@@ -173,9 +173,8 @@ export default function Home({ setShowGuide }: HomeProps) {
         </div>
 
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center">
             <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400">Transactions</h2>
-            <button className="text-xs sm:text-sm text-primary">See All</button>
           </div>
           <div className="space-y-3 sm:space-y-4">
             {[
