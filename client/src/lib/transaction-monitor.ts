@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { secureStorage } from './secure-storage';
-import { TransactionNotification } from './notifications-context';
+import { TransactionNotification, NotificationStatus } from './notifications-context';
 
 // Timer for checking transactions
 let transactionCheckInterval: number | null = null;
@@ -10,7 +10,7 @@ let transactionCheckInterval: number | null = null;
  * @param updateNotification Function to update notification status
  */
 export async function checkForPendingTransactions(
-  updateNotification: (txid: string, status: 'confirmed') => void
+  updateNotification: (txid: string, status: NotificationStatus) => void
 ): Promise<void> {
   // Get current wallet
   const currentWalletId = secureStorage.getCurrentWallet();
@@ -91,7 +91,7 @@ export async function fetchActualTransactions(
  */
 export function startTransactionMonitoring(
   addNotification: (notification: Omit<TransactionNotification, 'seen'>) => void,
-  updateNotification: (txid: string, status: 'confirmed') => void
+  updateNotification: (txid: string, status: NotificationStatus) => void
 ): void {
   // Stop any existing monitoring
   stopTransactionMonitoring();
