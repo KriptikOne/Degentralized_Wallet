@@ -59,7 +59,13 @@ export function WalletInfo() {
       setBalance(fetchedBalance);
 
       const fetchedTransactions = await snapService.getTransactions();
-      setTransactions(fetchedTransactions);
+      
+      // Limit transactions to 36 most recent (FIFO deletion for older transactions)
+      const MAX_TRANSACTIONS = 36;
+      const sortedTransactions = [...fetchedTransactions].sort((a, b) => b.time - a.time);
+      const limitedTransactions = sortedTransactions.slice(0, MAX_TRANSACTIONS);
+      
+      setTransactions(limitedTransactions);
 
       toast({
         title: "Updated",
