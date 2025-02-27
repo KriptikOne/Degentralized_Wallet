@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
-import { Bell, Plus, Upload, ChevronRight, Settings, Wallet, Edit2 } from "lucide-react";
+import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
+import { NotificationIcon } from "./NotificationIcon";
 
 export default function NavHeader() {
   const [, navigate] = useLocation();
@@ -216,14 +217,7 @@ export default function NavHeader() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              title="Notifications"
-              className="h-8 w-8 sm:h-9 sm:w-9"
-            >
-              <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
-            </Button>
+            <NotificationIcon />
           </div>
         </nav>
       </div>
