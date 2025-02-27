@@ -934,12 +934,7 @@ export default function Dunes() {
           </div>
 
           <div className="space-y-4 mt-4">
-            {[
-              { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%" },
-              { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
-              { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
-              { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" }
-            ].map((dune) => (
+            {currentDunes.map((dune) => (
               <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
@@ -962,6 +957,34 @@ export default function Dunes() {
                 </div>
               </div>
             ))}
+            
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <Pagination className="mt-6">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious 
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    />
+                  </PaginationItem>
+                  
+                  {/* Show current page indicator */}
+                  <PaginationItem>
+                    <span className="text-sm text-muted-foreground">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                  </PaginationItem>
+                  
+                  <PaginationItem>
+                    <PaginationNext 
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
           </div>
         </div>
       </div>
