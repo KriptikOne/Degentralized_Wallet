@@ -121,6 +121,17 @@ export default function Home({ setShowGuide }: HomeProps) {
         <div className="text-center space-y-3 sm:space-y-4">
           <div className="relative">
             <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
+            
+            {/* Current Dogecoin Price */}
+            <div 
+              className="absolute -top-2 -right-2 sm:right-14 bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 px-2 py-1 rounded-md text-xs font-medium shadow-sm flex items-center gap-1 cursor-pointer"
+              onClick={updateExchangeRate}
+            >
+              <SiDogecoin className="h-3 w-3" />
+              <span>${dogePrice.toFixed(4)}</span>
+              {isRateLoading && <RefreshCw className="h-3 w-3 animate-spin ml-1" />}
+            </div>
+            
             <Button 
               variant="ghost" 
               size="sm" 
@@ -130,16 +141,6 @@ export default function Home({ setShowGuide }: HomeProps) {
             >
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
             </Button>
-            
-            {/* Current Dogecoin Price */}
-            <div 
-              className="absolute -top-2 -left-2 sm:left-2 bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 px-2 py-1 rounded-md text-xs font-medium shadow-sm flex items-center gap-1"
-              onClick={updateExchangeRate}
-            >
-              <SiDogecoin className="h-3 w-3" />
-              <span>${dogePrice.toFixed(4)}</span>
-              {isRateLoading && <RefreshCw className="h-3 w-3 animate-spin ml-1" />}
-            </div>
           </div>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold text-primary">
