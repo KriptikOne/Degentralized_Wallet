@@ -15,7 +15,7 @@ import {
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { 
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 export default function Dunes() {
   const [, navigate] = useLocation();
@@ -57,6 +65,10 @@ export default function Dunes() {
   
   // State to control advanced settings visibility
   const [showAdvancedSettings, setShowAdvancedSettings] = useState(false);
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const dunesPerPage = 25; // 25 dunes per page
 
   // Get Dune balances
   const { data: duneBalances, isLoading, refetch } = useQuery({
@@ -164,6 +176,46 @@ export default function Dunes() {
       });
     }
   });
+  
+  // Sample dunes data with more tokens to demonstrate pagination
+  const dunesData = [
+    { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%" },
+    { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
+    { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
+    { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" },
+    { name: "ARRAKIS", amount: "150", price: "Đ12,250.50", change: "+9.75%" },
+    { name: "SPICE", amount: "5000", price: "Đ34.20", change: "+2.10%" },
+    { name: "FREMEN", amount: "42", price: "Đ8,750.00", change: "+15.30%" },
+    { name: "ATREIDES", amount: "89", price: "Đ4,200.00", change: "-3.50%" },
+    { name: "HARKONNEN", amount: "66", price: "Đ6,666.00", change: "-6.66%" },
+    { name: "SARDAUKAR", amount: "101", price: "Đ9,999.00", change: "+7.25%" },
+    { name: "SHAI-HULUD", amount: "1", price: "Đ999,999.99", change: "+20.00%" },
+    { name: "SIETCH", amount: "300", price: "Đ450.75", change: "-1.25%" },
+    { name: "CRYSKNIFE", amount: "700", price: "Đ175.50", change: "+0.75%" },
+    { name: "THOPTER", amount: "50", price: "Đ8,500.00", change: "+5.30%" },
+    { name: "GLOW-GLOBE", amount: "1200", price: "Đ65.30", change: "-0.90%" },
+    { name: "STILLSUIT", amount: "850", price: "Đ320.40", change: "+2.15%" },
+    { name: "THUMPER", amount: "450", price: "Đ125.75", change: "-4.25%" },
+    { name: "LASGUN", amount: "200", price: "Đ1,750.00", change: "+6.45%" },
+    { name: "SANDWORM", amount: "5", price: "Đ125,000.00", change: "+12.30%" },
+    { name: "MELANGE", amount: "10000", price: "Đ8.75", change: "+3.20%" },
+    { name: "KWISATZ", amount: "1", price: "Đ1,000,000.00", change: "+25.00%" },
+    { name: "WATER", amount: "5000", price: "Đ42.00", change: "+0.50%" },
+    { name: "SHIELD", amount: "300", price: "Đ950.25", change: "-2.10%" },
+    { name: "BENE-GESSERIT", amount: "75", price: "Đ15,000.00", change: "+8.45%" },
+    { name: "MENTATS", amount: "120", price: "Đ4,500.00", change: "+5.75%" },
+    { name: "SPACING-GUILD", amount: "40", price: "Đ25,000.00", change: "+10.30%" },
+    { name: "FREMKIT", amount: "500", price: "Đ185.30", change: "-1.75%" },
+    { name: "HOUSE-IX", amount: "80", price: "Đ7,500.00", change: "+4.20%" },
+    { name: "ORNITHOPTER", amount: "25", price: "Đ12,000.00", change: "+6.80%" },
+    { name: "MUADDIB", amount: "1", price: "Đ2,000,000.00", change: "+30.00%" }
+  ];
+  
+  // Calculate pagination
+  const totalPages = Math.ceil(dunesData.length / dunesPerPage);
+  const indexOfLastDune = currentPage * dunesPerPage;
+  const indexOfFirstDune = indexOfLastDune - dunesPerPage;
+  const currentDunes = dunesData.slice(indexOfFirstDune, indexOfLastDune);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3] dark:bg-black">
