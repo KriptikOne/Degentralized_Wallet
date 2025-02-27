@@ -124,7 +124,7 @@ export default function Home({ setShowGuide }: HomeProps) {
             
             {/* Current Dogecoin Price */}
             <div 
-              className="absolute -top-6 -right-2 sm:-top-6 sm:right-2 bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 px-2.5 py-1.5 rounded-md text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+              className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 px-2.5 py-1.5 rounded-md text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
               onClick={updateExchangeRate}
             >
               <SiDogecoin className="h-3.5 w-3.5" />
