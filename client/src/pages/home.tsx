@@ -4,7 +4,7 @@ import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, S
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { snapService } from "@/lib/snap-service";
 
@@ -12,10 +12,50 @@ interface HomeProps {
   setShowGuide: (show: boolean) => void;
 }
 
+// Function to fetch current DOGE to USD exchange rate from our backend
+async function fetchCurrentExchangeRate(): Promise<number> {
+  try {
+    // Use our backend proxy endpoint to avoid CORS issues
+    const response = await fetch("/api/exchange-rate/doge");
+    const data = await response.json();
+    
+    if (data && data.rate) {
+      console.log(`Exchange rate fetched (source: ${data.source}): $${data.rate}`);
+      return data.rate;
+    }
+    
+    throw new Error("Invalid response from exchange rate API");
+  } catch (error) {
+    console.error("Error fetching exchange rate:", error);
+    return 0.204; // Fallback default rate
+  }
+}
+
 export default function Home({ setShowGuide }: HomeProps) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
+  const [dogePrice, setDogePrice] = useState<number>(0.204);
+  const [isRateLoading, setIsRateLoading] = useState(false);
+
+  // Function to update exchange rate
+  async function updateExchangeRate() {
+    setIsRateLoading(true);
+    try {
+      const rate = await fetchCurrentExchangeRate();
+      setDogePrice(rate);
+      console.log("Exchange rate updated:", rate);
+    } catch (error) {
+      console.error("Failed to update exchange rate:", error);
+    } finally {
+      setIsRateLoading(false);
+    }
+  }
+
+  // Fetch exchange rate on component mount
+  useEffect(() => {
+    updateExchangeRate();
+  }, []);
 
   // Fetch wallet data
   const { data: wallets = [], isLoading: walletsLoading, refetch: refetchWallets } = useQuery<Wallet[]>({
@@ -32,7 +72,12 @@ export default function Home({ setShowGuide }: HomeProps) {
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([refetchWallets(), refetchTransactions()]);
+      // Update exchange rate and wallet data
+      await Promise.all([
+        updateExchangeRate(),
+        refetchWallets(), 
+        refetchTransactions()
+      ]);
 
       // Try to get balance from snap if available
       try {
@@ -85,13 +130,23 @@ export default function Home({ setShowGuide }: HomeProps) {
             >
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
             </Button>
+            
+            {/* Current Dogecoin Price */}
+            <div 
+              className="absolute -top-2 -left-2 sm:left-2 bg-amber-100 dark:bg-amber-950 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 px-2 py-1 rounded-md text-xs font-medium shadow-sm flex items-center gap-1"
+              onClick={updateExchangeRate}
+            >
+              <SiDogecoin className="h-3 w-3" />
+              <span>${dogePrice.toFixed(4)}</span>
+              {isRateLoading && <RefreshCw className="h-3 w-3 animate-spin ml-1" />}
+            </div>
           </div>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold text-primary">
               Ð{mainWallet?.balance.toFixed(3) || "0.000"}
             </h1>
-            <p className="text-sm sm:text-base text-muted-foreground bg-red-500/10 text-red-500 inline-block px-2 py-1 rounded-md">
-              ${((mainWallet?.balance || 0) * 0.252).toFixed(2)} USD
+            <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
+              ${((mainWallet?.balance || 0) * dogePrice).toFixed(2)} USD
             </p>
           </div>
         </div>
