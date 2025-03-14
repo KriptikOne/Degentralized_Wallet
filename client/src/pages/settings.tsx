@@ -447,17 +447,133 @@ export default function Settings() {
                   )}
                   
                   {settings.preferredAIProvider === "gemini" && (
-                    <div className="space-y-2">
-                      <Label>Gemini API Key</Label>
-                      <Input 
-                        type="password"
-                        value={settings.apiKeys.gemini || ""} 
-                        onChange={(e) => setSettings({
-                          ...settings, 
-                          apiKeys: {...settings.apiKeys, gemini: e.target.value}
-                        })}
-                        placeholder="AIza..." 
-                      />
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <Label>Gemini API Key</Label>
+                        <Input 
+                          type="password"
+                          value={settings.apiKeys.gemini || ""} 
+                          onChange={(e) => setSettings({
+                            ...settings, 
+                            apiKeys: {...settings.apiKeys, gemini: e.target.value}
+                          })}
+                          placeholder="AIza..." 
+                        />
+                        <p className="text-sm text-muted-foreground">
+                          Get your API key from <a href="https://ai.google.dev/" target="_blank" rel="noopener noreferrer" className="text-primary underline">Google AI Studio</a>
+                        </p>
+                      </div>
+                      
+                      <Separator className="my-4" />
+                      
+                      <div className="space-y-2">
+                        <Label>Gemini Model</Label>
+                        <Select
+                          value={settings.geminiSettings?.model || "gemini-1.5-flash"}
+                          onValueChange={(value) => setSettings({
+                            ...settings,
+                            geminiSettings: {
+                              ...settings.geminiSettings,
+                              model: value
+                            }
+                          })}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Gemini Model" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="gemini-1.5-flash">Gemini 1.5 Flash (Free)</SelectItem>
+                            <SelectItem value="gemini-1.5-pro">Gemini 1.5 Pro</SelectItem>
+                            <SelectItem value="gemini-pro">Gemini Pro</SelectItem>
+                            <SelectItem value="gemini-ultra">Gemini Ultra</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-sm text-muted-foreground">
+                          Gemini 1.5 Flash is available on the free tier, while other models require paid access.
+                        </p>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2 pt-2">
+                        <Checkbox 
+                          id="use-exchange"
+                          checked={settings.geminiSettings?.useExchange || false}
+                          onCheckedChange={(checked) => setSettings({
+                            ...settings,
+                            geminiSettings: {
+                              ...settings.geminiSettings,
+                              useExchange: checked === true
+                            }
+                          })}
+                        />
+                        <label
+                          htmlFor="use-exchange"
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                          Use Gemini Exchange API for Dogecoin price data
+                        </label>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        When enabled, DogeSeekAI will use Gemini cryptocurrency exchange data for accurate Dogecoin price information.
+                      </p>
+                      
+                      <div className="space-y-2 pt-2">
+                        <Label>Advanced Settings</Label>
+                        <Accordion type="single" collapsible className="w-full">
+                          <AccordionItem value="advanced">
+                            <AccordionTrigger>Model Parameters</AccordionTrigger>
+                            <AccordionContent>
+                              <div className="space-y-4 pt-2">
+                                <div className="space-y-2">
+                                  <div className="flex justify-between">
+                                    <Label htmlFor="temperature">Temperature</Label>
+                                    <span className="text-sm text-muted-foreground">
+                                      {settings.geminiSettings?.temperatureOverride || 0.7}
+                                    </span>
+                                  </div>
+                                  <Slider
+                                    id="temperature"
+                                    min={0}
+                                    max={1}
+                                    step={0.1}
+                                    defaultValue={[settings.geminiSettings?.temperatureOverride || 0.7]}
+                                    onValueChange={(value) => setSettings({
+                                      ...settings,
+                                      geminiSettings: {
+                                        ...settings.geminiSettings,
+                                        temperatureOverride: value[0]
+                                      }
+                                    })}
+                                  />
+                                  <p className="text-xs text-muted-foreground">
+                                    Controls randomness: Lower values are more focused, higher values more creative.
+                                  </p>
+                                </div>
+                                
+                                <div className="space-y-2">
+                                  <Label htmlFor="maxTokens">Max Output Tokens</Label>
+                                  <Input
+                                    id="maxTokens"
+                                    type="number"
+                                    min={1}
+                                    max={8192}
+                                    value={settings.geminiSettings?.maxTokensOverride || 1024}
+                                    onChange={(e) => setSettings({
+                                      ...settings,
+                                      geminiSettings: {
+                                        ...settings.geminiSettings,
+                                        maxTokensOverride: parseInt(e.target.value) || 1024
+                                      }
+                                    })}
+                                  />
+                                  <p className="text-xs text-muted-foreground">
+                                    Maximum length of the generated response.
+                                  </p>
+                                </div>
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+                        </Accordion>
+                      </div>
                     </div>
                   )}
                   

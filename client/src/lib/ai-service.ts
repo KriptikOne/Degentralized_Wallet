@@ -30,6 +30,14 @@ export interface AISettings {
   };
   nodeSettings?: NodeSettings;
   currentModel?: string; // Used for model switcher in DogeSeekAI
+  
+  // Gemini-specific settings
+  geminiSettings?: {
+    model: string; // e.g., "gemini-1.5-flash", "gemini-1.5-pro", etc.
+    useExchange: boolean; // Whether to use Gemini cryptocurrency exchange API
+    temperatureOverride?: number; // Optional temperature override
+    maxTokensOverride?: number; // Optional max tokens override
+  };
 }
 
 // Create OpenAI instance for each provider
@@ -53,6 +61,26 @@ const createOpenAIClient = async (baseURL: string, apiKey?: string) => {
 
 export async function getAIResponse(message: string, settings: AISettings): Promise<string> {
   try {
+    // Local fallback mode when no API keys are configured
+    if (settings.aiMode === "local" || !hasAnyConfiguredAPIKey(settings)) {
+      console.log("Using local AI mode");
+      // First try vector search
+      const vectorSearchResult = findMostRelevantContent(message);
+      if (vectorSearchResult) {
+        return formatDogeResponse(vectorSearchResult);
+      }
+      
+      // Then try pre-defined responses
+      const predefinedResponse = findBestResponse(message);
+      if (predefinedResponse) {
+        return predefinedResponse;
+      }
+      
+      // Fallback to generic response
+      return "Much sorry, I'm in local mode and don't have the answer to that question. Try enabling enhanced mode or configuring an AI provider API key in settings!";
+    }
+    
+    // Enhanced mode with API
     // Check if a temporary model override is being used from the chat interface
     const provider = settings.currentModel || settings.preferredAIProvider;
     const endpoint = "/api/test-ai-provider";
@@ -80,6 +108,28 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
       requestBody.endpoint = settings.apiKeys.customEndpoint;
     }
     
+    // Add Gemini-specific settings
+    if (provider === "gemini" && settings.geminiSettings) {
+      // Add model parameter if specified
+      if (settings.geminiSettings.model) {
+        requestBody.model = settings.geminiSettings.model;
+      }
+      
+      // Add exchange API flag if enabled
+      if (settings.geminiSettings.useExchange === true) {
+        requestBody.useExchange = true;
+      }
+      
+      // Add optional parameters if provided
+      if (settings.geminiSettings.temperatureOverride !== undefined) {
+        requestBody.temperature = settings.geminiSettings.temperatureOverride;
+      }
+      
+      if (settings.geminiSettings.maxTokensOverride !== undefined) {
+        requestBody.maxTokens = settings.geminiSettings.maxTokensOverride;
+      }
+    }
+    
     // Make the request to our unified API endpoint
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -92,16 +142,44 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
     if (!response.ok) {
       const errorData = await response.text();
       console.error(`AI API Error (${provider}):`, errorData);
+      
+      // Try web search simulation as fallback
+      const webSearchResult = simulateWebSearch(message, settings);
+      if (webSearchResult) {
+        return webSearchResult;
+      }
+      
       throw new Error(`Error from ${provider} API: ${response.status}`);
     }
     
     const data = await response.json();
     console.log(`${provider} response received:`, data);
     
+    // Return the response text with source information for exchange data
+    if (data.source === "gemini_exchange") {
+      return `📊 Gemini Exchange Data:\n${data.response}`;
+    }
+    
     // Return the response text
     return data.response || "I apologize, but I couldn't generate a response at this time.";
   } catch (error) {
     console.error("AI Service Error:", error);
+    
+    // Try web search simulation as fallback for any error
+    const webSearchResult = simulateWebSearch(message, settings);
+    if (webSearchResult) {
+      return webSearchResult;
+    }
+    
     throw error;
   }
+}
+
+// Helper function to check if any API key is configured
+function hasAnyConfiguredAPIKey(settings: AISettings): boolean {
+  if (!settings.apiKeys) return false;
+  
+  return Object.values(settings.apiKeys).some(key => 
+    typeof key === 'string' && key.trim() !== ''
+  );
 }

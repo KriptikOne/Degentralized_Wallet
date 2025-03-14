@@ -105,13 +105,70 @@ export function registerRoutes(app: Express): Server {
   // Test Gemini API endpoint
   app.post("/api/test-gemini", async (req, res) => {
     try {
-      const { message, apiKey } = req.body;
+      const { message, apiKey, model, useExchange } = req.body;
       
       if (!apiKey) {
         return res.status(400).json({ error: "API key is required" });
       }
       
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+      // Use Gemini Crypto Exchange API if requested
+      if (useExchange === true) {
+        try {
+          // This endpoint is for the Gemini cryptocurrency exchange
+          // Documentation: https://docs.gemini.com/rest-api/
+          const exchangeResponse = await fetch('https://api.gemini.com/v1/pubticker/dogeUSD', {
+            method: 'GET',
+            headers: {
+              'X-GEMINI-APIKEY': apiKey,
+              'Content-Type': 'application/json'
+            }
+          });
+          
+          if (!exchangeResponse.ok) {
+            const errorData = await exchangeResponse.text();
+            console.error("Gemini Exchange API error:", errorData);
+            return res.status(exchangeResponse.status).json({ 
+              error: "Gemini Exchange API error", 
+              details: errorData 
+            });
+          }
+          
+          const exchangeData = await exchangeResponse.json() as any;
+          console.log("Gemini Exchange data received", exchangeData);
+          
+          // Format the crypto exchange data into a response
+          const formattedResponse = `Current Dogecoin price: $${exchangeData.last}
+Last traded at: ${new Date(exchangeData.volume.timestamp).toLocaleString()}
+24h Volume: ${exchangeData.volume.DOGE} DOGE
+Bid: $${exchangeData.bid}
+Ask: $${exchangeData.ask}`;
+          
+          return res.json({
+            response: formattedResponse,
+            exchangeData: exchangeData,
+            source: "gemini_exchange"
+          });
+        } catch (exchangeError) {
+          console.error("Error accessing Gemini Exchange API:", exchangeError);
+          return res.status(500).json({ 
+            error: "Error accessing Gemini Exchange API", 
+            details: String(exchangeError)
+          });
+        }
+      }
+      
+      // Otherwise use Gemini AI models
+      // Select appropriate Gemini model - default to gemini-1.5-flash if model isn't specified
+      const geminiModel = model || "gemini-1.5-flash";
+      
+      // Validate model name to ensure it's a Gemini model
+      if (!geminiModel.startsWith("gemini-")) {
+        return res.status(400).json({ error: "Invalid Gemini model name" });
+      }
+      
+      console.log(`Using Gemini model: ${geminiModel}`);
+      
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -120,13 +177,37 @@ export function registerRoutes(app: Express): Server {
           contents: [{
             parts: [
               {
-                text: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management."
+                text: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations and cryptocurrency. Keep responses concise and relevant to cryptocurrency management."
               },
               {
                 text: message
               }
             ]
-          }]
+          }],
+          // Add optional additional generation parameters
+          generationConfig: {
+            temperature: 0.7,
+            topP: 0.95,
+            topK: 40
+          },
+          safetySettings: [
+            {
+              category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+              threshold: "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              category: "HARM_CATEGORY_HATE_SPEECH",
+              threshold: "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              category: "HARM_CATEGORY_HARASSMENT",
+              threshold: "BLOCK_MEDIUM_AND_ABOVE"
+            },
+            {
+              category: "HARM_CATEGORY_DANGEROUS_CONTENT",
+              threshold: "BLOCK_MEDIUM_AND_ABOVE"
+            }
+          ]
         })
       });
       
@@ -137,7 +218,7 @@ export function registerRoutes(app: Express): Server {
       }
       
       const data = await response.json() as any;
-      console.log("Gemini response received");
+      console.log("Gemini response received from model:", geminiModel);
       
       // Extract the response text from Gemini's response format
       if (data.candidates && data.candidates.length > 0 && 
@@ -145,7 +226,9 @@ export function registerRoutes(app: Express): Server {
           data.candidates[0].content.parts.length > 0) {
         return res.json({ 
           response: data.candidates[0].content.parts[0].text,
-          raw: data
+          model: geminiModel,
+          raw: data,
+          source: "gemini_ai"
         });
       } else {
         return res.status(500).json({ error: "Unexpected Gemini API response format", data });
