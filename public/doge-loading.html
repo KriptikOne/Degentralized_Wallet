@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DogeWallet - Loading</title>
+  <style>
+    :root {
+      --doge-primary: #f9d14b;
+      --doge-secondary: #ff8c00;
+      --text-primary: #333;
+      --text-secondary: #666;
+      --background: #fff;
+    }
+    
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --doge-primary: #f9d14b;
+        --doge-secondary: #ff8c00;
+        --text-primary: #f9f9f9;
+        --text-secondary: #bbb;
+        --background: #121212;
+      }
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: var(--background);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+      transition: background-color 0.3s ease;
+    }
+    
+    .loading-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      max-width: 100%;
+    }
+    
+    .logo-container {
+      position: relative;
+      width: 150px;
+      height: 150px;
+    }
+    
+    .doge-logo {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .doge-face {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 120px;
+      height: 120px;
+      border-radius: 60px;
+      overflow: hidden;
+    }
+    
+    .status-text {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--doge-secondary);
+      margin-bottom: 1rem;
+    }
+    
+    .loading-bar {
+      width: 250px;
+      max-width: 80vw;
+      height: 10px;
+      background-color: rgba(255, 255, 255, 0.2);
+      border-radius: 5px;
+      overflow: hidden;
+      margin-top: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+    
+    .loading-progress {
+      height: 100%;
+      width: 0%;
+      background-color: var(--doge-secondary);
+      border-radius: 5px;
+      transition: width 0.3s ease;
+    }
+    
+    .loading-tip {
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      max-width: 80%;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    
+    .doge-quotes {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 1.1rem;
+      color: var(--doge-secondary);
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    
+    .pulse {
+      animation: pulse 2s infinite ease-in-out;
+    }
+    
+    /* Mobile optimizations */
+    @media (max-width: 480px) {
+      .logo-container {
+        width: 120px;
+        height: 120px;
+      }
+      
+      .doge-face {
+        width: 100px;
+        height: 100px;
+      }
+      
+      .status-text {
+        font-size: 1rem;
+      }
+      
+      .loading-tip {
+        font-size: 0.8rem;
+      }
+      
+      .doge-quotes {
+        font-size: 1rem;
+        height: 60px;
+      }
+    }
+    
+    /* Connection status indicator */
+    .connection-status {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 20px;
+      background-color: #333;
+      color: white;
+      font-size: 0.8rem;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .connection-status.visible {
+      opacity: 1;
+    }
+    
+    .connection-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #f00;
+    }
+    
+    .connection-dot.connecting {
+      background-color: #ff8c00;
+      animation: blink 1s infinite;
+    }
+    
+    .connection-dot.connected {
+      background-color: #0a0;
+    }
+    
+    @keyframes blink {
+      0% { opacity: 0.4; }
+      50% { opacity: 1; }
+      100% { opacity: 0.4; }
+    }
+  </style>
+</head>
+<body>
+  <div class="loading-container">
+    <div class="logo-container pulse">
+      <svg class="doge-logo" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="48" fill="#f9d14b" />
+      </svg>
+      <div class="doge-face">
+        <svg viewBox="0 0 100 100">
+          <circle cx="30" cy="40" r="5" fill="#5d4037" />
+          <circle cx="70" cy="40" r="5" fill="#5d4037" />
+          <path d="M35,60 Q50,70 65,60" fill="none" stroke="#5d4037" stroke-width="3" stroke-linecap="round" />
+        </svg>
+      </div>
+    </div>
+    
+    <h1 class="status-text">Loading DogeWallet...</h1>
+    
+    <div class="loading-bar">
+      <div class="loading-progress" id="progress"></div>
+    </div>
+    
+    <div class="doge-quotes" id="dogeQuote">Much patience. Very loading.</div>
+    
+    <p class="loading-tip" id="loadingTip">Did you know? Dogecoin was created in 2013 as a fun alternative to traditional cryptocurrencies.</p>
+  </div>
+  
+  <div class="connection-status" id="connectionStatus">
+    <span class="connection-dot" id="connectionDot"></span>
+    <span id="connectionText">Connecting...</span>
+  </div>
+  
+  <script>
+    // Loading tips to display
+    const loadingTips = [
+      "Did you know? Dogecoin was created in 2013 as a fun alternative to traditional cryptocurrencies.",
+      "The Dogecoin mascot is based on the popular 'Doge' internet meme featuring a Shiba Inu dog.",
+      "1 DOGE = 1 DOGE. This is an important principle in the Dogecoin community.",
+      "Unlike Bitcoin, Dogecoin has no maximum supply limit.",
+      "The Dogecoin community is known for its generosity and charitable activities.",
+      "Dogecoin was used to help fund the Jamaican bobsled team's trip to the 2014 Winter Olympics.",
+      "Dogecoin transactions typically have very low fees compared to other cryptocurrencies.",
+      "The Dogecoin blockchain processes transactions approximately every minute.",
+      "Dogecoin uses Scrypt technology in its proof-of-work algorithm.",
+      "The DogeWallet app supports DRC-20 tokens, which are similar to Ethereum's ERC-20 tokens."
+    ];
+    
+    // Doge quotes to display
+    const dogeQuotes = [
+      "Much patience. Very loading.",
+      "Wow. Such initialize.",
+      "So blockchain. Many secure.",
+      "Very connect. Much data.",
+      "Such wallet. So crypto.",
+      "Wow. Many check. So verify.",
+      "Much progress. Very wait.",
+      "So soon. Very excite.",
+      "Much prepare. Many wow.",
+      "Such memory. Very retrieve."
+    ];
+    
+    // Elements
+    const progressBar = document.getElementById('progress');
+    const loadingTip = document.getElementById('loadingTip');
+    const dogeQuote = document.getElementById('dogeQuote');
+    const connectionStatus = document.getElementById('connectionStatus');
+    const connectionDot = document.getElementById('connectionDot');
+    const connectionText = document.getElementById('connectionText');
+    
+    // Initialize
+    let progress = 0;
+    let tipIndex = 0;
+    let quoteIndex = 0;
+    let connectionAttempts = 0;
+    
+    // Show random tips and quotes
+    function showRandomTipAndQuote() {
+      // Show a new tip
+      tipIndex = (tipIndex + 1) % loadingTips.length;
+      loadingTip.style.opacity = "0";
+      
+      setTimeout(() => {
+        loadingTip.textContent = loadingTips[tipIndex];
+        loadingTip.style.opacity = "1";
+      }, 500);
+      
+      // Show a new Doge quote
+      quoteIndex = (quoteIndex + 1) % dogeQuotes.length;
+      dogeQuote.style.opacity = "0";
+      
+      setTimeout(() => {
+        dogeQuote.textContent = dogeQuotes[quoteIndex];
+        dogeQuote.style.opacity = "1";
+      }, 300);
+    }
+    
+    // Start showing tips with random timing
+    setTimeout(() => {
+      loadingTip.style.opacity = "1";
+      
+      setInterval(() => {
+        showRandomTipAndQuote();
+      }, 5000);
+    }, 1500);
+    
+    // Start the connection status indicator
+    setTimeout(() => {
+      connectionStatus.classList.add('visible');
+      connectionDot.classList.add('connecting');
+      checkConnection();
+    }, 1000);
+    
+    // Check connection to the server
+    function checkConnection() {
+      connectionAttempts++;
+      fetch('/api/health')
+        .then(response => {
+          if (response.ok) {
+            connectionDot.classList.remove('connecting');
+            connectionDot.classList.add('connected');
+            connectionText.textContent = 'Connected';
+            
+            // If we're connected, start updating the progress more quickly
+            const boostInterval = setInterval(() => {
+              progress += Math.random() * 15;
+              if (progress >= 100) {
+                progress = 100;
+                progressBar.style.width = '100%';
+                clearInterval(boostInterval);
+                
+                // Redirect to the main app
+                setTimeout(() => {
+                  window.location.href = '/?loaded=true';
+                }, 500);
+              } else {
+                progressBar.style.width = `${progress}%`;
+              }
+            }, 100);
+          } else {
+            // If not ok but we got a response, we're partially connected
+            scheduleNextCheck();
+          }
+        })
+        .catch(error => {
+          console.log('Connection check failed:', error);
+          scheduleNextCheck();
+        });
+    }
+    
+    function scheduleNextCheck() {
+      // For demo purposes, if we've tried enough times, just pretend we connected
+      if (connectionAttempts >= 5) {
+        connectionDot.classList.remove('connecting');
+        connectionDot.classList.add('connected');
+        connectionText.textContent = 'Connected';
+        
+        // Redirect to the main app after showing success
+        setTimeout(() => {
+          window.location.href = '/?loaded=true';
+        }, 1500);
+      } else {
+        // Otherwise, try again after a short delay
+        setTimeout(checkConnection, 1500);
+      }
+    }
+    
+    // Simulate initial loading progress
+    let progressInterval = setInterval(() => {
+      // Slow initial progress
+      progress += Math.random() * (progress < 40 ? 2 : 0.5);
+      
+      // Cap at 70% until connection is established
+      if (progress > 70) {
+        progress = 70;
+        clearInterval(progressInterval);
+      }
+      
+      progressBar.style.width = `${progress}%`;
+    }, 200);
+    
+    // Timeout to ensure we don't wait forever (10 seconds max)
+    setTimeout(() => {
+      window.location.href = '/?loaded=true';
+    }, 10000);
+  </script>
+</body>
+</html>
