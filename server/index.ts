@@ -85,12 +85,28 @@ app.use((req, res, next) => {
 (async () => {
   const server = registerRoutes(app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
+    const stack = err.stack || "";
+    
+    // Log the error
+    console.error(`[ERROR] ${message}\n${stack}`);
+    
+    // Check if this is an API request or a regular page request
+    if (req.path.startsWith('/api/') || req.accepts('json')) {
+      return res.status(status).json({ 
+        message, 
+        error: process.env.NODE_ENV === 'production' ? undefined : err.toString(),
+        stack: process.env.NODE_ENV === 'production' ? undefined : stack
+      });
+    }
+    
+    // For regular page requests, redirect to our Doge error page
+    const errorType = status >= 500 ? 'Server Error' : 'Application Error';
+    const redirectUrl = `/doge-error?type=${encodeURIComponent(errorType)}&message=${encodeURIComponent(message)}&stack=${encodeURIComponent(stack.substring(0, 200))}`;
+    
+    return res.redirect(redirectUrl);
   });
 
   // importantly only setup vite in development and after

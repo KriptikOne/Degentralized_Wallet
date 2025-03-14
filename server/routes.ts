@@ -482,6 +482,80 @@ export function registerRoutes(app: Express): Server {
     // Serve our static mobile error page
     res.sendFile(path.join(__dirname, '../public/mobile-error.html'));
   });
+  
+  // Dogecoin-themed error page for all error types
+  app.get("/doge-error", (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/doge-error.html'));
+  });
+  
+  // Add a general error handler route
+  app.use((req, res, next) => {
+    // Only intercept for error status codes 
+    const startTime = Date.now();
+    
+    // Store the original methods
+    const originalStatus = res.status;
+    const originalSend = res.send;
+    const originalJson = res.json;
+    const originalEnd = res.end;
+    
+    // Override the status method
+    res.status = function(code: number) {
+      res.statusCode = code;
+      return originalStatus.call(res, code);
+    };
+    
+    // If it's an error response, we might want to redirect to our error page
+    const handleErrorResponse = () => {
+      // Skip redirects, already redirected responses, or non-HTML requests
+      if (res.headersSent || res.statusCode < 400 || 
+          req.path.startsWith('/api/') || req.path.startsWith('/text/') ||
+          req.path === '/doge-error' || req.path === '/ssl-check') {
+        return;
+      }
+      
+      // For mobile users or non-API requests with error status
+      const userAgent = req.headers['user-agent'] || '';
+      const isMobile = /Mobile|Android|iPhone|iPad|iPod|Windows Phone/i.test(userAgent);
+      const isReplitApp = /Replit|replit.com/i.test(userAgent);
+      
+      if (res.statusCode >= 400) {
+        let errorType = 'Server Error';
+        if (res.statusCode === 404) errorType = 'Not Found';
+        else if (res.statusCode === 403) errorType = 'Forbidden';
+        else if (res.statusCode === 401) errorType = 'Unauthorized';
+        else if (res.statusCode >= 400 && res.statusCode < 500) errorType = 'Client Error';
+        
+        const redirectUrl = `/doge-error?type=${encodeURIComponent(errorType)}&message=${encodeURIComponent('Status code: ' + res.statusCode)}`;
+        
+        // If it's a Replit webview with SSL issues, use special treatment
+        if (isMobile && isReplitApp && (req.path === '/' || req.path === '/index.html')) {
+          return res.redirect('/ssl-check');
+        }
+        
+        // Otherwise use our Doge error page
+        return res.redirect(redirectUrl);
+      }
+    };
+    
+    // Override response methods to catch errors
+    res.send = function(body?: any) {
+      handleErrorResponse();
+      return originalSend.call(res, body);
+    };
+    
+    res.json = function(body?: any) {
+      handleErrorResponse();
+      return originalJson.call(res, body);
+    };
+    
+    res.end = function(chunk?: any, encoding?: BufferEncoding, cb?: () => void) {
+      handleErrorResponse();
+      return originalEnd.call(res, chunk, encoding, cb);
+    };
+    
+    next();
+  });
 
   const httpServer = createServer(app);
   return httpServer;
