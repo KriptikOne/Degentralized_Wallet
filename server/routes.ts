@@ -345,6 +345,30 @@ export function registerRoutes(app: Express): Server {
     res.send(`healthy\nuptime: ${Math.round(process.uptime())}s\nmem: ${memUsage}MB`);
   });
   
+  // Direct path to check connection status (works without needing SSL)
+  app.get("/connection", (req, res) => {
+    res.set('Content-Type', 'text/plain');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    
+    const timestamp = new Date().toISOString();
+    const uptime = Math.round(process.uptime());
+    const memUsage = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
+    
+    res.send(`DogeWallet Connection Test: Success\nTimestamp: ${timestamp}\nUptime: ${uptime}s\nMemory: ${memUsage}MB`);
+  });
+  
+  // Special route for handling SSL errors in mobile Replit webview
+  app.get("/no-ssl", (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/no-ssl.html'));
+  });
+  
+  // Basic connection check for mobile Replit webview
+  app.get("/replit-check", (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/replit-check.html'));
+  });
+  
   // SSL error fallback page
   app.get("/ssl-check", (req, res) => {
     // Get user agent for debugging
@@ -549,9 +573,15 @@ export function registerRoutes(app: Express): Server {
       return originalJson.call(res, body);
     };
     
-    res.end = function(chunk?: any, encoding?: BufferEncoding, cb?: () => void) {
+    res.end = function(chunk?: any, encodingOrCallback?: BufferEncoding | (() => void), callback?: () => void) {
       handleErrorResponse();
-      return originalEnd.call(res, chunk, encoding, cb);
+      
+      // Handle the overloaded method signature
+      if (typeof encodingOrCallback === 'function') {
+        return originalEnd.call(res, chunk, encodingOrCallback);
+      }
+      
+      return originalEnd.call(res, chunk, encodingOrCallback, callback);
     };
     
     next();

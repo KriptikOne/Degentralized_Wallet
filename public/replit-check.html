@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>DogeWallet Mobile Replit Check</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { 
+  font-family: sans-serif; 
+  padding: 20px;
+  background: #f9d14b;
+  color: #333;
+  text-align: center;
+}
+h1 {
+  color: #ff8c00;
+}
+button {
+  background: #ff8c00;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  margin: 10px 0;
+  font-weight: bold;
+}
+pre {
+  background: rgba(255,255,255,0.5);
+  padding: 10px;
+  border-radius: 5px;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+</style>
+</head>
+<body>
+<h1>DogeWallet Mobile Check</h1>
+<p>This is a simple test page to check if your device can access the DogeWallet without SSL issues.</p>
+
+<button onclick="checkConnection()">Test Connection</button>
+<button onclick="location.href='/no-ssl'">View SSL Info</button>
+<button onclick="location.href='/connection'">Plain Text Check</button>
+
+<h2>Connection Status:</h2>
+<pre id="result">Click "Test Connection" to check</pre>
+
+<h2>Device Info:</h2>
+<pre id="userAgent"></pre>
+
+<script>
+function checkConnection() {
+  const resultElem = document.getElementById('result');
+  resultElem.textContent = 'Testing connection...';
+  
+  fetch('/connection')
+    .then(response => response.text())
+    .then(data => {
+      resultElem.textContent = 'Success! Server responded with:\n\n' + data;
+      resultElem.style.color = 'green';
+    })
+    .catch(error => {
+      resultElem.textContent = 'Error: ' + error.message;
+      resultElem.style.color = 'red';
+    });
+}
+
+document.getElementById('userAgent').textContent = navigator.userAgent;
+</script>
+</body>
+</html>

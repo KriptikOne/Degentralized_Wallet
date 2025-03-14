@@ -43,10 +43,16 @@ app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, User-Agent');
   
-  // For Replit webviews with SSL errors, redirect to our special SSL check page
+  // For Replit webviews with potential SSL issues, provide alternative paths
   const isReplitWebview = (req as any).isReplitWebview;
-  if (isReplitWebview && req.path === '/' && protocol !== 'https') {
-    return res.redirect('/ssl-check');
+  if (isReplitWebview && (req.path === '/' || req.path === '/index.html') && !req.query.bypass) {
+    // If we're already in https, go to the SSL check to confirm everything works
+    if (protocol === 'https') {
+      return res.redirect('/ssl-check');
+    } else {
+      // If we're not in https, go to the special no-SSL page
+      return res.redirect('/replit-check');
+    }
   }
   
   next();
