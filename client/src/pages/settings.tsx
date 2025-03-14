@@ -96,8 +96,12 @@ interface Settings {
     model?: string;
     apiUrl?: string;
     version?: string;
+    chainId?: number;
     useCryptoData?: boolean;
     useWalletAnalysis?: boolean;
+    useMagicLink?: boolean;
+    magicLinkKey?: string;
+    enableTracing?: boolean;
   };
 }
 

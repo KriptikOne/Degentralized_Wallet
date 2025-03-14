@@ -45,6 +45,7 @@ export interface AISettings {
     model?: string; // Default model to use
     apiUrl?: string; // Custom API URL (optional)
     version?: string; // API version (optional)
+    chainId?: number; // Blockchain chain ID (default: 240 for Cronos ZkEVM Testnet)
     useCryptoData?: boolean; // Whether to fetch crypto market data
     useWalletAnalysis?: boolean; // Whether to use wallet analysis capabilities
     useMagicLink?: boolean; // Use Magic Link authentication for increased security
@@ -145,6 +146,12 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
     
     // Add Crypto.com AI Agent-specific settings
     if (provider === "cryptoAgent" && settings.cryptoAgentSettings) {
+      // Use OpenAI API key for Crypto.com AI Agent (per documentation)
+      const openAIKey = settings.apiKeys.openai;
+      if (openAIKey) {
+        requestBody.apiKey = openAIKey;
+      }
+      
       // Add model parameter if specified
       if (settings.cryptoAgentSettings.model) {
         requestBody.model = settings.cryptoAgentSettings.model;
@@ -181,6 +188,9 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
           requestBody.blockchain = "Dogecoin";
         }
       }
+      
+      // Add chain ID configuration
+      requestBody.chainId = settings.cryptoAgentSettings.chainId || 240; // Default to Cronos ZkEVM Testnet (240)
     }
     
     // Make the request to our unified API endpoint
