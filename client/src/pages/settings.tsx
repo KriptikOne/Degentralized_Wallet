@@ -416,6 +416,51 @@ export default function Settings() {
                     </div>
                   )}
                   
+                  {settings.preferredAIProvider === "anthropic" && (
+                    <div className="space-y-2">
+                      <Label>Anthropic API Key</Label>
+                      <Input 
+                        type="password"
+                        value={settings.apiKeys.anthropic || ""} 
+                        onChange={(e) => setSettings({
+                          ...settings, 
+                          apiKeys: {...settings.apiKeys, anthropic: e.target.value}
+                        })}
+                        placeholder="sk-ant-..." 
+                      />
+                    </div>
+                  )}
+                  
+                  {settings.preferredAIProvider === "claude" && (
+                    <div className="space-y-2">
+                      <Label>Claude API Key</Label>
+                      <Input 
+                        type="password"
+                        value={settings.apiKeys.claude || ""} 
+                        onChange={(e) => setSettings({
+                          ...settings, 
+                          apiKeys: {...settings.apiKeys, claude: e.target.value}
+                        })}
+                        placeholder="claude-..." 
+                      />
+                    </div>
+                  )}
+                  
+                  {settings.preferredAIProvider === "gemini" && (
+                    <div className="space-y-2">
+                      <Label>Gemini API Key</Label>
+                      <Input 
+                        type="password"
+                        value={settings.apiKeys.gemini || ""} 
+                        onChange={(e) => setSettings({
+                          ...settings, 
+                          apiKeys: {...settings.apiKeys, gemini: e.target.value}
+                        })}
+                        placeholder="AIza..." 
+                      />
+                    </div>
+                  )}
+                  
                   {settings.preferredAIProvider === "grok" && (
                     <div className="space-y-2">
                       <Label>Grok API Key</Label>
@@ -427,6 +472,36 @@ export default function Settings() {
                           apiKeys: {...settings.apiKeys, grok: e.target.value}
                         })}
                         placeholder="grok-..." 
+                      />
+                    </div>
+                  )}
+                  
+                  {settings.preferredAIProvider === "perplexity" && (
+                    <div className="space-y-2">
+                      <Label>Perplexity API Key</Label>
+                      <Input 
+                        type="password"
+                        value={settings.apiKeys.perplexity || ""} 
+                        onChange={(e) => setSettings({
+                          ...settings, 
+                          apiKeys: {...settings.apiKeys, perplexity: e.target.value}
+                        })}
+                        placeholder="pplx-..." 
+                      />
+                    </div>
+                  )}
+                  
+                  {settings.preferredAIProvider === "mistral" && (
+                    <div className="space-y-2">
+                      <Label>Mistral AI API Key</Label>
+                      <Input 
+                        type="password"
+                        value={settings.apiKeys.mistral || ""} 
+                        onChange={(e) => setSettings({
+                          ...settings, 
+                          apiKeys: {...settings.apiKeys, mistral: e.target.value}
+                        })}
+                        placeholder="xxxxxxxxxxxxxxxxxxxxxxxx" 
                       />
                     </div>
                   )}
@@ -444,6 +519,34 @@ export default function Settings() {
                         placeholder="replit-..." 
                       />
                     </div>
+                  )}
+                  
+                  {settings.preferredAIProvider === "custom" && (
+                    <>
+                      <div className="space-y-2">
+                        <Label>Custom Model API Key</Label>
+                        <Input 
+                          type="password"
+                          value={settings.apiKeys.custom || ""} 
+                          onChange={(e) => setSettings({
+                            ...settings, 
+                            apiKeys: {...settings.apiKeys, custom: e.target.value}
+                          })}
+                          placeholder="Your API key" 
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Custom Model Endpoint</Label>
+                        <Input 
+                          value={settings.apiKeys.customEndpoint || ""} 
+                          onChange={(e) => setSettings({
+                            ...settings, 
+                            apiKeys: {...settings.apiKeys, customEndpoint: e.target.value}
+                          })}
+                          placeholder="https://api.example.com/v1" 
+                        />
+                      </div>
+                    </>
                   )}
                 </>
               )}

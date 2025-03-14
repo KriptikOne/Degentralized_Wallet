@@ -11,12 +11,21 @@ import { CustomDialogContent } from "@/components/custom-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { X, Send, PawPrint, Search, BookOpen, Brain, Globe, Settings } from "lucide-react";
+import { 
+  X, Send, PawPrint, Search, BookOpen, Brain, Globe, Settings, 
+  Bot, Sparkles, ChevronDown, ChevronUp 
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { findBestResponse } from "@/lib/doge-guide-responses";
 import { findMostRelevantContent, formatDogeResponse } from "@/lib/vector-search";
 import { simulateWebSearch } from "@/lib/web-search-simulation";
 import { AISettings } from "@/lib/ai-service";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface Message {
   content: string;
@@ -42,6 +51,9 @@ export function DogeGuide({
   const [thinking, setThinking] = useState(false);
   const [searchMode, setSearchMode] = useState<"keyword" | "vector" | "web">("keyword");
   const [aiSettings, setAISettings] = useState<AISettings | undefined>(undefined);
+  const [currentModel, setCurrentModel] = useState<string | undefined>(undefined);
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
@@ -49,7 +61,26 @@ export function DogeGuide({
   useEffect(() => {
     const savedSettings = localStorage.getItem("doge_settings");
     if (savedSettings) {
-      setAISettings(JSON.parse(savedSettings));
+      const parsedSettings = JSON.parse(savedSettings);
+      setAISettings(parsedSettings);
+      
+      // Update current model
+      setCurrentModel(parsedSettings.currentModel || parsedSettings.preferredAIProvider);
+      
+      // Check available models (those with API keys configured)
+      const models: string[] = ['public']; // Public model is always available
+      if (parsedSettings.apiKeys) {
+        if (parsedSettings.apiKeys.openai) models.push('openai');
+        if (parsedSettings.apiKeys.anthropic) models.push('anthropic');
+        if (parsedSettings.apiKeys.claude) models.push('claude');
+        if (parsedSettings.apiKeys.gemini) models.push('gemini');
+        if (parsedSettings.apiKeys.grok) models.push('grok');
+        if (parsedSettings.apiKeys.perplexity) models.push('perplexity');
+        if (parsedSettings.apiKeys.mistral) models.push('mistral');
+        if (parsedSettings.apiKeys.replit) models.push('replit');
+        if (parsedSettings.apiKeys.custom && parsedSettings.apiKeys.customEndpoint) models.push('custom');
+      }
+      setAvailableModels(models);
     }
 
     // Set up listener for settings changes
@@ -57,7 +88,26 @@ export function DogeGuide({
       if (e.key === "doge_settings") {
         const newSettings = localStorage.getItem("doge_settings");
         if (newSettings) {
-          setAISettings(JSON.parse(newSettings));
+          const parsedSettings = JSON.parse(newSettings);
+          setAISettings(parsedSettings);
+          
+          // Update current model
+          setCurrentModel(parsedSettings.currentModel || parsedSettings.preferredAIProvider);
+          
+          // Check available models (those with API keys configured)
+          const models: string[] = ['public']; // Public model is always available
+          if (parsedSettings.apiKeys) {
+            if (parsedSettings.apiKeys.openai) models.push('openai');
+            if (parsedSettings.apiKeys.anthropic) models.push('anthropic');
+            if (parsedSettings.apiKeys.claude) models.push('claude');
+            if (parsedSettings.apiKeys.gemini) models.push('gemini');
+            if (parsedSettings.apiKeys.grok) models.push('grok');
+            if (parsedSettings.apiKeys.perplexity) models.push('perplexity');
+            if (parsedSettings.apiKeys.mistral) models.push('mistral');
+            if (parsedSettings.apiKeys.replit) models.push('replit');
+            if (parsedSettings.apiKeys.custom && parsedSettings.apiKeys.customEndpoint) models.push('custom');
+          }
+          setAvailableModels(models);
         }
       }
     };
@@ -139,13 +189,18 @@ export function DogeGuide({
                             /what('s| is) (the |)weather|how('s| is) (the |)weather/i.test(userInput) ||
                             /(dogecoin|doge)( price| value| worth)/i.test(userInput);
     
-    const isEnhancedMode = aiSettings && 
+    // Check if the user has any available AI model
+    const hasConfiguredModel = aiSettings && 
       aiSettings.aiMode === "enhanced" && 
-      ((aiSettings.preferredAIProvider === "openai" && aiSettings.apiKeys.openai) ||
-       (aiSettings.preferredAIProvider === "grok" && aiSettings.apiKeys.grok) ||
-       (aiSettings.preferredAIProvider === "replit" && aiSettings.apiKeys.replit));
+      availableModels.length > 1; // "public" is always available so we need > 1
+      
+    // If we have a current model selected, make sure to use it
+    if (currentModel && aiSettings) {
+      // Set the current model in the settings for this request
+      aiSettings.currentModel = currentModel;
+    }
 
-    if (isWebSearchQuery && isEnhancedMode) {
+    if ((isWebSearchQuery || availableModels.length > 1) && hasConfiguredModel) {
       // Use the API service for enhanced capabilities
       import("@/lib/ai-service").then(({ getAIResponse }) => {
         getAIResponse(userInput, aiSettings!)
@@ -206,6 +261,56 @@ export function DogeGuide({
       description: "Click the icon in the navigation bar to reopen",
       duration: 3000,
     });
+  };
+  
+  // Function to switch between models
+  const switchModel = (model: string) => {
+    if (model === currentModel) return;
+    
+    // Only allow switching to models that are available (have API keys)
+    if (!availableModels.includes(model)) {
+      toast({
+        title: "Model not available",
+        description: `Please add an API key for ${model} in settings first.`,
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    setCurrentModel(model);
+    
+    // Update AI settings with the temporary model selection
+    if (aiSettings) {
+      const updatedSettings = {
+        ...aiSettings,
+        currentModel: model
+      };
+      localStorage.setItem("doge_settings", JSON.stringify(updatedSettings));
+      setAISettings(updatedSettings);
+      
+      toast({
+        title: "Model switched",
+        description: `Now using ${getModelDisplayName(model)}`,
+        duration: 2000,
+      });
+    }
+  };
+  
+  // Helper function to get user-friendly model name
+  const getModelDisplayName = (model: string): string => {
+    switch (model) {
+      case 'public': return 'Default Public Model';
+      case 'openai': return 'OpenAI';
+      case 'anthropic': return 'Anthropic';
+      case 'claude': return 'Claude';
+      case 'gemini': return 'Gemini';
+      case 'grok': return 'Grok AI';
+      case 'perplexity': return 'Perplexity';
+      case 'mistral': return 'Mistral AI';
+      case 'replit': return 'Replit AI';
+      case 'custom': return 'Custom Model';
+      default: return model;
+    }
   };
 
   return (
@@ -327,7 +432,49 @@ export function DogeGuide({
                 <span>for web search!</span>
               </>
             ) : (
-              "DogeSeekAI running in Enhanced Mode with web search enabled!"
+              <div className="flex items-center justify-center gap-2">
+                <span>
+                  DogeSeekAI running in Enhanced Mode with 
+                  {availableModels.length <= 1 
+                    ? " default model" 
+                    : " model switcher"
+                  }
+                </span>
+                
+                {availableModels.length > 1 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="h-6 px-2 py-0 text-xs inline-flex items-center gap-1 bg-amber-200/50 dark:bg-amber-800/30 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700"
+                      >
+                        <Bot className="h-3 w-3" />
+                        {getModelDisplayName(currentModel || 'public')}
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="center" className="bg-[#F8EED8] dark:bg-[#483000] border-amber-300 dark:border-amber-700">
+                      {availableModels.map(model => (
+                        <DropdownMenuItem 
+                          key={model}
+                          onClick={() => switchModel(model)}
+                          className={`text-xs ${model === currentModel ? 'font-bold bg-amber-200/50 dark:bg-amber-800/50' : ''}`}
+                        >
+                          <div className="flex items-center gap-2">
+                            {model === 'public' ? (
+                              <PawPrint className="h-3 w-3" />
+                            ) : (
+                              <Sparkles className="h-3 w-3" />
+                            )}
+                            {getModelDisplayName(model)}
+                          </div>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+              </div>
             )}
           </div>
         </div>

@@ -20,8 +20,16 @@ export interface AISettings {
     openai?: string;
     grok?: string;
     replit?: string;
+    anthropic?: string;
+    gemini?: string;
+    claude?: string;
+    perplexity?: string;
+    mistral?: string;
+    custom?: string;
+    customEndpoint?: string;
   };
   nodeSettings?: NodeSettings;
+  currentModel?: string; // Used for model switcher in DogeSeekAI
 }
 
 // Create OpenAI instance for each provider
@@ -45,8 +53,10 @@ const createOpenAIClient = async (baseURL: string, apiKey?: string) => {
 
 export async function getAIResponse(message: string, settings: AISettings): Promise<string> {
   try {
-    const provider = settings.preferredAIProvider;
+    // Check if a temporary model override is being used from the chat interface
+    const provider = settings.currentModel || settings.preferredAIProvider;
     let client;
+    let modelName = "gpt-4o"; // Default model
 
     if (provider === "public" || !provider) {
       // Use Replit's AI by default
@@ -60,20 +70,51 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
       switch (provider) {
         case "openai":
           client = await createOpenAIClient("https://api.openai.com/v1", apiKey);
+          modelName = "gpt-4o";
+          break;
+        case "anthropic":
+          client = await createOpenAIClient("https://api.anthropic.com/v1", apiKey);
+          modelName = "claude-3-opus-20240229";
+          break;
+        case "claude":
+          client = await createOpenAIClient("https://api.anthropic.com/v1", apiKey);
+          modelName = "claude-3-sonnet-20240229";
+          break;
+        case "gemini":
+          client = await createOpenAIClient("https://generativelanguage.googleapis.com/v1", apiKey);
+          modelName = "gemini-1.5-pro";
           break;
         case "grok":
           client = await createOpenAIClient("https://api.x.ai/v1", apiKey);
+          modelName = "grok-2-1212";
+          break;
+        case "perplexity":
+          client = await createOpenAIClient("https://api.perplexity.ai", apiKey);
+          modelName = "mistral-8x7b-instruct";
+          break;
+        case "mistral":
+          client = await createOpenAIClient("https://api.mistral.ai/v1", apiKey);
+          modelName = "mistral-large-latest";
           break;
         case "replit":
           client = await createOpenAIClient("https://api.replit.com/v2/ai", apiKey);
+          modelName = "replit-code-v1.5-3b";
+          break;
+        case "custom":
+          if (!settings.apiKeys.customEndpoint) {
+            throw new Error("Custom model endpoint not configured");
+          }
+          client = await createOpenAIClient(settings.apiKeys.customEndpoint, apiKey);
+          modelName = "custom-model"; // This should be configured based on the custom endpoint
           break;
         default:
           throw new Error("Unsupported AI provider");
       }
     }
 
+    // Use OpenAI-compatible chat completions API
     const response = await client.chat.completions.create({
-      model: provider === "grok" ? "grok-2-1212" : "gpt-4o",
+      model: modelName,
       messages: [
         {
           role: "system",
