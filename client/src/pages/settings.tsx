@@ -44,6 +44,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { NodeSettings } from "@/lib/ai-service";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
+import { Slider } from "@/components/ui/slider";
 
 interface APIKeys {
   openai?: string;
@@ -83,8 +87,8 @@ interface Settings {
     feeUpdateFrequency?: string;
   };
   geminiSettings?: {
-    model: string;
-    useExchange: boolean;
+    model?: string;
+    useExchange?: boolean;
     temperatureOverride?: number;
     maxTokensOverride?: number;
   };

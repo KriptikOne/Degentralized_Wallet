@@ -140,6 +140,46 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
       }
     }
     
+    // Add Crypto.com AI Agent-specific settings
+    if (provider === "cryptoAgent" && settings.cryptoAgentSettings) {
+      // Add model parameter if specified
+      if (settings.cryptoAgentSettings.model) {
+        requestBody.model = settings.cryptoAgentSettings.model;
+      }
+      
+      // Add API URL if specified
+      if (settings.cryptoAgentSettings.apiUrl) {
+        requestBody.apiUrl = settings.cryptoAgentSettings.apiUrl;
+      }
+      
+      // Add API version if specified
+      if (settings.cryptoAgentSettings.version) {
+        requestBody.version = settings.cryptoAgentSettings.version;
+      }
+      
+      // Add cryptocurrency market data flag if enabled
+      if (settings.cryptoAgentSettings.useCryptoData === true) {
+        requestBody.useCryptoData = true;
+        // Optionally include specific coin to query
+        requestBody.coin = "DOGE";
+      }
+      
+      // Add wallet analysis flag if enabled
+      if (settings.cryptoAgentSettings.useWalletAnalysis === true) {
+        requestBody.useWalletAnalysis = true;
+        
+        // Check if the message contains a wallet address
+        // Simple regex to detect potential Dogecoin addresses
+        const addressRegex = /D[a-zA-Z0-9]{20,40}/g;
+        const matches = message.match(addressRegex);
+        
+        if (matches && matches.length > 0) {
+          requestBody.walletAddress = matches[0];
+          requestBody.blockchain = "Dogecoin";
+        }
+      }
+    }
+    
     // Make the request to our unified API endpoint
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -165,9 +205,15 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
     const data = await response.json();
     console.log(`${provider} response received:`, data);
     
-    // Return the response text with source information for exchange data
+    // Format response based on source
     if (data.source === "gemini_exchange") {
       return `📊 Gemini Exchange Data:\n${data.response}`;
+    } else if (data.source === "crypto_market_data") {
+      return `📊 Crypto.com Market Data:\n${data.response}`;
+    } else if (data.source === "crypto_wallet_analysis") {
+      return `🔍 Wallet Analysis:\n${data.response}`;
+    } else if (data.source === "crypto_ai_agent") {
+      return data.response;
     }
     
     // Return the response text

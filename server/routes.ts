@@ -1,11 +1,12 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertWalletSchema, insertTransactionSchema, insertContactSchema } from "@shared/schema";
+import { insertWalletSchema, insertTransactionSchema, insertContactSchema, insertInscriptionSchema } from "@shared/schema";
 import { z } from "zod";
 import fetch from "node-fetch";
 import path from "path";
 import { fileURLToPath } from "url";
+import axios from "axios";
 
 // Create __dirname equivalent for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -1396,7 +1397,7 @@ Ask: $${exchangeData.ask}`;
     
     // Override the end method
     res.end = function(this: any, chunk?: any, encodingOrCallback?: BufferEncoding | (() => void), callback?: () => void) {
-      const actualEncoding = typeof encodingOrCallback === 'string' ? encodingOrCallback : undefined;
+      const actualEncoding = typeof encodingOrCallback === 'string' ? encodingOrCallback as BufferEncoding : undefined;
       const actualCallback = typeof encodingOrCallback === 'function' ? encodingOrCallback : callback;
       handleErrorResponse();
       // Pass arguments using our properly typed variables
@@ -1405,9 +1406,9 @@ Ask: $${exchangeData.ask}`;
       } else if (actualEncoding === undefined && actualCallback === undefined) {
         return originalEnd.call(this, chunk);
       } else if (actualCallback === undefined) {
-        return originalEnd.call(this, chunk, actualEncoding);
+        return originalEnd.call(this, chunk, actualEncoding as BufferEncoding);
       } else {
-        return originalEnd.call(this, chunk, actualEncoding, actualCallback);
+        return originalEnd.call(this, chunk, actualEncoding as BufferEncoding, actualCallback);
       }
     };
     

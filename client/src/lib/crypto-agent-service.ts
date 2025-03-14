@@ -187,7 +187,10 @@ let cryptoAgentClientInstance: CryptoAgentClient | null = null;
  * @returns The Crypto.com AI Agent client instance
  */
 export function getCryptoAgentClient(config: CryptoAgentConfig): CryptoAgentClient {
-  if (!cryptoAgentClientInstance || cryptoAgentClientInstance.apiKey !== config.apiKey) {
+  if (!cryptoAgentClientInstance) {
+    cryptoAgentClientInstance = new CryptoAgentClient(config);
+  } else if (config.apiKey !== cryptoAgentClientInstance['apiKey']) {
+    // Create a new instance if the API key has changed
     cryptoAgentClientInstance = new CryptoAgentClient(config);
   }
   return cryptoAgentClientInstance;
