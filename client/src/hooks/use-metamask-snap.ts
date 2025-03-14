@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { MetaMaskSDK, MetaMaskSDKOptions } from '@metamask/sdk';
 
 const SNAP_ID = 'npm:@doggyfi-official/kobosu';
+// SDK options for MetaMask initialization
 const MMSDKOPTIONS: MetaMaskSDKOptions = {
   dappMetadata: {
     name: "DoggyFi Wallet",
@@ -10,15 +11,7 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
   shouldShimWeb3: false,
   enableAnalytics: true,
   checkInstallationImmediately: false, // Don't check immediately - lazy load instead
-  preferredNetwork: 'mainnet',
-  _sdkOptions: {
-    openDeeplink: (link: string) => {
-      // Force open MetaMask
-      window.location.href = link;
-    },
-  },
-  // TypeScript error fix: remove unsupported option
-  // defaultReadOnlyChainId: "0x1", // Default to mainnet
+  // Other options removed as they're not supported in the type definitions
 };
 
 /**

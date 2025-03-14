@@ -36,6 +36,7 @@ export default function NavHeader() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
 
+  // Load wallets from storage
   useEffect(() => {
     const loadWallets = () => {
       setWallets(secureStorage.getWallets());
@@ -49,31 +50,24 @@ export default function NavHeader() {
 
   // Only check connection status when dropdown is opened
   useEffect(() => {
-    const checkConnection = async () => {
-      if (isDropdownOpen) {
-        // Check connection status only when dropdown is opened
-        const status = await metamaskSnap.checkStatus();
+    if (isDropdownOpen) {
+      metamaskSnap.checkStatus().then((status) => {
         setIsConnected(status.isConnected);
-      }
-    };
-    checkConnection();
+      });
+    }
   }, [isDropdownOpen, metamaskSnap]);
   
   // Only fetch address when connection is confirmed
   useEffect(() => {
-    const fetchConnectedAddress = async () => {
-      if (isConnected) {
-        try {
-          const address = await snapService.getAddress();
-          setConnectedAddress(address);
-        } catch (error) {
-          console.error('Error fetching connected address:', error);
-        }
-      } else {
-        setConnectedAddress(null);
-      }
-    };
-    fetchConnectedAddress();
+    if (isConnected) {
+      snapService.getAddress().then(address => {
+        setConnectedAddress(address);
+      }).catch(error => {
+        console.error('Error fetching connected address:', error);
+      });
+    } else {
+      setConnectedAddress(null);
+    }
   }, [isConnected]);
 
   const handleSwitchWallet = (walletId: number) => {
@@ -178,10 +172,10 @@ export default function NavHeader() {
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72" onOpenAutoFocus={(e) => {
-                // This triggers only when the dropdown is opened
-                e.preventDefault();
-              }}
+              <DropdownMenuContent align="end" className="w-72" onCloseAutoFocus={(e: React.FocusEvent) => {
+                  // This prevents the auto focus when closing
+                  e.preventDefault();
+                }}>
                 {isConnected && connectedAddress && (
                   <>
                     <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
