@@ -3,356 +3,198 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
-  <title>DogeWallet - Such Error, Much Fix</title>
+  <title>DogeWallet - Error</title>
   <style>
-    :root {
-      --doge-gold: #f9d14b;
-      --doge-orange: #ff8c00;
-      --doge-dark: #91672c;
-      --doge-light: #ffebc2;
-    }
-    
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Comic Sans MS', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--doge-gold);
-      color: #5c4a24;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f9d14b;
+      color: #333;
       text-align: center;
-      background-image: radial-gradient(circle at 70% 20%, #ffe98e 0%, var(--doge-gold) 40%);
-    }
-    
-    .doge-container {
-      max-width: 600px;
-      width: 100%;
       padding: 20px;
-      border-radius: 20px;
-      background-color: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 5px 30px rgba(145, 103, 44, 0.3);
-      margin-bottom: 30px;
-      position: relative;
-      overflow: hidden;
+      margin: 0;
+      line-height: 1.5;
     }
-    
-    .doge-logo {
-      width: 150px;
-      height: 150px;
-      margin: 0 auto 20px;
-      animation: float 4s ease-in-out infinite;
-    }
-    
-    .doge-outline {
-      stroke: var(--doge-dark);
-      stroke-width: 1.5;
-    }
-    
-    @keyframes float {
-      0% { transform: translateY(0px) rotate(0deg); }
-      25% { transform: translateY(-10px) rotate(2deg); }
-      50% { transform: translateY(0px) rotate(0deg); }
-      75% { transform: translateY(10px) rotate(-2deg); }
-      100% { transform: translateY(0px) rotate(0deg); }
-    }
-    
     h1 {
       font-size: 28px;
       margin: 20px 0 10px;
-      color: var(--doge-orange);
-      font-weight: bold;
-      text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.5);
+      color: #ff8c00;
     }
-    
-    h2 {
-      font-size: 22px;
-      font-weight: normal;
-      margin: 5px 0 20px;
-      color: var(--doge-dark);
+    .doge {
+      max-width: 200px;
+      margin: 20px auto;
     }
-    
     p {
       font-size: 16px;
-      line-height: 1.6;
       margin-bottom: 20px;
     }
-    
-    .doge-speak {
-      font-family: 'Comic Sans MS', cursive, sans-serif;
-      font-size: 20px;
-      color: var(--doge-orange);
-      font-weight: bold;
-      margin: 20px 0;
-      line-height: 1.4;
-      transform: rotate(-1deg);
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: rgba(255,255,255,0.7);
+      border-radius: 10px;
+      padding: 20px;
     }
-    
-    .doge-button {
-      background-color: var(--doge-orange);
-      color: white;
-      border: none;
-      padding: 12px 24px;
-      border-radius: 30px;
-      font-size: 16px;
-      cursor: pointer;
-      text-decoration: none;
-      margin: 10px 5px;
+    .button {
       display: inline-block;
-      transition: all 0.2s;
-      box-shadow: 0 4px 0 rgba(145, 103, 44, 0.5);
+      background: #ff8c00;
+      color: white;
+      text-decoration: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      margin: 10px 5px;
       font-weight: bold;
     }
-    
-    .doge-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 0 rgba(145, 103, 44, 0.5);
-      background-color: #ff9d20;
+    .error-details {
+      background: rgba(255,255,255,0.5);
+      padding: 15px;
+      border-radius: 8px;
+      margin: 20px 0;
+      text-align: left;
+      font-family: monospace;
+      font-size: 14px;
+      max-height: 200px;
+      overflow: auto;
+      word-break: break-word;
     }
-    
-    .doge-button:active {
-      transform: translateY(2px);
-      box-shadow: 0 2px 0 rgba(145, 103, 44, 0.5);
+    .doge-speech {
+      background: #fff;
+      border-radius: 20px;
+      padding: 15px;
+      position: relative;
+      margin: 20px 0;
+      font-size: 18px;
+      font-weight: bold;
     }
-    
-    .doge-button.secondary {
-      background-color: #91672c;
+    .doge-speech:after {
+      content: '';
+      position: absolute;
+      bottom: -15px;
+      left: 50px;
+      border-width: 15px 15px 0;
+      border-style: solid;
+      border-color: #fff transparent;
     }
-    
-    .doge-button.secondary:hover {
-      background-color: #a57a3a;
+    .doge-words {
+      color: #ff8c00;
     }
-    
+    .hidden {
+      display: none;
+    }
     .actions {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 15px;
-      margin: 25px 0;
-    }
-    
-    .error-details {
-      background-color: rgba(255, 255, 255, 0.7);
-      border-radius: 12px;
-      padding: 15px;
-      font-size: 14px;
-      color: #666;
-      max-width: 100%;
-      overflow-x: auto;
-      text-align: left;
-      margin-top: 30px;
-      border: 2px dashed #ffc046;
-    }
-    
-    .error-details code {
-      display: block;
-      white-space: pre-wrap;
-      background: rgba(240, 240, 240, 0.7);
-      padding: 8px;
-      border-radius: 4px;
-      margin-top: 5px;
-      font-family: monospace;
-    }
-    
-    .sad-doge {
-      position: absolute;
-      right: -20px;
-      bottom: -20px;
-      opacity: 0.1;
-      transform: rotate(10deg);
-      width: 200px;
-      z-index: 0;
-    }
-    
-    .wow-particles {
-      position: absolute;
-      pointer-events: none;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-    }
-    
-    .wow {
-      position: absolute;
-      font-family: 'Comic Sans MS', cursive, sans-serif;
-      color: var(--doge-orange);
-      font-weight: bold;
-      opacity: 0;
-      animation: fadeInOut 3s ease-in-out infinite;
-      filter: drop-shadow(0 0 2px white);
-    }
-    
-    .wow:nth-child(1) {
-      top: 10%;
-      left: 20%;
-      animation-delay: 0.5s;
-      transform: rotate(-10deg);
-    }
-    
-    .wow:nth-child(2) {
-      top: 30%;
-      left: 80%;
-      animation-delay: 1.5s;
-      transform: rotate(15deg);
-    }
-    
-    .wow:nth-child(3) {
-      top: 70%;
-      left: 15%;
-      animation-delay: 2.5s;
-      transform: rotate(5deg);
-    }
-    
-    .wow:nth-child(4) {
-      top: 60%;
-      left: 70%;
-      animation-delay: 3.5s;
-      transform: rotate(-5deg);
-    }
-    
-    @keyframes fadeInOut {
-      0% { opacity: 0; transform: translateY(0) scale(0.7) rotate(-10deg); }
-      20% { opacity: 1; transform: translateY(-20px) scale(1) rotate(0deg); }
-      80% { opacity: 1; transform: translateY(-40px) scale(1.1) rotate(10deg); }
-      100% { opacity: 0; transform: translateY(-60px) scale(0.7) rotate(0deg); }
-    }
-    
-    /* Mobile styles */
-    @media (max-width: 600px) {
-      .doge-logo {
-        width: 120px;
-        height: 120px;
-      }
-      
-      .doge-container {
-        padding: 15px;
-      }
-      
-      h1 {
-        font-size: 24px;
-      }
-      
-      h2 {
-        font-size: 18px;
-      }
-      
-      .doge-speak {
-        font-size: 18px;
-      }
-      
-      .doge-button {
-        width: 100%;
-        margin: 5px 0;
-      }
-      
-      .actions {
-        flex-direction: column;
-      }
+      gap: 10px;
+      margin: 20px 0;
     }
   </style>
 </head>
 <body>
-  <div class="wow-particles">
-    <div class="wow">WOW!</div>
-    <div class="wow">Such error!</div>
-    <div class="wow">Much fixing!</div>
-    <div class="wow">So patience!</div>
-  </div>
-  
-  <div class="doge-container">
-    <div class="doge-logo">
-      <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="200" cy="200" r="190" fill="#f9d14b" class="doge-outline"/>
-        <path d="M200 10C94.8 10 10 94.8 10 200s84.8 190 190 190 190-84.8 190-190S305.2 10 200 10zm88.5 261.6c-10.5 20.3-32.3 32.7-60.2 37.5-8.2 1.4-25.5 2-35.9 2.1-46.3.5-86.9-13.6-97.4-55.2-2.1-8.3-3.2-17.6-3.2-27.9 0-27.3 8.5-50.9 26.6-69.1 27.5-27.9 71.7-36.1 100.6-10.8 8.3 7.3 11.9 16.8 11.2 24.6-3.8-.7-7.9-1-12.3-1-35.5 0-64.3 28.8-64.3 64.3s28.8 64.3 64.3 64.3c10.9 0 21.2-2.7 30.2-7.5-2.6 4.9-11.9 7.9-20.3 7.9-11.9 0-26.8-5.4-36.8-13.7 1.7-1.4 3.1-3.1 4.4-5 4.9-7.3-.8-17.2-9.3-16-7.2 1-11.4 9.8-6.8 16.2 1.1 1.5 2.4 2.8 3.9 3.9-11.4-8.6-17.8-20.8-17.8-41-.1-13.5 4.9-36.7 40-36.8 0 0-5.5 31.1 21.1 31.1 10.2 0 14.9-4.9 15.1-11.3.3-5.2-2.6-11.3-12.5-11.3H214c-5.8 0-10.1-4.7-10.1-10.5 0-1 0-3.8 2.2-4.3 22.9-5.3 35.4 0 56.8 6.8 22.4 7.1 36.3 24.5 36.3 52.9 0 7.4-.9 13.9-2.7 19.8z" fill="#cb9330" class="doge-outline"/>
+  <div class="container">
+    <h1>Such Error. Very Sad.</h1>
+    
+    <div class="doge">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="45" fill="#f9d14b" />
+        <circle cx="30" cy="40" r="5" fill="#333" />
+        <circle cx="70" cy="40" r="5" fill="#333" />
+        <path d="M35,65 Q50,55 65,65" fill="none" stroke="#333" stroke-width="3" />
       </svg>
     </div>
     
-    <h1>Such Error, Very Problem</h1>
-    <h2>DogeWallet ran into a technical issue</h2>
-    
-    <div class="doge-speak">
-      wow. much confusion. so technical. very fixing. plz wait.
+    <div class="doge-speech">
+      <span id="error-message">Wow. Much error. So problem. Very fix needed.</span>
+      <br>
+      <span class="doge-words">Many try again?</span>
     </div>
     
-    <p>Don't worry, even the best Doge has bad days! Our team is working to get things back to normal.</p>
+    <p id="error-type">Something went wrong with DogeWallet</p>
     
     <div class="actions">
-      <a href="/" class="doge-button">Try Again</a>
-      <a href="/text/health" class="doge-button secondary">Check Server</a>
-      <a href="/ssl-check" class="doge-button secondary">Connection Diagnosis</a>
-      <a id="externalLink" href="#" class="doge-button">Open in Browser</a>
+      <a href="/" class="button">Go Home</a>
+      <a href="javascript:history.back()" class="button">Go Back</a>
+      <a href="/replit-check" class="button" id="check-btn">Check Connection</a>
+      <button onclick="toggleDetails()" class="button">Show Details</button>
     </div>
     
-    <div class="error-details" id="errorDetails">
-      <strong>Technical Details:</strong><br>
-      <span id="errorType">Unknown Error</span><br>
-      <span id="errorMessage">Something went wrong with DogeWallet</span>
-      <code id="errorStack">Error details will appear here</code>
+    <div class="error-details hidden" id="error-details">
+      <p><strong>Error Details:</strong></p>
+      <div id="stack-trace">No additional information available</div>
     </div>
     
-    <div class="sad-doge">
-      <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-        <path d="M256 0C114.6 0 0 114.6 0 256s114.6 256 256 256 256-114.6 256-256S397.4 0 256 0zm0 464c-114.7 0-208-93.3-208-208S141.3 48 256 48s208 93.3 208 208-93.3 208-208 208z" fill="#cb9330"/>
-        <path d="M368 280c0 35.3-50.3 64-112 64s-112-28.7-112-64 50.3-64 112-64 112 28.7 112 64zM192 192c-8.8 0-16-14.3-16-32s7.2-32 16-32 16 14.3 16 32-7.2 32-16 32zm128 0c-8.8 0-16-14.3-16-32s7.2-32 16-32 16 14.3 16 32-7.2 32-16 32z" fill="#cb9330"/>
-      </svg>
-    </div>
-  </div>
-  
-  <script>
-    // Get error details from URL if available
-    const urlParams = new URLSearchParams(window.location.search);
-    const errorType = urlParams.get('type') || 'Unknown Error';
-    const errorMsg = urlParams.get('message') || 'Something went wrong with DogeWallet';
-    const errorStack = urlParams.get('stack') || 'No additional details available';
-    
-    document.getElementById('errorType').textContent = errorType;
-    document.getElementById('errorMessage').textContent = errorMsg;
-    document.getElementById('errorStack').textContent = errorStack;
-    
-    // Check connection status
-    fetch('/text/health')
-      .then(response => response.text())
-      .then(data => {
-        document.getElementById('errorStack').textContent += '\n\nServer status: ' + data;
-      })
-      .catch(error => {
-        document.getElementById('errorStack').textContent += '\n\nServer unreachable: ' + error.message;
-      });
-      
-    // Generate external link based on current URL
-    const currentHost = window.location.hostname;
-    const externalLink = document.getElementById('externalLink');
-    
-    if (currentHost.includes('replit')) {
-      // If we're on Replit, generate the proper external link
-      const replitProjectName = 'doge-wallet'; // Replace with your actual project name if different
-      externalLink.href = `https://${replitProjectName}.replit.dev`;
-    } else {
-      // If we're already on an external site, just reload the page
-      externalLink.href = window.location.origin;
-    }
-    
-    // Fun Doge phrases based on error type
-    const dogeErrorPhrases = {
-      'network': 'much disconnect. very internet. wow. such offline.',
-      'api': 'wow. API doge is sleeping. such timeout. very retry.',
-      'ssl': 'very secure. much protocol. SSL wow. so encryption.',
-      'database': 'such data. many queries. DB doge tired. wow.',
-      'auth': 'much forbidden. very permission. access doge says no.'
-    };
-    
-    // Set a fun phrase based on error type
-    const lowerErrorType = errorType.toLowerCase();
-    for (const [key, phrase] of Object.entries(dogeErrorPhrases)) {
-      if (lowerErrorType.includes(key)) {
-        document.querySelector('.doge-speak').textContent = phrase;
-        break;
+    <script>
+      // Parse URL parameters
+      function getParam(name) {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get(name);
       }
-    }
-  </script>
+      
+      // Show error details
+      function toggleDetails() {
+        const details = document.getElementById('error-details');
+        if (details.classList.contains('hidden')) {
+          details.classList.remove('hidden');
+        } else {
+          details.classList.add('hidden');
+        }
+      }
+      
+      // Load error information from URL params
+      window.onload = function() {
+        const errorType = getParam('type') || 'Unknown Error';
+        const errorMessage = getParam('message') || 'Something went wrong with DogeWallet';
+        const stackTrace = getParam('stack') || 'No additional information available';
+        
+        document.getElementById('error-type').textContent = errorType;
+        document.getElementById('error-message').textContent = getDogeSpeak(errorType, errorMessage);
+        document.getElementById('stack-trace').textContent = stackTrace;
+        
+        // Check if we're on mobile
+        const isMobile = /Mobile|Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);
+        if (isMobile) {
+          document.getElementById('check-btn').style.display = 'inline-block';
+        } else {
+          document.getElementById('check-btn').style.display = 'none';
+        }
+        
+        // Check if we can connect to the server
+        fetch('/connection')
+          .catch(error => {
+            // If we can't connect, show a different message
+            document.getElementById('error-message').textContent = 
+              'Wow. Much disconnect. Very network problem. Such retry?';
+          });
+      };
+      
+      // Generate Doge speak based on error type
+      function getDogeSpeak(errorType, errorMessage) {
+        const phrases = [
+          'Wow.', 'Such ' + errorType.toLowerCase() + '.', 'Very sad.',
+          'Much problem.', 'So error.', 'Need fix.'
+        ];
+        
+        // Add specific phrases based on error type
+        if (errorType.includes('Network') || errorType.includes('Connection')) {
+          phrases.push('Internet broken?', 'No connect.', 'Try again?');
+        } else if (errorType.includes('Server')) {
+          phrases.push('Server sleepy.', 'Much overload.', 'Wow patience.');
+        } else if (errorType.includes('Not Found')) {
+          phrases.push('Such empty.', 'No find.', 'Where page?');
+        }
+        
+        // Shuffle and take a few phrases
+        return shuffleArray(phrases).slice(0, 4).join(' ');
+      }
+      
+      // Shuffle array
+      function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+      }
+    </script>
+  </div>
 </body>
 </html>

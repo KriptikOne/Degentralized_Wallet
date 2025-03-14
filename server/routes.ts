@@ -573,15 +573,11 @@ export function registerRoutes(app: Express): Server {
       return originalJson.call(res, body);
     };
     
-    res.end = function(chunk?: any, encodingOrCallback?: BufferEncoding | (() => void), callback?: () => void) {
+    // Override the end method with a simplified version that handles the error response
+    // but avoids the TypeScript overload complexities
+    res.end = function(this: any, ...args: any[]) {
       handleErrorResponse();
-      
-      // Handle the overloaded method signature
-      if (typeof encodingOrCallback === 'function') {
-        return originalEnd.call(res, chunk, encodingOrCallback);
-      }
-      
-      return originalEnd.call(res, chunk, encodingOrCallback, callback);
+      return originalEnd.apply(this, args);
     };
     
     next();
