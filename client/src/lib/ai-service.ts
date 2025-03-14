@@ -47,6 +47,9 @@ export interface AISettings {
     version?: string; // API version (optional)
     useCryptoData?: boolean; // Whether to fetch crypto market data
     useWalletAnalysis?: boolean; // Whether to use wallet analysis capabilities
+    useMagicLink?: boolean; // Use Magic Link authentication for increased security
+    magicLinkKey?: string; // Magic Link API key
+    enableTracing?: boolean; // Enable request tracing for debugging
   };
 }
 
