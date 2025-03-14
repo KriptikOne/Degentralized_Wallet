@@ -102,6 +102,8 @@ function hasConfiguredAPIKeys(settings?: AISettings): boolean {
       return !!apiKeys.mistral;
     case 'replit':
       return !!apiKeys.replit;
+    case 'cryptoAgent':
+      return !!apiKeys.cryptoAgent;
     case 'custom':
       return !!apiKeys.custom && !!apiKeys.customEndpoint;
     case 'public':
