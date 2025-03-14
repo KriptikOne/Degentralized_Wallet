@@ -5,10 +5,16 @@
  * and transforms it into the format used by our application.
  */
 
-import { ChainInfo, ChainType } from "../constants/chain.constants";
+import { 
+  ChainInfo,
+  ChainType,
+  STATIC_CHAINS
+} from "../constants/chain.constants";
 
-// Type definition for chainid.network JSON format
-interface ChainIdNetworkChain {
+/**
+ * Interface matching the structure of chains from chainid.network
+ */
+export interface ChainIdNetworkChain {
   name: string;
   chain: string;
   rpc: string[];
@@ -38,13 +44,16 @@ interface ChainIdNetworkChain {
  */
 export async function fetchChainData(): Promise<ChainIdNetworkChain[]> {
   try {
-    const response = await fetch('https://chainid.network/chains.json');
+    const response = await fetch("https://chainid.network/chains.json");
+    
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      throw new Error(`Error fetching chain data: ${response.statusText}`);
     }
-    return await response.json();
+    
+    const data: ChainIdNetworkChain[] = await response.json();
+    return data;
   } catch (error) {
-    console.error('Error fetching chain data:', error);
+    console.error("Failed to fetch chain data:", error);
     return [];
   }
 }
@@ -53,59 +62,47 @@ export async function fetchChainData(): Promise<ChainIdNetworkChain[]> {
  * Convert chainid.network format to our application's ChainInfo format
  */
 export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
-  // Determine chain type - most from chainid.network are EVM
-  let chainType = ChainType.EVM;
-  
-  // Try to determine chain type from chain name or other properties
+  // Determine the chain type based on the chain's name or other properties
+  let chainType: ChainType;
   const chainNameLower = chain.name.toLowerCase();
-  if (chainNameLower.includes('zkevm')) {
-    chainType = ChainType.ZKEVM;
-  } else if (chainNameLower.includes('cosmos')) {
-    chainType = ChainType.COSMOS;
-  } else if (chainNameLower.includes('bitcoin')) {
-    chainType = ChainType.BITCOIN;
-  } else if (chainNameLower.includes('doge')) {
+  
+  if (chainNameLower.includes("dogecoin") || chainNameLower.includes("doge")) {
     chainType = ChainType.DOGECOIN;
+  } else if (chainNameLower.includes("bitcoin") || chainNameLower.includes("btc")) {
+    chainType = ChainType.BITCOIN;
+  } else if (chainNameLower.includes("cosmos") || chainNameLower.includes("ibc")) {
+    chainType = ChainType.COSMOS;
+  } else if (chainNameLower.includes("zkevm") || chain.chain.toLowerCase().includes("zkevm")) {
+    chainType = ChainType.ZKEVM;
+  } else {
+    // Default to EVM for most chains
+    chainType = ChainType.EVM;
   }
-
-  // Get the first working RPC URL
-  const rpcUrl = chain.rpc[0]?.replace('${INFURA_API_KEY}', '')
-    .replace('${ALCHEMY_API_KEY}', '')
-    .replace('${API_KEY}', '')
-    .replace('${WEB3_API_KEY}', '')
-    .replace('${YOUR_API_KEY}', '') || '';
   
-  // Get explorer URL if available
-  const explorerUrl = chain.explorers?.[0]?.url || chain.infoURL || '';
+  // Get the first valid RPC URL (without placeholders like ${INFURA_API_KEY})
+  const validRpcUrl = chain.rpc
+    .filter(url => !url.includes("${") && !url.includes("localhost"))
+    .shift() || chain.rpc[0] || "";
   
-  // Default block time based on chain type
-  let blockTimeInSeconds = 12; // Default: Ethereum-like
-  if (chainType === ChainType.ZKEVM) blockTimeInSeconds = 2;
-  else if (chainType === ChainType.COSMOS) blockTimeInSeconds = 6;
-  else if (chainType === ChainType.BITCOIN) blockTimeInSeconds = 600;
-  else if (chainType === ChainType.DOGECOIN) blockTimeInSeconds = 60;
+  // Get the first explorer URL or use the infoURL as fallback
+  const explorer = chain.explorers && chain.explorers.length > 0
+    ? chain.explorers[0].url
+    : chain.infoURL;
   
-  // Create block explorer links
-  const blockExplorerTxLink = explorerUrl ? 
-    `${explorerUrl.endsWith('/') ? explorerUrl : explorerUrl + '/'}tx/` : '';
-  
-  const blockExplorerAddressLink = explorerUrl ? 
-    `${explorerUrl.endsWith('/') ? explorerUrl : explorerUrl + '/'}address/` : '';
-
   return {
     id: chain.chainId,
     name: chain.name,
-    shortName: chain.shortName || chain.chain,
+    shortName: chain.shortName,
     type: chainType,
     testnet: chain.testnet || false,
-    rpcUrl: rpcUrl,
-    explorerUrl: explorerUrl,
+    rpcUrl: validRpcUrl,
+    explorerUrl: explorer,
     currencySymbol: chain.nativeCurrency.symbol,
     currencyName: chain.nativeCurrency.name,
     currencyDecimals: chain.nativeCurrency.decimals,
-    blockTimeInSeconds: blockTimeInSeconds,
-    blockExplorerTxLink: blockExplorerTxLink,
-    blockExplorerAddressLink: blockExplorerAddressLink
+    blockTimeInSeconds: 15, // Default block time if not available
+    blockExplorerTxLink: explorer + "/tx/$hash",
+    blockExplorerAddressLink: explorer + "/address/$address"
   };
 }
 
@@ -121,28 +118,14 @@ export function processChains(
 ): ChainInfo[] {
   return chains
     .filter(chain => {
-      // Filter out chains with no RPC endpoints
+      // Skip chains with invalid or empty RPC URLs
       if (!chain.rpc || chain.rpc.length === 0) return false;
       
-      // Filter out chains with localhost URLs if requested
-      if (excludeLocalhost && 
-          chain.rpc.every(url => 
-            url.includes('localhost') || 
-            url.includes('127.0.0.1')
-          )) {
-        return false;
-      }
+      // Skip chains that require API keys if excludeAPIKeys is true
+      if (excludeAPIKeys && chain.rpc.every(url => url.includes("${"))) return false;
       
-      // Filter out chains that require API keys if requested
-      if (excludeAPIKeys && 
-          chain.rpc.every(url => 
-            url.includes('${') || 
-            url.includes('$API_KEY') ||
-            url.includes('$INFURA') ||
-            url.includes('$ALCHEMY')
-          )) {
-        return false;
-      }
+      // Skip localhost chains if excludeLocalhost is true
+      if (excludeLocalhost && chain.rpc.every(url => url.includes("localhost") || url.includes("127.0.0.1"))) return false;
       
       return true;
     })
@@ -153,15 +136,27 @@ export function processChains(
  * Fetch and process chain data to be used in the application
  */
 export async function importChains(
-  excludeAPIKeys = true, 
+  excludeAPIKeys = true,
   excludeLocalhost = true
 ): Promise<Record<number, ChainInfo>> {
-  const chainData = await fetchChainData();
-  const processedChains = processChains(chainData, excludeAPIKeys, excludeLocalhost);
-  
-  // Convert to Record<number, ChainInfo> format used by our application
-  return processedChains.reduce((acc, chain) => {
-    acc[chain.id] = chain;
-    return acc;
-  }, {} as Record<number, ChainInfo>);
+  try {
+    // Fetch chains from chainid.network
+    const chainData = await fetchChainData();
+    
+    // Process and convert to our format
+    const processedChains = processChains(chainData, excludeAPIKeys, excludeLocalhost);
+    
+    // Convert to a record object with chain IDs as keys
+    const chainRecord: Record<number, ChainInfo> = {};
+    processedChains.forEach(chain => {
+      chainRecord[chain.id] = chain;
+    });
+    
+    // Merge with our static chains, prioritizing our static definitions
+    return { ...chainRecord, ...STATIC_CHAINS };
+  } catch (error) {
+    console.error("Error importing chains:", error);
+    // Fall back to static chains if import fails
+    return { ...STATIC_CHAINS };
+  }
 }
