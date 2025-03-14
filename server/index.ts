@@ -191,9 +191,84 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // Use port 5000 since Replit is configured for this port
-  const PORT = process.env.PORT ? parseInt(process.env.PORT) : 5000;
-  server.listen(PORT, "0.0.0.0", () => {
+  // Primary and fallback ports
+  const PRIMARY_PORT = process.env.PORT ? parseInt(process.env.PORT) : 5000;
+  const FALLBACK_PORTS = [3000, 3001, 8000, 8080, 4000];
+  
+  // Function to attempt binding to a specific port
+  const attemptBind = (port: number): Promise<number> => {
+    return new Promise((resolve, reject) => {
+      const tempServer = server.listen(port, "0.0.0.0", () => {
+        resolve(port);
+      });
+      
+      tempServer.on('error', (error: any) => {
+        if (error.code === 'EADDRINUSE') {
+          console.log(`Port ${port} is already in use, trying another port...`);
+          tempServer.close();
+          reject(error);
+        } else {
+          reject(error);
+        }
+      });
+    });
+  };
+  
+  // Try ports in sequence
+  async function startServer() {
+    // Try the primary port first, then fallbacks
+    let PORT = PRIMARY_PORT;
+    let success = false;
+    
+    try {
+      // Try primary port
+      PORT = await attemptBind(PRIMARY_PORT);
+      success = true;
+    } catch (error: any) {
+      if (error.code === 'EADDRINUSE') {
+        // If primary port is in use, try fallback ports
+        console.log(`Primary port ${PRIMARY_PORT} is in use, trying fallback ports...`);
+        
+        for (const fallbackPort of FALLBACK_PORTS) {
+          try {
+            PORT = await attemptBind(fallbackPort);
+            success = true;
+            break;
+          } catch (portError) {
+            // Continue to the next fallback port
+            continue;
+          }
+        }
+      } else {
+        throw error;
+      }
+    }
+    
+    if (!success) {
+      throw new Error(`Could not bind to any available port. Tried: ${[PRIMARY_PORT, ...FALLBACK_PORTS].join(', ')}`);
+    }
+
     log(`serving on port ${PORT}`);
-  });
+    console.log(`Server running at http://0.0.0.0:${PORT}/`);
+    console.log(`REPLIT_DOMAINS: ${process.env.REPLIT_DOMAINS || 'not defined'}`);
+    console.log(`✅ Server startup completed, listening on port ${PORT}`);
+    
+    // Self-test with global fetch
+    setTimeout(async () => {
+      try {
+        const response = await fetch(`http://localhost:${PORT}/`);
+        console.log(`✅ Self-test connection successful, status code: ${response.status}`);
+      } catch (error) {
+        console.error(`❌ Self-test connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
+    }, 1000);
+  }
+
+  // Start the server with error handling
+  try {
+    await startServer();
+  } catch (error) {
+    console.error(`❌ Failed to start server: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    process.exit(1);
+  }
 })();

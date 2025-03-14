@@ -44,25 +44,3 @@ task = "packager.installForAll"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
-
-[[workflows.workflow]]
-name = "Kill port 5000"
-author = 39593029
-mode = "sequential"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "lsof -ti:5000 | xargs -r kill -9"
-
-[[workflows.workflow]]
-name = "Start app"
-author = 39593029
-mode = "sequential"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "lsof -ti:5000 | xargs -r kill -9"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "npm run dev"

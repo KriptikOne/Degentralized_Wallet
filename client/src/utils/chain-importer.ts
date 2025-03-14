@@ -65,14 +65,37 @@ export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
   // Determine the chain type based on the chain's name or other properties
   let chainType: ChainType;
   const chainNameLower = chain.name.toLowerCase();
+  const chainSymbolLower = chain.nativeCurrency.symbol.toLowerCase();
+  const chainIdLower = chain.chain.toLowerCase();
   
-  if (chainNameLower.includes("dogecoin") || chainNameLower.includes("doge")) {
+  // Enhanced Dogecoin detection with multiple patterns
+  if (
+    chainNameLower.includes("dogecoin") || 
+    chainNameLower.includes("doge") || 
+    chainSymbolLower === "doge" || 
+    chainSymbolLower.includes("wdoge") || 
+    chainIdLower.includes("doge") ||
+    chain.chainId === 20001 || // Common chain ID for Dogecoin mainnet
+    chain.chainId === 20002    // Common chain ID for Dogecoin testnet
+  ) {
     chainType = ChainType.DOGECOIN;
-  } else if (chainNameLower.includes("bitcoin") || chainNameLower.includes("btc")) {
+  } else if (
+    chainNameLower.includes("bitcoin") || 
+    chainNameLower.includes("btc") || 
+    chainSymbolLower === "btc" ||
+    chainIdLower.includes("bitcoin")
+  ) {
     chainType = ChainType.BITCOIN;
-  } else if (chainNameLower.includes("cosmos") || chainNameLower.includes("ibc")) {
+  } else if (
+    chainNameLower.includes("cosmos") || 
+    chainNameLower.includes("ibc") ||
+    chainIdLower.includes("cosmos")
+  ) {
     chainType = ChainType.COSMOS;
-  } else if (chainNameLower.includes("zkevm") || chain.chain.toLowerCase().includes("zkevm")) {
+  } else if (
+    chainNameLower.includes("zkevm") || 
+    chainIdLower.includes("zkevm")
+  ) {
     chainType = ChainType.ZKEVM;
   } else {
     // Default to EVM for most chains
@@ -89,6 +112,35 @@ export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
     ? chain.explorers[0].url
     : chain.infoURL;
   
+  // Determine block time based on chain type
+  let blockTimeInSeconds = 15; // Default for most chains
+  
+  if (chainType === ChainType.DOGECOIN) {
+    blockTimeInSeconds = 60; // Dogecoin block time (~1 minute)
+  } else if (chainType === ChainType.BITCOIN) {
+    blockTimeInSeconds = 600; // Bitcoin block time (~10 minutes)
+  } else if (chainType === ChainType.ZKEVM) {
+    blockTimeInSeconds = 2; // zkEVM chains typically have faster block times
+  }
+  
+  // Format explorer links based on chain type or customize them based on explorer
+  let txLink = explorer.endsWith('/') ? `${explorer}tx/` : `${explorer}/tx/`;
+  let addressLink = explorer.endsWith('/') ? `${explorer}address/` : `${explorer}/address/`;
+  
+  // Special handling for Dogecoin explorers
+  if (chainType === ChainType.DOGECOIN) {
+    // Check for common Dogecoin explorers and adjust links accordingly
+    if (explorer.includes('dogechain.info')) {
+      txLink = 'https://dogechain.info/tx/';
+      addressLink = 'https://dogechain.info/address/';
+    } else if (explorer.includes('sochain.com')) {
+      // SoChain has a different URL pattern for Dogecoin
+      const networkPrefix = chain.testnet ? 'DOGETEST' : 'DOGE';
+      txLink = `https://sochain.com/tx/${networkPrefix}/`;
+      addressLink = `https://sochain.com/address/${networkPrefix}/`;
+    }
+  }
+  
   return {
     id: chain.chainId,
     name: chain.name,
@@ -100,9 +152,9 @@ export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
     currencySymbol: chain.nativeCurrency.symbol,
     currencyName: chain.nativeCurrency.name,
     currencyDecimals: chain.nativeCurrency.decimals,
-    blockTimeInSeconds: 15, // Default block time if not available
-    blockExplorerTxLink: explorer + "/tx/$hash",
-    blockExplorerAddressLink: explorer + "/address/$address"
+    blockTimeInSeconds: blockTimeInSeconds,
+    blockExplorerTxLink: txLink,
+    blockExplorerAddressLink: addressLink
   };
 }
 
