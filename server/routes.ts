@@ -289,7 +289,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(response.status).json({ error: "Mistral API error", details: errorData });
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       console.log("Mistral response received");
       
       return res.json({ 
@@ -338,7 +338,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(response.status).json({ error: "Perplexity API error", details: errorData });
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       console.log("Perplexity response received");
       
       return res.json({ 
@@ -387,7 +387,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(response.status).json({ error: "Grok API error", details: errorData });
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       console.log("Grok response received");
       
       return res.json({ 
@@ -436,7 +436,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(response.status).json({ error: "Replit API error", details: errorData });
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       console.log("Replit response received");
       
       return res.json({ 
@@ -490,11 +490,22 @@ export function registerRoutes(app: Express): Server {
         return res.status(response.status).json({ error: "Custom API error", details: errorData });
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       console.log("Custom model response received");
       
       // Try to extract response from standard OpenAI format first
-      if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
+      if (data && 
+          typeof data === 'object' && 
+          'choices' in data && 
+          Array.isArray(data.choices) &&
+          data.choices.length > 0 &&
+          typeof data.choices[0] === 'object' &&
+          data.choices[0] !== null &&
+          'message' in data.choices[0] &&
+          typeof data.choices[0].message === 'object' &&
+          data.choices[0].message !== null &&
+          'content' in data.choices[0].message &&
+          typeof data.choices[0].message.content === 'string') {
         return res.json({ 
           response: data.choices[0].message.content,
           raw: data
@@ -1114,10 +1125,20 @@ export function registerRoutes(app: Express): Server {
     };
     
     // Override the end method
-    res.end = function(this: any, chunk?: any, encoding?: BufferEncoding, callback?: () => void) {
+    res.end = function(this: any, chunk?: any, encodingOrCallback?: BufferEncoding | (() => void), callback?: () => void) {
+      const actualEncoding = typeof encodingOrCallback === 'string' ? encodingOrCallback : undefined;
+      const actualCallback = typeof encodingOrCallback === 'function' ? encodingOrCallback : callback;
       handleErrorResponse();
-      // Pass arguments directly to avoid TypeScript errors with apply
-      return originalEnd.call(this, chunk, encoding, callback);
+      // Pass arguments using our properly typed variables
+      if (chunk === undefined && actualEncoding === undefined && actualCallback === undefined) {
+        return originalEnd.call(this);
+      } else if (actualEncoding === undefined && actualCallback === undefined) {
+        return originalEnd.call(this, chunk);
+      } else if (actualCallback === undefined) {
+        return originalEnd.call(this, chunk, actualEncoding);
+      } else {
+        return originalEnd.call(this, chunk, actualEncoding, actualCallback);
+      }
     };
     
     next();
