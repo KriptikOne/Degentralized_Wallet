@@ -136,7 +136,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(response.status).json({ error: "Gemini API error", details: errorData });
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       console.log("Gemini response received");
       
       // Extract the response text from Gemini's response format
@@ -192,7 +192,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(response.status).json({ error: "OpenAI API error", details: errorData });
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       console.log("OpenAI response received");
       
       return res.json({ 
@@ -240,7 +240,7 @@ export function registerRoutes(app: Express): Server {
         return res.status(response.status).json({ error: "Anthropic API error", details: errorData });
       }
       
-      const data = await response.json();
+      const data = await response.json() as any;
       console.log("Anthropic response received");
       
       return res.json({ 

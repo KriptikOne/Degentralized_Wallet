@@ -328,22 +328,73 @@ export function DogeGuide({
               <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-300">
                 DogeSeekAI
               </DialogTitle>
-              <div className="flex items-center space-x-1 text-xs text-amber-700 dark:text-amber-400 bg-amber-200/50 dark:bg-amber-800/50 px-2 py-0.5 rounded-full">
-                {searchMode === "keyword" ? (
-                  <>
-                    <BookOpen className="h-3 w-3" />
-                    <span>keyword</span>
-                  </>
-                ) : searchMode === "vector" ? (
-                  <>
-                    <Brain className="h-3 w-3" />
-                    <span>semantic</span>
-                  </>
-                ) : (
-                  <>
-                    <Globe className="h-3 w-3" />
-                    <span>web</span>
-                  </>
+              <div className="flex items-center space-x-2">
+                {/* Search mode indicator */}
+                <div className="flex items-center space-x-1 text-xs text-amber-700 dark:text-amber-400 bg-amber-200/50 dark:bg-amber-800/50 px-2 py-0.5 rounded-full">
+                  {searchMode === "keyword" ? (
+                    <>
+                      <BookOpen className="h-3 w-3" />
+                      <span>keyword</span>
+                    </>
+                  ) : searchMode === "vector" ? (
+                    <>
+                      <Brain className="h-3 w-3" />
+                      <span>semantic</span>
+                    </>
+                  ) : (
+                    <>
+                      <Globe className="h-3 w-3" />
+                      <span>web</span>
+                    </>
+                  )}
+                </div>
+                
+                {/* AI Model Selector - only show if we have multiple models available */}
+                {availableModels.length > 1 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center gap-1 h-7 px-2 py-0 text-xs font-normal bg-amber-200/30 hover:bg-amber-200/50 dark:bg-amber-800/30 dark:hover:bg-amber-800/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300"
+                      >
+                        {/* Model icon based on current model */}
+                        {currentModel === 'openai' && <Sparkles className="h-3 w-3 text-green-500" />}
+                        {(currentModel === 'anthropic' || currentModel === 'claude') && <Brain className="h-3 w-3 text-purple-500" />}
+                        {currentModel === 'gemini' && <Bot className="h-3 w-3 text-blue-500" />}
+                        {currentModel === 'grok' && <Bot className="h-3 w-3 text-red-500" />}
+                        {currentModel === 'replit' && <Bot className="h-3 w-3 text-orange-500" />}
+                        {currentModel === 'mistral' && <Brain className="h-3 w-3 text-blue-400" />}
+                        {currentModel === 'perplexity' && <Search className="h-3 w-3 text-indigo-500" />}
+                        {currentModel === 'custom' && <Settings className="h-3 w-3 text-gray-500" />}
+                        {currentModel === 'public' && <Globe className="h-3 w-3 text-amber-600" />}
+                        
+                        <span>{getModelDisplayName(currentModel || 'public').split(' ')[0]}</span>
+                        <ChevronDown className="h-3 w-3 opacity-70" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-[180px] bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800">
+                      {availableModels.map(model => (
+                        <DropdownMenuItem
+                          key={model}
+                          className={`flex items-center gap-2 text-sm cursor-pointer ${currentModel === model ? 'bg-amber-200/50 dark:bg-amber-800/50 font-medium' : ''}`}
+                          onClick={() => switchModel(model)}
+                        >
+                          {model === 'openai' && <Sparkles className="h-4 w-4 text-green-500" />}
+                          {(model === 'anthropic' || model === 'claude') && <Brain className="h-4 w-4 text-purple-500" />}
+                          {model === 'gemini' && <Bot className="h-4 w-4 text-blue-500" />}
+                          {model === 'grok' && <Bot className="h-4 w-4 text-red-500" />}
+                          {model === 'replit' && <Bot className="h-4 w-4 text-orange-500" />}
+                          {model === 'mistral' && <Brain className="h-4 w-4 text-blue-400" />}
+                          {model === 'perplexity' && <Search className="h-4 w-4 text-indigo-500" />}
+                          {model === 'custom' && <Settings className="h-4 w-4 text-gray-500" />}
+                          {model === 'public' && <Globe className="h-4 w-4 text-amber-600" />}
+                          
+                          <span>{getModelDisplayName(model)}</span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
               </div>
             </div>
@@ -452,9 +503,19 @@ export function DogeGuide({
                         size="sm" 
                         className="h-6 px-2 py-0 text-xs inline-flex items-center gap-1 bg-amber-200/50 dark:bg-amber-800/30 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700"
                       >
-                        <Bot className="h-3 w-3" />
-                        {getModelDisplayName(currentModel || 'public')}
-                        <ChevronDown className="h-3 w-3" />
+                        {/* Model icon based on current model */}
+                        {currentModel === 'openai' && <Sparkles className="h-3 w-3 text-green-500" />}
+                        {(currentModel === 'anthropic' || currentModel === 'claude') && <Brain className="h-3 w-3 text-purple-500" />}
+                        {currentModel === 'gemini' && <Bot className="h-3 w-3 text-blue-500" />}
+                        {currentModel === 'grok' && <Bot className="h-3 w-3 text-red-500" />}
+                        {currentModel === 'replit' && <Bot className="h-3 w-3 text-orange-500" />}
+                        {currentModel === 'mistral' && <Brain className="h-3 w-3 text-blue-400" />}
+                        {currentModel === 'perplexity' && <Search className="h-3 w-3 text-indigo-500" />}
+                        {currentModel === 'custom' && <Settings className="h-3 w-3 text-gray-500" />}
+                        {currentModel === 'public' && <Globe className="h-3 w-3 text-amber-600" />}
+                        
+                        <span>{getModelDisplayName(currentModel || 'public')}</span>
+                        <ChevronDown className="h-3 w-3 opacity-70" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="center" className="bg-[#F8EED8] dark:bg-[#483000] border-amber-300 dark:border-amber-700">
@@ -465,11 +526,16 @@ export function DogeGuide({
                           className={`text-xs ${model === currentModel ? 'font-bold bg-amber-200/50 dark:bg-amber-800/50' : ''}`}
                         >
                           <div className="flex items-center gap-2">
-                            {model === 'public' ? (
-                              <PawPrint className="h-3 w-3" />
-                            ) : (
-                              <Sparkles className="h-3 w-3" />
-                            )}
+                            {model === 'openai' && <Sparkles className="h-3 w-3 text-green-500" />}
+                            {(model === 'anthropic' || model === 'claude') && <Brain className="h-3 w-3 text-purple-500" />}
+                            {model === 'gemini' && <Bot className="h-3 w-3 text-blue-500" />}
+                            {model === 'grok' && <Bot className="h-3 w-3 text-red-500" />}
+                            {model === 'replit' && <Bot className="h-3 w-3 text-orange-500" />}
+                            {model === 'mistral' && <Brain className="h-3 w-3 text-blue-400" />}
+                            {model === 'perplexity' && <Search className="h-3 w-3 text-indigo-500" />}
+                            {model === 'custom' && <Settings className="h-3 w-3 text-gray-500" />}
+                            {model === 'public' && <Globe className="h-3 w-3 text-amber-600" />}
+                            
                             {getModelDisplayName(model)}
                           </div>
                         </DropdownMenuItem>
