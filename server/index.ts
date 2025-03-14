@@ -6,6 +6,18 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// SSL/HTTPS detection middleware
+app.use((req, res, next) => {
+  // Get protocol from headers (we can't directly modify req.protocol as it's read-only)
+  const protocol = req.headers['x-forwarded-proto'] as string || req.protocol;
+  
+  // Add protocol info to response headers for debugging
+  res.setHeader('X-Protocol', protocol);
+  res.setHeader('X-Secure', protocol === 'https' ? 'true' : 'false');
+  
+  next();
+});
+
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;

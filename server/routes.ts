@@ -302,6 +302,48 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Health check endpoints
+  app.get("/api/health", (_req, res) => {
+    res.json({ 
+      status: "healthy",
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || "development"
+    });
+  });
+  
+  // Debug endpoint
+  app.get("/api/debug", (_req, res) => {
+    const memoryUsage = process.memoryUsage();
+    res.json({
+      status: "debug",
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || "development",
+      uptime: process.uptime(),
+      memory: {
+        rss: Math.round(memoryUsage.rss / 1024 / 1024) + "MB",
+        heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024) + "MB",
+        heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024) + "MB"
+      },
+      versions: {
+        node: process.version,
+        v8: process.versions.v8
+      }
+    });
+  });
+
+  // Mobile health check with minimal response
+  app.get("/text/health", (_req, res) => {
+    res.set('Content-Type', 'text/plain');
+    res.send('healthy');
+  });
+
+  // Mobile debug endpoint with minimal text response
+  app.get("/text/debug", (_req, res) => {
+    res.set('Content-Type', 'text/plain');
+    const memUsage = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
+    res.send(`healthy\nuptime: ${Math.round(process.uptime())}s\nmem: ${memUsage}MB`);
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
