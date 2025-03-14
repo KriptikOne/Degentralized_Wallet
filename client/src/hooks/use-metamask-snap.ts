@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { MetaMaskSDK, MetaMaskSDKOptions } from '@metamask/sdk';
 
 const SNAP_ID = 'npm:@doggyfi-official/kobosu';
@@ -9,7 +9,7 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
   },
   shouldShimWeb3: false,
   enableAnalytics: true,
-  checkInstallationImmediately: true, // Immediately check for MetaMask
+  checkInstallationImmediately: false, // Don't check immediately - lazy load instead
   preferredNetwork: 'mainnet',
   _sdkOptions: {
     openDeeplink: (link: string) => {
@@ -21,27 +21,37 @@ const MMSDKOPTIONS: MetaMaskSDKOptions = {
   // defaultReadOnlyChainId: "0x1", // Default to mainnet
 };
 
+/**
+ * Hook for interacting with MetaMask Snap
+ * Lazy loading - only initializes when explicitly requested
+ */
 export function useMetaMaskSnap() {
   const [isConnected, setIsConnected] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ethereum, setEthereum] = useState<any>(null);
-  const [isInitializing, setIsInitializing] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   const [MMSDK, setMMSDK] = useState<MetaMaskSDK | null>(null);
 
-  const cleanupState = () => {
+  const cleanupState = useCallback(() => {
     setIsConnected(false);
     setIsInstalled(false);
     setError(null);
     setEthereum(null);
     setMMSDK(null);
-  };
+    setIsInitialized(false);
+  }, []);
 
-  const initializeMetaMask = async () => {
+  const initializeMetaMask = useCallback(async () => {
+    // If already initialized or initializing, don't do it again
+    if (isInitialized || isInitializing) return;
+    
     try {
       setIsInitializing(true);
       setError(null);
 
+      console.log("Initializing MetaMask SDK...");
       const sdk = new MetaMaskSDK(MMSDKOPTIONS);
       await new Promise(resolve => setTimeout(resolve, 1000)); // Give SDK time to initialize
 
@@ -78,6 +88,7 @@ export function useMetaMaskSnap() {
       }
 
       setError(null);
+      setIsInitialized(true);
     } catch (e) {
       console.error('Error initializing MetaMask:', e);
       cleanupState();
@@ -85,29 +96,24 @@ export function useMetaMaskSnap() {
     } finally {
       setIsInitializing(false);
     }
-  };
-
-  useEffect(() => {
-    initializeMetaMask();
-    return () => {
-      cleanupState();
-    };
-  }, []);
+  }, [isInitialized, isInitializing, cleanupState]);
 
   async function connectSnap() {
     try {
       setError(null);
 
+      // Make sure MetaMask is initialized
+      if (!isInitialized) {
+        await initializeMetaMask();
+      }
+
       const provider = MMSDK?.getProvider();
       if (!provider) {
-        await initializeMetaMask();
-        if (!MMSDK?.getProvider()) {
-          throw new Error('Please install MetaMask from metamask.io');
-        }
+        throw new Error('Please install MetaMask from metamask.io');
       }
 
       // Request account access - this will trigger the MetaMask popup/deeplink
-      const accounts = await MMSDK?.getProvider()?.request({
+      const accounts = await provider.request({
         method: 'eth_requestAccounts'
       });
 
@@ -116,7 +122,7 @@ export function useMetaMaskSnap() {
       }
 
       // Install the snap
-      await MMSDK?.getProvider()?.request({
+      await provider.request({
         method: 'wallet_requestSnaps',
         params: {
           [SNAP_ID]: {}
@@ -148,6 +154,11 @@ export function useMetaMaskSnap() {
 
   async function disconnectSnap() {
     try {
+      // Make sure MetaMask is initialized
+      if (!isInitialized) {
+        await initializeMetaMask();
+      }
+      
       const provider = MMSDK?.getProvider();
       if (!provider) {
         throw new Error('MetaMask not installed');
@@ -188,12 +199,24 @@ export function useMetaMaskSnap() {
     }
   }
 
+  // Function to check status without initializing
+  async function checkStatus() {
+    // Only initialize if explicitly asked to check status
+    if (!isInitialized) {
+      await initializeMetaMask();
+    }
+    return { isConnected, isInstalled };
+  }
+
   return {
     isConnected,
     isInstalled,
     error,
     isInitializing,
+    isInitialized,
     connectSnap,
     disconnectSnap,
+    checkStatus,
+    initializeMetaMask
   };
 }

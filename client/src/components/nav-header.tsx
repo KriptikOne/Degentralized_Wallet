@@ -26,12 +26,14 @@ export default function NavHeader() {
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
-  const { isConnected, disconnectSnap } = useMetaMaskSnap();
+  const metamaskSnap = useMetaMaskSnap();
+  const [isConnected, setIsConnected] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [currentWalletName, setCurrentWalletName] = useState("");
   const [selectedWallet, setSelectedWallet] = useState<number | null>(null);
   const { toast } = useToast();
   const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -45,6 +47,19 @@ export default function NavHeader() {
     return () => window.removeEventListener('storage', loadWallets);
   }, []);
 
+  // Only check connection status when dropdown is opened
+  useEffect(() => {
+    const checkConnection = async () => {
+      if (isDropdownOpen) {
+        // Check connection status only when dropdown is opened
+        const status = await metamaskSnap.checkStatus();
+        setIsConnected(status.isConnected);
+      }
+    };
+    checkConnection();
+  }, [isDropdownOpen, metamaskSnap]);
+  
+  // Only fetch address when connection is confirmed
   useEffect(() => {
     const fetchConnectedAddress = async () => {
       if (isConnected) {
@@ -74,7 +89,9 @@ export default function NavHeader() {
 
   const handleDisconnectWallet = async () => {
     try {
-      await disconnectSnap();
+      // Initialize MetaMask if needed before disconnecting
+      await metamaskSnap.initializeMetaMask();
+      await metamaskSnap.disconnectSnap();
       setDisconnectDialogOpen(false);
       toast({
         title: "Success",
@@ -147,7 +164,7 @@ export default function NavHeader() {
 
           {/* Right side - Wallet and Notifications */}
           <div className="flex items-center gap-1 sm:gap-4">
-            <DropdownMenu>
+            <DropdownMenu onOpenChange={setIsDropdownOpen}>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="ghost" 
@@ -161,7 +178,10 @@ export default function NavHeader() {
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuContent align="end" className="w-72" onOpenAutoFocus={(e) => {
+                // This triggers only when the dropdown is opened
+                e.preventDefault();
+              }}
                 {isConnected && connectedAddress && (
                   <>
                     <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
