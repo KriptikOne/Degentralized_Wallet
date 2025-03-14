@@ -539,7 +539,18 @@ Ask: $${exchangeData.ask}`;
   // Test Crypto.com AI Agent endpoint
   app.post("/api/test-crypto-agent", async (req, res) => {
     try {
-      const { message, apiKey, model, useCryptoData, useWalletAnalysis, apiUrl, version } = req.body;
+      const { 
+        message, 
+        apiKey, 
+        model, 
+        useCryptoData, 
+        useWalletAnalysis, 
+        apiUrl, 
+        version,
+        useMagicLink,
+        magicLinkKey,
+        enableTracing
+      } = req.body;
       
       if (!apiKey) {
         return res.status(400).json({ error: "API key is required" });
@@ -548,6 +559,25 @@ Ask: $${exchangeData.ask}`;
       // Set the default API URL and version
       const baseApiUrl = apiUrl || "https://api.crypto.com/v1/ai/agents";
       const apiVersion = version || "v1";
+      
+      // Prepare headers based on authentication method
+      const getHeaders = () => {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json'
+        };
+        
+        if (useMagicLink && magicLinkKey) {
+          headers['X-Magic-Link-Key'] = magicLinkKey;
+        } else {
+          headers['Authorization'] = `Bearer ${apiKey}`;
+        }
+        
+        if (enableTracing) {
+          headers['X-Enable-Tracing'] = 'true';
+        }
+        
+        return headers;
+      };
       
       // If wallet analysis is requested, handle that request
       if (useWalletAnalysis === true && req.body.walletAddress) {
@@ -559,10 +589,7 @@ Ask: $${exchangeData.ask}`;
           const analysisUrl = `${baseApiUrl}/${apiVersion}/wallet/analyze`;
           const analysisResponse = await fetch(analysisUrl, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${apiKey}`
-            },
+            headers: getHeaders(),
             body: JSON.stringify({
               address: walletAddress,
               blockchain: blockchain
@@ -601,6 +628,155 @@ Ask: $${exchangeData.ask}`;
         }
       }
       
+      // Check for Magic Link authentication requests
+      if (useMagicLink === true && magicLinkKey && req.body.generateMagicLink) {
+        try {
+          const { email, redirectUrl, expiresIn } = req.body;
+          
+          if (!email) {
+            return res.status(400).json({ 
+              error: "Email is required for Magic Link generation" 
+            });
+          }
+          
+          // Call the Magic Link generation endpoint
+          const magicLinkUrl = `${baseApiUrl}/${apiVersion}/auth/magic-link`;
+          const magicLinkResponse = await fetch(magicLinkUrl, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify({
+              email,
+              redirectUrl: redirectUrl || "https://dogecoin-wallet.replit.app/auth/callback",
+              expiresIn: expiresIn || 3600 // 1 hour default
+            })
+          });
+          
+          if (!magicLinkResponse.ok) {
+            const errorData = await magicLinkResponse.text();
+            console.error("Magic Link generation error:", errorData);
+            return res.status(magicLinkResponse.status).json({ 
+              error: "Magic Link generation error", 
+              details: errorData 
+            });
+          }
+          
+          const magicLinkData = await magicLinkResponse.json() as any;
+          console.log("Magic Link generated:", magicLinkData);
+          
+          return res.json({
+            response: `Magic Link sent to ${email}. Please check your email to authenticate.`,
+            source: "crypto_magic_link",
+            data: {
+              email,
+              linkId: magicLinkData.linkId,
+              expiresAt: magicLinkData.expiresAt
+            }
+          });
+        } catch (magicLinkError) {
+          console.error("Error generating Magic Link:", magicLinkError);
+          // Fall back to standard authentication if Magic Link fails
+        }
+      }
+      
+      // Check for transaction details requests
+      if (req.body.txId) {
+        try {
+          const txId = req.body.txId;
+          const blockchain = req.body.blockchain || "Dogecoin";
+          
+          // Call the transaction details endpoint
+          const txDetailsUrl = `${baseApiUrl}/${apiVersion}/blockchain/transaction`;
+          const txDetailsResponse = await fetch(txDetailsUrl, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify({
+              txId: txId,
+              blockchain: blockchain
+            })
+          });
+          
+          if (!txDetailsResponse.ok) {
+            const errorData = await txDetailsResponse.text();
+            console.error("Transaction details error:", errorData);
+            return res.status(txDetailsResponse.status).json({ 
+              error: "Transaction details error", 
+              details: errorData 
+            });
+          }
+          
+          const txData = await txDetailsResponse.json() as any;
+          console.log("Transaction details received:", txData);
+          
+          // Format the transaction details into a readable response
+          const formattedResponse = `Transaction Details: ${txId.substring(0, 10)}...${txId.substring(txId.length - 10)}\n\n` +
+            `Status: ${txData.confirmed ? 'Confirmed' : 'Pending'}\n` +
+            `Confirmations: ${txData.confirmations}\n` +
+            `Block Height: ${txData.blockHeight || 'N/A'}\n` +
+            `Amount: ${txData.amount} ${blockchain}\n` +
+            `Fee: ${txData.fee} ${blockchain}\n` +
+            `Time: ${new Date(txData.timestamp * 1000).toLocaleString()}\n\n` +
+            `From: ${txData.inputs.length} input(s)\n` +
+            `To: ${txData.outputs.length} output(s)`;
+          
+          return res.json({
+            response: formattedResponse,
+            txData: txData,
+            source: "crypto_transaction_details"
+          });
+        } catch (txDetailsError) {
+          console.error("Error fetching transaction details:", txDetailsError);
+          // Fall back to standard AI completion if transaction details fails
+        }
+      }
+      
+      // Check for DRC20 token info requests
+      if (req.body.drc20Ticker) {
+        try {
+          const ticker = req.body.drc20Ticker;
+          
+          // Call the DRC20 token info endpoint
+          const tokenInfoUrl = `${baseApiUrl}/${apiVersion}/drc20/token-info`;
+          const tokenInfoResponse = await fetch(tokenInfoUrl, {
+            method: 'POST',
+            headers: getHeaders(),
+            body: JSON.stringify({
+              ticker
+            })
+          });
+          
+          if (!tokenInfoResponse.ok) {
+            const errorData = await tokenInfoResponse.text();
+            console.error("DRC20 token info error:", errorData);
+            return res.status(tokenInfoResponse.status).json({ 
+              error: "DRC20 token info error", 
+              details: errorData 
+            });
+          }
+          
+          const tokenData = await tokenInfoResponse.json() as any;
+          console.log("DRC20 token info received:", tokenData);
+          
+          // Format the token info into a readable response
+          const formattedResponse = `DRC20 Token: ${tokenData.ticker}\n\n` +
+            `Total Supply: ${tokenData.supply}\n` +
+            `Max Supply: ${tokenData.limit}\n` +
+            `Minted: ${tokenData.minted} (${((tokenData.minted / tokenData.limit) * 100).toFixed(2)}%)\n` +
+            `Holders: ${tokenData.holders}\n` +
+            `Deployer: ${tokenData.deployer.slice(0, 10)}...${tokenData.deployer.slice(-10)}\n` +
+            `Inscription ID: ${tokenData.inscriptionId}\n` +
+            `Deployed: ${new Date(tokenData.timestamp).toLocaleString()}`;
+          
+          return res.json({
+            response: formattedResponse,
+            tokenData: tokenData,
+            source: "crypto_drc20_info"
+          });
+        } catch (tokenInfoError) {
+          console.error("Error fetching DRC20 token info:", tokenInfoError);
+          // Fall back to standard AI completion if token info fails
+        }
+      }
+      
       // If crypto market data is requested, handle that request
       if (useCryptoData === true) {
         try {
@@ -610,10 +786,7 @@ Ask: $${exchangeData.ask}`;
           const marketDataUrl = `${baseApiUrl}/${apiVersion}/crypto/market-data`;
           const marketDataResponse = await fetch(marketDataUrl, {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${apiKey}`
-            },
+            headers: getHeaders(),
             body: JSON.stringify({
               symbol: coinSymbol
             })
@@ -662,10 +835,7 @@ Ask: $${exchangeData.ask}`;
       
       const response = await fetch(completionUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
+        headers: getHeaders(),
         body: JSON.stringify({
           model: agentModel,
           messages: [
