@@ -126,6 +126,11 @@ app.use((req, res, next) => {
       return res.redirect('/ssl-check');
     }
     
+    // Check for specific SSL errors in query parameters (for mobile app fallback)
+    if (req.query.error === 'ssl') {
+      return res.redirect('/ssl-check');
+    }
+    
     // Use a simpler approach: try with a bypass flag
     return res.redirect('/?bypass=true');
   }

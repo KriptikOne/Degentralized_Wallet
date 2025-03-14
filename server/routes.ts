@@ -445,7 +445,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
   
   // Route to serve the SSL check page
   app.get("/ssl-check", (req, res) => {
-    res.sendFile(path.join(__dirname, "../public/ssl-check.html"));
+    res.sendFile(path.join(process.cwd(), "public/ssl-check.html"));
   });
 
   // Add convenience routes for static test files
