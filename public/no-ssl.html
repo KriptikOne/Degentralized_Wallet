@@ -3,86 +3,93 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DogeWallet - SSL Error</title>
+  <title>DogeWallet - SSL Issue Detected</title>
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f9d14b;
-      color: #333;
-      text-align: center;
-      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8f9fa;
+      color: #212529;
       margin: 0;
+      padding: 20px;
       line-height: 1.5;
-    }
-    h1 {
-      font-size: 24px;
-      margin: 20px 0 10px;
-      color: #ff8c00;
-    }
-    p {
-      margin-bottom: 20px;
+      text-align: center;
     }
     .container {
       max-width: 600px;
       margin: 0 auto;
-      background: rgba(255,255,255,0.7);
-      border-radius: 10px;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
       padding: 20px;
+    }
+    h1, h2 {
+      color: #b39223;
+    }
+    .icon {
+      font-size: 4em;
+      margin: 20px 0;
     }
     .button {
       display: inline-block;
-      background: #ff8c00;
+      background-color: #b39223;
       color: white;
-      text-decoration: none;
+      border: none;
+      border-radius: 4px;
       padding: 10px 20px;
-      border-radius: 5px;
+      text-decoration: none;
       margin: 10px 5px;
-      font-weight: bold;
+      cursor: pointer;
     }
-    .code {
-      background: rgba(0,0,0,0.1);
-      padding: 10px;
-      border-radius: 5px;
-      margin: 10px 0;
-      font-family: monospace;
-      text-align: left;
-      overflow-wrap: break-word;
+    .button:hover {
+      background-color: #8c7319;
+    }
+    .error-box {
+      background-color: #fff3cd;
+      border: 1px solid #ffeeba;
+      border-radius: 4px;
+      padding: 15px;
+      margin: 20px 0;
+      color: #856404;
+    }
+    #current-time {
+      font-size: 0.8em;
+      color: #6c757d;
+      margin-top: 20px;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>DogeWallet SSL Connection Error</h1>
-    <p>We've detected you're using the Replit mobile app webview, which has trouble with secure connections.</p>
+    <div class="icon">🔒</div>
+    <h1>SSL Connection Issue</h1>
+    <p>We've detected an SSL protocol error with your connection to DogeWallet.</p>
     
-    <p>Here are some options to fix this:</p>
-    
-    <div>
-      <a href="/connection" class="button">Check Connection</a>
-      <a href="https://doge-wallet.replit.dev" class="button">Open in Browser</a>
+    <div class="error-box">
+      <p><strong>Error:</strong> ERR_SSL_PROTOCOL_ERROR</p>
+      <p>This might be due to network restrictions, browser settings, or running in the Replit mobile app.</p>
     </div>
     
-    <p>Technical Details:</p>
-    <div class="code">
-      Error: SSL_PROTOCOL_ERROR<br>
-      This is a common issue with the Replit mobile app's embedded webview.
-    </div>
+    <h2>Available Options:</h2>
+    <p>Choose one of these alternatives to access DogeWallet:</p>
     
-    <p><strong>Status:</strong> <span id="status">Checking server...</span></p>
+    <a href="/text/" class="button">Text-Only Mode</a>
+    <a href="/?mode=http" class="button">HTTP Mode</a>
+    <a href="/?bypass=true" class="button">Bypass SSL Checks</a>
+    <a href="/ssl-check" class="button">Run Diagnostics</a>
     
-    <script>
-      document.addEventListener('DOMContentLoaded', function() {
-        // Simple fetch that should work regardless of SSL
-        fetch('/connection')
-          .then(response => response.text())
-          .then(data => {
-            document.getElementById('status').textContent = 'Server reached! ' + data.split('\n')[0];
-          })
-          .catch(error => {
-            document.getElementById('status').textContent = 'Connection issue: ' + error.message;
-          });
-      });
-    </script>
+    <p>The Text-Only Mode offers the most compatible experience across all devices and browsers.</p>
+    
+    <div id="current-time"></div>
   </div>
+  
+  <script>
+    // Update the current time
+    document.getElementById('current-time').textContent = new Date().toLocaleString();
+    
+    // Redirect to text mode if we detect SSL error in referrer
+    if (document.referrer.includes('ERR_SSL_PROTOCOL_ERROR')) {
+      window.location.href = "/text/";
+    }
+  </script>
 </body>
 </html>

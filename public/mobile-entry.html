@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet - Mobile Entry</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f7f8fa;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 25px;
+    }
+    h1 {
+      font-size: 24px;
+      color: #ba9f33;
+      text-align: center;
+      margin-top: 0;
+    }
+    .logo {
+      display: block;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 20px;
+    }
+    .btn {
+      display: block;
+      background-color: #ba9f33;
+      color: white;
+      padding: 15px 20px;
+      text-align: center;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 500;
+      margin: 15px 0;
+      transition: background-color 0.2s;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      font-size: 16px;
+    }
+    .btn-secondary {
+      background-color: #f0f0f0;
+      color: #333;
+    }
+    .btn:hover {
+      background-color: #a28c2d;
+    }
+    .info-text {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="https://upload.wikimedia.org/wikipedia/en/d/d0/Dogecoin_Logo.png" alt="Doge Logo" class="logo">
+    <h1>Welcome to DogeWallet Mobile</h1>
+    
+    <p>Choose how you'd like to access DogeWallet:</p>
+    
+    <a href="/text/" class="btn">Text Mode (Most Compatible)</a>
+    <a href="/?mode=http" class="btn">Standard App (HTTP Mode)</a>
+    <a href="/test.html" class="btn btn-secondary">Run Diagnostics</a>
+    
+    <p class="info-text">We've detected you're using the Replit mobile webview which may have compatibility issues with SSL. The text mode provides the most reliable experience.</p>
+  </div>
+
+  <script>
+    // Redirect to the SSL diagnostic page if there was an error
+    if (window.location.href.includes('ERR_SSL_PROTOCOL')) {
+      window.location.href = '/text/';
+    }
+  </script>
+</body>
+</html>

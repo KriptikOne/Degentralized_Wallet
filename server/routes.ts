@@ -7,53 +7,124 @@ export function registerRoutes(app: Express): Server {
   // Create HTTP server
   const server = createServer(app);
 
-  // Health check endpoint
+  // Enhanced health check endpoint with detailed diagnostic information
   app.get("/api/health", (req, res) => {
+    // Get environment information
+    const envInfo = {
+      NODE_ENV: process.env.NODE_ENV,
+      PORT: process.env.PORT,
+      REPLIT_DOMAIN: process.env.REPLIT_DOMAINS,
+      NODE_VERSION: process.version
+    };
+
+    // SSL-specific diagnostics
+    const sslDiagnostics = {
+      requestProtocol: req.protocol,
+      secure: req.secure,
+      proxyProtocol: req.headers["x-forwarded-proto"],
+      host: req.headers.host,
+      referrer: req.headers.referer || '',
+      rawProtocolHeader: req.headers.protocol,
+      isReplitDomain: req.headers.host?.includes('replit')
+    };
+
+    // Mobile detection
+    const userAgent = req.headers["user-agent"] || '';
+    const isMobile = /Mobile|Android|iPhone|iPad|iPod|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);
+    const isTablet = /iPad|Android(?!.*Mobile)|Tablet/i.test(userAgent);
+    const isReplitApp = /Replit|replit.com/i.test(userAgent);
+    
+    // Full response with all diagnostics
     res.json({
       status: "ok",
       timestamp: new Date().toISOString(),
       server: "DogeWallet",
-      environment: process.env.NODE_ENV,
-      requestDetails: {
-        protocol: req.protocol,
-        host: req.headers.host,
-        userAgent: req.headers["user-agent"],
-        secure: req.secure,
-        forwardedProto: req.headers["x-forwarded-proto"]
-      },
+      version: "1.0.0",
       features: {
         drc20: true,
         inscriptions: true,
-        ai: true
+        ai: true,
+        textMode: true,
+        sslBypass: true,
+        httpCompatibility: true
+      },
+      diagnostics: {
+        ssl: sslDiagnostics,
+        environment: envInfo,
+        device: {
+          userAgent,
+          isMobile,
+          isTablet,
+          isReplitApp,
+          isReplitWebview: isMobile && isReplitApp
+        },
+        server: {
+          uptime: process.uptime(),
+          memoryUsage: process.memoryUsage(),
+          pid: process.pid
+        }
+      },
+      alternativeEndpoints: {
+        textMode: "/text/",
+        sslCheck: "/ssl-check",
+        httpMode: "/?mode=http",
+        bypassMode: "/?bypass=true"
       }
     });
   });
-
-  // SSL check endpoint
+  
+  // SSL protocol diagnostic endpoint 
   app.get("/api/ssl-check", (req, res) => {
-    const userAgent = req.headers["user-agent"] || "";
-    const protocol = req.headers["x-forwarded-proto"] || req.protocol;
-    const host = req.headers.host || "";
+    // Create a detailed report of the SSL connection
+    const sslInfo = {
+      protocol: req.protocol,
+      secure: req.secure,
+      forwardedProto: req.headers["x-forwarded-proto"],
+      host: req.headers.host,
+      headers: req.headers,
+      tlsSocket: (req.socket as any).encrypted ? "TLS enabled" : "No TLS",
+      cipher: (req.socket as any).getCipher ? (req.socket as any).getCipher() : "Cannot detect cipher",
+      timestamp: new Date().toISOString()
+    };
     
     res.json({
-      status: "ok",
-      timestamp: new Date().toISOString(),
-      sslInfo: {
-        protocol,
-        isSecure: protocol === "https",
-        host,
-        headers: req.headers,
-        userAgent,
-        isMobile: /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent),
-        isReplitApp: /Replit/i.test(userAgent),
-        isReplitWebview: /Replit/i.test(userAgent) && /Mobile/i.test(userAgent)
-      }
+      status: "complete", 
+      sslInfo,
+      userAgent: req.headers["user-agent"],
+      recommendations: [
+        { 
+          condition: "Mobile + Replit App", 
+          solution: "Use Text Mode for best compatibility" 
+        },
+        { 
+          condition: "SSL Protocol Error", 
+          solution: "Try HTTP Mode or Bypass SSL Checks" 
+        },
+        {
+          condition: "Full Compatibility", 
+          solution: "Standard app access should work fine" 
+        }
+      ]
     });
   });
+  
+  // Plain text status endpoint - most compatible across all browsers
+  app.get("/api/status.txt", (req, res) => {
+    res.setHeader('Content-Type', 'text/plain');
+    res.send(`DogeWallet API Status: OK\nTime: ${new Date().toISOString()}\nServer: Running\nSSL: ${req.secure ? 'Enabled' : 'Disabled'}`);
+  });
+
+  // SSL check endpoint already defined above
 
   // Add a simple text-based view fallback for low-bandwidth or compatibility situations
   app.get("/text", (req, res) => {
-    res.redirect("/text/");
+    // Don't redirect if we're coming from /text/ to avoid loops
+    if (req.headers.referer && req.headers.referer.includes('/text/')) {
+      // Serve the text mode content directly
+      serveTextMode(req, res);
+    } else {
+      res.redirect("/text/");
+    }
   });
 
   app.get("/text/", (req, res) => {
@@ -423,6 +494,47 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     res.send(htmlContent);
   });
 
+  // Debug endpoint for headers and protocol information
+  app.get("/api/debug", (req, res) => {
+    const userAgent = req.headers["user-agent"] || "";
+    const protocol = req.headers["x-forwarded-proto"] || req.protocol;
+    const host = req.headers.host || "";
+    const isReplitDomain = host.includes("replit.dev") || host.includes("repl.co");
+    const isReplitApp = userAgent.includes("Replit");
+    const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
+    const isReplitWebview = isReplitApp && isMobile;
+    
+    res.json({
+      status: "ok",
+      timestamp: new Date().toISOString(),
+      protocol,
+      host,
+      isReplitDomain,
+      isReplitWebview,
+      headers: req.headers
+    });
+  });
+
+  // Cookie test endpoint for diagnostics
+  app.get("/api/cookie-test", (req, res) => {
+    // Set a test cookie
+    res.cookie('doge_test', 'wow_such_cookie', { 
+      maxAge: 60000, 
+      httpOnly: true,
+      secure: req.secure 
+    });
+    
+    // Check if we have any cookies
+    const hasCookies = Object.keys(req.cookies || {}).length > 0;
+    const testCookiePresent = req.cookies && req.cookies.doge_test === 'wow_such_cookie';
+    
+    res.json({
+      cookiesEnabled: hasCookies || testCookiePresent,
+      cookies: req.cookies || {},
+      testCookieSet: true
+    });
+  });
+
   // Route to determine if the server is available from a Replit webview
   app.get("/replit-check", (req, res) => {
     const userAgent = req.headers["user-agent"] || "";
@@ -446,6 +558,11 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
   // Route to serve the SSL check page
   app.get("/ssl-check", (req, res) => {
     res.sendFile(path.join(process.cwd(), "public/ssl-check.html"));
+  });
+  
+  // Route to serve the mobile entry page
+  app.get("/mobile-entry", (req, res) => {
+    res.sendFile(path.join(process.cwd(), "public/mobile-entry.html"));
   });
 
   // Add convenience routes for static test files

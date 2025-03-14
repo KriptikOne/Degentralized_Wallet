@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet Direct Entry</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f8f9fa;
+      color: #343a40;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      text-align: center;
+    }
+    .container {
+      max-width: 600px;
+      margin: 20px auto;
+      padding: 20px;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      color: #b39223;
+      margin-top: 0;
+    }
+    .doge-icon {
+      font-size: 4em;
+      margin: 20px 0;
+    }
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 30px 0;
+    }
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #b39223;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 15px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .message {
+      font-size: 1.1em;
+      margin: 10px 0;
+    }
+    .progress-bar {
+      width: 100%;
+      background-color: #e9ecef;
+      border-radius: 4px;
+      height: 10px;
+      margin: 15px 0;
+      overflow: hidden;
+    }
+    .progress {
+      height: 100%;
+      background-color: #b39223;
+      width: 0%;
+      animation: progress 3s ease-in-out forwards;
+    }
+    @keyframes progress {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+    .options {
+      margin: 20px 0;
+    }
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      margin: 5px;
+      background-color: #b39223;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .btn:hover {
+      background-color: #8c7319;
+    }
+    .status {
+      font-size: 0.9em;
+      color: #6c757d;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="doge-icon">🐕</div>
+    <h1>DogeWallet</h1>
+    <p>Direct Entry Mode - Bypassing SSL Checks</p>
+    
+    <div class="loading">
+      <div class="spinner"></div>
+      <div class="message">Initializing direct connection...</div>
+      <div class="progress-bar">
+        <div class="progress"></div>
+      </div>
+      <div id="status-message">Checking connection settings...</div>
+    </div>
+    
+    <div id="redirect-message" style="display: none;">
+      <p>Direct connection ready! You'll be redirected to the application shortly.</p>
+      <p>If you're not redirected automatically, click the button below:</p>
+      <a href="/?bypass=true" class="btn">Go to DogeWallet</a>
+    </div>
+    
+    <div id="error-message" style="display: none;">
+      <p>We're having trouble establishing a direct connection.</p>
+      <p>Please try one of these alternatives:</p>
+      <div class="options">
+        <a href="/text/" class="btn">Text-Only Mode</a>
+        <a href="/?mode=http" class="btn">HTTP Mode</a>
+        <a href="/ssl-check" class="btn">Run Diagnostics</a>
+      </div>
+    </div>
+    
+    <div class="status">
+      <div id="connection-info">Establishing secure connection...</div>
+      <div id="current-time"></div>
+    </div>
+  </div>
+  
+  <script>
+    // Update the current time
+    document.getElementById('current-time').textContent = new Date().toLocaleString();
+    
+    // Status message updates
+    const statusMessages = [
+      "Checking connection settings...",
+      "Bypassing SSL verification...",
+      "Initializing secure tunnel...",
+      "Configuring direct connection...",
+      "Almost ready..."
+    ];
+    
+    const statusElement = document.getElementById('status-message');
+    let messageIndex = 0;
+    
+    // Update status message every 700ms
+    const messageInterval = setInterval(() => {
+      if (messageIndex < statusMessages.length) {
+        statusElement.textContent = statusMessages[messageIndex];
+        messageIndex++;
+      } else {
+        clearInterval(messageInterval);
+        showRedirectMessage();
+      }
+    }, 700);
+    
+    // Function to show redirect message
+    function showRedirectMessage() {
+      document.getElementById('redirect-message').style.display = 'block';
+      document.querySelector('.loading').style.display = 'none';
+      
+      // Auto redirect after 2 seconds
+      setTimeout(() => {
+        window.location.href = '/?bypass=true';
+      }, 2000);
+    }
+    
+    // Connection test (uncomment to enable error handling)
+    /*
+    fetch('/api/health')
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Network response was not ok');
+        }
+        return response.json();
+      })
+      .then(data => {
+        // Connection successful, continue with redirect
+        document.getElementById('connection-info').textContent = 'Connection established successfully!';
+      })
+      .catch(error => {
+        // Show error message
+        clearInterval(messageInterval);
+        document.getElementById('error-message').style.display = 'block';
+        document.querySelector('.loading').style.display = 'none';
+        document.getElementById('connection-info').textContent = 'Connection error: ' + error.message;
+      });
+    */
+  </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet - Text Mode</title>
+  <style>
+    body {
+      font-family: 'Courier New', monospace;
+      background-color: #f0f0f0;
+      color: #333;
+      margin: 0;
+      padding: 15px;
+      line-height: 1.4;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+    }
+    h1, h2, h3 {
+      color: #b39223;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 15px;
+    }
+    .menu {
+      margin: 15px 0;
+      padding: 0;
+    }
+    .menu li {
+      list-style: none;
+      margin-bottom: 8px;
+    }
+    .menu a {
+      display: block;
+      padding: 10px;
+      background-color: #f9f9f9;
+      color: #333;
+      text-decoration: none;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+    }
+    .menu a:hover {
+      background-color: #eee;
+    }
+    .wallet-info {
+      background-color: #f9f9f9;
+      padding: 15px;
+      border-radius: 5px;
+      margin: 15px 0;
+      border: 1px solid #ddd;
+    }
+    .transactions {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px 0;
+    }
+    .transactions th, .transactions td {
+      padding: 8px;
+      text-align: left;
+      border-bottom: 1px solid #ddd;
+    }
+    .transactions th {
+      background-color: #f2f2f2;
+    }
+    .status {
+      padding: 8px;
+      background-color: #b39223;
+      color: white;
+      border-radius: 5px;
+      margin-top: 20px;
+      font-size: 0.9em;
+    }
+    #currentTime {
+      font-size: 0.8em;
+      color: #777;
+      text-align: right;
+    }
+    .doge-ascii {
+      font-family: monospace;
+      white-space: pre;
+      line-height: 1;
+      font-size: 0.7em;
+      text-align: center;
+      margin: 20px 0;
+      color: #b39223;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="doge-ascii">
+          ▄              ▄
+         ▌▒█           ▄▀▒▌
+         ▌▒▒█        ▄▀▒▒▒▐
+        ▐▄▀▒▒▀▀▀▀▄▄▄▀▒▒▒▒▒▐
+      ▄▄▀▒░▒▒▒▒▒▒▒▒▒█▒▒▄█▒▐
+    ▄▀▒▒▒░░░▒▒▒░░░▒▒▒▀██▀▒▌
+   ▐▒▒▒▄▄▒▒▒▒░░░▒▒▒▒▒▒▒▀▄▒▒▌
+   ▌░░▌█▀▒▒▒▒▒▄▀█▄▒▒▒▒▒▒▒█▒▐
+  ▐░░░▒▒▒▒▒▒▒▒▌██▀▒▒░░░▒▒▒▀▄▌
+  ▌░▒▄██▄▒▒▒▒▒▒▒▒▒░░░░░░▒▒▒▒▌
+ ▌▒▀▐▄█▄█▌▄░▀▒▒░░░░░░░░░░▒▒▒▐
+ ▐▒▒▐▀▐▀▒░▄▄▒▄▒▒▒▒▒▒░▒░▒░▒▒▒▒▌
+ ▐▒▒▒▀▀▄▄▒▒▒▄▒▒▒▒▒▒▒▒░▒░▒░▒▒▐
+  ▌▒▒▒▒▒▒▀▀▀▒▒▒▒▒▒░▒░▒░▒░▒▒▒▌
+  ▐▒▒▒▒▒▒▒▒▒▒▒▒▒▒░▒░▒░▒▒▄▒▒▐
+   ▀▄▒▒▒▒▒▒▒▒▒▒▒░▒░▒░▒▄▒▒▒▒▌
+     ▀▄▒▒▒▒▒▒▒▒▒▒▄▄▄▀▒▒▒▒▄▀
+       ▀▄▄▄▄▄▄▀▀▀▒▒▒▒▒▄▄▀
+          ▒▒▒▒▒▒▒▒▒▒▀▀
+      </div>
+      <h1>DogeWallet</h1>
+      <p>Text Mode Interface (SSL-Compatible)</p>
+      <div id="currentTime"></div>
+    </div>
+
+    <div class="wallet-info">
+      <h3>Current Wallet</h3>
+      <p><strong>Address:</strong> <span id="walletAddress">D8VnW89twbFDJbEhmxcfVQVz6RGYQk4iU5</span></p>
+      <p><strong>Balance:</strong> <span id="walletBalance">420.69 DOGE</span></p>
+      <p><strong>USD Value:</strong> <span id="usdValue">$42.07</span></p>
+    </div>
+
+    <h3>Menu</h3>
+    <ul class="menu">
+      <li><a href="send.html">Send Dogecoin</a></li>
+      <li><a href="receive.html">Receive Dogecoin</a></li>
+      <li><a href="transactions.html">Transaction History</a></li>
+      <li><a href="inscriptions.html">View Inscriptions</a></li>
+      <li><a href="settings.html">Settings</a></li>
+      <li><a href="contacts.html">Manage Contacts</a></li>
+      <li><a href="../?mode=http">Switch to Full Mode</a></li>
+    </ul>
+
+    <h3>Recent Transactions</h3>
+    <table class="transactions">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Received</td>
+          <td>+50 DOGE</td>
+          <td>Today, 2:30 PM</td>
+        </tr>
+        <tr>
+          <td>Sent</td>
+          <td>-10 DOGE</td>
+          <td>Yesterday, 10:15 AM</td>
+        </tr>
+        <tr>
+          <td>Received</td>
+          <td>+69 DOGE</td>
+          <td>Mar 12, 9:01 AM</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="status">
+      Connected to Dogecoin network (v1.14.6) • Exchange rate: 1 DOGE = $0.1001
+    </div>
+  </div>
+
+  <script>
+    // Update current time
+    function updateTime() {
+      const now = new Date();
+      document.getElementById('currentTime').textContent = now.toLocaleString();
+    }
+    
+    // Initial load and periodic updates
+    updateTime();
+    setInterval(updateTime, 30000);
+    
+    // We'll add more functionality here as needed
+    document.addEventListener('DOMContentLoaded', function() {
+      // Check if there's actual wallet data in localStorage
+      const currentWalletId = localStorage.getItem('currentWallet');
+      const walletsStr = localStorage.getItem('wallets');
+      
+      if (currentWalletId && walletsStr) {
+        try {
+          const wallets = JSON.parse(walletsStr);
+          const currentWallet = wallets.find(w => w.id === parseInt(currentWalletId));
+          
+          if (currentWallet) {
+            document.getElementById('walletAddress').textContent = currentWallet.address;
+            // Use the wallet's balance if available, otherwise keep the demo amount
+            if (currentWallet.balance) {
+              document.getElementById('walletBalance').textContent = `${currentWallet.balance} DOGE`;
+              // Calculate approximate USD value (demo conversion rate)
+              const usdValue = (parseFloat(currentWallet.balance) * 0.1001).toFixed(2);
+              document.getElementById('usdValue').textContent = `$${usdValue}`;
+            }
+          }
+        } catch (e) {
+          console.error('Error parsing wallet data', e);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

@@ -3,198 +3,293 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DogeWallet - SSL Connection Check</title>
+  <title>DogeWallet - SSL Check</title>
   <style>
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background-color: #f7f8fa;
-      color: #333;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8f9fa;
+      color: #212529;
       margin: 0;
       padding: 20px;
-      line-height: 1.6;
+      line-height: 1.5;
     }
     .container {
-      max-width: 600px;
+      max-width: 800px;
       margin: 0 auto;
       background-color: white;
-      border-radius: 12px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-      padding: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      padding: 20px;
     }
-    h1 {
-      font-size: 24px;
-      color: #ba9f33;
+    h1, h2, h3 {
+      color: #b39223;
+    }
+    .header {
       text-align: center;
-      margin-top: 0;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 15px;
     }
-    .logo {
-      display: block;
-      width: 120px;
-      height: 120px;
-      margin: 0 auto 20px;
-    }
-    .status-card {
-      background-color: #f0f0f0;
+    .result-card {
+      border: 1px solid #ddd;
       border-radius: 8px;
       padding: 15px;
+      margin-bottom: 15px;
+      background-color: #f9f9f9;
+    }
+    .success {
+      border-left: 4px solid #28a745;
+    }
+    .warning {
+      border-left: 4px solid #ffc107;
+    }
+    .error {
+      border-left: 4px solid #dc3545;
+    }
+    pre {
+      background-color: #f8f9fa;
+      border: 1px solid #eee;
+      border-radius: 4px;
+      padding: 10px;
+      overflow-x: auto;
+      font-size: 0.9em;
+    }
+    button {
+      background-color: #b39223;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 10px 15px;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-bottom: 10px;
+    }
+    button:hover {
+      background-color: #8c7319;
+    }
+    .button-group {
       margin: 20px 0;
     }
-    .status-heading {
+    #testResults {
+      margin-top: 20px;
+    }
+    .logo {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .logo img {
+      max-width: 100px;
+      height: auto;
+    }
+    .result-item {
       display: flex;
       align-items: center;
       margin-bottom: 10px;
     }
-    .status-icon {
+    .result-icon {
       width: 24px;
       height: 24px;
       margin-right: 10px;
-    }
-    .btn {
-      display: inline-block;
-      background-color: #ba9f33;
-      color: white;
-      padding: 12px 20px;
       text-align: center;
-      text-decoration: none;
-      border-radius: 6px;
-      font-weight: 500;
-      margin: 5px 0;
-      transition: background-color 0.2s;
-      border: none;
-      cursor: pointer;
-      width: 100%;
+      line-height: 24px;
+      border-radius: 50%;
     }
-    .btn-secondary {
-      background-color: #f0f0f0;
-      color: #333;
+    .result-icon.success {
+      background-color: #28a745;
+      color: white;
     }
-    .btn:hover {
-      background-color: #a28c2d;
+    .result-icon.error {
+      background-color: #dc3545;
+      color: white;
     }
-    .btn-secondary:hover {
-      background-color: #e0e0e0;
-    }
-    .info-text {
-      font-size: 0.9rem;
-      color: #666;
-    }
-    .error-details {
-      background-color: #fff8f8;
-      border-left: 3px solid #ffcccc;
-      padding: 10px;
-      font-family: monospace;
-      font-size: 0.8rem;
-      overflow-x: auto;
-      margin: 10px 0;
-    }
-    .protocol-badge {
-      display: inline-block;
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-size: 0.7rem;
-      font-weight: bold;
-      margin-left: 5px;
-    }
-    .protocol-https {
-      background-color: #e6f7e6;
-      color: #2e7d32;
-    }
-    .protocol-http {
-      background-color: #fff8e1;
-      color: #ff8f00;
-    }
-    .options-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 20px;
-    }
-    @media (max-width: 480px) {
-      .options-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    #userAgent {
-      word-break: break-all;
+    .result-icon.warning {
+      background-color: #ffc107;
+      color: black;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <img src="https://upload.wikimedia.org/wikipedia/en/d/d0/Dogecoin_Logo.png" alt="Doge Logo" class="logo">
-    <h1>DogeWallet - Connection Check</h1>
-    
-    <div class="status-card">
-      <div class="status-heading">
-        <svg class="status-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#ff8f00">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
-        </svg>
-        <h3>SSL Connection Issue Detected</h3>
+    <div class="header">
+      <div class="logo">
+        <!-- Doge icon as emoji -->
+        <div style="font-size: 4em;">🐕</div>
       </div>
-      <p>We've detected a potential SSL/TLS connection issue in your Replit mobile app webview. This might occur due to certificate verification challenges in the embedded browser environment.</p>
+      <h1>DogeWallet SSL Diagnostic</h1>
+      <p>Check your connection's SSL compatibility</p>
     </div>
-    
-    <div>
-      <h3>Connection Details</h3>
-      <p>Protocol: <span id="protocol" class="protocol-badge protocol-http">HTTP</span></p>
-      <p>Browser: <span id="browserInfo">Detecting...</span></p>
-      <p>Device: <span id="deviceInfo">Detecting...</span></p>
-      <p class="info-text">User Agent: <span id="userAgent">Detecting...</span></p>
-    </div>
-    
-    <div>
-      <h3>Continue to DogeWallet</h3>
-      <p>Choose one of the following options to proceed:</p>
-      
-      <div class="options-grid">
-        <a href="/?bypass=true" class="btn">Standard Mode</a>
-        <a href="/?mode=http" class="btn">HTTP Mode</a>
-        <a href="/text/" class="btn btn-secondary">Text-Only View</a>
-        <a href="/?debug=ssl" class="btn btn-secondary">Debug Info</a>
+
+    <div class="result-card">
+      <h3>Current Connection Status</h3>
+      <div class="result-item">
+        <div id="protocolIcon" class="result-icon">?</div>
+        <div>Protocol: <strong id="protocol">Checking...</strong></div>
       </div>
-      
-      <p class="info-text" style="margin-top: 20px;">For optimal experience, we recommend using a standard browser like Chrome or Safari instead of the Replit app webview.</p>
+      <div class="result-item">
+        <div id="secureIcon" class="result-icon">?</div>
+        <div>Secure Connection: <strong id="isSecure">Checking...</strong></div>
+      </div>
+      <div class="result-item">
+        <div id="originIcon" class="result-icon">?</div>
+        <div>Origin: <strong id="origin">Checking...</strong></div>
+      </div>
+      <div class="result-item">
+        <div id="tlsIcon" class="result-icon">?</div>
+        <div>TLS Version: <strong id="tlsVersion">Checking...</strong></div>
+      </div>
     </div>
+
+    <div class="button-group">
+      <h3>Connection Options</h3>
+      <button id="textMode">Text Mode (Most Compatible)</button>
+      <button id="httpMode">HTTP Mode</button>
+      <button id="bypassMode">Bypass SSL Checks</button>
+      <button id="normalMode">Try Full App</button>
+    </div>
+
+    <div class="result-card">
+      <h3>Device Information</h3>
+      <div id="deviceInfo">
+        <p><strong>User Agent:</strong> <span id="userAgent">Loading...</span></p>
+        <p><strong>Platform:</strong> <span id="platform">Loading...</span></p>
+        <p><strong>Browser:</strong> <span id="browser">Loading...</span></p>
+        <p><strong>Replit App:</strong> <span id="isReplitApp">Loading...</span></p>
+      </div>
+    </div>
+
+    <div id="testResults"></div>
   </div>
 
   <script>
-    // Detect and display browser/device info
     document.addEventListener('DOMContentLoaded', function() {
+      // Get elements
+      const protocol = document.getElementById('protocol');
+      const isSecure = document.getElementById('isSecure');
+      const origin = document.getElementById('origin');
+      const tlsVersion = document.getElementById('tlsVersion');
+      const userAgent = document.getElementById('userAgent');
+      const platform = document.getElementById('platform');
+      const browser = document.getElementById('browser');
+      const isReplitApp = document.getElementById('isReplitApp');
+      
+      // Icons
+      const protocolIcon = document.getElementById('protocolIcon');
+      const secureIcon = document.getElementById('secureIcon');
+      const originIcon = document.getElementById('originIcon');
+      const tlsIcon = document.getElementById('tlsIcon');
+      
+      // Buttons
+      const textModeBtn = document.getElementById('textMode');
+      const httpModeBtn = document.getElementById('httpMode');
+      const bypassModeBtn = document.getElementById('bypassMode');
+      const normalModeBtn = document.getElementById('normalMode');
+      
+      // Display connection info
+      const isHttps = window.location.protocol === 'https:';
+      protocol.textContent = window.location.protocol;
+      protocolIcon.textContent = isHttps ? '✓' : '✗';
+      protocolIcon.className = 'result-icon ' + (isHttps ? 'success' : 'error');
+      
+      isSecure.textContent = isHttps ? 'Yes' : 'No';
+      secureIcon.textContent = isHttps ? '✓' : '✗';
+      secureIcon.className = 'result-icon ' + (isHttps ? 'success' : 'error');
+      
+      origin.textContent = window.location.origin;
+      originIcon.textContent = '✓';
+      originIcon.className = 'result-icon success';
+      
+      // TLS version detection - this is approximation since direct JS access is limited
+      let estimatedTLS = 'Unknown';
+      if (isHttps) {
+        // Modern browser features can suggest TLS versions
+        if (window.crypto && window.crypto.subtle) {
+          estimatedTLS = 'TLS 1.2 or higher';
+          tlsIcon.textContent = '✓';
+          tlsIcon.className = 'result-icon success';
+        } else {
+          estimatedTLS = 'TLS 1.0 or 1.1 (outdated)';
+          tlsIcon.textContent = '⚠';
+          tlsIcon.className = 'result-icon warning';
+        }
+      } else {
+        estimatedTLS = 'N/A (not using HTTPS)';
+        tlsIcon.textContent = '✗';
+        tlsIcon.className = 'result-icon error';
+      }
+      tlsVersion.textContent = estimatedTLS;
+      
+      // Device info
+      userAgent.textContent = navigator.userAgent;
+      platform.textContent = navigator.platform;
+      
+      // Detect browser
       const ua = navigator.userAgent;
-      document.getElementById('userAgent').textContent = ua;
-      
-      // Protocol detection
-      const protocol = window.location.protocol;
-      const protocolElem = document.getElementById('protocol');
-      protocolElem.textContent = protocol === 'https:' ? 'HTTPS' : 'HTTP';
-      protocolElem.className = protocol === 'https:' ? 'protocol-badge protocol-https' : 'protocol-badge protocol-http';
-      
-      // Browser detection
-      let browserInfo = 'Unknown Browser';
-      if (ua.indexOf('Chrome') > -1 && ua.indexOf('Edg') === -1) {
-        browserInfo = 'Google Chrome';
-      } else if (ua.indexOf('Safari') > -1 && ua.indexOf('Chrome') === -1) {
-        browserInfo = 'Safari';
-      } else if (ua.indexOf('Firefox') > -1) {
-        browserInfo = 'Firefox';
-      } else if (ua.indexOf('Edg') > -1) {
-        browserInfo = 'Microsoft Edge';
-      } else if (ua.indexOf('Replit') > -1) {
-        browserInfo = 'Replit App Webview';
+      let browserName = 'Unknown';
+      if (ua.includes('Chrome') && !ua.includes('Edg') && !ua.includes('OPR')) {
+        browserName = 'Chrome';
+      } else if (ua.includes('Firefox')) {
+        browserName = 'Firefox';
+      } else if (ua.includes('Safari') && !ua.includes('Chrome')) {
+        browserName = 'Safari';
+      } else if (ua.includes('Edg')) {
+        browserName = 'Edge';
+      } else if (ua.includes('OPR')) {
+        browserName = 'Opera';
       }
-      document.getElementById('browserInfo').textContent = browserInfo;
+      browser.textContent = browserName;
       
-      // Device detection
-      let deviceInfo = 'Desktop';
-      if (/iPhone|iPad|iPod/i.test(ua)) {
-        deviceInfo = 'iOS';
-      } else if (/Android/i.test(ua)) {
-        deviceInfo = 'Android';
+      // Detect if using Replit app
+      const isReplit = ua.includes('Replit') || ua.includes('replit.com');
+      isReplitApp.textContent = isReplit ? 'Yes' : 'No';
+      
+      // Button handlers
+      textModeBtn.addEventListener('click', function() {
+        window.location.href = '/text/';
+      });
+      
+      httpModeBtn.addEventListener('click', function() {
+        window.location.href = '/?mode=http';
+      });
+      
+      bypassModeBtn.addEventListener('click', function() {
+        window.location.href = '/?bypass=true';
+      });
+      
+      normalModeBtn.addEventListener('click', function() {
+        window.location.href = '/';
+      });
+      
+      // Extra diagnostics - fetch test
+      function runConnectivityTest() {
+        const testResults = document.getElementById('testResults');
+        testResults.innerHTML = '<div class="result-card"><h3>Connectivity Test Results</h3><p>Testing connection...</p></div>';
+        
+        // Test fetch to API endpoint
+        fetch('/api/health')
+          .then(response => response.json())
+          .then(data => {
+            testResults.innerHTML = `
+              <div class="result-card success">
+                <h3>✅ API Connection Successful</h3>
+                <p>The application is able to communicate with the server API.</p>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+              </div>
+            `;
+          })
+          .catch(error => {
+            testResults.innerHTML = `
+              <div class="result-card error">
+                <h3>❌ API Connection Failed</h3>
+                <p>The application was unable to communicate with the server API.</p>
+                <p><strong>Error:</strong> ${error.message}</p>
+                <p>Try using Text Mode for better compatibility.</p>
+              </div>
+            `;
+          });
       }
-      if (/Mobile/i.test(ua)) {
-        deviceInfo += ' Mobile';
-      }
-      document.getElementById('deviceInfo').textContent = deviceInfo;
+      
+      // Run connectivity test
+      runConnectivityTest();
     });
   </script>
 </body>

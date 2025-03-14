@@ -10,6 +10,39 @@ app.use(express.urlencoded({ extended: false }));
 // Apply SSL and security configuration
 configureSSL(app);
 
+// SSL Protocol Error Handler Middleware - runs before other middleware
+app.use((req, res, next) => {
+  const referer = req.headers.referer || '';
+  const userAgent = req.headers['user-agent'] || '';
+  const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
+  const isReplitApp = /Replit|replit.com/i.test(userAgent);
+  
+  // Handle SSL Protocol Error cases
+  if (req.path === '/' || req.path === '/index.html') {
+    // If there's an SSL error in the URL or query parameter
+    if (referer.includes('ERR_SSL_PROTOCOL_ERROR') || 
+        req.query.ssl_error === 'true' || 
+        (isReplitApp && isMobile)) {
+      // Send the mobile-friendly HTML page that should work without SSL
+      return res.sendFile('public/no-ssl.html', { root: process.cwd() });
+    }
+    
+    // Special direct entry - an alternative entry point
+    if (req.query.direct === 'true') {
+      return res.sendFile('public/replit-direct.html', { root: process.cwd() });
+    }
+    
+    // HTTP compatibility mode
+    if (req.query.mode === 'http') {
+      // Continue to the app, but use HTTP mode
+      return next();
+    }
+  }
+  
+  // Otherwise continue to the normal app flow
+  next();
+});
+
 // Enhanced Mobile/Device detection middleware
 app.use((req, res, next) => {
   const userAgent = req.headers['user-agent'] || '';
