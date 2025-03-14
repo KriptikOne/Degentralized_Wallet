@@ -5,6 +5,11 @@ import { insertWalletSchema, insertTransactionSchema, insertContactSchema } from
 import { z } from "zod";
 import fetch from "node-fetch";
 import path from "path";
+import { fileURLToPath } from "url";
+
+// Create __dirname equivalent for ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export function registerRoutes(app: Express): Server {
   // AI Token route
