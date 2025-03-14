@@ -22,6 +22,86 @@ export function registerRoutes(app: Express): Server {
     res.json({ token });
   });
   
+  // Unified test endpoint for all providers
+  app.post("/api/test-ai-provider", async (req, res) => {
+    try {
+      const { provider, message, apiKey, endpoint } = req.body;
+      
+      if (!provider) {
+        return res.status(400).json({ error: "Provider is required" });
+      }
+      
+      if (!message) {
+        return res.status(400).json({ error: "Message is required" });
+      }
+      
+      if (!apiKey && provider !== "public") {
+        return res.status(400).json({ error: "API key is required for non-public providers" });
+      }
+      
+      // Forward to the appropriate provider-specific endpoint
+      let targetEndpoint;
+      switch (provider) {
+        case "openai":
+          targetEndpoint = "/api/test-openai";
+          break;
+        case "anthropic":
+        case "claude":
+          targetEndpoint = "/api/test-anthropic";
+          break;
+        case "gemini":
+          targetEndpoint = "/api/test-gemini";
+          break;
+        case "grok":
+          targetEndpoint = "/api/test-grok";
+          break;
+        case "perplexity":
+          targetEndpoint = "/api/test-perplexity";
+          break;
+        case "mistral":
+          targetEndpoint = "/api/test-mistral";
+          break;
+        case "replit":
+          targetEndpoint = "/api/test-replit";
+          break;
+        case "custom":
+          targetEndpoint = "/api/test-custom";
+          break;
+        case "public":
+          // Use Replit's public token
+          targetEndpoint = "/api/test-replit";
+          // Use the Replit token from environment
+          req.body.apiKey = process.env.REPLIT_AI_TOKEN;
+          break;
+        default:
+          return res.status(400).json({ error: "Unsupported provider" });
+      }
+      
+      // Forward the request to the appropriate endpoint
+      const response = await fetch(`http://localhost:${process.env.PORT || 5000}${targetEndpoint}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(req.body)
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        return res.status(response.status).json({ 
+          error: `Error from ${provider} API`, 
+          details: errorData 
+        });
+      }
+      
+      const data = await response.json();
+      return res.json(data);
+    } catch (error) {
+      console.error(`Error in unified test endpoint:`, error);
+      return res.status(500).json({ error: "Error testing AI provider", details: String(error) });
+    }
+  });
+  
   // Test Gemini API endpoint
   app.post("/api/test-gemini", async (req, res) => {
     try {
@@ -73,6 +153,362 @@ export function registerRoutes(app: Express): Server {
     } catch (error) {
       console.error("Error testing Gemini API:", error);
       return res.status(500).json({ error: "Error testing Gemini API", details: String(error) });
+    }
+  });
+  
+  // Test OpenAI API endpoint
+  app.post("/api/test-openai", async (req, res) => {
+    try {
+      const { message, apiKey } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "gpt-4o",
+          messages: [
+            {
+              role: "system",
+              content: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("OpenAI API error:", errorData);
+        return res.status(response.status).json({ error: "OpenAI API error", details: errorData });
+      }
+      
+      const data = await response.json();
+      console.log("OpenAI response received");
+      
+      return res.json({ 
+        response: data.choices[0].message.content,
+        raw: data
+      });
+    } catch (error) {
+      console.error("Error testing OpenAI API:", error);
+      return res.status(500).json({ error: "Error testing OpenAI API", details: String(error) });
+    }
+  });
+  
+  // Test Anthropic API endpoint
+  app.post("/api/test-anthropic", async (req, res) => {
+    try {
+      const { message, apiKey, model = "claude-3-opus-20240229" } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01'
+        },
+        body: JSON.stringify({
+          model: model,
+          system: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management.",
+          messages: [
+            {
+              role: "user",
+              content: message
+            }
+          ],
+          max_tokens: 1000
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Anthropic API error:", errorData);
+        return res.status(response.status).json({ error: "Anthropic API error", details: errorData });
+      }
+      
+      const data = await response.json();
+      console.log("Anthropic response received");
+      
+      return res.json({ 
+        response: data.content[0].text,
+        raw: data
+      });
+    } catch (error) {
+      console.error("Error testing Anthropic API:", error);
+      return res.status(500).json({ error: "Error testing Anthropic API", details: String(error) });
+    }
+  });
+  
+  // Test Mistral API endpoint
+  app.post("/api/test-mistral", async (req, res) => {
+    try {
+      const { message, apiKey } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "mistral-large-latest",
+          messages: [
+            {
+              role: "system",
+              content: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Mistral API error:", errorData);
+        return res.status(response.status).json({ error: "Mistral API error", details: errorData });
+      }
+      
+      const data = await response.json();
+      console.log("Mistral response received");
+      
+      return res.json({ 
+        response: data.choices[0].message.content,
+        raw: data
+      });
+    } catch (error) {
+      console.error("Error testing Mistral API:", error);
+      return res.status(500).json({ error: "Error testing Mistral API", details: String(error) });
+    }
+  });
+  
+  // Test Perplexity API endpoint
+  app.post("/api/test-perplexity", async (req, res) => {
+    try {
+      const { message, apiKey } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      const response = await fetch("https://api.perplexity.ai/chat/completions", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "mistral-8x7b-instruct",
+          messages: [
+            {
+              role: "system",
+              content: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Perplexity API error:", errorData);
+        return res.status(response.status).json({ error: "Perplexity API error", details: errorData });
+      }
+      
+      const data = await response.json();
+      console.log("Perplexity response received");
+      
+      return res.json({ 
+        response: data.choices[0].message.content,
+        raw: data
+      });
+    } catch (error) {
+      console.error("Error testing Perplexity API:", error);
+      return res.status(500).json({ error: "Error testing Perplexity API", details: String(error) });
+    }
+  });
+  
+  // Test Grok API endpoint
+  app.post("/api/test-grok", async (req, res) => {
+    try {
+      const { message, apiKey } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      const response = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "grok-2-1212",
+          messages: [
+            {
+              role: "system",
+              content: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Grok API error:", errorData);
+        return res.status(response.status).json({ error: "Grok API error", details: errorData });
+      }
+      
+      const data = await response.json();
+      console.log("Grok response received");
+      
+      return res.json({ 
+        response: data.choices[0].message.content,
+        raw: data
+      });
+    } catch (error) {
+      console.error("Error testing Grok API:", error);
+      return res.status(500).json({ error: "Error testing Grok API", details: String(error) });
+    }
+  });
+  
+  // Test Replit AI endpoint
+  app.post("/api/test-replit", async (req, res) => {
+    try {
+      const { message, apiKey } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      const response = await fetch("https://api.replit.com/v2/ai/chat/completions", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "replit-code-v1.5-3b", // Default Replit model
+          messages: [
+            {
+              role: "system",
+              content: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Replit API error:", errorData);
+        return res.status(response.status).json({ error: "Replit API error", details: errorData });
+      }
+      
+      const data = await response.json();
+      console.log("Replit response received");
+      
+      return res.json({ 
+        response: data.choices[0].message.content,
+        raw: data
+      });
+    } catch (error) {
+      console.error("Error testing Replit API:", error);
+      return res.status(500).json({ error: "Error testing Replit API", details: String(error) });
+    }
+  });
+  
+  // Test Custom Model endpoint
+  app.post("/api/test-custom", async (req, res) => {
+    try {
+      const { message, apiKey, endpoint } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      if (!endpoint) {
+        return res.status(400).json({ error: "Endpoint URL is required" });
+      }
+      
+      // Assume OpenAI-compatible API format by default
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: "custom-model", // This should be configured based on the endpoint
+          messages: [
+            {
+              role: "system",
+              content: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Custom API error:", errorData);
+        return res.status(response.status).json({ error: "Custom API error", details: errorData });
+      }
+      
+      const data = await response.json();
+      console.log("Custom model response received");
+      
+      // Try to extract response from standard OpenAI format first
+      if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
+        return res.json({ 
+          response: data.choices[0].message.content,
+          raw: data
+        });
+      }
+      
+      // If not in standard format, return the raw data and let client handle it
+      return res.json({ 
+        response: "Response received in non-standard format. See raw response for details.",
+        raw: data
+      });
+    } catch (error) {
+      console.error("Error testing Custom API:", error);
+      return res.status(500).json({ error: "Error testing Custom API", details: String(error) });
     }
   });
 
