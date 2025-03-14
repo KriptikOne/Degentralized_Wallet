@@ -49,6 +49,13 @@ interface APIKeys {
   openai?: string;
   grok?: string;
   replit?: string;
+  anthropic?: string;
+  gemini?: string;
+  claude?: string;
+  perplexity?: string;
+  mistral?: string;
+  custom?: string;
+  customEndpoint?: string;
 }
 
 interface ExchangeRateAPIKeys {
@@ -380,9 +387,16 @@ export default function Settings() {
                         <SelectValue placeholder="Select AI Provider" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="public">Default Public Model</SelectItem>
                         <SelectItem value="openai">OpenAI</SelectItem>
+                        <SelectItem value="anthropic">Anthropic</SelectItem>
+                        <SelectItem value="claude">Claude</SelectItem>
+                        <SelectItem value="gemini">Gemini</SelectItem>
                         <SelectItem value="grok">Grok AI</SelectItem>
+                        <SelectItem value="perplexity">Perplexity</SelectItem>
+                        <SelectItem value="mistral">Mistral AI</SelectItem>
                         <SelectItem value="replit">Replit AI</SelectItem>
+                        <SelectItem value="custom">Custom Model</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
