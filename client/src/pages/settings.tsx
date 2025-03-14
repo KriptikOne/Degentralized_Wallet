@@ -139,8 +139,11 @@ const DEFAULT_SETTINGS: Settings = {
     model: "crypto-agent-v1",
     apiUrl: "https://api.crypto.com/v1/ai/agents",
     version: "v1",
+    chainId: 240, // Cronos ZkEVM Testnet
     useCryptoData: false,
-    useWalletAnalysis: false
+    useWalletAnalysis: false,
+    useMagicLink: false,
+    enableTracing: false
   }
 };
 
@@ -676,18 +679,18 @@ export default function Settings() {
                   {settings.preferredAIProvider === "cryptoAgent" && (
                     <div className="space-y-6">
                       <div className="space-y-2">
-                        <Label>Crypto.com AI Agent API Key</Label>
+                        <Label>OpenAI API Key for Crypto.com AI Agent</Label>
                         <Input 
                           type="password"
-                          value={settings.apiKeys.cryptoAgent || ""} 
+                          value={settings.apiKeys.openai || ""} 
                           onChange={(e) => setSettings({
                             ...settings, 
-                            apiKeys: {...settings.apiKeys, cryptoAgent: e.target.value}
+                            apiKeys: {...settings.apiKeys, openai: e.target.value}
                           })}
-                          placeholder="crypto-..." 
+                          placeholder="sk-..." 
                         />
                         <p className="text-sm text-muted-foreground">
-                          Get your API key from <a href="https://crypto.com/developers" target="_blank" rel="noopener noreferrer" className="text-primary underline">Crypto.com Developer Portal</a>
+                          Crypto.com AI Agent uses your OpenAI API key to function. Configure it above.
                         </p>
                       </div>
                       
@@ -745,6 +748,33 @@ export default function Settings() {
                           })}
                           placeholder="v1" 
                         />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>Chain ID</Label>
+                        <Select
+                          value={String(settings.cryptoAgentSettings?.chainId || "240")}
+                          onValueChange={(value) => setSettings({
+                            ...settings,
+                            cryptoAgentSettings: {
+                              ...settings.cryptoAgentSettings,
+                              chainId: parseInt(value, 10)
+                            }
+                          })}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select Chain ID" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="25">Cronos EVM Mainnet (25)</SelectItem>
+                            <SelectItem value="338">Cronos EVM Testnet (338)</SelectItem>
+                            <SelectItem value="388">Cronos ZkEVM Mainnet (388)</SelectItem>
+                            <SelectItem value="240">Cronos ZkEVM Testnet (240)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-sm text-muted-foreground">
+                          Chain ID for blockchain queries
+                        </p>
                       </div>
                       
                       <div className="flex items-center space-x-2 pt-2">
