@@ -3,7 +3,10 @@
  * 
  * This file contains constants for blockchain networks used in the application,
  * particularly for the Crypto.com AI Agent integration and wallet interactions.
+ * 
+ * It now includes chain data from chainid.network for comprehensive blockchain support.
  */
+import { importChains } from "../utils/chain-importer";
 
 export enum ChainType {
   EVM = 'evm',
@@ -51,8 +54,8 @@ export const CHAIN_ID = {
   DOGECOIN: 20001
 };
 
-// Chain configurations
-export const CHAINS: Record<number, ChainInfo> = {
+// Static chain configurations for core chains
+export const STATIC_CHAINS: Record<number, ChainInfo> = {
   // Ethereum Mainnet
   [CHAIN_ID.ETHEREUM_MAINNET]: {
     id: CHAIN_ID.ETHEREUM_MAINNET,
@@ -173,6 +176,9 @@ export const CHAINS: Record<number, ChainInfo> = {
   }
 };
 
+// Initialize with static chains first, will be extended with dynamic chains
+export let CHAINS: Record<number, ChainInfo> = { ...STATIC_CHAINS };
+
 // Default chain ID for the application
 export const DEFAULT_CHAIN_ID = CHAIN_ID.CRONOS_ZKEVM_TESTNET;
 
@@ -222,3 +228,30 @@ export const getExplorerAddressUrl = (chainId: number, address: string): string 
   if (!chain) return '';
   return `${chain.blockExplorerAddressLink}${address}`;
 };
+
+// Function to load all chains from chainid.network
+export async function loadAllChains(
+  excludeAPIKeys = true, 
+  excludeLocalhost = true
+): Promise<void> {
+  try {
+    const importedChains = await importChains(excludeAPIKeys, excludeLocalhost);
+    
+    // Merge imported chains with static chains, preferring our static definitions for core chains
+    CHAINS = {
+      ...importedChains,
+      ...STATIC_CHAINS // Our static chains take precedence
+    };
+    
+    console.log(`Loaded ${Object.keys(importedChains).length} chains from chainid.network`);
+  } catch (error) {
+    console.error('Failed to load chains from chainid.network:', error);
+    // Fallback to static chains only
+    CHAINS = { ...STATIC_CHAINS };
+  }
+}
+
+// Immediately load chains on module import
+loadAllChains().catch(error => {
+  console.error('Error during chain loading:', error);
+});
