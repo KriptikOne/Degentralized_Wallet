@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { snapService } from "@/lib/snap-service";
 import { useExchangeRate } from "@/lib/rate-service";
 import { RateDisplayDemo } from "@/components/RateDisplayDemo";
+import { DogeThinking } from "@/components/DogeLoader";
 
 interface HomeProps {
   setShowGuide: (show: boolean) => void;

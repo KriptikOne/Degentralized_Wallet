@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
-import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2 } from "lucide-react";
+import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -108,15 +108,28 @@ export default function NavHeader() {
           {/* Left side - Theme Toggle and Settings */}
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <Button 
-              variant="ghost" 
-              size="icon"
-              onClick={() => navigate("/settings")}
-              title="Settings"
-              className="h-8 w-8 sm:h-9 sm:w-9"
-            >
-              <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  title="Settings"
+                  className="h-8 w-8 sm:h-9 sm:w-9"
+                >
+                  <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem onClick={() => navigate("/settings")}>
+                  <Settings className="mr-2 h-4 w-4" />
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/loading-demo")}>
+                  <LayoutTemplate className="mr-2 h-4 w-4" />
+                  Loading Demo
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           {/* Center - Logo and Name */}
