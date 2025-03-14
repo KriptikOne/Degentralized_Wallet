@@ -116,7 +116,8 @@ export async function getAIResponse(message: string, settings: AISettings): Prom
     if (provider === "gemini") {
       try {
         // Make direct API call to Gemini
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`, {
+        const geminiApiKey = settings.apiKeys.gemini;
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${geminiApiKey}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

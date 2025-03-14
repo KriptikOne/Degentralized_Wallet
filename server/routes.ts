@@ -21,6 +21,60 @@ export function registerRoutes(app: Express): Server {
     }
     res.json({ token });
   });
+  
+  // Test Gemini API endpoint
+  app.post("/api/test-gemini", async (req, res) => {
+    try {
+      const { message, apiKey } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              {
+                text: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations. Keep responses concise and relevant to cryptocurrency management."
+              },
+              {
+                text: message
+              }
+            ]
+          }]
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Gemini API error:", errorData);
+        return res.status(response.status).json({ error: "Gemini API error", details: errorData });
+      }
+      
+      const data = await response.json();
+      console.log("Gemini response received");
+      
+      // Extract the response text from Gemini's response format
+      if (data.candidates && data.candidates.length > 0 && 
+          data.candidates[0].content && data.candidates[0].content.parts && 
+          data.candidates[0].content.parts.length > 0) {
+        return res.json({ 
+          response: data.candidates[0].content.parts[0].text,
+          raw: data
+        });
+      } else {
+        return res.status(500).json({ error: "Unexpected Gemini API response format", data });
+      }
+    } catch (error) {
+      console.error("Error testing Gemini API:", error);
+      return res.status(500).json({ error: "Error testing Gemini API", details: String(error) });
+    }
+  });
 
   // Wallet routes
   app.get("/api/wallets", async (_req, res) => {
