@@ -308,6 +308,46 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Fee rate API endpoint
+  app.get("/api/fee-rate/doge", async (_req, res) => {
+    try {
+      // In a production environment, this would fetch from a Dogecoin node
+      // For now, we'll provide a simulated fee rate based on network factors
+      
+      // Base rate (in DOGE per kB)
+      const baseRate = 0.042;
+      
+      // Simulate network congestion based on time of day and random factors
+      const hour = new Date().getHours();
+      let congestionFactor = 1.0;
+      
+      // Simulate peak hours
+      if ((hour >= 8 && hour <= 10) || (hour >= 16 && hour <= 18)) {
+        congestionFactor += 0.05; // 5% higher fees during peak hours
+      }
+      
+      // Add random variation for realism
+      const randomVariation = Math.random() * 0.2 - 0.1; // -10% to +10% variation
+      const recommendedRate = parseFloat((baseRate * congestionFactor * (1 + randomVariation)).toFixed(4));
+      
+      console.log(`Calculated DOGE fee rate: ${recommendedRate} DOGE/kB (simulated)`);
+      
+      return res.json({
+        rate: recommendedRate,
+        units: "DOGE/kB",
+        source: "node-simulation"
+      });
+    } catch (error) {
+      console.error("Error calculating fee rate:", error);
+      return res.status(500).json({
+        rate: 0.042,
+        units: "DOGE/kB",
+        error: "Failed to calculate fee rate",
+        source: "fallback"
+      });
+    }
+  });
+
   // Health check endpoints
   app.get("/api/health", (_req, res) => {
     res.json({ 

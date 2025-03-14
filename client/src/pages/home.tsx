@@ -1,61 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ShoppingCart, Settings } from "lucide-react";
+import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { snapService } from "@/lib/snap-service";
+import { useExchangeRate } from "@/lib/rate-service";
+import { RateDisplayDemo } from "@/components/RateDisplayDemo";
 
 interface HomeProps {
   setShowGuide: (show: boolean) => void;
-}
-
-// Function to fetch current DOGE to USD exchange rate from our backend
-async function fetchCurrentExchangeRate(): Promise<number> {
-  try {
-    // Use our backend proxy endpoint to avoid CORS issues
-    const response = await fetch("/api/exchange-rate/doge");
-    const data = await response.json();
-    
-    if (data && data.rate) {
-      console.log(`Exchange rate fetched (source: ${data.source}): $${data.rate}`);
-      return data.rate;
-    }
-    
-    throw new Error("Invalid response from exchange rate API");
-  } catch (error) {
-    console.error("Error fetching exchange rate:", error);
-    return 0.204; // Fallback default rate
-  }
 }
 
 export default function Home({ setShowGuide }: HomeProps) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
-  const [dogePrice, setDogePrice] = useState<number>(0.204);
-  const [isRateLoading, setIsRateLoading] = useState(false);
-
-  // Function to update exchange rate
-  async function updateExchangeRate() {
-    setIsRateLoading(true);
-    try {
-      const rate = await fetchCurrentExchangeRate();
-      setDogePrice(rate);
-      console.log("Exchange rate updated:", rate);
-    } catch (error) {
-      console.error("Failed to update exchange rate:", error);
-    } finally {
-      setIsRateLoading(false);
-    }
-  }
-
-  // Fetch exchange rate on component mount
-  useEffect(() => {
-    updateExchangeRate();
-  }, []);
+  const [showRateDemo, setShowRateDemo] = useState(false);
+  
+  // Use our new rate service hook instead of manual state
+  const { rate: dogePrice, isLoading: isRateLoading, update: updateExchangeRate } = useExchangeRate();
 
   // Fetch wallet data
   const { data: wallets = [], isLoading: walletsLoading, refetch: refetchWallets } = useQuery<Wallet[]>({
@@ -170,6 +136,30 @@ export default function Home({ setShowGuide }: HomeProps) {
               <span className="text-xs sm:text-sm">{label}</span>
             </button>
           ))}
+        </div>
+
+        {/* Rate Service Demo Panel */}
+        <div className="space-y-2 bg-amber-50/80 dark:bg-amber-950/30 p-3 sm:p-4 rounded-lg border border-amber-100 dark:border-amber-800/50">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-300">Rate Information</h2>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setShowRateDemo(!showRateDemo)}
+              className="h-8 w-8 p-0"
+            >
+              {showRateDemo ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </Button>
+          </div>
+          
+          {showRateDemo ? (
+            <RateDisplayDemo />
+          ) : (
+            <div className="text-center p-2 text-sm text-muted-foreground">
+              <p>Tap to view detailed rate information</p>
+              <p className="text-xs">Includes exchange rates, fee calculations, and conversions</p>
+            </div>
+          )}
         </div>
 
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
