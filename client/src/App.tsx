@@ -23,6 +23,7 @@ import Shop from "./pages/shop";
 import Scan from "./pages/scan";
 import Send from "./pages/send";
 import Receive from "./pages/receive";
+import LoadingDemo from "./pages/loading-demo";
 import { DogeGuide } from "@/components/DogeGuide";
 
 function Router() {
@@ -49,6 +50,7 @@ function Router() {
           <Route path="/scan" component={Scan} />
           <Route path="/send" component={Send} />
           <Route path="/receive" component={Receive} />
+          <Route path="/loading-demo" component={LoadingDemo} />
           <Route component={NotFound} />
         </Switch>
       </main>

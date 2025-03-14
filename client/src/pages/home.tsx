@@ -70,11 +70,12 @@ export default function Home({ setShowGuide }: HomeProps) {
 
   if (walletsLoading || txLoading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin mr-2">
-          <RefreshCw className="h-6 w-6 text-primary" />
-        </div>
-        <p>Loading wallet information...</p>
+      <div className="flex flex-col justify-center items-center min-h-screen gap-4">
+        <DogeThinking 
+          size="xl" 
+          text="Very wallet... Much loading..."
+          iconColor="text-amber-500"
+        />
       </div>
     );
   }
