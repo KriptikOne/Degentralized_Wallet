@@ -1574,9 +1574,9 @@ Ask: $${exchangeData.ask}`;
       if (chunk === undefined && actualEncoding === undefined && actualCallback === undefined) {
         return originalEnd.call(this);
       } else if (actualEncoding === undefined && actualCallback === undefined) {
-        return originalEnd.call(this, chunk);
+        return originalEnd.call(this, chunk, null, null);
       } else if (actualCallback === undefined) {
-        return originalEnd.call(this, chunk, actualEncoding as BufferEncoding);
+        return originalEnd.call(this, chunk, actualEncoding as BufferEncoding, null);
       } else {
         return originalEnd.call(this, chunk, actualEncoding as BufferEncoding, actualCallback);
       }
