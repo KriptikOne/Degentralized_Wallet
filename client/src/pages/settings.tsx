@@ -54,6 +54,7 @@ interface APIKeys {
   claude?: string;
   perplexity?: string;
   mistral?: string;
+  cryptoAgent?: string;
   custom?: string;
   customEndpoint?: string;
 }
@@ -81,6 +82,19 @@ interface Settings {
     preferSimulatedFeeRate?: boolean;
     feeUpdateFrequency?: string;
   };
+  geminiSettings?: {
+    model: string;
+    useExchange: boolean;
+    temperatureOverride?: number;
+    maxTokensOverride?: number;
+  };
+  cryptoAgentSettings?: {
+    model?: string;
+    apiUrl?: string;
+    version?: string;
+    useCryptoData?: boolean;
+    useWalletAnalysis?: boolean;
+  };
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -106,6 +120,19 @@ const DEFAULT_SETTINGS: Settings = {
     baseFeeRate: "0.042",
     preferSimulatedFeeRate: true,
     feeUpdateFrequency: "30" // 30 seconds default
+  },
+  geminiSettings: {
+    model: "gemini-1.5-flash",
+    useExchange: false,
+    temperatureOverride: 0.7,
+    maxTokensOverride: 1000
+  },
+  cryptoAgentSettings: {
+    model: "crypto-agent-v1",
+    apiUrl: "https://api.crypto.com/v1/ai/agents",
+    version: "v1",
+    useCryptoData: false,
+    useWalletAnalysis: false
   }
 };
 
@@ -396,6 +423,7 @@ export default function Settings() {
                         <SelectItem value="perplexity">Perplexity</SelectItem>
                         <SelectItem value="mistral">Mistral AI</SelectItem>
                         <SelectItem value="replit">Replit AI</SelectItem>
+                        <SelectItem value="cryptoAgent">Crypto.com AI Agent</SelectItem>
                         <SelectItem value="custom">Custom Model</SelectItem>
                       </SelectContent>
                     </Select>
@@ -634,6 +662,122 @@ export default function Settings() {
                         })}
                         placeholder="replit-..." 
                       />
+                    </div>
+                  )}
+                  
+                  {settings.preferredAIProvider === "cryptoAgent" && (
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <Label>Crypto.com AI Agent API Key</Label>
+                        <Input 
+                          type="password"
+                          value={settings.apiKeys.cryptoAgent || ""} 
+                          onChange={(e) => setSettings({
+                            ...settings, 
+                            apiKeys: {...settings.apiKeys, cryptoAgent: e.target.value}
+                          })}
+                          placeholder="crypto-..." 
+                        />
+                        <p className="text-sm text-muted-foreground">
+                          Get your API key from <a href="https://crypto.com/developers" target="_blank" rel="noopener noreferrer" className="text-primary underline">Crypto.com Developer Portal</a>
+                        </p>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>Model</Label>
+                        <Select
+                          value={settings.cryptoAgentSettings?.model || "crypto-agent-v1"}
+                          onValueChange={(value) => setSettings({
+                            ...settings,
+                            cryptoAgentSettings: {
+                              ...settings.cryptoAgentSettings,
+                              model: value
+                            }
+                          })}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select AI Agent Model" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="crypto-agent-v1">Crypto Agent v1</SelectItem>
+                            <SelectItem value="crypto-agent-v1-pro">Crypto Agent v1 Pro</SelectItem>
+                            <SelectItem value="crypto-agent-wallet">Crypto Agent Wallet Edition</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>API URL (Optional)</Label>
+                        <Input 
+                          value={settings.cryptoAgentSettings?.apiUrl || ""} 
+                          onChange={(e) => setSettings({
+                            ...settings, 
+                            cryptoAgentSettings: {
+                              ...settings.cryptoAgentSettings,
+                              apiUrl: e.target.value
+                            }
+                          })}
+                          placeholder="https://api.crypto.com/v1/ai/agents" 
+                        />
+                        <p className="text-sm text-muted-foreground">
+                          Only change if you're using a custom endpoint or different region.
+                        </p>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label>API Version (Optional)</Label>
+                        <Input 
+                          value={settings.cryptoAgentSettings?.version || ""} 
+                          onChange={(e) => setSettings({
+                            ...settings, 
+                            cryptoAgentSettings: {
+                              ...settings.cryptoAgentSettings,
+                              version: e.target.value
+                            }
+                          })}
+                          placeholder="v1" 
+                        />
+                      </div>
+                      
+                      <div className="flex items-center space-x-2 pt-2">
+                        <Switch
+                          id="use-crypto-data"
+                          checked={settings.cryptoAgentSettings?.useCryptoData || false}
+                          onCheckedChange={(checked) => setSettings({
+                            ...settings,
+                            cryptoAgentSettings: {
+                              ...settings.cryptoAgentSettings,
+                              useCryptoData: checked
+                            }
+                          })}
+                        />
+                        <Label htmlFor="use-crypto-data">
+                          Use Crypto Market Data Capabilities
+                        </Label>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        When enabled, DogeSeekAI will use Crypto.com's market data API for accurate cryptocurrency price information.
+                      </p>
+                      
+                      <div className="flex items-center space-x-2 pt-2">
+                        <Switch
+                          id="use-wallet-analysis"
+                          checked={settings.cryptoAgentSettings?.useWalletAnalysis || false}
+                          onCheckedChange={(checked) => setSettings({
+                            ...settings,
+                            cryptoAgentSettings: {
+                              ...settings.cryptoAgentSettings,
+                              useWalletAnalysis: checked
+                            }
+                          })}
+                        />
+                        <Label htmlFor="use-wallet-analysis">
+                          Enable Wallet Analysis
+                        </Label>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        When enabled, DogeSeekAI can analyze wallet addresses for transaction history, balance, and risk assessment.
+                      </p>
                     </div>
                   )}
                   
