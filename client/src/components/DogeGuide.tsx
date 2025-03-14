@@ -194,6 +194,9 @@ export function DogeGuide({
       aiSettings.aiMode === "enhanced" && 
       availableModels.length > 1; // "public" is always available so we need > 1
       
+    // Log available models for debugging
+    console.log("Available AI models:", availableModels);
+      
     // If we have a current model selected, make sure to use it
     if (currentModel && aiSettings) {
       // Set the current model in the settings for this request

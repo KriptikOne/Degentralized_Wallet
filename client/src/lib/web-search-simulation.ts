@@ -81,17 +81,34 @@ function hasConfiguredAPIKeys(settings?: AISettings): boolean {
     return false;
   }
   
-  const { preferredAIProvider, apiKeys } = settings;
+  // Check for the currently selected provider's API key
+  const provider = settings.currentModel || settings.preferredAIProvider;
+  const { apiKeys } = settings;
   
-  if (preferredAIProvider === 'openai' && apiKeys.openai) {
-    return true;
-  } else if (preferredAIProvider === 'grok' && apiKeys.grok) {
-    return true;
-  } else if (preferredAIProvider === 'replit' && apiKeys.replit) {
-    return true;
+  switch (provider) {
+    case 'openai':
+      return !!apiKeys.openai;
+    case 'anthropic':
+      return !!apiKeys.anthropic;
+    case 'claude':
+      return !!apiKeys.claude;
+    case 'gemini':
+      return !!apiKeys.gemini;
+    case 'grok':
+      return !!apiKeys.grok;
+    case 'perplexity':
+      return !!apiKeys.perplexity;
+    case 'mistral':
+      return !!apiKeys.mistral;
+    case 'replit':
+      return !!apiKeys.replit;
+    case 'custom':
+      return !!apiKeys.custom && !!apiKeys.customEndpoint;
+    case 'public':
+      return true; // Public model is always available
+    default:
+      return false;
   }
-  
-  return false;
 }
 
 /**
