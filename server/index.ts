@@ -191,9 +191,8 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // ALWAYS serve the app on port 5000 since Replit is configured for this port
-  // this serves both the API and the client
-  const PORT = 5000;
+  // Use port 5000 since Replit is configured for this port
+  const PORT = process.env.PORT ? parseInt(process.env.PORT) : 5000;
   server.listen(PORT, "0.0.0.0", () => {
     log(`serving on port ${PORT}`);
   });

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ChainInfo, getMainnets, getTestnets } from "../constants/chain.constants";
+import { ChainInfo, ChainType, getMainnets, getTestnets } from "@/constants/chain.constants";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -36,9 +36,31 @@ export function ChainSelector({
     async function fetchChains() {
       try {
         setIsLoading(true);
+        
         // Use the local constants first (they should be loaded already)
-        const mainnetChains = getMainnets();
-        const testnetChains = getTestnets();
+        let mainnetChains = getMainnets();
+        let testnetChains = getTestnets();
+        
+        // Sort chains to prioritize Dogecoin chains
+        const sortChains = (chains: ChainInfo[]) => {
+          // Helper function to check if it's a Dogecoin chain
+          const isDogecoinChain = (chain: ChainInfo) => 
+            chain.name.toLowerCase().includes("doge") || 
+            chain.shortName.toLowerCase().includes("doge") ||
+            chain.currencySymbol.toLowerCase().includes("doge") ||
+            chain.type === ChainType.DOGECOIN;
+          
+          // Separate Dogecoin chains from others
+          const dogeChains = chains.filter(isDogecoinChain);
+          const otherChains = chains.filter(c => !isDogecoinChain(c));
+          
+          // Return Dogecoin chains first, then others
+          return [...dogeChains, ...otherChains];
+        };
+        
+        // Sort both mainnet and testnet chains
+        mainnetChains = sortChains(mainnetChains);
+        testnetChains = sortChains(testnetChains);
         
         setMainnets(mainnetChains);
         setTestnets(testnetChains);
@@ -100,6 +122,20 @@ export function ChainSelector({
     onSelectChain(parseInt(chainId));
   };
 
+  // Extract Dogecoin chains for special display
+  const dogecoinChains = filteredChains.filter(chain => 
+    chain.type === ChainType.DOGECOIN ||
+    chain.name.toLowerCase().includes("doge") || 
+    chain.currencySymbol.toLowerCase().includes("doge")
+  );
+  
+  // Get non-Dogecoin chains
+  const otherChains = filteredChains.filter(chain => 
+    !(chain.type === ChainType.DOGECOIN ||
+      chain.name.toLowerCase().includes("doge") || 
+      chain.currencySymbol.toLowerCase().includes("doge"))
+  );
+
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <div className="relative">
@@ -120,6 +156,35 @@ export function ChainSelector({
           <TabsTrigger value="testnets" disabled={!showTestnets}>Testnets</TabsTrigger>
         </TabsList>
       </Tabs>
+      
+      {/* Dogecoin Section - Show if we have any Dogecoin chains */}
+      {dogecoinChains.length > 0 && (
+        <div className="mb-2">
+          <div className="rounded-md bg-amber-100 dark:bg-amber-900/20 p-3 border border-amber-300 dark:border-amber-800">
+            <h3 className="font-medium text-amber-800 dark:text-amber-300 flex items-center mb-2">
+              <Badge className="bg-amber-500 text-white mr-2">DOGE</Badge>
+              Dogecoin Networks
+            </h3>
+            <div className="grid grid-cols-1 gap-2">
+              {dogecoinChains.map(chain => (
+                <Button 
+                  key={chain.id}
+                  variant={chain.id === selectedChainId ? "default" : "outline"} 
+                  className="justify-between"
+                  onClick={() => onSelectChain(chain.id)}
+                >
+                  <span>{chain.name}</span>
+                  {chain.testnet && (
+                    <Badge variant="outline" className="ml-2 bg-yellow-100 text-yellow-800">
+                      Testnet
+                    </Badge>
+                  )}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
       
       {isLoading ? (
         <div className="flex justify-center py-4">Loading chains...</div>
@@ -153,11 +218,20 @@ export function ChainSelector({
                           ({chain.currencySymbol})
                         </span>
                       </div>
-                      {chain.testnet && (
-                        <Badge variant="outline" className="ml-2 bg-yellow-100 text-yellow-800">
-                          Testnet
-                        </Badge>
-                      )}
+                      <div className="flex items-center gap-1">
+                        {(chain.type === ChainType.DOGECOIN || 
+                          chain.name.toLowerCase().includes("doge") || 
+                          chain.currencySymbol.toLowerCase().includes("doge")) && (
+                          <Badge className="bg-amber-500 text-white">
+                            DOGE
+                          </Badge>
+                        )}
+                        {chain.testnet && (
+                          <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
+                            Testnet
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </SelectItem>
                 ))

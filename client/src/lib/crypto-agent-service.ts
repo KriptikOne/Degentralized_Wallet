@@ -275,6 +275,89 @@ export class CryptoAgentClient {
   }
 
   /**
+   * Get Dogecoin network status
+   * Returns information about the current state of the Dogecoin network
+   * @returns Network status information including difficulty, hashrate, etc.
+   */
+  async getDogeNetworkStatus(): Promise<any> {
+    try {
+      // Make sure we're using a Dogecoin chain ID before making this request
+      const isDogecoinChain = this.chainId === 2000 || this.chainId === 2001 || 
+        String(this.chainId).includes('568') || // DOGE-specific chain IDs may vary
+        String(this.chainId).includes('3300'); // DOGE testnet 
+        
+      if (!isDogecoinChain) {
+        console.warn('Warning: getDogeNetworkStatus called but current chain is not Dogecoin');
+      }
+      
+      const response = await fetch(`${this.apiUrl}/${this.version}/doge/network/status`, {
+        method: 'GET',
+        headers: this.getAuthHeaders()
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to get Dogecoin network status: ${errorText}`);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Failed to get Dogecoin network status:', error);
+      throw error;
+    }
+  }
+  
+  /**
+   * Get Dogecoin mempool information
+   * Returns information about the current mempool state
+   * @returns Mempool statistics and unconfirmed transaction data
+   */
+  async getDogeMempoolInfo(): Promise<any> {
+    try {
+      const response = await fetch(`${this.apiUrl}/${this.version}/doge/mempool/info`, {
+        method: 'GET',
+        headers: this.getAuthHeaders()
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to get Dogecoin mempool info: ${errorText}`);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Failed to get Dogecoin mempool info:', error);
+      throw error;
+    }
+  }
+  
+  /**
+   * Get rich list information for Dogecoin
+   * Returns information about the top addresses by balance
+   * @param limit Number of addresses to return (default: 100)
+   * @returns List of top Dogecoin addresses by balance
+   */
+  async getDogeRichList(limit: number = 100): Promise<any> {
+    try {
+      const response = await fetch(`${this.apiUrl}/${this.version}/doge/richlist`, {
+        method: 'POST',
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ limit })
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to get Dogecoin rich list: ${errorText}`);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('Failed to get Dogecoin rich list:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Submit a signed transaction to the blockchain
    * @param signedTx The signed transaction hex
    * @param blockchain The blockchain to use (e.g., "Dogecoin", "Ethereum")

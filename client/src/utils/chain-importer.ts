@@ -9,7 +9,7 @@ import {
   ChainInfo,
   ChainType,
   STATIC_CHAINS
-} from "../constants/chain.constants";
+} from "@/constants/chain.constants";
 
 /**
  * Interface matching the structure of chains from chainid.network
@@ -146,9 +146,32 @@ export async function importChains(
     // Process and convert to our format
     const processedChains = processChains(chainData, excludeAPIKeys, excludeLocalhost);
     
+    // Categorize chains - prioritize Dogecoin chains
+    const dogechains: ChainInfo[] = [];
+    const otherChains: ChainInfo[] = [];
+    
+    processedChains.forEach(chain => {
+      // Check if it's a Dogecoin chain by name or other properties
+      if (
+        chain.name.toLowerCase().includes("doge") || 
+        chain.shortName.toLowerCase().includes("doge") ||
+        chain.currencySymbol.toLowerCase().includes("doge") ||
+        chain.type === ChainType.DOGECOIN
+      ) {
+        dogechains.push(chain);
+      } else {
+        otherChains.push(chain);
+      }
+    });
+    
+    // Log how many Dogecoin chains we found
+    console.log(`Found ${dogechains.length} Dogecoin chains from chainid.network`);
+    
     // Convert to a record object with chain IDs as keys
     const chainRecord: Record<number, ChainInfo> = {};
-    processedChains.forEach(chain => {
+    
+    // Add all chains, with Dogecoin chains getting precedence in case of ID conflicts
+    [...otherChains, ...dogechains].forEach(chain => {
       chainRecord[chain.id] = chain;
     });
     

@@ -770,7 +770,8 @@ export default function Settings() {
                         </div>
                         <p className="text-sm text-muted-foreground mt-3">
                           Select a blockchain network for queries and wallet operations.
-                          This setting is used by the Crypto.com AI Agent for on-chain interactions.
+                          <span className="font-medium text-amber-600 dark:text-amber-400"> Dogecoin networks are prioritized </span> 
+                          for optimal DogeSeekAI experience, but other chains are also available.
                         </p>
                       </div>
                       
