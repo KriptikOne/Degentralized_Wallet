@@ -766,10 +766,20 @@ export default function Settings() {
                             <SelectValue placeholder="Select Chain ID" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="25">Cronos EVM Mainnet (25)</SelectItem>
-                            <SelectItem value="338">Cronos EVM Testnet (338)</SelectItem>
-                            <SelectItem value="388">Cronos ZkEVM Mainnet (388)</SelectItem>
-                            <SelectItem value="240">Cronos ZkEVM Testnet (240)</SelectItem>
+                            <SelectGroup>
+                              <SelectLabel>Mainnet Chains</SelectLabel>
+                              <SelectItem value="25">Cronos EVM Mainnet (25)</SelectItem>
+                              <SelectItem value="388">Cronos zkEVM Mainnet (388)</SelectItem>
+                              <SelectItem value="1">Ethereum Mainnet (1)</SelectItem>
+                              <SelectItem value="20001">Dogecoin Mainnet (20001)</SelectItem>
+                            </SelectGroup>
+                            <SelectGroup>
+                              <SelectLabel>Testnet Chains</SelectLabel>
+                              <SelectItem value="338">Cronos EVM Testnet (338)</SelectItem>
+                              <SelectItem value="240">Cronos zkEVM Testnet (240)</SelectItem>
+                              <SelectItem value="11155111">Ethereum Sepolia Testnet (11155111)</SelectItem>
+                              <SelectItem value="5">Ethereum Goerli Testnet (5)</SelectItem>
+                            </SelectGroup>
                           </SelectContent>
                         </Select>
                         <p className="text-sm text-muted-foreground">

@@ -3,6 +3,7 @@
  * Based on the crypto-com/cdc-ai-agent-client-ts repository
  * https://github.com/GreatApe42069/cdc-ai-agent-client-ts.git
  */
+import { CHAIN_ID, DEFAULT_CHAIN_ID, getChainById } from '../constants/chain.constants';
 
 // Define the client configuration interface
 export interface CryptoAgentConfig {
@@ -10,6 +11,7 @@ export interface CryptoAgentConfig {
   apiUrl?: string;
   version?: string;
   defaultModel?: string;
+  chainId?: number;
   useMagicLink?: boolean;
   magicLinkKey?: string;
   enableTracing?: boolean;
@@ -56,6 +58,7 @@ export class CryptoAgentClient {
   private apiUrl: string;
   private version: string;
   private defaultModel: string;
+  private chainId: number;
   private useMagicLink: boolean;
   private magicLinkKey?: string;
   private enableTracing: boolean;
@@ -69,6 +72,7 @@ export class CryptoAgentClient {
     this.apiUrl = config.apiUrl || 'https://api.crypto.com/v1/ai/agents';
     this.version = config.version || 'v1';
     this.defaultModel = config.defaultModel || 'crypto-agent-v1';
+    this.chainId = config.chainId || DEFAULT_CHAIN_ID;
     this.useMagicLink = config.useMagicLink || false;
     this.magicLinkKey = config.magicLinkKey;
     this.enableTracing = config.enableTracing || false;
@@ -80,7 +84,8 @@ export class CryptoAgentClient {
    */
   private getAuthHeaders(): Record<string, string> {
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
+      'X-Chain-Id': String(this.chainId)
     };
 
     if (this.useMagicLink && this.magicLinkKey) {
