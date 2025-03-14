@@ -6,20 +6,52 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Mobile browser detection middleware
+// Enhanced Mobile/Device detection middleware
 app.use((req, res, next) => {
   const userAgent = req.headers['user-agent'] || '';
-  const isMobile = /Mobile|Android|iPhone|iPad|iPod|Windows Phone/i.test(userAgent);
+  
+  // Detailed device detection
+  const isMobile = /Mobile|Android|iPhone|iPad|iPod|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i.test(userAgent);
+  const isTablet = /iPad|Android(?!.*Mobile)|Tablet/i.test(userAgent);
+  const isIOS = /iPhone|iPad|iPod/i.test(userAgent);
+  const isAndroid = /Android/i.test(userAgent);
+  const isSamsung = /Samsung|SM-|Galaxy/i.test(userAgent);
   const isReplitApp = /Replit|replit.com/i.test(userAgent);
   const isReplitWebview = isMobile && isReplitApp;
   
+  // Browser detection
+  const isChrome = /Chrome/i.test(userAgent) && !/Edg|Edge/i.test(userAgent);
+  const isSafari = /Safari/i.test(userAgent) && !/Chrome|Edg|Edge/i.test(userAgent);
+  const isFirefox = /Firefox|FxiOS/i.test(userAgent);
+  const isEdge = /Edg|Edge/i.test(userAgent);
+  
+  // OS detection
+  const isIOS_version = (userAgent.match(/OS (\d+)_(\d+)/i) || [0, 0, 0]);
+  const isAndroid_version = (userAgent.match(/Android (\d+)\.(\d+)/i) || [0, 0, 0]);
+  
   // Store detection results in request for use in other middleware
   (req as any).isMobile = isMobile;
+  (req as any).isTablet = isTablet;
+  (req as any).isIOS = isIOS;
+  (req as any).isAndroid = isAndroid;
+  (req as any).isSamsung = isSamsung;
   (req as any).isReplitApp = isReplitApp;
   (req as any).isReplitWebview = isReplitWebview;
+  (req as any).browser = {
+    isChrome: isChrome,
+    isSafari: isSafari,
+    isFirefox: isFirefox,
+    isEdge: isEdge
+  };
+  (req as any).osInfo = {
+    ios: isIOS ? `${isIOS_version[1]}.${isIOS_version[2]}` : null,
+    android: isAndroid ? `${isAndroid_version[1]}.${isAndroid_version[2]}` : null
+  };
   
   // Add detected info to response headers for debugging
-  res.setHeader('X-Is-Mobile', isMobile ? 'true' : 'false');
+  res.setHeader('X-Device-Mobile', isMobile ? 'true' : 'false');
+  res.setHeader('X-Device-Tablet', isTablet ? 'true' : 'false');
+  res.setHeader('X-Device-Platform', isIOS ? 'iOS' : isAndroid ? 'Android' : 'Other');
   res.setHeader('X-Is-Replit-App', isReplitApp ? 'true' : 'false');
   res.setHeader('X-Is-Replit-Webview', isReplitWebview ? 'true' : 'false');
   
@@ -53,6 +85,41 @@ app.use((req, res, next) => {
       // If we're not in https, go to the special no-SSL page
       return res.redirect('/replit-check');
     }
+  }
+  
+  next();
+});
+
+// Loading page middleware - show the Doge loading page on first visit
+app.use((req, res, next) => {
+  // Skip for API routes, static assets, and the loading page itself
+  if (req.path.startsWith('/api/') || 
+      req.path.startsWith('/text/') || 
+      req.path.includes('.') || 
+      req.path === '/loading' ||
+      req.path === '/replit-check' ||
+      req.path === '/doge-error' ||
+      req.path === '/mobile-error' ||
+      req.path === '/no-ssl' ||
+      req.path === '/ssl-check' ||
+      req.query.loaded === 'true') {
+    return next();
+  }
+  
+  // Only show loading page for the root route on first visit
+  if (req.path === '/' || req.path === '/index.html') {
+    // Check if this is a direct refresh or back navigation
+    const referer = req.headers.referer || '';
+    const host = req.headers.host || '';
+    
+    // If there's a referer from the same host, this is likely a refresh or navigation
+    // rather than initial visit, so we'll skip the loading page
+    if (referer && referer.includes(host)) {
+      return next();
+    }
+    
+    // Otherwise show the loading page for first visit
+    return res.redirect('/loading');
   }
   
   next();

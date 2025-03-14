@@ -1,11 +1,12 @@
 import { Switch, Route } from "wouter";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { NotificationsProvider } from "@/lib/notifications-context";
 import { TransactionMonitorInitializer } from "@/components/TransactionMonitorInitializer";
+import { rateService } from "@/lib/rate-service";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
@@ -64,6 +65,31 @@ function Router() {
 }
 
 function App() {
+  // Initialize rate service when the app loads
+  useEffect(() => {
+    // Fetch exchange and fee rates
+    const initRates = async () => {
+      try {
+        // Update exchange rate
+        const exchangeRate = await rateService.updateExchangeRate();
+        console.log(`Initial exchange rate loaded: $${exchangeRate}`);
+        
+        // Update fee rate
+        const feeRate = await rateService.updateFeeRate();
+        console.log(`Initial fee rate loaded: ${feeRate} DOGE/kB`);
+      } catch (error) {
+        console.error("Error initializing rates:", error);
+      }
+    };
+    
+    initRates();
+    
+    // Clean up rate service on unmount
+    return () => {
+      rateService.cleanup();
+    };
+  }, []);
+  
   return (
     <ThemeProvider defaultTheme="system">
       <QueryClientProvider client={queryClient}>

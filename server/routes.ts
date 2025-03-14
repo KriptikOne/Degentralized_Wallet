@@ -374,6 +374,11 @@ export function registerRoutes(app: Express): Server {
     res.sendFile(path.join(__dirname, '../public/replit-check.html'));
   });
   
+  // Loading page for initial app load with Doge theme
+  app.get("/loading", (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/doge-loading.html'));
+  });
+  
   // SSL error fallback page
   app.get("/ssl-check", (req, res) => {
     // Get user agent for debugging
@@ -578,11 +583,11 @@ export function registerRoutes(app: Express): Server {
       return originalJson.call(res, body);
     };
     
-    // Override the end method with a simplified version that handles the error response
-    // but avoids the TypeScript overload complexities
-    res.end = function(this: any, ...args: any[]) {
+    // Override the end method
+    res.end = function(this: any) {
       handleErrorResponse();
-      return originalEnd.apply(this, args);
+      // Pass arguments directly to avoid TypeScript errors with apply
+      return originalEnd.call(this);
     };
     
     next();
