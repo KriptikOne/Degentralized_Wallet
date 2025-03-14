@@ -246,7 +246,7 @@ Ask: $${exchangeData.ask}`;
   // Test OpenAI API endpoint
   app.post("/api/test-openai", async (req, res) => {
     try {
-      const { message, apiKey } = req.body;
+      const { message, apiKey, model = "gpt-4-turbo-preview" } = req.body;
       
       if (!apiKey) {
         return res.status(400).json({ error: "API key is required" });
@@ -259,7 +259,7 @@ Ask: $${exchangeData.ask}`;
           'Authorization': `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: "gpt-4o",
+          model, // Use the provided model parameter
           messages: [
             {
               role: "system",
