@@ -25,6 +25,7 @@ export interface AISettings {
     claude?: string;
     perplexity?: string;
     mistral?: string;
+    cryptoAgent?: string; // Crypto.com AI Agent API key
     custom?: string;
     customEndpoint?: string;
   };
@@ -37,6 +38,15 @@ export interface AISettings {
     useExchange: boolean; // Whether to use Gemini cryptocurrency exchange API
     temperatureOverride?: number; // Optional temperature override
     maxTokensOverride?: number; // Optional max tokens override
+  };
+  
+  // Crypto.com AI Agent settings
+  cryptoAgentSettings?: {
+    model?: string; // Default model to use
+    apiUrl?: string; // Custom API URL (optional)
+    version?: string; // API version (optional)
+    useCryptoData?: boolean; // Whether to fetch crypto market data
+    useWalletAnalysis?: boolean; // Whether to use wallet analysis capabilities
   };
 }
 

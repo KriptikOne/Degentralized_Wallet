@@ -64,6 +64,9 @@ export function registerRoutes(app: Express): Server {
         case "replit":
           targetEndpoint = "/api/test-replit";
           break;
+        case "cryptoAgent":
+          targetEndpoint = "/api/test-crypto-agent";
+          break;
         case "custom":
           targetEndpoint = "/api/test-custom";
           break;
@@ -529,6 +532,190 @@ Ask: $${exchangeData.ask}`;
     } catch (error) {
       console.error("Error testing Replit API:", error);
       return res.status(500).json({ error: "Error testing Replit API", details: String(error) });
+    }
+  });
+  
+  // Test Crypto.com AI Agent endpoint
+  app.post("/api/test-crypto-agent", async (req, res) => {
+    try {
+      const { message, apiKey, model, useCryptoData, useWalletAnalysis, apiUrl, version } = req.body;
+      
+      if (!apiKey) {
+        return res.status(400).json({ error: "API key is required" });
+      }
+      
+      // Set the default API URL and version
+      const baseApiUrl = apiUrl || "https://api.crypto.com/v1/ai/agents";
+      const apiVersion = version || "v1";
+      
+      // If wallet analysis is requested, handle that request
+      if (useWalletAnalysis === true && req.body.walletAddress) {
+        try {
+          const walletAddress = req.body.walletAddress;
+          const blockchain = req.body.blockchain || "Dogecoin";
+          
+          // Call the wallet analysis endpoint
+          const analysisUrl = `${baseApiUrl}/${apiVersion}/wallet/analyze`;
+          const analysisResponse = await fetch(analysisUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              address: walletAddress,
+              blockchain: blockchain
+            })
+          });
+          
+          if (!analysisResponse.ok) {
+            const errorData = await analysisResponse.text();
+            console.error("Crypto.com Wallet Analysis error:", errorData);
+            return res.status(analysisResponse.status).json({ 
+              error: "Crypto.com Wallet Analysis error", 
+              details: errorData 
+            });
+          }
+          
+          const analysisData = await analysisResponse.json() as any;
+          console.log("Crypto.com Wallet Analysis received:", analysisData);
+          
+          // Format the wallet analysis into a readable response
+          const formattedResponse = `Wallet Analysis for ${walletAddress} on ${blockchain}:\n\n` +
+            `Balance: ${analysisData.balance} ${analysisData.currency}\n` +
+            `Transaction Count: ${analysisData.stats.txCount}\n` +
+            `First Transaction: ${new Date(analysisData.stats.firstTx.timestamp).toLocaleString()}\n` +
+            `Last Transaction: ${new Date(analysisData.stats.lastTx.timestamp).toLocaleString()}\n\n` +
+            `Risk Assessment: ${analysisData.riskScore.level} (${analysisData.riskScore.score}/100)\n` +
+            `${analysisData.riskScore.summary}`;
+          
+          return res.json({
+            response: formattedResponse,
+            analysisData: analysisData,
+            source: "crypto_wallet_analysis"
+          });
+        } catch (analysisError) {
+          console.error("Error with wallet analysis:", analysisError);
+          // Fall back to standard AI completion if wallet analysis fails
+        }
+      }
+      
+      // If crypto market data is requested, handle that request
+      if (useCryptoData === true) {
+        try {
+          const coinSymbol = req.body.coin || "DOGE";
+          
+          // Call the crypto market data endpoint
+          const marketDataUrl = `${baseApiUrl}/${apiVersion}/crypto/market-data`;
+          const marketDataResponse = await fetch(marketDataUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              symbol: coinSymbol
+            })
+          });
+          
+          if (!marketDataResponse.ok) {
+            const errorData = await marketDataResponse.text();
+            console.error("Crypto.com Market Data error:", errorData);
+            return res.status(marketDataResponse.status).json({ 
+              error: "Crypto.com Market Data error", 
+              details: errorData 
+            });
+          }
+          
+          const marketData = await marketDataResponse.json() as any;
+          console.log("Crypto.com Market Data received:", marketData);
+          
+          // Format the market data into a readable response
+          const formattedResponse = `${marketData.name} (${marketData.symbol}) Market Data:\n\n` +
+            `Current Price: $${marketData.price.usd}\n` +
+            `24h Change: ${marketData.price_change_24h}%\n` +
+            `Market Cap: $${marketData.market_cap.usd}\n` +
+            `Volume (24h): $${marketData.volume_24h.usd}\n` +
+            `Circulating Supply: ${marketData.circulating_supply} ${marketData.symbol}\n` +
+            `Last Updated: ${new Date(marketData.last_updated).toLocaleString()}`;
+          
+          return res.json({
+            response: formattedResponse,
+            marketData: marketData,
+            source: "crypto_market_data"
+          });
+        } catch (marketDataError) {
+          console.error("Error with market data:", marketDataError);
+          // Fall back to standard AI completion if market data fails
+        }
+      }
+      
+      // Use standard AI completion for all other cases
+      // Select appropriate model if specified
+      const agentModel = model || "crypto-agent-v1";
+      
+      console.log(`Using Crypto.com AI Agent model: ${agentModel}`);
+      
+      // Prepare the completion request URL
+      const completionUrl = `${baseApiUrl}/${apiVersion}/chat/completions`;
+      
+      const response = await fetch(completionUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: agentModel,
+          messages: [
+            {
+              role: "system",
+              content: "You are DogeSeekAI, a helpful assistant focused on Dogecoin wallet operations and cryptocurrency information. Keep responses concise and relevant to cryptocurrency management."
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 500,
+          top_p: 0.95,
+          allow_fallback: true
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Crypto.com AI Agent error:", errorData);
+        return res.status(response.status).json({ 
+          error: "Crypto.com AI Agent error", 
+          details: errorData 
+        });
+      }
+      
+      const data = await response.json() as any;
+      console.log("Crypto.com AI Agent response received from model:", agentModel);
+      
+      // Extract the response text from the agent's response format
+      if (data.choices && data.choices.length > 0 && data.choices[0].message) {
+        return res.json({ 
+          response: data.choices[0].message.content,
+          model: agentModel,
+          raw: data,
+          source: "crypto_ai_agent"
+        });
+      } else {
+        return res.status(500).json({ 
+          error: "Unexpected Crypto.com AI Agent response format", 
+          data 
+        });
+      }
+    } catch (error) {
+      console.error("Error testing Crypto.com AI Agent:", error);
+      return res.status(500).json({ 
+        error: "Error testing Crypto.com AI Agent", 
+        details: String(error) 
+      });
     }
   });
   
