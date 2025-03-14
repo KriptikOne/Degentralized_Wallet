@@ -82,7 +82,7 @@ export function registerRoutes(app: Express): Server {
       }
       
       // Forward the request to the appropriate endpoint
-      const response = await fetch(`http://localhost:${process.env.PORT || 5000}${targetEndpoint}`, {
+      const response = await fetch(`http://localhost:5000${targetEndpoint}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -1572,11 +1572,11 @@ Ask: $${exchangeData.ask}`;
       handleErrorResponse();
       // Pass arguments using our properly typed variables
       if (chunk === undefined && actualEncoding === undefined && actualCallback === undefined) {
-        return originalEnd.call(this);
+        return originalEnd.call(this, null);  // Pass null as first argument
       } else if (actualEncoding === undefined && actualCallback === undefined) {
-        return originalEnd.call(this, chunk, null, null);
+        return originalEnd.call(this, chunk, null, null);  // Pass null for missing parameters
       } else if (actualCallback === undefined) {
-        return originalEnd.call(this, chunk, actualEncoding as BufferEncoding, null);
+        return originalEnd.call(this, chunk, actualEncoding as BufferEncoding, null);  // Pass null for callback
       } else {
         return originalEnd.call(this, chunk, actualEncoding as BufferEncoding, actualCallback);
       }
