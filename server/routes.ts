@@ -624,10 +624,10 @@ export function registerRoutes(app: Express): Server {
     };
     
     // Override the end method
-    res.end = function(this: any) {
+    res.end = function(this: any, chunk?: any, encoding?: BufferEncoding, callback?: () => void) {
       handleErrorResponse();
       // Pass arguments directly to avoid TypeScript errors with apply
-      return originalEnd.call(this);
+      return originalEnd.call(this, chunk, encoding, callback);
     };
     
     next();
