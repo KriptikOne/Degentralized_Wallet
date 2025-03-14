@@ -753,39 +753,23 @@ export default function Settings() {
                       </div>
                       
                       <div className="space-y-2">
-                        <Label>Chain ID</Label>
-                        <Select
-                          value={String(settings.cryptoAgentSettings?.chainId || "240")}
-                          onValueChange={(value) => setSettings({
-                            ...settings,
-                            cryptoAgentSettings: {
-                              ...settings.cryptoAgentSettings,
-                              chainId: parseInt(value, 10)
-                            }
-                          })}
-                        >
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select Chain ID" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              <SelectLabel>Mainnet Chains</SelectLabel>
-                              <SelectItem value="25">Cronos EVM Mainnet (25)</SelectItem>
-                              <SelectItem value="388">Cronos zkEVM Mainnet (388)</SelectItem>
-                              <SelectItem value="1">Ethereum Mainnet (1)</SelectItem>
-                              <SelectItem value="20001">Dogecoin Mainnet (20001)</SelectItem>
-                            </SelectGroup>
-                            <SelectGroup>
-                              <SelectLabel>Testnet Chains</SelectLabel>
-                              <SelectItem value="338">Cronos EVM Testnet (338)</SelectItem>
-                              <SelectItem value="240">Cronos zkEVM Testnet (240)</SelectItem>
-                              <SelectItem value="11155111">Ethereum Sepolia Testnet (11155111)</SelectItem>
-                              <SelectItem value="5">Ethereum Goerli Testnet (5)</SelectItem>
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                        <p className="text-sm text-muted-foreground">
-                          Chain ID for blockchain queries
+                        <Label>Blockchain Network</Label>
+                        <div className="pt-1">
+                          <ChainSelector
+                            selectedChainId={settings.cryptoAgentSettings?.chainId || 240}
+                            onSelectChain={(chainId) => setSettings({
+                              ...settings,
+                              cryptoAgentSettings: {
+                                ...settings.cryptoAgentSettings,
+                                chainId: chainId
+                              }
+                            })}
+                            showTestnets={true}
+                          />
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-3">
+                          Select a blockchain network for queries and wallet operations.
+                          This setting is used by the Crypto.com AI Agent for on-chain interactions.
                         </p>
                       </div>
                       

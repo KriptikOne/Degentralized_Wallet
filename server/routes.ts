@@ -1584,6 +1584,48 @@ Ask: $${exchangeData.ask}`;
     
     next();
   });
+  
+  // API endpoint for Chain data from chainid.network
+  app.get("/api/chains", async (_req, res) => {
+    try {
+      // Import the CHAINS object from the relative path
+      const { CHAINS, getMainnets, getTestnets } = await import("../client/src/constants/chain.constants");
+      
+      // Return all chains, with options to filter
+      res.json({
+        chains: CHAINS,
+        mainnets: getMainnets(),
+        testnets: getTestnets(),
+        count: Object.keys(CHAINS).length
+      });
+    } catch (error) {
+      console.error("Error fetching chain data:", error);
+      res.status(500).json({ error: "Failed to load blockchain network data" });
+    }
+  });
+  
+  // API endpoint for specific chain by ID
+  app.get("/api/chains/:chainId", async (req, res) => {
+    try {
+      const chainId = parseInt(req.params.chainId);
+      if (isNaN(chainId)) {
+        return res.status(400).json({ error: "Chain ID must be a number" });
+      }
+      
+      // Import the getChainById function
+      const { getChainById } = await import("../client/src/constants/chain.constants");
+      const chain = getChainById(chainId);
+      
+      if (!chain) {
+        return res.status(404).json({ error: "Chain not found" });
+      }
+      
+      res.json(chain);
+    } catch (error) {
+      console.error(`Error fetching chain with ID ${req.params.chainId}:`, error);
+      res.status(500).json({ error: "Failed to load chain data" });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;
