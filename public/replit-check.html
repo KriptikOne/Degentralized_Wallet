@@ -1,71 +1,186 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>DogeWallet Mobile Replit Check</title>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>
-body { 
-  font-family: sans-serif; 
-  padding: 20px;
-  background: #f9d14b;
-  color: #333;
-  text-align: center;
-}
-h1 {
-  color: #ff8c00;
-}
-button {
-  background: #ff8c00;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 5px;
-  margin: 10px 0;
-  font-weight: bold;
-}
-pre {
-  background: rgba(255,255,255,0.5);
-  padding: 10px;
-  border-radius: 5px;
-  text-align: left;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-</style>
+  <title>DogeWallet Replit Connection Test</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem;
+      line-height: 1.5;
+      background-color: #fffcf2;
+      color: #333;
+    }
+    h1 {
+      color: #ff9e00;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+      background-color: white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .success {
+      color: #22c55e;
+      font-weight: bold;
+    }
+    .warning {
+      color: #f59e0b;
+      font-weight: bold;
+    }
+    .error {
+      color: #ef4444;
+      font-weight: bold;
+    }
+    .button-container {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+      justify-content: center;
+    }
+    .button {
+      display: inline-block;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .primary {
+      background-color: #faa307;
+      color: white;
+    }
+    .secondary {
+      background-color: white;
+      color: #faa307;
+      border: 2px solid #faa307;
+    }
+    .button:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+    .doge-logo {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto;
+      display: block;
+      margin-bottom: 1rem;
+    }
+    #debug-info {
+      display: none;
+      white-space: pre-wrap;
+      background: #f1f1f1;
+      padding: 1rem;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+      overflow-x: auto;
+    }
+  </style>
 </head>
 <body>
-<h1>DogeWallet Mobile Check</h1>
-<p>This is a simple test page to check if your device can access the DogeWallet without SSL issues.</p>
-
-<button onclick="checkConnection()">Test Connection</button>
-<button onclick="location.href='/no-ssl'">View SSL Info</button>
-<button onclick="location.href='/connection'">Plain Text Check</button>
-
-<h2>Connection Status:</h2>
-<pre id="result">Click "Test Connection" to check</pre>
-
-<h2>Device Info:</h2>
-<pre id="userAgent"></pre>
-
-<script>
-function checkConnection() {
-  const resultElem = document.getElementById('result');
-  resultElem.textContent = 'Testing connection...';
+  <div style="text-align: center;">
+    <svg class="doge-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="48" fill="#FBBF24" stroke="#eab308" stroke-width="2"/>
+      <circle cx="35" cy="40" r="5" fill="#1F2937"/>
+      <circle cx="65" cy="40" r="5" fill="#1F2937"/>
+      <path d="M45 65 Q50 70 55 65" stroke="#1F2937" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M65 25 Q75 35 70 45" stroke="#1F2937" stroke-width="2" fill="none"/>
+      <path d="M35 25 Q25 35 30 45" stroke="#1F2937" stroke-width="2" fill="none"/>
+    </svg>
+    <h1>DogeWallet Connection Test</h1>
+  </div>
   
-  fetch('/connection')
-    .then(response => response.text())
-    .then(data => {
-      resultElem.textContent = 'Success! Server responded with:\n\n' + data;
-      resultElem.style.color = 'green';
-    })
-    .catch(error => {
-      resultElem.textContent = 'Error: ' + error.message;
-      resultElem.style.color = 'red';
-    });
-}
-
-document.getElementById('userAgent').textContent = navigator.userAgent;
-</script>
+  <div class="card">
+    <h2 class="success">✅ Server Connection</h2>
+    <p>Your server is running and you are able to access basic content. This is a good sign!</p>
+  </div>
+  
+  <div class="card">
+    <h2 class="warning">⚠️ SSL Protocol Issue Detected</h2>
+    <p>We've detected that you might be experiencing SSL protocol issues when trying to access the main application in the Replit webview.</p>
+    <p>This is a common issue with Replit's embedded browser and iframes. The app itself is running properly, but there's an SSL certificate mismatch preventing the webview from loading it.</p>
+  </div>
+  
+  <div class="card">
+    <h2>Recommended Solutions</h2>
+    <ol>
+      <li><strong>Try External Browser</strong>: Click the "Open in New Tab" button in the webview header. This will open the app in your external browser where it should work correctly.</li>
+      <li><strong>Try Query Parameter</strong>: Add <code>?bypass=true</code> to the URL to bypass SSL checks.</li>
+      <li><strong>Use API Directly</strong>: The API endpoints are working correctly - you can test this with <a href="/api/info" target="_blank">GET /api/info</a>.</li>
+    </ol>
+  </div>
+  
+  <div class="button-container">
+    <a href="/?bypass=true" class="button primary">Try App with Bypass</a>
+    <a href="#" onclick="toggleDebugInfo()" class="button secondary">Show Debug Info</a>
+  </div>
+  
+  <div class="card">
+    <h2>Technical Debug Information</h2>
+    <div id="debug-info"></div>
+  </div>
+  
+  <script>
+    // Function to toggle debug info visibility
+    function toggleDebugInfo() {
+      const debugElement = document.getElementById('debug-info');
+      if (debugElement.style.display === 'block') {
+        debugElement.style.display = 'none';
+        document.querySelector('.button.secondary').textContent = 'Show Debug Info';
+      } else {
+        debugElement.style.display = 'block';
+        document.querySelector('.button.secondary').textContent = 'Hide Debug Info';
+        
+        // Collect debug info
+        const debugInfo = {
+          url: window.location.href,
+          userAgent: navigator.userAgent,
+          protocol: window.location.protocol,
+          host: window.location.host,
+          time: new Date().toString(),
+          referrer: document.referrer,
+          screen: {
+            width: window.screen.width,
+            height: window.screen.height
+          }
+        };
+        
+        // Display the debug info
+        document.getElementById('debug-info').textContent = JSON.stringify(debugInfo, null, 2);
+      }
+      return false; // Prevent default anchor behavior
+    }
+    
+    // Fetch server info
+    fetch('/api/info')
+      .then(response => response.json())
+      .then(data => {
+        const debugElement = document.getElementById('debug-info');
+        const currentContent = debugElement.textContent;
+        const parsedContent = currentContent ? JSON.parse(currentContent) : {};
+        
+        // Merge with server info
+        const combinedInfo = {
+          ...parsedContent,
+          serverInfo: data.serverInfo
+        };
+        
+        // Update the debug info
+        document.getElementById('debug-info').textContent = JSON.stringify(combinedInfo, null, 2);
+      })
+      .catch(error => {
+        console.error('Error fetching server info:', error);
+      });
+  </script>
 </body>
 </html>

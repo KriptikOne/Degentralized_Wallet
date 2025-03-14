@@ -1,10 +1,14 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { configureSSL } from "./ssl-config";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Apply SSL and security configuration
+configureSSL(app);
 
 // Enhanced Mobile/Device detection middleware
 app.use((req, res, next) => {
@@ -58,14 +62,18 @@ app.use((req, res, next) => {
   next();
 });
 
-// SSL/HTTPS detection middleware
+// Enhanced SSL/HTTPS detection middleware
 app.use((req, res, next) => {
   // Get protocol from headers (we can't directly modify req.protocol as it's read-only)
   const protocol = req.headers['x-forwarded-proto'] as string || req.protocol;
+  const host = req.headers.host || '';
+  const isReplitDomain = host.includes('replit') || host.includes('.repl.co');
   
   // Add protocol info to response headers for debugging
   res.setHeader('X-Protocol', protocol);
   res.setHeader('X-Secure', protocol === 'https' ? 'true' : 'false');
+  res.setHeader('X-Host', host);
+  res.setHeader('X-Is-Replit-Domain', isReplitDomain ? 'true' : 'false');
   
   // Set necessary security headers to avoid mixed content issues
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -75,16 +83,51 @@ app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, User-Agent');
   
-  // For Replit webviews with potential SSL issues, provide alternative paths
+  // Add headers for Replit iframe embedding
+  res.setHeader('X-Frame-Options', "ALLOW-FROM https://replit.com");
+  // Note: Content-Security-Policy is now managed by Helmet
+  
+  // Skip redirect for assets and API calls
+  if (req.path.startsWith('/api/') || 
+      req.path.includes('.') || 
+      req.path === '/replit-check' ||
+      req.path === '/ssl-check') {
+    return next();
+  }
+
+  // For Replit webviews with potential SSL issues, provide alternate routes
   const isReplitWebview = (req as any).isReplitWebview;
-  if (isReplitWebview && (req.path === '/' || req.path === '/index.html') && !req.query.bypass) {
-    // If we're already in https, go to the SSL check to confirm everything works
-    if (protocol === 'https') {
-      return res.redirect('/ssl-check');
-    } else {
-      // If we're not in https, go to the special no-SSL page
-      return res.redirect('/replit-check');
+  if (isReplitDomain && (req.path === '/' || req.path === '/index.html')) {
+    // For debugging SSL issues
+    if (req.query.debug === 'ssl') {
+      res.setHeader('Content-Type', 'application/json');
+      return res.send({
+        protocol,
+        host,
+        headers: req.headers,
+        isReplitDomain,
+        isReplitWebview
+      });
     }
+    
+    // If the user is explicitly bypassing SSL checks
+    if (req.query.bypass === 'true') {
+      return next();
+    }
+    
+    // If the user is requesting HTTP mode
+    if (req.query.mode === 'http') {
+      // Force HTTP protocol
+      return next();
+    }
+    
+    // For Replit webview with SSL issues, redirect to our diagnostic page
+    if (isReplitWebview) {
+      return res.redirect('/ssl-check');
+    }
+    
+    // Use a simpler approach: try with a bypass flag
+    return res.redirect('/?bypass=true');
   }
   
   next();

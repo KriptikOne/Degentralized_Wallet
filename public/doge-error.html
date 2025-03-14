@@ -6,195 +6,158 @@
   <title>DogeWallet - Error</title>
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f9d14b;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f7f8fa;
       color: #333;
-      text-align: center;
-      padding: 20px;
       margin: 0;
-      line-height: 1.5;
-    }
-    h1 {
-      font-size: 28px;
-      margin: 20px 0 10px;
-      color: #ff8c00;
-    }
-    .doge {
-      max-width: 200px;
-      margin: 20px auto;
-    }
-    p {
-      font-size: 16px;
-      margin-bottom: 20px;
+      padding: 20px;
+      line-height: 1.6;
     }
     .container {
       max-width: 600px;
       margin: 0 auto;
-      background: rgba(255,255,255,0.7);
-      border-radius: 10px;
-      padding: 20px;
+      background-color: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 25px;
     }
-    .button {
-      display: inline-block;
-      background: #ff8c00;
-      color: white;
-      text-decoration: none;
-      padding: 12px 20px;
+    h1 {
+      font-size: 24px;
+      color: #ba9f33;
+      text-align: center;
+      margin-top: 0;
+    }
+    .logo {
+      display: block;
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 20px;
+    }
+    .doge-sad {
+      max-width: 200px;
+      margin: 20px auto;
+      display: block;
+    }
+    .error-card {
+      background-color: #fff8f8;
       border-radius: 8px;
-      margin: 10px 5px;
-      font-weight: bold;
-    }
-    .error-details {
-      background: rgba(255,255,255,0.5);
       padding: 15px;
-      border-radius: 8px;
       margin: 20px 0;
-      text-align: left;
-      font-family: monospace;
-      font-size: 14px;
-      max-height: 200px;
-      overflow: auto;
-      word-break: break-word;
+      border-left: 4px solid #ff6b6b;
     }
-    .doge-speech {
-      background: #fff;
-      border-radius: 20px;
-      padding: 15px;
-      position: relative;
-      margin: 20px 0;
-      font-size: 18px;
-      font-weight: bold;
-    }
-    .doge-speech:after {
-      content: '';
-      position: absolute;
-      bottom: -15px;
-      left: 50px;
-      border-width: 15px 15px 0;
-      border-style: solid;
-      border-color: #fff transparent;
-    }
-    .doge-words {
-      color: #ff8c00;
-    }
-    .hidden {
-      display: none;
-    }
-    .actions {
+    .error-heading {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .error-icon {
+      width: 24px;
+      height: 24px;
+      margin-right: 10px;
+      fill: #ff6b6b;
+    }
+    .btn {
+      display: inline-block;
+      background-color: #ba9f33;
+      color: white;
+      padding: 12px 20px;
+      text-align: center;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: 500;
+      margin: 5px 0;
+      transition: background-color 0.2s;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-secondary {
+      background-color: #f0f0f0;
+      color: #333;
+    }
+    .btn:hover {
+      background-color: #a28c2d;
+    }
+    .btn-secondary:hover {
+      background-color: #e0e0e0;
+    }
+    .stack-trace {
+      background-color: #f5f5f5;
+      border-radius: 4px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      margin-top: 10px;
+      color: #666;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin: 20px 0;
+      margin-top: 20px;
+    }
+    @media (max-width: 480px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Such Error. Very Sad.</h1>
+    <img src="https://upload.wikimedia.org/wikipedia/en/d/d0/Dogecoin_Logo.png" alt="Doge Logo" class="logo">
+    <h1>DogeWallet - Oh no!</h1>
     
-    <div class="doge">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="45" fill="#f9d14b" />
-        <circle cx="30" cy="40" r="5" fill="#333" />
-        <circle cx="70" cy="40" r="5" fill="#333" />
-        <path d="M35,65 Q50,55 65,65" fill="none" stroke="#333" stroke-width="3" />
-      </svg>
+    <img src="https://i.imgur.com/5HJjjrd.png" alt="Sad Doge" class="doge-sad">
+    
+    <div class="error-card">
+      <div class="error-heading">
+        <svg class="error-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+        </svg>
+        <h3 id="error-type">Application Error</h3>
+      </div>
+      <p id="error-message">An unexpected error has occurred.</p>
+      
+      <div id="stack-container" style="display: none;">
+        <details>
+          <summary>Technical Details</summary>
+          <div class="stack-trace" id="error-stack">No stack trace available</div>
+        </details>
+      </div>
     </div>
     
-    <div class="doge-speech">
-      <span id="error-message">Wow. Much error. So problem. Very fix needed.</span>
-      <br>
-      <span class="doge-words">Many try again?</span>
+    <h3>What would you like to do?</h3>
+    <div class="options-grid">
+      <a href="/" class="btn">Go to Homepage</a>
+      <a href="javascript:window.location.reload()" class="btn">Try Again</a>
+      <a href="/text/" class="btn btn-secondary">Text-Only Mode</a>
+      <a href="/ssl-check" class="btn btn-secondary">Connection Diagnostics</a>
     </div>
     
-    <p id="error-type">Something went wrong with DogeWallet</p>
-    
-    <div class="actions">
-      <a href="/" class="button">Go Home</a>
-      <a href="javascript:history.back()" class="button">Go Back</a>
-      <a href="/replit-check" class="button" id="check-btn">Check Connection</a>
-      <button onclick="toggleDetails()" class="button">Show Details</button>
-    </div>
-    
-    <div class="error-details hidden" id="error-details">
-      <p><strong>Error Details:</strong></p>
-      <div id="stack-trace">No additional information available</div>
-    </div>
-    
-    <script>
-      // Parse URL parameters
-      function getParam(name) {
-        const urlParams = new URLSearchParams(window.location.search);
-        return urlParams.get(name);
-      }
-      
-      // Show error details
-      function toggleDetails() {
-        const details = document.getElementById('error-details');
-        if (details.classList.contains('hidden')) {
-          details.classList.remove('hidden');
-        } else {
-          details.classList.add('hidden');
-        }
-      }
-      
-      // Load error information from URL params
-      window.onload = function() {
-        const errorType = getParam('type') || 'Unknown Error';
-        const errorMessage = getParam('message') || 'Something went wrong with DogeWallet';
-        const stackTrace = getParam('stack') || 'No additional information available';
-        
-        document.getElementById('error-type').textContent = errorType;
-        document.getElementById('error-message').textContent = getDogeSpeak(errorType, errorMessage);
-        document.getElementById('stack-trace').textContent = stackTrace;
-        
-        // Check if we're on mobile
-        const isMobile = /Mobile|Android|iPhone|iPad|iPod|Windows Phone/i.test(navigator.userAgent);
-        if (isMobile) {
-          document.getElementById('check-btn').style.display = 'inline-block';
-        } else {
-          document.getElementById('check-btn').style.display = 'none';
-        }
-        
-        // Check if we can connect to the server
-        fetch('/connection')
-          .catch(error => {
-            // If we can't connect, show a different message
-            document.getElementById('error-message').textContent = 
-              'Wow. Much disconnect. Very network problem. Such retry?';
-          });
-      };
-      
-      // Generate Doge speak based on error type
-      function getDogeSpeak(errorType, errorMessage) {
-        const phrases = [
-          'Wow.', 'Such ' + errorType.toLowerCase() + '.', 'Very sad.',
-          'Much problem.', 'So error.', 'Need fix.'
-        ];
-        
-        // Add specific phrases based on error type
-        if (errorType.includes('Network') || errorType.includes('Connection')) {
-          phrases.push('Internet broken?', 'No connect.', 'Try again?');
-        } else if (errorType.includes('Server')) {
-          phrases.push('Server sleepy.', 'Much overload.', 'Wow patience.');
-        } else if (errorType.includes('Not Found')) {
-          phrases.push('Such empty.', 'No find.', 'Where page?');
-        }
-        
-        // Shuffle and take a few phrases
-        return shuffleArray(phrases).slice(0, 4).join(' ');
-      }
-      
-      // Shuffle array
-      function shuffleArray(array) {
-        for (let i = array.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [array[i], array[j]] = [array[j], array[i]];
-        }
-        return array;
-      }
-    </script>
+    <p style="text-align: center; margin-top: 30px; color: #666;">
+      <small>Much sad. Very error. Wow.</small>
+    </p>
   </div>
+
+  <script>
+    // Get error details from URL parameters
+    document.addEventListener('DOMContentLoaded', function() {
+      const params = new URLSearchParams(window.location.search);
+      const errorType = params.get('type') || 'Application Error';
+      const errorMessage = params.get('message') || 'An unexpected error has occurred.';
+      const errorStack = params.get('stack') || '';
+      
+      document.getElementById('error-type').textContent = errorType;
+      document.getElementById('error-message').textContent = errorMessage;
+      
+      if (errorStack) {
+        document.getElementById('error-stack').textContent = errorStack;
+        document.getElementById('stack-container').style.display = 'block';
+      }
+    });
+  </script>
 </body>
 </html>

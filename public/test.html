@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>DogeWallet Simple Test</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      line-height: 1.5;
+      background-color: #f9d14b;
+      color: #333;
+    }
+    .container {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+    h1 {
+      color: #ff8c00;
+      margin-bottom: 1rem;
+    }
+    .status {
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 4px;
+    }
+    .success {
+      background-color: #d1e7dd;
+      color: #0f5132;
+    }
+    .error {
+      background-color: #f8d7da;
+      color: #842029;
+    }
+    .warning {
+      background-color: #fff3cd;
+      color: #664d03;
+    }
+    button {
+      background-color: #ff8c00;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover {
+      background-color: #e67e00;
+    }
+    a {
+      color: #ff8c00;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .links {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .link-btn {
+      display: inline-block;
+      padding: 8px 16px;
+      background-color: #ff8c00;
+      color: white;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .link-btn:hover {
+      background-color: #e67e00;
+      text-decoration: none;
+    }
+    #server-time {
+      font-family: monospace;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DogeWallet Test Page</h1>
+    <p>This is a simple test page to verify that the DogeWallet application is working correctly.</p>
+    
+    <div id="test-status" class="status">Running connectivity test...</div>
+    
+    <div>
+      <button onclick="runTest()">Run Test</button>
+      <button onclick="clearCache()">Clear Cache</button>
+    </div>
+  </div>
+  
+  <div class="container">
+    <h2>Server Information</h2>
+    <p>Server Time: <span id="server-time">Checking...</span></p>
+    <p>Protocol: <span id="protocol">Checking...</span></p>
+    <p>SSL Status: <span id="ssl-status">Checking...</span></p>
+  </div>
+  
+  <div class="container">
+    <h2>Navigation</h2>
+    <div class="links">
+      <a href="/" class="link-btn">Home</a>
+      <a href="/ssl-check" class="link-btn">SSL Diagnostics</a>
+      <a href="/text/health" class="link-btn">Text-Only View</a>
+      <a href="/replit-check" class="link-btn">Replit Check</a>
+    </div>
+  </div>
+  
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      checkBasicInfo();
+      setTimeout(runTest, 500); // Run test after a short delay
+    });
+    
+    function checkBasicInfo() {
+      document.getElementById('protocol').textContent = window.location.protocol;
+      document.getElementById('ssl-status').textContent = 
+        window.location.protocol === 'https:' ? 'Secure (HTTPS)' : 'Not Secure (HTTP)';
+    }
+    
+    function runTest() {
+      const statusElement = document.getElementById('test-status');
+      statusElement.className = 'status';
+      statusElement.textContent = 'Testing server connection...';
+      
+      fetch('/api/info')
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`Server responded with status: ${response.status}`);
+          }
+          return response.json();
+        })
+        .then(data => {
+          document.getElementById('server-time').textContent = data.timestamp;
+          statusElement.textContent = '✅ Server connection successful!';
+          statusElement.className = 'status success';
+        })
+        .catch(error => {
+          statusElement.textContent = `❌ Error: ${error.message}`;
+          statusElement.className = 'status error';
+        });
+    }
+    
+    function clearCache() {
+      if ('caches' in window) {
+        caches.keys().then(function(keyList) {
+          return Promise.all(keyList.map(function(key) {
+            return caches.delete(key);
+          }));
+        }).then(function() {
+          const statusElement = document.getElementById('test-status');
+          statusElement.textContent = 'Cache cleared successfully';
+          statusElement.className = 'status success';
+          setTimeout(() => {
+            window.location.reload(true);
+          }, 1000);
+        });
+      } else {
+        const statusElement = document.getElementById('test-status');
+        statusElement.textContent = 'Cache API not available in your browser';
+        statusElement.className = 'status warning';
+        setTimeout(() => {
+          window.location.reload(true);
+        }, 1000);
+      }
+    }
+  </script>
+</body>
+</html>
