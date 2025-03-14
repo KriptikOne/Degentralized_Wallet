@@ -172,7 +172,7 @@ export default function NavHeader() {
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72" onCloseAutoFocus={(e: React.FocusEvent) => {
+              <DropdownMenuContent align="end" className="w-72" onCloseAutoFocus={(e) => {
                   // This prevents the auto focus when closing
                   e.preventDefault();
                 }}>
