@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertWalletSchema, insertTransactionSchema, insertContactSchema } from "@shared/schema";
 import { z } from "zod";
 import fetch from "node-fetch";
+import path from "path";
 
 export function registerRoutes(app: Express): Server {
   // AI Token route
@@ -342,6 +343,144 @@ export function registerRoutes(app: Express): Server {
     res.set('Content-Type', 'text/plain');
     const memUsage = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
     res.send(`healthy\nuptime: ${Math.round(process.uptime())}s\nmem: ${memUsage}MB`);
+  });
+  
+  // SSL error fallback page
+  app.get("/ssl-check", (req, res) => {
+    // Get user agent for debugging
+    const userAgent = req.headers['user-agent'] || '';
+    const protocol = req.headers['x-forwarded-proto'] as string || req.protocol;
+    const isMobile = (req as any).isMobile || false;
+    const isReplitApp = (req as any).isReplitApp || false;
+    
+    const html = `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+        <title>DogeWallet SSL Check</title>
+        <style>
+          body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f9d14b;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+          }
+          .logo {
+            width: 120px;
+            height: 120px;
+            margin-bottom: 20px;
+          }
+          h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+          }
+          p {
+            font-size: 16px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+          }
+          .button {
+            background-color: #ff8c00;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            text-decoration: none;
+            margin-top: 10px;
+            display: inline-block;
+          }
+          .buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 20px 0;
+          }
+          .status {
+            margin-top: 30px;
+            font-size: 14px;
+            color: #666;
+          }
+          .debug-info {
+            margin-top: 20px;
+            padding: 10px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 8px;
+            font-size: 12px;
+            text-align: left;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="#ff8c00">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
+            <circle cx="12" cy="12" r="5" fill="#ff8c00"/>
+          </svg>
+        </div>
+        <h1>DogeWallet Connection Check</h1>
+        <p>Testing secure connection to wallet server...</p>
+        
+        <div class="buttons">
+          <a href="/" class="button">Go to DogeWallet</a>
+          <a href="/text/health" class="button">Check Connection</a>
+          <a href="https://doge-wallet.replit.dev" class="button">Open in External Browser</a>
+        </div>
+        
+        <div class="status" id="status">Status: Checking connection...</div>
+        
+        <div class="debug-info">
+          <strong>Debug Info:</strong><br>
+          Protocol: ${protocol}<br>
+          Mobile: ${isMobile ? 'Yes' : 'No'}<br>
+          Replit App: ${isReplitApp ? 'Yes' : 'No'}<br>
+          User-Agent: ${userAgent.substring(0, 50)}...
+        </div>
+        
+        <script>
+          // Try to fetch the health endpoint to check connection
+          fetch('/text/health')
+            .then(response => response.text())
+            .then(data => {
+              document.getElementById('status').textContent = 'Status: Connected! ' + data;
+              
+              // Redirect after successful connection
+              // Only redirect if we're not in the Replit mobile webview (which has SSL issues)
+              const isReplitWebview = ${!!(isMobile && isReplitApp)};
+              if (!isReplitWebview) {
+                setTimeout(() => {
+                  window.location.href = '/';
+                }, 2000);
+              } else {
+                document.getElementById('status').textContent += 
+                  ' - For best experience, use "Open in External Browser" button.';
+              }
+            })
+            .catch(error => {
+              document.getElementById('status').textContent = 'Status: Connection issue. ' + error.message;
+            });
+        </script>
+      </body>
+      </html>
+    `;
+    res.send(html);
+  });
+  
+  // Handle error routes with specific SSL info for mobile
+  app.get("/mobile-error", (req, res) => {
+    // Serve our static mobile error page
+    res.sendFile(path.join(__dirname, '../public/mobile-error.html'));
   });
 
   const httpServer = createServer(app);

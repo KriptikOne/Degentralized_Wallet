@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+  <title>DogeWallet - Connection Error</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f9d14b;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .logo {
+      width: 120px;
+      height: 120px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+    p {
+      font-size: 16px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+    .button {
+      background-color: #ff8c00;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      text-decoration: none;
+      margin-top: 10px;
+      display: inline-block;
+    }
+    .error-details {
+      margin-top: 30px;
+      padding: 15px;
+      background-color: rgba(255, 255, 255, 0.7);
+      border-radius: 8px;
+      font-size: 14px;
+      color: #666;
+      max-width: 100%;
+      overflow-x: auto;
+      text-align: left;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+      width: 100%;
+      max-width: 300px;
+    }
+  </style>
+</head>
+<body>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="#ff8c00">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/>
+      <circle cx="12" cy="12" r="5" fill="#ff8c00"/>
+    </svg>
+  </div>
+  <h1>Connection Error</h1>
+  <p>We're having trouble connecting to the DogeWallet server.</p>
+  
+  <div class="actions">
+    <a href="/ssl-check" class="button">Diagnose Connection</a>
+    <a href="/text/health" class="button">Check Server Status</a>
+    <a href="/" class="button">Try Again</a>
+  </div>
+  
+  <div class="error-details" id="errorDetails">
+    <strong>Technical Details:</strong><br>
+    <span id="errorMessage">Unknown error</span><br>
+    <span id="connectionInfo">Checking connection...</span>
+  </div>
+
+  <script>
+    // Get error details from URL if available
+    const urlParams = new URLSearchParams(window.location.search);
+    const errorMsg = urlParams.get('error') || 'Connection problem';
+    document.getElementById('errorMessage').textContent = errorMsg;
+    
+    // Check connection status
+    fetch('/text/health')
+      .then(response => response.text())
+      .then(data => {
+        document.getElementById('connectionInfo').textContent = 'Server is reachable: ' + data;
+      })
+      .catch(error => {
+        document.getElementById('connectionInfo').textContent = 'Server unreachable: ' + error.message;
+      });
+      
+    // If we detect an SSL error, try to explain it better
+    if (errorMsg.includes('SSL') || errorMsg.includes('ERR_SSL_PROTOCOL_ERROR')) {
+      document.getElementById('errorMessage').innerHTML = 
+        'SSL Connection Error: The Replit webview is having trouble establishing a secure connection.<br>' + 
+        'This is a common issue with mobile webviews.<br>' +
+        'Try opening the app in an external browser for better compatibility.';
+    }
+  </script>
+</body>
+</html>

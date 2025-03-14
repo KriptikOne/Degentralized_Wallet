@@ -6,6 +6,26 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Mobile browser detection middleware
+app.use((req, res, next) => {
+  const userAgent = req.headers['user-agent'] || '';
+  const isMobile = /Mobile|Android|iPhone|iPad|iPod|Windows Phone/i.test(userAgent);
+  const isReplitApp = /Replit|replit.com/i.test(userAgent);
+  const isReplitWebview = isMobile && isReplitApp;
+  
+  // Store detection results in request for use in other middleware
+  (req as any).isMobile = isMobile;
+  (req as any).isReplitApp = isReplitApp;
+  (req as any).isReplitWebview = isReplitWebview;
+  
+  // Add detected info to response headers for debugging
+  res.setHeader('X-Is-Mobile', isMobile ? 'true' : 'false');
+  res.setHeader('X-Is-Replit-App', isReplitApp ? 'true' : 'false');
+  res.setHeader('X-Is-Replit-Webview', isReplitWebview ? 'true' : 'false');
+  
+  next();
+});
+
 // SSL/HTTPS detection middleware
 app.use((req, res, next) => {
   // Get protocol from headers (we can't directly modify req.protocol as it's read-only)
@@ -14,6 +34,20 @@ app.use((req, res, next) => {
   // Add protocol info to response headers for debugging
   res.setHeader('X-Protocol', protocol);
   res.setHeader('X-Secure', protocol === 'https' ? 'true' : 'false');
+  
+  // Set necessary security headers to avoid mixed content issues
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  
+  // Add CORS headers to allow access from different origins and protocols
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, User-Agent');
+  
+  // For Replit webviews with SSL errors, redirect to our special SSL check page
+  const isReplitWebview = (req as any).isReplitWebview;
+  if (isReplitWebview && req.path === '/' && protocol !== 'https') {
+    return res.redirect('/ssl-check');
+  }
   
   next();
 });
