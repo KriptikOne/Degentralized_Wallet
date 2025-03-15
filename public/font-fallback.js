@@ -86,6 +86,7 @@
 // Font loading fallback
 (function() {
   if (typeof FontFace === 'undefined') {
+    console.log('[Font Fix] Adding font compatibility layer');
     window.FontFace = function() {
       return {
         load: function() {

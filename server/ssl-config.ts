@@ -4,22 +4,21 @@ import helmet from 'helmet';
 export function configureSSL(app: Express): void {
   app.use(helmet.contentSecurityPolicy({
     directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:", "blob:"],
-      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-      connectSrc: ["'self'", "wss:", "ws:"],
-      frameSrc: ["'self'", "https://replit.com"],
+      defaultSrc: ["'self'", "*"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "*"],
+      styleSrc: ["'self'", "'unsafe-inline'", "*"],
+      imgSrc: ["'self'", "data:", "blob:", "*"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:", "*"],
+      connectSrc: ["'self'", "wss:", "ws:", "*"],
+      frameSrc: ["'self'", "https://replit.com", "*"],
       objectSrc: ["'none'"],
-      mediaSrc: ["'self'"],
-      workerSrc: ["'self'", "blob:"],
-      childSrc: ["'self'", "blob:"],
-      formAction: ["'self'"],
+      mediaSrc: ["'self'", "*"],
+      workerSrc: ["'self'", "blob:", "*"],
+      childSrc: ["'self'", "blob:", "*"],
+      formAction: ["'self'", "*"],
       baseUri: ["'self'"],
       manifestSrc: ["'self'"],
       scriptSrcAttr: ["'unsafe-inline'", "'unsafe-hashes'"],
-      upgradeInsecureRequests: [],
     }
   }));
 
@@ -32,14 +31,14 @@ export function configureSSL(app: Express): void {
     res.header('Cross-Origin-Embedder-Policy', 'cross-origin');
     res.header('Cross-Origin-Resource-Policy', 'cross-origin');
     res.header('X-Content-Type-Options', 'nosniff');
-    
+
     // Set correct MIME types
     if (req.path.endsWith('.js')) {
       res.type('application/javascript');
     } else if (req.path.endsWith('.css')) {
       res.type('text/css');
     }
-    
+
     next();
 
     if (req.method === 'OPTIONS') {
@@ -105,12 +104,12 @@ export function configureSSL(app: Express): void {
     if (req.query.direct === 'true' && (req.path === '/' || req.path === '/index.html')) {
       return res.sendFile('public/direct.html', { root: process.cwd() });
     }
-    
+
     // Handle no-ssl entry point
     if (req.path === '/no-ssl' || req.path === '/no-ssl.html') {
       return res.sendFile('public/no-ssl.html', { root: process.cwd() });
     }
-    
+
     // Detect SSL errors in referer
     const referer = req.headers.referer || '';
     if (referer.includes('ERR_SSL_PROTOCOL_ERROR')) {
@@ -119,14 +118,14 @@ export function configureSSL(app: Express): void {
 
     next();
   });
-  
+
   // Add diagnostic endpoint
   app.get('/ssl-check', (req, res) => {
     const userAgent = req.headers['user-agent'] || '';
     const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
     const isReplitApp = /Replit|replit.com/i.test(userAgent);
     const platform = detectPlatform(userAgent);
-    
+
     res.send(`
       <html>
         <head>
@@ -146,7 +145,7 @@ export function configureSSL(app: Express): void {
         </head>
         <body>
           <h1>SSL/Compatibility Diagnostics</h1>
-          
+
           <div class="section">
             <h2>Server Information</h2>
             <div><strong>Protocol:</strong> ${req.protocol}</div>
@@ -154,7 +153,7 @@ export function configureSSL(app: Express): void {
             <div><strong>Secure:</strong> ${req.secure ? 'Yes' : 'No'}</div>
             <div><strong>Host:</strong> ${req.headers.host || 'unknown'}</div>
           </div>
-          
+
           <div class="section">
             <h2>Device Information</h2>
             <div><strong>Platform:</strong> ${platform}</div>
@@ -162,19 +161,19 @@ export function configureSSL(app: Express): void {
             <div><strong>Replit App:</strong> ${isReplitApp ? 'Yes' : 'No'}</div>
             <div><strong>User Agent:</strong> <code>${userAgent}</code></div>
           </div>
-          
+
           <div class="section">
             <h2>Tests</h2>
             <div id="fontTest">Loading font test...</div>
             <div id="websocketTest">Loading WebSocket test...</div>
             <div id="securityTest">Loading security test...</div>
           </div>
-          
+
           <div class="section">
             <h2>Recommended Mode</h2>
             <div id="recommendation">Analyzing your configuration...</div>
           </div>
-          
+
           <div class="section">
             <h2>Access Options</h2>
             <ul>
@@ -184,7 +183,7 @@ export function configureSSL(app: Express): void {
               <li><a href="/text/">Text-Only Mode</a></li>
             </ul>
           </div>
-          
+
           <script>
             // Font test
             try {
@@ -196,7 +195,7 @@ export function configureSSL(app: Express): void {
             } catch (e) {
               document.getElementById('fontTest').innerHTML = '<span class="error">✗</span> Font API not supported: ' + e.message;
             }
-            
+
             // WebSocket test
             try {
               if (window.WebSocket.isCompatibilityMode) {
@@ -220,7 +219,7 @@ export function configureSSL(app: Express): void {
             } catch (e) {
               document.getElementById('websocketTest').innerHTML = '<span class="error">✗</span> WebSocket error: ' + e.message;
             }
-            
+
             // Security test
             try {
               fetch('/').then(
@@ -230,15 +229,15 @@ export function configureSSL(app: Express): void {
             } catch (e) {
               document.getElementById('securityTest').innerHTML = '<span class="error">✗</span> Fetch API error: ' + e.message;
             }
-            
+
             // Make recommendation
             setTimeout(() => {
               const fontResult = document.getElementById('fontTest').textContent;
               const wsResult = document.getElementById('websocketTest').textContent;
               const securityResult = document.getElementById('securityTest').textContent;
-              
+
               let recommendationHtml = '';
-              
+
               if (fontResult.includes('✓') && wsResult.includes('✓') && securityResult.includes('✓')) {
                 recommendationHtml = '<span class="success">Standard Mode</span> - Your device is fully compatible.';
               } else if (wsResult.includes('✗') && securityResult.includes('✓')) {
@@ -248,7 +247,7 @@ export function configureSSL(app: Express): void {
               } else {
                 recommendationHtml = '<span class="warning">HTTP Mode</span> - This should work better on your device.';
               }
-              
+
               document.getElementById('recommendation').innerHTML = recommendationHtml;
             }, 3000);
           </script>
