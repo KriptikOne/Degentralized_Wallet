@@ -44,17 +44,39 @@ export interface ChainIdNetworkChain {
  */
 export async function fetchChainData(): Promise<ChainIdNetworkChain[]> {
   try {
-    const response = await fetch("https://chainid.network/chains.json");
-    
+    const response = await fetch("https://chainid.network/chains.json", {
+      timeout: 5000,
+      headers: {
+        'Accept': 'application/json'
+      }
+    });
+
     if (!response.ok) {
-      throw new Error(`Error fetching chain data: ${response.statusText}`);
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
-    
-    const data: ChainIdNetworkChain[] = await response.json();
+
+    const data = await response.json();
     return data;
   } catch (error) {
     console.error("Failed to fetch chain data:", error);
-    return [];
+    // Return minimal fallback data
+    return [
+      {
+        name: "Dogecoin Mainnet",
+        chain: "DOGE",
+        rpc: ["https://rpc-mainnet.dogechain.dog"],
+        faucets: [],
+        nativeCurrency: {
+          name: "Dogecoin",
+          symbol: "DOGE",
+          decimals: 18
+        },
+        infoURL: "https://dogechain.dog",
+        shortName: "doge",
+        chainId: 2000,
+        networkId: 2000
+      }
+    ];
   }
 }
 
@@ -67,7 +89,7 @@ export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
   const chainNameLower = chain.name.toLowerCase();
   const chainSymbolLower = chain.nativeCurrency.symbol.toLowerCase();
   const chainIdLower = chain.chain.toLowerCase();
-  
+
   // Enhanced Dogecoin detection with multiple patterns
   if (
     chainNameLower.includes("dogecoin") || 
@@ -101,20 +123,20 @@ export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
     // Default to EVM for most chains
     chainType = ChainType.EVM;
   }
-  
+
   // Get the first valid RPC URL (without placeholders like ${INFURA_API_KEY})
   const validRpcUrl = chain.rpc
     .filter(url => !url.includes("${") && !url.includes("localhost"))
     .shift() || chain.rpc[0] || "";
-  
+
   // Get the first explorer URL or use the infoURL as fallback
   const explorer = chain.explorers && chain.explorers.length > 0
     ? chain.explorers[0].url
     : chain.infoURL;
-  
+
   // Determine block time based on chain type
   let blockTimeInSeconds = 15; // Default for most chains
-  
+
   if (chainType === ChainType.DOGECOIN) {
     blockTimeInSeconds = 60; // Dogecoin block time (~1 minute)
   } else if (chainType === ChainType.BITCOIN) {
@@ -122,11 +144,11 @@ export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
   } else if (chainType === ChainType.ZKEVM) {
     blockTimeInSeconds = 2; // zkEVM chains typically have faster block times
   }
-  
+
   // Format explorer links based on chain type or customize them based on explorer
   let txLink = explorer.endsWith('/') ? `${explorer}tx/` : `${explorer}/tx/`;
   let addressLink = explorer.endsWith('/') ? `${explorer}address/` : `${explorer}/address/`;
-  
+
   // Special handling for Dogecoin explorers
   if (chainType === ChainType.DOGECOIN) {
     // Check for common Dogecoin explorers and adjust links accordingly
@@ -140,7 +162,7 @@ export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
       addressLink = `https://sochain.com/address/${networkPrefix}/`;
     }
   }
-  
+
   return {
     id: chain.chainId,
     name: chain.name,
@@ -172,13 +194,13 @@ export function processChains(
     .filter(chain => {
       // Skip chains with invalid or empty RPC URLs
       if (!chain.rpc || chain.rpc.length === 0) return false;
-      
+
       // Skip chains that require API keys if excludeAPIKeys is true
       if (excludeAPIKeys && chain.rpc.every(url => url.includes("${"))) return false;
-      
+
       // Skip localhost chains if excludeLocalhost is true
       if (excludeLocalhost && chain.rpc.every(url => url.includes("localhost") || url.includes("127.0.0.1"))) return false;
-      
+
       return true;
     })
     .map(convertToChainInfo);
@@ -194,14 +216,14 @@ export async function importChains(
   try {
     // Fetch chains from chainid.network
     const chainData = await fetchChainData();
-    
+
     // Process and convert to our format
     const processedChains = processChains(chainData, excludeAPIKeys, excludeLocalhost);
-    
+
     // Categorize chains - prioritize Dogecoin chains
     const dogechains: ChainInfo[] = [];
     const otherChains: ChainInfo[] = [];
-    
+
     processedChains.forEach(chain => {
       // Check if it's a Dogecoin chain by name or other properties
       if (
@@ -215,18 +237,18 @@ export async function importChains(
         otherChains.push(chain);
       }
     });
-    
+
     // Log how many Dogecoin chains we found
     console.log(`Found ${dogechains.length} Dogecoin chains from chainid.network`);
-    
+
     // Convert to a record object with chain IDs as keys
     const chainRecord: Record<number, ChainInfo> = {};
-    
+
     // Add all chains, with Dogecoin chains getting precedence in case of ID conflicts
     [...otherChains, ...dogechains].forEach(chain => {
       chainRecord[chain.id] = chain;
     });
-    
+
     // Merge with our static chains, prioritizing our static definitions
     return { ...chainRecord, ...STATIC_CHAINS };
   } catch (error) {
