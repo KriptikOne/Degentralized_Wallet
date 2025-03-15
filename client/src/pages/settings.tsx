@@ -123,13 +123,11 @@ const DEFAULT_SETTINGS: Settings = {
   },
   exchangeRateAPIKeys: {},
   exchangeUpdateFrequency: "180000", // 3 minutes default
-  preferHtmlFallback: true,
   manualRateOverride: false,
   manualExchangeRate: "0.12",
   feeRateSettings: {
     manualFeeRateOverride: false,
     baseFeeRate: "0.042",
-    preferSimulatedFeeRate: true,
     feeUpdateFrequency: "30" // 30 seconds default
   },
   geminiSettings: {
@@ -1520,20 +1518,7 @@ export default function Settings() {
                       <p className="text-xs text-muted-foreground">How often the exchange rate will be automatically updated</p>
                     </div>
                     
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <Switch
-                          id="prefer-html-fallback"
-                          checked={settings.preferHtmlFallback || false}
-                          onCheckedChange={(checked) => setSettings({
-                            ...settings,
-                            preferHtmlFallback: checked
-                          })}
-                        />
-                        <Label htmlFor="prefer-html-fallback">Use simulated rates when APIs fail</Label>
-                      </div>
-                      <p className="text-xs text-muted-foreground">When enabled, the wallet will generate realistic exchange rates based on historical patterns if API calls fail</p>
-                    </div>
+                    {/* Removed simulated rates when APIs fail option */}
                     
                     <div className="space-y-2">
                       <div className="flex items-center space-x-2">
@@ -1606,23 +1591,7 @@ export default function Settings() {
                       <p className="text-xs text-muted-foreground">How frequently to check for network congestion and update fee rates</p>
                     </div>
                     
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-2">
-                        <Switch
-                          id="prefer-simulated-fee-rate"
-                          checked={settings.feeRateSettings?.preferSimulatedFeeRate || false}
-                          onCheckedChange={(checked) => setSettings({
-                            ...settings,
-                            feeRateSettings: {
-                              ...settings.feeRateSettings,
-                              preferSimulatedFeeRate: checked
-                            }
-                          })}
-                        />
-                        <Label htmlFor="prefer-simulated-fee-rate">Use simulated fee rates when APIs fail</Label>
-                      </div>
-                      <p className="text-xs text-muted-foreground">When enabled, the wallet will generate realistic fee rates based on network congestion if API calls fail</p>
-                    </div>
+                    {/* Removed simulated fee rates when APIs fail option */}
                     
                     <div className="space-y-2">
                       <div className="flex items-center space-x-2">

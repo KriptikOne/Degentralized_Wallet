@@ -2,6 +2,7 @@ import { Express } from "express";
 import { createServer, Server } from "http";
 import path from "path";
 import fs from "fs";
+import { storage } from "./storage";
 
 export function registerRoutes(app: Express): Server {
   // Create HTTP server
@@ -114,24 +115,333 @@ export function registerRoutes(app: Express): Server {
     res.send(`DogeWallet API Status: OK\nTime: ${new Date().toISOString()}\nServer: Running\nSSL: ${req.secure ? 'Enabled' : 'Disabled'}`);
   });
 
-  // Exchange rate endpoint for Dogecoin
-  app.get("/api/exchange-rate/doge", (req, res) => {
+  // Exchange rate API endpoint
+  app.get("/api/exchange-rate/doge", async (_req, res) => {
     try {
-      // For now, we'll return a fixed exchange rate
-      // In a production environment, this would fetch from a real API
-      const exchangeRate = {
-        currency: "USD",
-        rate: 0.123,
+      // Try multiple API sources for price data
+      
+      // Try CoinGecko API first
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+        
+        const cgResponse = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd", {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          },
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (cgResponse.ok) {
+          const cgData = await cgResponse.json() as Record<string, { usd: number }>;
+          
+          if (cgData && 'dogecoin' in cgData && typeof cgData.dogecoin?.usd === 'number') {
+            const price = cgData.dogecoin.usd;
+            console.log(`Fetched DOGE price from CoinGecko: $${price}`);
+            return res.json({ 
+              rate: price,
+              source: "coingecko-api" 
+            });
+          }
+        } else {
+          console.error(`CoinGecko API responded with status: ${cgResponse.status}`);
+        }
+      } catch (cgError) {
+        console.error("Error fetching from CoinGecko API:", cgError);
+      }
+      
+      // Try SoChain API
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+        
+        const apiResponse = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD", {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          },
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (apiResponse.ok) {
+          const apiData = await apiResponse.json() as { 
+            status?: string, 
+            data?: { 
+              prices?: Array<{price_base: string, price: string}>
+            } 
+          };
+          
+          if (apiData?.status === "success" && apiData?.data?.prices) {
+            const priceData = apiData.data.prices.find(p => p.price_base === "USD");
+            if (priceData && priceData.price) {
+              const price = parseFloat(priceData.price);
+              if (!isNaN(price) && price > 0) {
+                console.log(`Fetched DOGE price from SoChain: $${price}`);
+                return res.json({
+                  rate: price,
+                  source: "sochain-api"
+                });
+              }
+            }
+          }
+        }
+      } catch (soChainError) {
+        console.error("Error fetching from SoChain API:", soChainError);
+      }
+      
+      // Try Binance API as a final backup
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+        
+        const binanceResponse = await fetch("https://api.binance.com/api/v3/ticker/price?symbol=DOGEUSDT", {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          },
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (binanceResponse.ok) {
+          const binanceData = await binanceResponse.json() as { symbol?: string, price?: string };
+          
+          if (binanceData && binanceData.symbol === "DOGEUSDT" && binanceData.price) {
+            const price = parseFloat(binanceData.price);
+            if (!isNaN(price) && price > 0) {
+              console.log(`Fetched DOGE price from Binance: $${price}`);
+              return res.json({
+                rate: price,
+                source: "binance-api"
+              });
+            }
+          }
+        }
+      } catch (binanceError) {
+        console.error("Error fetching from Binance API:", binanceError);
+      }
+      
+      // All APIs failed, return a fallback value
+      console.warn("All price APIs failed, using fallback value");
+      return res.json({
+        rate: 0.123, // Fallback rate if all APIs fail
+        source: "fallback"
+      });
+    } catch (error) {
+      console.error("Error in exchange rate endpoint:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch exchange rate", 
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Fee rate endpoint for Dogecoin
+  app.get("/api/fee-rate/doge", async (req, res) => {
+    try {
+      // Try to estimate fee rate using CoinGecko market data
+      let rate = 0;
+      let source = "";
+      let congestion = "unknown";
+      
+      try {
+        // Use CoinGecko market data to estimate a reasonable fee rate
+        const response = await fetch('https://api.coingecko.com/api/v3/coins/dogecoin');
+        if (response.ok) {
+          const data = await response.json();
+          
+          if (data && data.market_data) {
+            const volume24h = data.market_data.total_volume?.usd || 0;
+            const marketCap = data.market_data.market_cap?.usd || 1;
+            
+            if (volume24h > 0) {
+              // Calculate volume to market cap ratio (higher ratio suggests more network activity)
+              const volumeToMarketCapRatio = volume24h / marketCap;
+              
+              // Base fee adjusts with network activity while staying within reasonable bounds
+              // Typical Dogecoin fee is around 0.01-0.05 DOGE/kB
+              const baseFeeInDoge = 0.01;
+              const activityMultiplier = Math.min(1 + volumeToMarketCapRatio * 10, 5);
+              const estimatedFeeRate = baseFeeInDoge * activityMultiplier;
+              
+              // Ensure the fee is reasonable (between 0.01 and 0.2 DOGE/kB)
+              rate = Math.min(Math.max(estimatedFeeRate, 0.01), 0.2);
+              source = "coingecko-api-market";
+              
+              // Determine network congestion based on activity ratio
+              if (volumeToMarketCapRatio > 0.3) {
+                congestion = "high";
+              } else if (volumeToMarketCapRatio > 0.1) {
+                congestion = "medium";
+              } else {
+                congestion = "low";
+              }
+            }
+          }
+        }
+      } catch (apiError) {
+        console.warn("CoinGecko API error for fee estimation:", apiError);
+      }
+      
+      // If CoinGecko failed, return a fallback rate
+      if (rate <= 0) {
+        rate = 0.042; // Reasonable fallback value
+        source = "fallback";
+        congestion = "unknown";
+      }
+      
+      // Format to 4 decimal places for consistency
+      const formattedRate = parseFloat(rate.toFixed(4));
+      
+      const feeRate = {
+        rate: formattedRate, // DOGE per kilobyte
         timestamp: Date.now(),
-        provider: "DogeWallet API"
+        source,
+        networkStatus: {
+          congestion,
+          blockHeight: 5123456, // Would be actual blockchain height in production
+          recommendedConfirmations: 6
+        }
       };
       
-      res.json(exchangeRate);
+      res.json(feeRate);
     } catch (error) {
-      console.error("Error fetching exchange rate:", error);
+      console.error("Error fetching fee rate:", error);
       res.status(500).json({ 
-        error: "Failed to fetch exchange rate",
+        error: "Failed to fetch fee rate",
         message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Wallet contacts endpoints
+  // Get contacts for a specific wallet
+  app.get("/api/wallets/:walletId/contacts", async (req, res) => {
+    try {
+      const walletId = parseInt(req.params.walletId);
+      if (isNaN(walletId)) {
+        return res.status(400).json({ error: "Invalid wallet ID" });
+      }
+      
+      const contacts = await storage.listContacts(walletId);
+      res.json(contacts);
+    } catch (error) {
+      console.error("Error fetching contacts:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch contacts",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Create a new contact
+  app.post("/api/contacts", async (req, res) => {
+    try {
+      const contact = req.body;
+      const newContact = await storage.createContact(contact);
+      res.status(201).json(newContact);
+    } catch (error) {
+      console.error("Error creating contact:", error);
+      res.status(500).json({ 
+        error: "Failed to create contact",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Delete a contact
+  app.delete("/api/contacts/:id", async (req, res) => {
+    try {
+      const contactId = parseInt(req.params.id);
+      if (isNaN(contactId)) {
+        return res.status(400).json({ error: "Invalid contact ID" });
+      }
+      
+      // Check if this is the GreatApe42069 contact which should not be deleted
+      const contact = await storage.getContact(contactId);
+      if (contact && (contact.name === "GreatApe42069" || contact.address === "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH")) {
+        return res.status(403).json({ 
+          error: "This contact cannot be deleted", 
+          message: "The GreatApe42069 contact is a permanent contact and cannot be removed."
+        });
+      }
+      
+      await storage.deleteContact(contactId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting contact:", error);
+      res.status(500).json({ 
+        error: "Failed to delete contact",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Test endpoint for direct testing of CoinGecko API
+  app.get("/api/test-exchange-rate", async (_req, res) => {
+    try {
+      // Try CoinGecko API directly with simple implementation
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+        
+        const cgResponse = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd", {
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          },
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (cgResponse.ok) {
+          const cgData = await cgResponse.json();
+          
+          if (cgData && cgData.dogecoin && typeof cgData.dogecoin.usd === 'number') {
+            const price = cgData.dogecoin.usd;
+            console.log(`Test endpoint: Fetched DOGE price from CoinGecko: $${price}`);
+            return res.json({ 
+              rate: price,
+              source: "coingecko-api",
+              timestamp: Date.now(),
+              testing: true
+            });
+          } else {
+            return res.json({
+              error: "Invalid data format from CoinGecko API",
+              response: cgData,
+              timestamp: Date.now(),
+              testing: true
+            });
+          }
+        } else {
+          return res.json({
+            error: `CoinGecko API error: ${cgResponse.status}`,
+            timestamp: Date.now(),
+            testing: true
+          });
+        }
+      } catch (error) {
+        return res.json({
+          error: "Error fetching from CoinGecko API",
+          message: error instanceof Error ? error.message : "Unknown error",
+          timestamp: Date.now(),
+          testing: true
+        });
+      }
+    } catch (error) {
+      res.status(500).json({ 
+        error: "Test endpoint error", 
+        message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: Date.now(),
+        testing: true
       });
     }
   });
@@ -521,6 +831,8 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
 
     res.send(htmlContent);
   });
+
+
 
   // Debug endpoint for headers and protocol information
   app.get("/api/debug", (req, res) => {

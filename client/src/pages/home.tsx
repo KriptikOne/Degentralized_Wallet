@@ -19,9 +19,8 @@ export default function Home({ setShowGuide }: HomeProps) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
-  const [showRateDemo, setShowRateDemo] = useState(false);
   
-  // Use our new rate service hook instead of manual state
+  // Use our rate service hook instead of manual state
   const { rate: dogePrice, isLoading: isRateLoading, update: updateExchangeRate } = useExchangeRate();
 
   // Fetch wallet data
@@ -140,29 +139,7 @@ export default function Home({ setShowGuide }: HomeProps) {
           ))}
         </div>
 
-        {/* Rate Service Demo Panel */}
-        <div className="space-y-2 bg-amber-50/80 dark:bg-amber-950/30 p-3 sm:p-4 rounded-lg border border-amber-100 dark:border-amber-800/50">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-300">Rate Information</h2>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={() => setShowRateDemo(!showRateDemo)}
-              className="h-8 w-8 p-0"
-            >
-              {showRateDemo ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </Button>
-          </div>
-          
-          {showRateDemo ? (
-            <RateDisplayDemo />
-          ) : (
-            <div className="text-center p-2 text-sm text-muted-foreground">
-              <p>Tap to view detailed rate information</p>
-              <p className="text-xs">Includes exchange rates, fee calculations, and conversions</p>
-            </div>
-          )}
-        </div>
+        {/* Removed Rate Service Demo Panel */}
 
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
           <div className="flex items-center">

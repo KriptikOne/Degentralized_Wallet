@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   X, Send, PawPrint, Search, BookOpen, Brain, Globe, Settings, 
-  Bot, Sparkles, ChevronDown, ChevronUp 
+  Bot, Sparkles, ChevronDown, ChevronUp, Database
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { findBestResponse } from "@/lib/doge-guide-responses";
@@ -78,6 +78,7 @@ export function DogeGuide({
         if (parsedSettings.apiKeys.perplexity) models.push('perplexity');
         if (parsedSettings.apiKeys.mistral) models.push('mistral');
         if (parsedSettings.apiKeys.replit) models.push('replit');
+        if (parsedSettings.apiKeys.cryptoAgent) models.push('cryptoAgent');
         if (parsedSettings.apiKeys.custom && parsedSettings.apiKeys.customEndpoint) models.push('custom');
       }
       setAvailableModels(models);
@@ -105,6 +106,7 @@ export function DogeGuide({
             if (parsedSettings.apiKeys.perplexity) models.push('perplexity');
             if (parsedSettings.apiKeys.mistral) models.push('mistral');
             if (parsedSettings.apiKeys.replit) models.push('replit');
+            if (parsedSettings.apiKeys.cryptoAgent) models.push('cryptoAgent');
             if (parsedSettings.apiKeys.custom && parsedSettings.apiKeys.customEndpoint) models.push('custom');
           }
           setAvailableModels(models);
@@ -311,6 +313,7 @@ export function DogeGuide({
       case 'perplexity': return 'Perplexity';
       case 'mistral': return 'Mistral AI';
       case 'replit': return 'Replit AI';
+      case 'cryptoAgent': return 'Crypto.com AI Agent';
       case 'custom': return 'Custom Model';
       default: return model;
     }
@@ -329,50 +332,32 @@ export function DogeGuide({
                 DogeSeekAI
               </DialogTitle>
               <div className="flex items-center space-x-2">
-                {/* Search mode indicator */}
-                <div className="flex items-center space-x-1 text-xs text-amber-700 dark:text-amber-400 bg-amber-200/50 dark:bg-amber-800/50 px-2 py-0.5 rounded-full">
-                  {searchMode === "keyword" ? (
-                    <>
-                      <BookOpen className="h-3 w-3" />
-                      <span>keyword</span>
-                    </>
-                  ) : searchMode === "vector" ? (
-                    <>
-                      <Brain className="h-3 w-3" />
-                      <span>semantic</span>
-                    </>
-                  ) : (
-                    <>
-                      <Globe className="h-3 w-3" />
-                      <span>web</span>
-                    </>
-                  )}
-                </div>
-                
-                {/* AI Model Selector - only show if we have multiple models available */}
+                {/* AI Model Selector - made more prominent for better visibility */}
                 {availableModels.length > 1 && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex items-center gap-1 h-7 px-2 py-0 text-xs font-normal bg-amber-200/30 hover:bg-amber-200/50 dark:bg-amber-800/30 dark:hover:bg-amber-800/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300"
+                        className="flex items-center gap-1 h-8 px-3 py-1 text-sm font-medium bg-amber-200/50 hover:bg-amber-200/70 dark:bg-amber-800/40 dark:hover:bg-amber-800/60 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 shadow-sm"
                       >
                         {/* Model icon based on current model */}
-                        {currentModel === 'openai' && <Sparkles className="h-3 w-3 text-green-500" />}
-                        {(currentModel === 'anthropic' || currentModel === 'claude') && <Brain className="h-3 w-3 text-purple-500" />}
-                        {currentModel === 'gemini' && <Bot className="h-3 w-3 text-blue-500" />}
-                        {currentModel === 'grok' && <Bot className="h-3 w-3 text-red-500" />}
-                        {currentModel === 'replit' && <Bot className="h-3 w-3 text-orange-500" />}
-                        {currentModel === 'mistral' && <Brain className="h-3 w-3 text-blue-400" />}
-                        {currentModel === 'perplexity' && <Search className="h-3 w-3 text-indigo-500" />}
-                        {currentModel === 'custom' && <Settings className="h-3 w-3 text-gray-500" />}
-                        {currentModel === 'public' && <Globe className="h-3 w-3 text-amber-600" />}
+                        {currentModel === 'openai' && <Sparkles className="h-4 w-4 text-green-500" />}
+                        {(currentModel === 'anthropic' || currentModel === 'claude') && <Brain className="h-4 w-4 text-purple-500" />}
+                        {currentModel === 'gemini' && <Bot className="h-4 w-4 text-blue-500" />}
+                        {currentModel === 'grok' && <Bot className="h-4 w-4 text-red-500" />}
+                        {currentModel === 'replit' && <Bot className="h-4 w-4 text-orange-500" />}
+                        {currentModel === 'mistral' && <Brain className="h-4 w-4 text-blue-400" />}
+                        {currentModel === 'perplexity' && <Search className="h-4 w-4 text-indigo-500" />}
+                        {currentModel === 'cryptoAgent' && <Database className="h-4 w-4 text-blue-600" />}
+                        {currentModel === 'custom' && <Settings className="h-4 w-4 text-gray-500" />}
+                        {currentModel === 'public' && <Globe className="h-4 w-4 text-amber-600" />}
                         
-                        <span>{getModelDisplayName(currentModel || 'public').split(' ')[0]}</span>
-                        <ChevronDown className="h-3 w-3 opacity-70" />
+                        <span>{getModelDisplayName(currentModel || 'public')}</span>
+                        <ChevronDown className="h-4 w-4 opacity-70 ml-1" />
                       </Button>
                     </DropdownMenuTrigger>
+                
                     <DropdownMenuContent align="start" className="w-[180px] bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800">
                       {availableModels.map(model => (
                         <DropdownMenuItem
@@ -387,6 +372,7 @@ export function DogeGuide({
                           {model === 'replit' && <Bot className="h-4 w-4 text-orange-500" />}
                           {model === 'mistral' && <Brain className="h-4 w-4 text-blue-400" />}
                           {model === 'perplexity' && <Search className="h-4 w-4 text-indigo-500" />}
+                          {model === 'cryptoAgent' && <Database className="h-4 w-4 text-blue-600" />}
                           {model === 'custom' && <Settings className="h-4 w-4 text-gray-500" />}
                           {model === 'public' && <Globe className="h-4 w-4 text-amber-600" />}
                           
@@ -511,6 +497,7 @@ export function DogeGuide({
                         {currentModel === 'replit' && <Bot className="h-3 w-3 text-orange-500" />}
                         {currentModel === 'mistral' && <Brain className="h-3 w-3 text-blue-400" />}
                         {currentModel === 'perplexity' && <Search className="h-3 w-3 text-indigo-500" />}
+                        {currentModel === 'cryptoAgent' && <Database className="h-3 w-3 text-blue-600" />}
                         {currentModel === 'custom' && <Settings className="h-3 w-3 text-gray-500" />}
                         {currentModel === 'public' && <Globe className="h-3 w-3 text-amber-600" />}
                         
@@ -533,6 +520,7 @@ export function DogeGuide({
                             {model === 'replit' && <Bot className="h-3 w-3 text-orange-500" />}
                             {model === 'mistral' && <Brain className="h-3 w-3 text-blue-400" />}
                             {model === 'perplexity' && <Search className="h-3 w-3 text-indigo-500" />}
+                            {model === 'cryptoAgent' && <Database className="h-3 w-3 text-blue-600" />}
                             {model === 'custom' && <Settings className="h-3 w-3 text-gray-500" />}
                             {model === 'public' && <Globe className="h-3 w-3 text-amber-600" />}
                             

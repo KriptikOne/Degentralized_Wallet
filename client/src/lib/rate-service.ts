@@ -218,21 +218,102 @@ class RateService {
     try {
       this.exchangeRateUpdateInProgress = true;
       
-      // Fetch from API
-      const response = await fetch('/api/exchange-rate/doge');
-      if (!response.ok) {
-        throw new Error(`API responded with status: ${response.status}`);
+      // Try multiple sources in sequence to ensure we get a rate
+
+      // 1. First try our backend API
+      try {
+        const response = await fetch('/api/exchange-rate/doge');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && typeof data.rate === 'number' && data.rate > 0) {
+            this.setExchangeRate(data.rate);
+            console.log(`Exchange rate updated: $${data.rate} (source: ${data.source || 'backend API'})`);
+            return data.rate;
+          }
+        }
+      } catch (apiError) {
+        console.warn("Backend API unavailable, falling back to CoinGecko:", apiError);
       }
       
-      const data = await response.json();
-      if (data && typeof data.rate === 'number' && data.rate > 0) {
-        this.setExchangeRate(data.rate);
-        console.log(`Exchange rate updated: $${data.rate} (source: ${data.source})`);
-        return data.rate;
-      } else {
-        console.error("Invalid exchange rate data:", data);
-        return this.currentExchangeRate;
+      // 2. Try CoinGecko API Simple Price endpoint (with or without API key)
+      try {
+        const apiKey = settings.exchangeRateAPIKeys?.coingecko || '';
+        const cgUrl = apiKey 
+          ? `https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd&x_cg_api_key=${apiKey}`
+          : 'https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd';
+          
+        const response = await fetch(cgUrl);
+        if (response.ok) {
+          const data = await response.json();
+          if (data.dogecoin && data.dogecoin.usd && !isNaN(data.dogecoin.usd)) {
+            const rate = parseFloat(data.dogecoin.usd);
+            this.setExchangeRate(rate);
+            console.log(`Exchange rate updated: $${rate} (source: CoinGecko Simple Price API)`);
+            return rate;
+          }
+        }
+      } catch (cgError) {
+        console.warn("CoinGecko Simple Price API failed, trying detailed endpoint:", cgError);
       }
+      
+      // 3. Try CoinGecko API Coins endpoint as a fallback (more detailed but may have stricter rate limits)
+      try {
+        const apiKey = settings.exchangeRateAPIKeys?.coingecko || '';
+        const cgCoinsUrl = apiKey 
+          ? `https://api.coingecko.com/api/v3/coins/dogecoin?x_cg_api_key=${apiKey}`
+          : 'https://api.coingecko.com/api/v3/coins/dogecoin';
+          
+        const response = await fetch(cgCoinsUrl);
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.market_data && data.market_data.current_price && 
+              typeof data.market_data.current_price.usd === 'number' && 
+              data.market_data.current_price.usd > 0) {
+            
+            const rate = parseFloat(data.market_data.current_price.usd);
+            this.setExchangeRate(rate);
+            console.log(`Exchange rate updated: $${rate} (source: CoinGecko Coins API)`);
+            return rate;
+          }
+        }
+      } catch (coinsError) {
+        console.warn("CoinGecko Coins API failed, trying global data:", coinsError);
+      }
+      
+      // 4. Try CoinGecko Global API as final fallback (for rough estimation)
+      try {
+        const response = await fetch('https://api.coingecko.com/api/v3/global');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.data && data.data.total_market_cap && 
+              data.data.total_market_cap.usd && data.data.market_cap_percentage && 
+              data.data.market_cap_percentage.dogecoin) {
+            
+            // Calculate Dogecoin price from global data
+            const totalMarketCap = data.data.total_market_cap.usd;
+            const dogePercentage = data.data.market_cap_percentage.dogecoin / 100;
+            const dogeMarketCap = totalMarketCap * dogePercentage;
+            
+            // Use roughly estimated supply for calculation
+            const estimatedSupply = 140000000000; // Approximate Dogecoin supply
+            const estimatedPrice = dogeMarketCap / estimatedSupply;
+            
+            if (estimatedPrice > 0) {
+              // Round to reasonable precision
+              const roundedPrice = parseFloat(estimatedPrice.toFixed(6));
+              this.setExchangeRate(roundedPrice);
+              console.log(`Exchange rate estimated: $${roundedPrice} (source: CoinGecko Global API)`);
+              return roundedPrice;
+            }
+          }
+        }
+      } catch (globalError) {
+        console.warn("CoinGecko Global API failed:", globalError);
+      }
+      
+      // 5. If all else fails, keep using the current rate
+      console.log(`No new exchange rate available, using current rate: $${this.currentExchangeRate}`);
+      return this.currentExchangeRate;
     } catch (error) {
       console.error("Error fetching exchange rate:", error);
       return this.currentExchangeRate;
@@ -243,7 +324,7 @@ class RateService {
   }
   
   /**
-   * Update the fee rate from API or simulation
+   * Update the fee rate from API
    */
   public async updateFeeRate(): Promise<number> {
     // Skip if update is already in progress
@@ -270,30 +351,113 @@ class RateService {
     try {
       this.feeRateUpdateInProgress = true;
       
-      // In a production app, this would call an API endpoint for fee rates
-      // For now, we'll simulate network fee rates
+      // Try multiple sources in sequence to ensure we get a rate
       
-      // Base rate from settings or default
-      const baseRate = parseFloat(settings.feeRateSettings?.baseFeeRate || "0.042");
-      
-      // Simulate network congestion based on time of day and random factors
-      const hour = new Date().getHours();
-      let congestionFactor = 1.0;
-      
-      // Simulate peak hours
-      if ((hour >= 8 && hour <= 10) || (hour >= 16 && hour <= 18)) {
-        congestionFactor += 0.05; // 5% higher fees during peak hours
+      // 1. First try our backend API
+      try {
+        const response = await fetch('/api/fee-rate/doge');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && typeof data.rate === 'number' && data.rate > 0) {
+            this.setFeeRate(data.rate);
+            console.log(`Fee rate updated: ${data.rate} DOGE/kB (source: ${data.source || 'backend API'})`);
+            return data.rate;
+          }
+        }
+      } catch (apiError) {
+        console.warn("Backend API unavailable for fee rate, trying direct sources:", apiError);
       }
       
-      // Add random variation for realism
-      const randomVariation = Math.random() * 0.2 - 0.1; // -10% to +10% variation
-      const simulatedRate = baseRate * congestionFactor * (1 + randomVariation);
-      const recommendedRate = parseFloat(simulatedRate.toFixed(4));
+      // 2. Try CoinGecko API to estimate fee rate from market data
+      try {
+        const apiKey = settings.exchangeRateAPIKeys?.coingecko || '';
+        // Use Dogecoin market data from CoinGecko to estimate fee rate
+        const cgUrl = apiKey 
+          ? `https://api.coingecko.com/api/v3/coins/dogecoin?x_cg_api_key=${apiKey}`
+          : 'https://api.coingecko.com/api/v3/coins/dogecoin';
+          
+        const response = await fetch(cgUrl);
+        if (response.ok) {
+          const data = await response.json();
+          
+          // Use market data from CoinGecko to estimate a reasonable fee rate
+          // - Volume and market cap can be indicators of network activity
+          // - We'll use a formula based on 24h trading volume to estimate network congestion
+          if (data && data.market_data) {
+            const volume24h = data.market_data.total_volume?.usd || 0;
+            const marketCap = data.market_data.market_cap?.usd || 1;
+            const price = data.market_data.current_price?.usd || 0.1;
+            
+            if (volume24h > 0 && price > 0) {
+              // Calculate volume to market cap ratio (higher ratio suggests more network activity)
+              const volumeToMarketCapRatio = volume24h / marketCap;
+              
+              // Base fee adjusts with network activity while staying within reasonable bounds
+              // Typical Dogecoin fee is around 0.01-0.05 DOGE/kB
+              const baseFeeInDoge = 0.01;
+              const activityMultiplier = Math.min(1 + volumeToMarketCapRatio * 10, 5);
+              const estimatedFeeRate = baseFeeInDoge * activityMultiplier;
+              
+              // Ensure the fee is reasonable (between 0.01 and 0.2 DOGE/kB)
+              const normalizedRate = Math.min(Math.max(estimatedFeeRate, 0.01), 0.2);
+              const roundedRate = parseFloat(normalizedRate.toFixed(4));
+              
+              this.setFeeRate(roundedRate);
+              console.log(`Fee rate updated: ${roundedRate} DOGE/kB (source: CoinGecko market activity)`);
+              return roundedRate;
+            }
+          }
+        }
+      } catch (coingeckoError) {
+        console.warn("CoinGecko API failed for fee rate estimation:", coingeckoError);
+      }
       
-      this.setFeeRate(recommendedRate);
-      console.log(`Fee rate updated: ${recommendedRate} DOGE/kB (simulated)`);
+      // 3. Try CoinGecko Global Market Data as another approach
+      try {
+        const response = await fetch('https://api.coingecko.com/api/v3/global');
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data.data) {
+            // Use global market metrics to estimate network congestion
+            const totalMarketCap = data.data.total_market_cap?.usd || 1;
+            const totalVolume = data.data.total_volume?.usd || 0;
+            const marketCapPercentage = data.data.market_cap_percentage?.dogecoin || 0;
+            
+            if (totalMarketCap > 0 && marketCapPercentage > 0) {
+              // Calculate Dogecoin's relative activity in the market
+              const globalActivityRatio = totalVolume / totalMarketCap;
+              const dogeMarketShare = marketCapPercentage / 100;
+              
+              // Base fee with adjustment for Dogecoin's relative market activity
+              const baseFeeInDoge = 0.01;
+              const activityMultiplier = Math.min(1 + (globalActivityRatio * dogeMarketShare * 20), 4);
+              const estimatedFeeRate = baseFeeInDoge * activityMultiplier;
+              
+              // Ensure the fee is reasonable
+              const normalizedRate = Math.min(Math.max(estimatedFeeRate, 0.01), 0.2);
+              const roundedRate = parseFloat(normalizedRate.toFixed(4));
+              
+              this.setFeeRate(roundedRate);
+              console.log(`Fee rate updated: ${roundedRate} DOGE/kB (source: CoinGecko global market data)`);
+              return roundedRate;
+            }
+          }
+        }
+      } catch (globalDataError) {
+        console.warn("CoinGecko global market data API failed:", globalDataError);
+      }
       
-      return recommendedRate;
+      // 4. If all else fails, use reasonable default from settings or fallback
+      const baseRate = parseFloat(settings.feeRateSettings?.baseFeeRate || "0.042");
+      if (!isNaN(baseRate) && baseRate > 0) {
+        this.setFeeRate(baseRate);
+        console.log(`Fee rate fallback to base rate: ${baseRate} DOGE/kB`);
+        return baseRate;
+      }
+      
+      // If we get here, just use current rate until next refresh
+      console.log(`Fee rate kept at current value: ${this.currentFeeRate} DOGE/kB`);
+      return this.currentFeeRate;
     } catch (error) {
       console.error("Error updating fee rate:", error);
       return this.currentFeeRate;

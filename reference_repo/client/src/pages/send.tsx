@@ -1,0 +1,382 @@
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Copy, Save, Contact2, Coins, RefreshCw } from "lucide-react";
+import { secureStorage } from "@/lib/secure-storage";
+import { snapService } from "@/lib/snap-service";
+import { Avatar } from "@/components/ui/avatar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+export default function Send() {
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const [amount, setAmount] = useState("");
+  const [usdAmount, setUsdAmount] = useState("");
+  const [recipient, setRecipient] = useState("");
+  const [note, setNote] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [contacts, setContacts] = useState<any[]>([]);
+  const [wallet, setWallet] = useState<any>(null);
+  const [savedContact, setSavedContact] = useState(false);
+  
+  // Exchange rate
+  const [dogeToUsdRate, setDogeToUsdRate] = useState(0.12);
+  const [isRateLoading, setIsRateLoading] = useState(false);
+  
+  // Function to fetch current DOGE to USD exchange rate from our backend
+  async function fetchCurrentExchangeRate(): Promise<number> {
+    try {
+      // Use our backend proxy endpoint to avoid CORS issues
+      const response = await fetch("/api/exchange-rate/doge");
+      const data = await response.json();
+      
+      if (data && data.rate) {
+        console.log(`Exchange rate fetched (source: ${data.source}): $${data.rate}`);
+        return data.rate;
+      }
+      
+      throw new Error("Invalid response from exchange rate API");
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      return 0.12; // Fallback default rate
+    }
+  }
+  
+  // Update exchange rate on component mount and periodically
+  useEffect(() => {
+    async function updateExchangeRate() {
+      setIsRateLoading(true);
+      try {
+        // Check if we have global settings with manual override
+        const savedSettings = localStorage.getItem("doge_settings");
+        if (savedSettings) {
+          const globalSettings = JSON.parse(savedSettings);
+          if (globalSettings.manualRateOverride && globalSettings.manualExchangeRate) {
+            const globalRate = parseFloat(globalSettings.manualExchangeRate);
+            if (!isNaN(globalRate) && globalRate > 0) {
+              setDogeToUsdRate(globalRate);
+              console.log(`Exchange rate updated from global settings: $${globalRate}`);
+              toast({
+                title: "Exchange rate loaded",
+                description: `Using manual rate: $${globalRate.toFixed(5)}`,
+              });
+              setIsRateLoading(false);
+              return;
+            }
+          }
+        }
+        
+        // If no global override, fetch from API
+        const rate = await fetchCurrentExchangeRate();
+        if (rate > 0) {
+          setDogeToUsdRate(rate);
+          console.log(`Exchange rate updated: ${rate}`);
+          toast({
+            title: "Exchange rate loaded",
+            description: `Current DOGE/USD rate: $${rate.toFixed(5)}`,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to update exchange rate:", error);
+      } finally {
+        setIsRateLoading(false);
+      }
+    }
+    
+    updateExchangeRate();
+    
+    // Update rate every 3 minutes
+    const interval = setInterval(() => {
+      updateExchangeRate();
+    }, 3 * 60 * 1000);
+    
+    return () => clearInterval(interval);
+  }, [toast]);
+
+  // Load wallet and contacts on component mount
+  useEffect(() => {
+    const walletId = secureStorage.getCurrentWallet();
+    if (walletId) {
+      const wallets = secureStorage.getWallets();
+      const currentWallet = wallets.find(w => w.id === walletId);
+      if (currentWallet) {
+        setWallet(currentWallet);
+      }
+    }
+    
+    // Load contacts from API in a real app
+    // For now, we'll use mock data
+    setContacts([
+      { id: 1, name: "rayroQ", address: "D8FYxr4qE1Dy8MVFu9...xJBA" },
+      { id: 2, name: "Heimdall", address: "DAedxa...cRVN" },
+      { id: 3, name: "JoanneisinWonderland", address: "DsdjiwWgdt...FkL" }
+    ]);
+  }, []);
+
+  // Handle amount input changes
+  const handleAmountChange = (value: string) => {
+    // Remove any non-numeric characters except decimal point
+    const sanitizedValue = value.replace(/[^0-9.]/g, "");
+    
+    // Ensure only one decimal point
+    const parts = sanitizedValue.split(".");
+    const formattedValue = parts.length > 2 
+      ? `${parts[0]}.${parts.slice(1).join("")}`
+      : sanitizedValue;
+    
+    setAmount(formattedValue);
+    
+    // Calculate USD equivalent
+    const dogeAmount = parseFloat(formattedValue) || 0;
+    setUsdAmount((dogeAmount * dogeToUsdRate).toFixed(2));
+  };
+  
+  // Handle USD amount input changes
+  const handleUsdAmountChange = (value: string) => {
+    // Remove any non-numeric characters except decimal point
+    const sanitizedValue = value.replace(/[^0-9.]/g, "");
+    
+    // Ensure only one decimal point
+    const parts = sanitizedValue.split(".");
+    const formattedValue = parts.length > 2 
+      ? `${parts[0]}.${parts.slice(1).join("")}`
+      : sanitizedValue;
+    
+    setUsdAmount(formattedValue);
+    
+    // Calculate DOGE equivalent
+    const usdAmount = parseFloat(formattedValue) || 0;
+    setAmount((usdAmount / dogeToUsdRate).toFixed(6));
+  };
+  
+  // Use max amount available
+  const handleUseMax = () => {
+    if (wallet) {
+      const maxAmount = wallet.balance || 0;
+      setAmount(maxAmount.toString());
+      setUsdAmount((maxAmount * dogeToUsdRate).toFixed(2));
+    }
+  };
+
+  // Handle send transaction
+  const handleSend = async () => {
+    if (!recipient || !amount || parseFloat(amount) <= 0) {
+      toast({
+        title: "Invalid input",
+        description: "Please enter a valid recipient address and amount",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    setIsSending(true);
+    
+    try {
+      // In a real app, this would send the transaction through the wallet
+      // For now, we'll just simulate a delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      // Try to use MetaMask snap if available
+      try {
+        if (savedContact) {
+          const contact = contacts.find(c => c.name === recipient || c.address === recipient);
+          if (contact) {
+            await snapService.sendTransaction(contact.address, parseFloat(amount) * 100000000);
+          }
+        } else {
+          await snapService.sendTransaction(recipient, parseFloat(amount) * 100000000);
+        }
+      } catch (err) {
+        console.error("Failed to send transaction through snap:", err);
+        // Continue with alternative transaction method
+      }
+      
+      toast({
+        title: "Transaction sent",
+        description: `${amount} DOGE has been sent to ${savedContact ? recipient : recipient.substring(0, 8) + "..."}`,
+      });
+      
+      // Navigate back to home
+      navigate("/");
+    } catch (error) {
+      console.error("Error sending transaction:", error);
+      toast({
+        title: "Transaction failed",
+        description: "There was an error sending your transaction. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
+    }
+  };
+  
+  // Select contact
+  const handleContactSelect = (contactName: string) => {
+    const contact = contacts.find(c => c.name === contactName);
+    if (contact) {
+      setRecipient(contact.name);
+      setSavedContact(true);
+    }
+  };
+
+  return (
+    <div className="container max-w-md py-6 px-4">
+      <div className="flex items-center mb-6">
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={() => navigate("/")}
+          className="mr-auto p-0 h-auto"
+        >
+          <ArrowLeft className="h-6 w-6" />
+        </Button>
+        <h1 className="text-xl font-bold text-center flex-1 pr-6">Send Doge</h1>
+      </div>
+      
+      <Card className="shadow-lg mb-6">
+        <CardHeader className="pb-2">
+          <div className="flex items-center gap-3">
+            <Avatar className="h-12 w-12 bg-primary flex items-center justify-center rounded-full">
+              <span className="text-black font-bold text-lg">{recipient && savedContact ? recipient.charAt(0).toUpperCase() : "?"}</span>
+            </Avatar>
+            <div className="flex-1">
+              <div className="flex justify-between items-center">
+                <span className="font-medium">Sending to:</span>
+                {savedContact && (
+                  <Badge variant="secondary">
+                    <Save className="h-3 w-3 mr-1" />
+                    Saved
+                  </Badge>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <p className="font-bold text-primary">{savedContact ? recipient : recipient || "Enter address"}</p>
+              </div>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pb-4 pt-2">
+          {!savedContact && (
+            <div className="mb-4">
+              <Input 
+                value={recipient} 
+                onChange={(e) => {
+                  setRecipient(e.target.value);
+                  setSavedContact(false);
+                }}
+                placeholder="Paste wallet address" 
+              />
+              <div className="flex gap-2 mt-2">
+                <Select onValueChange={handleContactSelect}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select contact" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {contacts.map(contact => (
+                      <SelectItem key={contact.id} value={contact.name}>
+                        {contact.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button variant="outline" size="icon">
+                  <Copy className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+          
+          <div className="flex justify-center my-8">
+            <div className="text-center">
+              <div className="text-5xl font-bold flex items-center justify-center mb-2">
+                <span className="mr-2 text-primary">Ð</span>
+                <Input
+                  value={amount}
+                  onChange={(e) => handleAmountChange(e.target.value)}
+                  className="w-40 text-5xl font-bold bg-transparent border-none h-14 p-0 text-center focus-visible:ring-0 focus-visible:ring-offset-0"
+                  style={{ boxShadow: "none" }}
+                />
+              </div>
+              <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center">
+                  <span className="text-xl text-muted-foreground">${usdAmount}</span>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="ml-1 h-7 w-7 p-0"
+                    onClick={async () => {
+                      if (isRateLoading) return; // Prevent multiple clicks
+                      
+                      setIsRateLoading(true);
+                      try {
+                        const rate = await fetchCurrentExchangeRate();
+                        if (rate > 0) {
+                          setDogeToUsdRate(rate);
+                          // Recalculate USD based on current DOGE amount
+                          const dogeAmount = parseFloat(amount) || 0;
+                          setUsdAmount((dogeAmount * rate).toFixed(2));
+                          toast({
+                            title: "Rate updated",
+                            description: `Current DOGE/USD rate: $${rate.toFixed(4)}`
+                          });
+                        }
+                      } catch (error) {
+                        console.error("Failed to update exchange rate:", error);
+                        toast({
+                          title: "Failed to update rate",
+                          description: "Using previous rate",
+                          variant: "destructive"
+                        });
+                      } finally {
+                        setTimeout(() => {
+                          setIsRateLoading(false);
+                        }, 500); // Add a slight delay to give visual feedback
+                      }
+                    }}
+                  >
+                    <RefreshCw className={`h-3 w-3 ${isRateLoading ? 'animate-spin' : ''}`} />
+                  </Button>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleUseMax}
+                  className="text-xs h-7 px-2"
+                >
+                  Max
+                </Button>
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                Rate: 1 DOGE = ${dogeToUsdRate.toFixed(4)} USD
+              </div>
+            </div>
+          </div>
+          
+          <div className="pt-4 border-t">
+            <Label htmlFor="note" className="text-muted-foreground text-sm mb-1 block">ADD NOTE</Label>
+            <Textarea 
+              id="note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Optional message"
+            />
+          </div>
+        </CardContent>
+      </Card>
+      
+      <Button 
+        className="w-full h-14 bg-primary hover:bg-primary/90 text-black font-bold rounded-full"
+        disabled={isSending || !recipient || !amount || parseFloat(amount) <= 0}
+        onClick={handleSend}
+      >
+        {isSending ? "Sending..." : "Next"}
+      </Button>
+    </div>
+  );
+}

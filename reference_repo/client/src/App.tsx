@@ -1,0 +1,80 @@
+import { Switch, Route } from "wouter";
+import { useState } from "react";
+import { queryClient } from "./lib/queryClient";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { Toaster } from "@/components/ui/toaster";
+import { ThemeProvider } from "@/providers/theme-provider";
+import { NotificationsProvider } from "@/lib/notifications-context";
+import { TransactionMonitorInitializer } from "@/components/TransactionMonitorInitializer";
+import NotFound from "@/pages/not-found";
+import Home from "@/pages/home";
+import CreateWallet from "@/pages/create-wallet";
+import ImportWallet from "@/pages/import-wallet";
+import Inscriptions from "@/pages/inscriptions";
+import ConnectWallet from "@/pages/connect-wallet";
+import AIChat from "@/pages/ai-chat";
+import Settings from "@/pages/settings";
+import NavHeader from "@/components/nav-header";
+import Tokens from "./pages/tokens";
+import Dunes from "./pages/dunes";
+import Contacts from "./pages/contacts";
+import Shop from "./pages/shop";
+import Scan from "./pages/scan";
+import Send from "./pages/send";
+import Receive from "./pages/receive";
+import { DogeGuide } from "@/components/DogeGuide";
+
+function Router() {
+  const [showGuide, setShowGuide] = useState(false);
+  
+  return (
+    <div className="min-h-screen bg-background">
+      <NavHeader />
+      <main className="container mx-auto px-4 py-8 dark:bg-black">
+        <Switch>
+          <Route path="/">
+            {() => <Home setShowGuide={setShowGuide} />}
+          </Route>
+          <Route path="/create" component={CreateWallet} />
+          <Route path="/import" component={ImportWallet} />
+          <Route path="/inscriptions" component={Inscriptions} />
+          <Route path="/connect" component={ConnectWallet} />
+          <Route path="/ai-chat" component={AIChat} />
+          <Route path="/tokens" component={Tokens} />
+          <Route path="/dunes" component={Dunes} />
+          <Route path="/settings" component={Settings} />
+          <Route path="/contacts" component={Contacts} />
+          <Route path="/shop" component={Shop} />
+          <Route path="/scan" component={Scan} />
+          <Route path="/send" component={Send} />
+          <Route path="/receive" component={Receive} />
+          <Route component={NotFound} />
+        </Switch>
+      </main>
+      
+      {/* DogeSeekAI Assistant */}
+      <DogeGuide 
+        open={showGuide} 
+        onOpenChange={setShowGuide} 
+        setShowGuide={setShowGuide} 
+        initialGreeting="Much welcome to Degentralized Wallet! I'm DogeSeekAI. Very happy to help with wallet, Dunes, DRC-20 tokens, and inscriptions. What can I help with today? Wow!"
+      />
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <ThemeProvider defaultTheme="system">
+      <QueryClientProvider client={queryClient}>
+        <NotificationsProvider>
+          <Router />
+          <TransactionMonitorInitializer />
+          <Toaster />
+        </NotificationsProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+}
+
+export default App;
