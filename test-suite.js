@@ -55,19 +55,60 @@ async function testEndpoint(endpoint, method = 'GET', data = null) {
 async function testAPIEndpoints() {
   console.log('\n--- Testing API Endpoints ---');
   
-  // Test wallet endpoints
-  const walletTests = [
+  // Helper function to run a test
+  async function runTest(test) {
+    try {
+      const options = {
+        method: test.method,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      };
+      
+      if (test.data) {
+        options.body = JSON.stringify(test.data);
+      }
+      
+      const response = await fetch(`http://0.0.0.0:3000${test.endpoint}`, options);
+      const data = await response.json();
+      
+      return {
+        name: test.name,
+        success: response.ok,
+        status: response.status,
+        data
+      };
+    } catch (error) {
+      return {
+        name: test.name,
+        success: false,
+        status: 500,
+        error: error.message
+      };
+    }
+  }
+
+  // Define all API tests
+  const tests = [
+    // Core endpoints
+    { name: 'Health Check', endpoint: '/api/health', method: 'GET' },
+    { name: 'SSL Check', endpoint: '/api/ssl-check', method: 'GET' },
+    { name: 'Debug Info', endpoint: '/api/debug', method: 'GET' },
+    { name: 'Status Text', endpoint: '/api/status.txt', method: 'GET' },
+    
+    // Exchange rate endpoint
+    { name: 'Get DOGE Exchange Rate', endpoint: '/api/exchange-rate/doge', method: 'GET' },
+    
+    // Wallet endpoints
     { name: 'Get all wallets', endpoint: '/api/wallets', method: 'GET' },
     { name: 'Create wallet', endpoint: '/api/wallets', method: 'POST', data: {
       name: 'Test Wallet',
       address: `D${Math.random().toString(36).substring(2, 10)}`,
       balance: 1000,
       encryptedKey: 'encrypted-key-test',
-    }}
-  ];
-  
-  // Test transaction endpoints
-  const transactionTests = [
+    }},
+    
+    // Transaction endpoints
     { name: 'Get transactions', endpoint: '/api/transactions', method: 'GET' },
     { name: 'Create transaction', endpoint: '/api/transactions', method: 'POST', data: {
       walletId: 1,
@@ -79,11 +120,9 @@ async function testAPIEndpoints() {
       confirmations: 0,
       type: 'send',
       status: 'pending'
-    }}
-  ];
-  
-  // Test inscription endpoints
-  const inscriptionTests = [
+    }},
+    
+    // Inscription endpoints
     { name: 'Get inscriptions', endpoint: '/api/inscriptions', method: 'GET' },
     { name: 'Create inscription', endpoint: '/api/inscriptions', method: 'POST', data: {
       walletId: 1,
@@ -92,8 +131,37 @@ async function testAPIEndpoints() {
       contentType: 'text/plain',
       timestamp: new Date().toISOString(),
       blockHeight: 1000000
-    }}
+    }},
+    
+    // Cookie test endpoint
+    { name: 'Cookie Test', endpoint: '/api/cookie-test', method: 'GET' }
   ];
+
+  // Run all tests and collect results
+  console.log('Running API tests...\n');
+  
+  const results = {};
+  for (const test of tests) {
+    process.stdout.write(`Testing ${test.name}... `);
+    const result = await runTest(test);
+    results[test.name] = result;
+    console.log(result.success ? '✓ PASS' : '✗ FAIL');
+    if (!result.success) {
+      console.log(`  Error: ${result.error || result.status}`);
+    }
+  }
+
+  // Save results
+  testResults.api = results;
+  
+  // Print summary
+  console.log('\nAPI Test Summary:');
+  const passed = Object.values(results).filter(r => r.success).length;
+  const total = Object.keys(results).length;
+  console.log(`Passed: ${passed}/${total} (${Math.round(passed/total*100)}%)`);
+  
+  return results;
+}
   
   // Test contact endpoints
   const contactTests = [
