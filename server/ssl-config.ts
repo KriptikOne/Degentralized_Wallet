@@ -32,11 +32,18 @@ export function configureSSL(app: Express): void {
     res.header('Cross-Origin-Resource-Policy', 'cross-origin');
     res.header('X-Content-Type-Options', 'nosniff');
 
-    // Set correct MIME types
+    // Set correct MIME types and caching
     if (req.path.endsWith('.js')) {
-      res.type('application/javascript');
+      res.setHeader('Content-Type', 'application/javascript');
+      res.setHeader('Cache-Control', 'no-cache');
     } else if (req.path.endsWith('.css')) {
-      res.type('text/css');
+      res.setHeader('Content-Type', 'text/css');
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+
+    // Handle specific files
+    if (req.path === '/websocket-fix.js' || req.path === '/font-fallback.js') {
+      return res.sendFile(req.path.substring(1), { root: './public' });
     }
 
     next();
