@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet - Direct Access</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8f9fa;
+      color: #212529;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+      text-align: center;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+    }
+    h1, h2 {
+      color: #b39223;
+    }
+    .icon {
+      font-size: 4em;
+      margin: 20px 0;
+    }
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 20px 0;
+    }
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(179, 146, 35, 0.2);
+      border-radius: 50%;
+      border-top-color: #b39223;
+      animation: spin 1s ease-in-out infinite;
+      margin-bottom: 10px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .option {
+      display: inline-block;
+      background-color: #b39223;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 10px 20px;
+      text-decoration: none;
+      margin: 10px 5px;
+      cursor: pointer;
+    }
+    .option:hover {
+      background-color: #8c7319;
+    }
+    #status-message {
+      font-style: italic;
+      margin-bottom: 10px;
+    }
+    #redirect-message {
+      display: none;
+      font-weight: bold;
+      margin-top: 20px;
+      color: #b39223;
+    }
+    #current-time {
+      font-size: 0.8em;
+      color: #6c757d;
+      margin-top: 20px;
+    }
+    .options {
+      margin-top: 20px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="icon">🐕</div>
+    <h1>DogeWallet</h1>
+    <p>Direct Access Mode - Compatibility for All Browsers</p>
+    
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <div id="status-message">Initializing direct access...</div>
+    </div>
+    
+    <div id="redirect-message">
+      Ready! Redirecting to DogeWallet...
+    </div>
+    
+    <div class="options" id="options">
+      <h2>Choose Access Mode:</h2>
+      <a href="/?mode=http" class="option">HTTP Mode</a>
+      <a href="/?bypass=true" class="option">Bypass SSL</a>
+      <a href="/text/" class="option">Text-Only Mode</a>
+      <a href="/ssl-check" class="option">Run Diagnostics</a>
+    </div>
+    
+    <div id="error-message" style="display:none; color: #dc3545; margin-top: 20px;">
+      <p><strong>Connection issue detected.</strong> Please choose a compatible access mode above.</p>
+    </div>
+    
+    <div id="current-time"></div>
+  </div>
+  
+  <script>
+    // Update the current time
+    document.getElementById('current-time').textContent = new Date().toLocaleString();
+    
+    // Status message updates
+    const statusMessages = [
+      "Checking connection settings...",
+      "Detecting browser environment...",
+      "Configuring compatibility mode...",
+      "Initializing secure connection...",
+      "Almost ready..."
+    ];
+    
+    const statusElement = document.getElementById('status-message');
+    const loadingElement = document.getElementById('loading');
+    const redirectElement = document.getElementById('redirect-message');
+    const optionsElement = document.getElementById('options');
+    const errorElement = document.getElementById('error-message');
+    
+    let messageIndex = 0;
+    
+    // Update status message every 700ms
+    const messageInterval = setInterval(() => {
+      if (messageIndex < statusMessages.length) {
+        statusElement.textContent = statusMessages[messageIndex];
+        messageIndex++;
+      } else {
+        clearInterval(messageInterval);
+        tryRedirect();
+      }
+    }, 700);
+    
+    // Check if we're in the Replit mobile webview
+    const isReplitApp = /Replit|replit.com/i.test(navigator.userAgent);
+    const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const isReplitMobile = isReplitApp && isMobile;
+    
+    // Function to try redirect with appropriate mode
+    function tryRedirect() {
+      // Test the API connection to see if we can reach the server
+      fetch('/api/health')
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Network response was not ok');
+          }
+          return response.json();
+        })
+        .then(data => {
+          // Connection successful, redirect based on environment
+          loadingElement.style.display = 'none';
+          redirectElement.style.display = 'block';
+          
+          // Determine the best mode based on the current environment
+          let targetUrl = '/';
+          
+          if (isReplitMobile) {
+            // For Replit mobile, use HTTP mode
+            targetUrl = '/?mode=http&bypass=true';
+          } else if (window.location.protocol === 'https:') {
+            // For HTTPS, use regular mode
+            targetUrl = '/?bypass=true';
+          } else {
+            // For HTTP, use HTTP mode
+            targetUrl = '/?mode=http';
+          }
+          
+          // Redirect after a short delay
+          setTimeout(() => {
+            window.location.href = targetUrl;
+          }, 1500);
+        })
+        .catch(error => {
+          // If there's an error, show options instead of auto-redirecting
+          console.error('Connection test failed:', error);
+          loadingElement.style.display = 'none';
+          redirectElement.style.display = 'none';
+          optionsElement.style.display = 'block';
+          errorElement.style.display = 'block';
+        });
+    }
+    
+    // Handle errors in the referrer URL
+    if (document.referrer.includes('ERR_SSL_PROTOCOL_ERROR')) {
+      // If coming from an SSL error, go to text mode directly
+      window.location.href = "/text/";
+    }
+  </script>
+</body>
+</html>

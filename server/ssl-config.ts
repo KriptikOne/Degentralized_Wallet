@@ -6,88 +6,119 @@ import helmet from 'helmet';
  * Adds security headers and SSL-related configurations to Express app
  */
 export function configureSSL(app: Express): void {
-  // Use Helmet for security headers with relaxed settings for compatibility
+  // Use Helmet for security headers with extremely relaxed settings for maximum compatibility
   app.use(
     helmet({
-      contentSecurityPolicy: {
-        directives: {
-          defaultSrc: ["'self'", "*", "https:", "http:", "wss:", "ws:", "data:", "blob:"],
-          scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "*", "https:", "http:"],
-          styleSrc: ["'self'", "'unsafe-inline'", "*", "https:", "http:"],
-          imgSrc: ["'self'", "data:", "blob:", "*", "https:", "http:"],
-          connectSrc: ["'self'", "*", "https:", "http:", "wss:", "ws:"],
-          fontSrc: ["'self'", "*", "https:", "http:", "data:"],
-          mediaSrc: ["'self'", "*", "https:", "http:", "data:"],
-          frameSrc: ["'self'", "*", "https:", "http:"],
-          objectSrc: ["'none'"],
-          // Important: Remove upgradeInsecureRequests to allow HTTP connections in problem environments
-          upgradeInsecureRequests: null,
-        },
-      },
-      // Relaxed CORS settings for maximum compatibility
+      contentSecurityPolicy: false, // Disable CSP completely for maximum compatibility
       crossOriginEmbedderPolicy: false,
       crossOriginOpenerPolicy: false,
       crossOriginResourcePolicy: false,
-      // Disable HSTS to prevent issues with HTTP/HTTPS switching
-      strictTransportSecurity: false,
-      // Disable X-Frame-Options for embedded views
-      frameguard: false,
+      strictTransportSecurity: false, // Disable HSTS to prevent issues with HTTP/HTTPS switching
+      frameguard: false, // Allow framing from any source
+      dnsPrefetchControl: false, // Allow DNS prefetching
+      referrerPolicy: false, // Don't restrict referrer information
+      xssFilter: false, // Modern browsers have this built-in
     })
   );
 
-  // HTTP compatibility mode middleware
+  // Handle Replit Mobile Webview specifically
   app.use((req, res, next) => {
-    // Check for explicit HTTP mode request
-    const forceHttp = req.query.mode === 'http' || req.query.protocol === 'http';
+    const userAgent = req.headers['user-agent'] || '';
+    const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
+    const isReplitApp = /Replit|replit.com/i.test(userAgent);
+    const isReplitMobile = isReplitApp && isMobile;
+    const host = req.headers.host || '';
+    const isReplitDomain = host.includes('.replit.') || host.includes('.repl.co');
     
-    // If in HTTP mode, remove any strict security headers that might cause issues
+    // Add detection info to request for other middleware
+    (req as any).isReplitMobile = isReplitMobile;
+    (req as any).isReplitDomain = isReplitDomain;
+    
+    // Special handling for Replit mobile webview to avoid SSL issues
+    if (isReplitMobile && isReplitDomain && (req.path === '/' || req.path === '/index.html')) {
+      // Unless explicitly bypassed, redirect to a special handling page
+      if (req.query.bypass !== 'true' && req.query.mode !== 'http' && !req.path.startsWith('/direct')) {
+        return res.redirect('/direct.html');
+      }
+    }
+    
+    next();
+  });
+
+  // HTTP compatibility mode middleware - much more permissive for Replit mobile
+  app.use((req, res, next) => {
+    const userAgent = req.headers['user-agent'] || '';
+    const isReplitMobile = (req as any).isReplitMobile || false;
+    
+    // Check for explicit HTTP mode request or Replit mobile
+    const forceHttp = req.query.mode === 'http' || 
+                      req.query.protocol === 'http' || 
+                      isReplitMobile;
+    
+    // If in HTTP mode or Replit mobile, remove any strict security headers
     if (forceHttp) {
-      // Remove HTTPS-only headers
+      // Remove all restrictive security headers
       res.removeHeader('Strict-Transport-Security');
       res.removeHeader('Content-Security-Policy');
+      res.removeHeader('X-Content-Type-Options');
+      res.removeHeader('X-XSS-Protection');
+      res.removeHeader('X-Frame-Options');
       
-      // Add HTTP compatibility header
+      // Add compatibility headers
       res.setHeader('X-HTTP-Compatibility-Mode', 'true');
+      
+      // Set very permissive CSP for HTTP mode
+      if (isReplitMobile) {
+        res.setHeader('Content-Security-Policy', "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:");
+      }
     }
 
     next();
   });
 
-  // Add custom headers
+  // Add custom headers for debugging and compatibility
   app.use((req, res, next) => {
+    // Extract user agent information
+    const userAgent = req.headers['user-agent'] || '';
+    const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
+    const isTablet = /iPad|Android(?!.*Mobile)|Tablet/i.test(userAgent);
+    const isIOS = /iPhone|iPad|iPod/i.test(userAgent);
+    const isAndroid = /Android/i.test(userAgent);
+    const isReplitApp = /Replit|replit.com/i.test(userAgent);
+    const isReplitMobile = isReplitApp && isMobile;
+    const platform = detectPlatform(userAgent);
+    
     // Set minimal security headers - avoid strict ones that might cause problems
-    res.setHeader('X-Powered-By', 'Express');
     res.setHeader('X-Frame-Options', 'ALLOW-FROM https://replit.com');
     
     // Add debug headers for diagnostics
-    res.setHeader('X-Device-Mobile', req.headers['user-agent']?.includes('Mobile') ? 'true' : 'false');
-    res.setHeader('X-Device-Tablet', req.headers['user-agent']?.includes('Tablet') ? 'true' : 'false');
-    res.setHeader('X-Device-Platform', detectPlatform(req.headers['user-agent'] || ''));
-    res.setHeader('X-Is-Replit-App', req.headers['user-agent']?.includes('Replit') ? 'true' : 'false');
-    res.setHeader('X-Is-Replit-Webview', (req.headers['user-agent']?.includes('Replit') && 
-                                        req.headers['user-agent']?.includes('Mobile')) ? 'true' : 'false');
+    res.setHeader('X-Device-Mobile', isMobile ? 'true' : 'false');
+    res.setHeader('X-Device-Tablet', isTablet ? 'true' : 'false');
+    res.setHeader('X-Device-Platform', platform);
+    res.setHeader('X-Is-Replit-App', isReplitApp ? 'true' : 'false');
+    res.setHeader('X-Is-Replit-Webview', isReplitMobile ? 'true' : 'false');
     res.setHeader('X-Protocol', req.protocol);
     res.setHeader('X-Forwarded-Proto', req.headers['x-forwarded-proto'] || '');
     res.setHeader('X-Secure', req.secure ? 'true' : 'false');
     res.setHeader('X-Host', req.headers.host || '');
-    res.setHeader('X-Is-Replit-Domain', (req.headers.host || '').includes('.replit.') ? 'true' : 'false');
     
     // Add compatibility mode indication
-    if (req.query.compatibility === 'true' || req.query.compat === 'true') {
+    if (req.query.compatibility === 'true' || req.query.compat === 'true' || isReplitMobile) {
       res.setHeader('X-Compatibility-Mode', 'true');
     }
     
     next();
   });
   
-  // Add CORS middleware with maximum permissiveness for compatibility
+  // Add extremely permissive CORS middleware for maximum compatibility
   app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH, HEAD');
-    res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, User-Agent, X-CSRF-Token, X-Replit-User-Id, X-Replit-User-Name');
+    res.setHeader('Access-Control-Allow-Headers', '*');
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
     
+    // Handle preflight requests immediately
     if (req.method === 'OPTIONS') {
       return res.status(200).end();
     }
@@ -95,14 +126,16 @@ export function configureSSL(app: Express): void {
     next();
   });
   
-  // Handle direct URL routes for compatibility
+  // Special routes for SSL compatibility
   app.use((req, res, next) => {
-    // Detect direct URL access pattern (?direct=true)
-    if (req.query.direct === 'true') {
-      // Only for root routes
-      if (req.path === '/' || req.path === '/index.html') {
-        return res.sendFile('public/replit-direct.html', { root: process.cwd() });
-      }
+    // Handle direct.html as an entry point for Replit mobile
+    if (req.path === '/direct' || req.path === '/direct.html') {
+      return res.sendFile('public/direct.html', { root: process.cwd() });
+    }
+    
+    // Handle older direct URL access pattern (?direct=true)
+    if (req.query.direct === 'true' && (req.path === '/' || req.path === '/index.html')) {
+      return res.sendFile('public/direct.html', { root: process.cwd() });
     }
     
     next();

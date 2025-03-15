@@ -116,6 +116,12 @@ export function registerRoutes(app: Express): Server {
 
   // SSL check endpoint already defined above
 
+  // Function to serve text mode content
+  function serveTextMode(req: any, res: any) {
+    // Send the index page from the text mode directory
+    res.sendFile(path.join(process.cwd(), 'public', 'text', 'index.html'));
+  }
+  
   // Add a simple text-based view fallback for low-bandwidth or compatibility situations
   app.get("/text", (req, res) => {
     // Don't redirect if we're coming from /text/ to avoid loops
