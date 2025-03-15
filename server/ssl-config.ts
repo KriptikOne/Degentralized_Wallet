@@ -2,19 +2,24 @@ import type { Express } from 'express';
 import helmet from 'helmet';
 
 export function configureSSL(app: Express): void {
-  // Completely disable Helmet security restrictions for maximum compatibility
   app.use(helmet.contentSecurityPolicy({
     directives: {
-      defaultSrc: ["'self'", "*", "data:", "blob:", "'unsafe-inline'", "'unsafe-eval'"],
-      connectSrc: ["'self'", "*", "wss:", "ws:"],
-      frameSrc: ["'self'", "*"],
-      imgSrc: ["'self'", "*", "data:", "blob:"],
-      scriptSrc: ["'self'", "*", "'unsafe-inline'", "'unsafe-eval'"],
-      styleSrc: ["'self'", "*", "'unsafe-inline'"],
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", "data:", "blob:"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+      connectSrc: ["'self'", "wss:", "ws:"],
+      frameSrc: ["'self'", "https://replit.com"],
+      objectSrc: ["'none'"],
+      mediaSrc: ["'self'"],
+      workerSrc: ["'self'", "blob:"],
+      childSrc: ["'self'", "blob:"],
+      formAction: ["'self'"],
+      baseUri: ["'self'"],
+      manifestSrc: ["'self'"],
       scriptSrcAttr: ["'unsafe-inline'", "'unsafe-hashes'"],
-      workerSrc: ["'self'", "blob:", "data:"],
-      childSrc: ["'self'", "blob:", "data:"],
-      fontSrc: ["'self'", "*", "data:", "chrome-extension:", "https://fonts.gstatic.com"]
+      upgradeInsecureRequests: [],
     }
   }));
 
