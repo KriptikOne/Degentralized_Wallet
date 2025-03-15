@@ -75,7 +75,7 @@ body.cursor-boo-ghost .cursor-pointer {
 
 /* Middle Finger cursor style */
 body.cursor-middle-finger {
-  cursor: url('/middle-finger-cursor.cur'), auto !important;
+  cursor: url('/middle-finger-cursor.svg'), auto !important;
 }
 body.cursor-middle-finger a, 
 body.cursor-middle-finger button,
@@ -83,7 +83,7 @@ body.cursor-middle-finger input,
 body.cursor-middle-finger select,
 body.cursor-middle-finger [role="button"],
 body.cursor-middle-finger .cursor-pointer {
-  cursor: url('/middle-finger-pointer.cur'), pointer !important;
+  cursor: url('/middle-finger-pointer.svg'), pointer !important;
 }
 
 /* Simple Doge cursor style (SVG) */
@@ -116,7 +116,7 @@ body.cursor-doge-simple .cursor-pointer {
   cursor: url('/boo-ghost-cursor.ani'), auto !important;
 }
 .cursor-middle-finger {
-  cursor: url('/middle-finger-cursor.cur'), auto !important;
+  cursor: url('/middle-finger-cursor.svg'), auto !important;
 }
 .cursor-doge-simple {
   cursor: url('/doge-simple-cursor.svg'), auto !important;

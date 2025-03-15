@@ -102,7 +102,11 @@ function App() {
             'cursor-default',
             'cursor-doge-meme',
             'cursor-doge-coin',
-            'cursor-doge-glasses'
+            'cursor-doge-glasses',
+            'cursor-ghost-sheet',
+            'cursor-boo-ghost',
+            'cursor-middle-finger',
+            'cursor-doge-simple'
           );
           document.body.style.removeProperty('cursor');
           

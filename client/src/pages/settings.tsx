@@ -78,7 +78,7 @@ interface ExchangeRateAPIKeys {
 }
 
 // Cursor style options
-type CursorStyle = "default" | "doge-meme" | "doge-coin" | "doge-glasses" | "ghost-sheet" | "boo-ghost" | "middle-finger" | "doge-simple";
+export type CursorStyle = "default" | "doge-meme" | "doge-coin" | "doge-glasses" | "ghost-sheet" | "boo-ghost" | "middle-finger" | "doge-simple";
 
 interface Settings {
   preferredAIProvider: string;
@@ -432,7 +432,7 @@ export default function Settings() {
     setCursorStyle(style);
     
     // Create updated settings object
-    const updatedSettings = {
+    const updatedSettings: Settings = {
       ...settings,
       customization: {
         ...settings.customization,
@@ -1129,21 +1129,21 @@ export default function Settings() {
                           // If enabling and no valid style is set, default to doge-meme
                           cursorStyle: checked ? 
                             (settings.customization?.cursorStyle === "default" ? 
-                              "doge-meme" : (settings.customization?.cursorStyle || "doge-meme")) 
-                            : "default"
+                              "doge-meme" as CursorStyle : (settings.customization?.cursorStyle || "doge-meme" as CursorStyle)) 
+                            : "default" as CursorStyle
                         }
                       });
                       
                       // Save to localStorage
-                      const updatedSettings = {
+                      const updatedSettings: Settings = {
                         ...settings,
                         customization: {
                           ...settings.customization,
                           enableCustomCursor: checked,
                           cursorStyle: checked ? 
                             (settings.customization?.cursorStyle === "default" ? 
-                              "doge-meme" : (settings.customization?.cursorStyle || "doge-meme")) 
-                            : "default"
+                              "doge-meme" as CursorStyle : (settings.customization?.cursorStyle || "doge-meme" as CursorStyle)) 
+                            : "default" as CursorStyle
                         }
                       };
                       localStorage.setItem("doge_settings", JSON.stringify(updatedSettings));
@@ -1243,11 +1243,11 @@ export default function Settings() {
                           document.body.classList.add('cursor-doge-coin');
                           
                           // Update settings
-                          const updatedSettings = {
+                          const updatedSettings: Settings = {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-coin",
+                              cursorStyle: "doge-coin" as CursorStyle,
                               enableCustomCursor: true
                             }
                           };
@@ -1293,7 +1293,7 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-glasses",
+                              cursorStyle: "doge-glasses" as CursorStyle,
                               enableCustomCursor: true
                             }
                           });
@@ -1306,7 +1306,7 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-glasses",
+                              cursorStyle: "doge-glasses" as CursorStyle,
                               enableCustomCursor: true
                             }
                           }));
@@ -1344,7 +1344,7 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "ghost-sheet",
+                              cursorStyle: "ghost-sheet" as CursorStyle,
                               enableCustomCursor: true
                             }
                           });
@@ -1357,7 +1357,7 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "ghost-sheet",
+                              cursorStyle: "ghost-sheet" as CursorStyle,
                               enableCustomCursor: true
                             }
                           }));
@@ -1397,7 +1397,7 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "boo-ghost",
+                              cursorStyle: "boo-ghost" as CursorStyle,
                               enableCustomCursor: true
                             }
                           });
@@ -1410,7 +1410,7 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "boo-ghost",
+                              cursorStyle: "boo-ghost" as CursorStyle,
                               enableCustomCursor: true
                             }
                           }));
