@@ -48,12 +48,18 @@ export async function setupVite(app: Express, server: Server) {
 
   // Handle HTML requests after other routes
   app.use("*", async (req, res, next) => {
-    if (res.headersSent) {
+    if (res.headersSent || req.method !== 'GET') {
       return next();
     }
 
     try {
       const url = req.originalUrl;
+      
+      // Skip if requesting non-HTML resources
+      if (url.match(/\.(ico|css|js|json|png|jpg|jpeg|gif|svg|map)$/)) {
+        return next();
+      }
+
       const clientTemplate = path.resolve(__dirname, "..", "client", "index.html");
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
       template = template.replace(
@@ -61,10 +67,15 @@ export async function setupVite(app: Express, server: Server) {
         `src="/src/main.tsx?v=${nanoid()}"`,
       );
       const page = await vite.transformIndexHtml(url, template);
-      res.status(200).set({ "Content-Type": "text/html" }).end(page);
+      
+      if (!res.headersSent) {
+        res.status(200).set({ "Content-Type": "text/html" }).end(page);
+      }
     } catch (e) {
       vite.ssrFixStacktrace(e as Error);
-      next(e);
+      if (!res.headersSent) {
+        next(e);
+      }
     }
   });
 }
