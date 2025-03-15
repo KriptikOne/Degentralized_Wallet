@@ -744,6 +744,11 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     res.sendFile(path.join(process.cwd(), "public/ssl-check.html"));
   });
   
+  // Route to serve the HTML5 compatibility check page
+  app.get("/html5-check", (req, res) => {
+    res.sendFile(path.join(process.cwd(), "public/html5-check.html"));
+  });
+  
   // Route to serve the mobile entry page
   app.get("/mobile-entry", (req, res) => {
     res.sendFile(path.join(process.cwd(), "public/mobile-entry.html"));

@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>DogeWallet HTML5 Compatibility Check</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+  <meta http-equiv="Pragma" content="no-cache">
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    h1, h2 { color: #b39223; }
+    .section {
+      margin: 20px 0;
+      padding: 15px;
+      border: 1px solid #eee;
+      border-radius: 5px;
+    }
+    .success { color: green; }
+    .warning { color: orange; }
+    .error { color: red; }
+    .feature-list {
+      list-style: none;
+      padding: 0;
+    }
+    .feature-list li {
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .feature-status {
+      display: inline-block;
+      min-width: 100px;
+      text-align: center;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 0.8rem;
+    }
+    .status-pass {
+      background-color: #d4edda;
+      color: #155724;
+    }
+    .status-partial {
+      background-color: #fff3cd;
+      color: #856404;
+    }
+    .status-fail {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+    .test-canvas {
+      border: 1px solid #ccc;
+      background: #f9f9f9;
+    }
+    .btn {
+      background: #b39223;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn:hover {
+      background: #96791d;
+    }
+    .link-button {
+      display: inline-block;
+      background: #b39223;
+      color: white;
+      padding: 8px 15px;
+      border-radius: 5px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-right: 10px;
+      margin-bottom: 10px;
+    }
+    .link-button:hover {
+      background: #96791d;
+    }
+  </style>
+</head>
+<body>
+  <h1>DogeWallet HTML5 Compatibility Check</h1>
+  <p>This page tests your browser's compatibility with modern web features used in DogeWallet.</p>
+  
+  <div class="section">
+    <h2>Browser Information</h2>
+    <p id="browser-info">Checking browser information...</p>
+  </div>
+  
+  <div class="section">
+    <h2>HTML5 Feature Support</h2>
+    <ul class="feature-list" id="feature-list">
+      <li>Checking features...</li>
+    </ul>
+  </div>
+  
+  <div class="section">
+    <h2>WebGL Support</h2>
+    <p id="webgl-info">Checking WebGL support...</p>
+    <canvas id="test-canvas" class="test-canvas" width="300" height="150"></canvas>
+  </div>
+  
+  <div class="section">
+    <h2>Web Workers Test</h2>
+    <p id="worker-info">Checking Web Workers support...</p>
+    <button id="worker-test-btn" class="btn">Test Web Worker</button>
+  </div>
+  
+  <div class="section">
+    <h2>WebSockets Test</h2>
+    <p id="websocket-info">Checking WebSocket support...</p>
+    <button id="websocket-test-btn" class="btn">Test WebSocket</button>
+  </div>
+  
+  <div class="section">
+    <h2>LocalStorage Test</h2>
+    <p id="storage-info">Checking LocalStorage support...</p>
+    <div id="storage-test-result"></div>
+  </div>
+  
+  <div class="section">
+    <h2>Next Steps</h2>
+    <p id="recommendation">Analyzing your browser compatibility...</p>
+    <div>
+      <a href="/" class="link-button">Main App</a>
+      <a href="/replit-check" class="link-button">Server Diagnostics</a>
+      <a href="/test.html" class="link-button">API Tests</a>
+      <a href="/no-ssl" class="link-button">No-SSL Mode</a>
+    </div>
+  </div>
+  
+  <script>
+    // Browser detection
+    function detectBrowser() {
+      const userAgent = navigator.userAgent;
+      let browserInfo = '';
+      
+      if (userAgent.includes('Firefox')) {
+        browserInfo = 'Firefox';
+      } else if (userAgent.includes('Chrome')) {
+        browserInfo = 'Chrome';
+      } else if (userAgent.includes('Safari') && !userAgent.includes('Chrome')) {
+        browserInfo = 'Safari';
+      } else if (userAgent.includes('Edge') || userAgent.includes('Edg')) {
+        browserInfo = 'Edge';
+      } else if (userAgent.includes('MSIE') || userAgent.includes('Trident/')) {
+        browserInfo = 'Internet Explorer';
+      } else {
+        browserInfo = 'Unknown Browser';
+      }
+      
+      // Check if running in a WebView
+      const isWebView = 
+        (userAgent.includes('wv') || 
+         userAgent.includes('WebView') || 
+         (userAgent.includes('Android') && userAgent.includes('Version/') && !userAgent.includes('Chrome')) ||
+         (userAgent.includes('Replit') && userAgent.includes('Mobile')));
+      
+      // Check if running in app
+      const isInApp = userAgent.includes('Replit');
+      
+      // Check if mobile
+      const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
+      
+      const info = `
+        <strong>Browser:</strong> ${browserInfo}<br>
+        <strong>User Agent:</strong> ${userAgent}<br>
+        <strong>Platform:</strong> ${navigator.platform}<br>
+        <strong>Mobile Device:</strong> ${isMobile ? 'Yes' : 'No'}<br>
+        <strong>WebView:</strong> ${isWebView ? 'Yes' : 'No'}<br>
+        <strong>Replit App:</strong> ${isInApp ? 'Yes' : 'No'}<br>
+        <strong>Window Size:</strong> ${window.innerWidth}×${window.innerHeight}<br>
+        <strong>Device Pixel Ratio:</strong> ${window.devicePixelRatio}
+      `;
+      
+      document.getElementById('browser-info').innerHTML = info;
+      
+      return { browserInfo, isWebView, isInApp, isMobile };
+    }
+    
+    // Check HTML5 features
+    function checkFeatures() {
+      const features = [
+        { name: 'CSS3', test: () => true, critical: true },
+        { name: 'Canvas', test: () => !!window.CanvasRenderingContext2D, critical: true },
+        { name: 'WebGL', test: () => {
+          try {
+            const canvas = document.createElement('canvas');
+            return !!(window.WebGLRenderingContext && 
+                      (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
+          } catch(e) {
+            return false;
+          }
+        }, critical: false },
+        { name: 'Web Workers', test: () => !!window.Worker, critical: false },
+        { name: 'WebSockets', test: () => !!window.WebSocket, critical: true },
+        { name: 'LocalStorage', test: () => {
+          try {
+            localStorage.setItem('test', 'test');
+            localStorage.removeItem('test');
+            return true;
+          } catch(e) {
+            return false;
+          }
+        }, critical: true },
+        { name: 'SessionStorage', test: () => {
+          try {
+            sessionStorage.setItem('test', 'test');
+            sessionStorage.removeItem('test');
+            return true;
+          } catch(e) {
+            return false;
+          }
+        }, critical: false },
+        { name: 'IndexedDB', test: () => !!window.indexedDB, critical: false },
+        { name: 'Fetch API', test: () => !!window.fetch, critical: true },
+        { name: 'Promises', test: () => !!window.Promise, critical: true },
+        { name: 'ES6 Support', test: () => {
+          try {
+            eval('let a = (x) => x+1; const b = 2; class C {}');
+            return true;
+          } catch(e) {
+            return false;
+          }
+        }, critical: true },
+        { name: 'Async/Await', test: () => {
+          try {
+            eval('async function test() { await Promise.resolve(); }');
+            return true;
+          } catch(e) {
+            return false;
+          }
+        }, critical: false },
+        { name: 'CSS Variables', test: () => CSS && CSS.supports && CSS.supports('--test', '0'), critical: false }
+      ];
+      
+      const featureList = document.getElementById('feature-list');
+      featureList.innerHTML = '';
+      
+      let criticalFeaturesMissing = 0;
+      
+      features.forEach(feature => {
+        const supported = feature.test();
+        if (feature.critical && !supported) {
+          criticalFeaturesMissing++;
+        }
+        
+        const listItem = document.createElement('li');
+        listItem.innerHTML = `
+          <span>${feature.name}${feature.critical ? ' (Required)' : ''}</span>
+          <span class="feature-status ${supported ? 'status-pass' : 'status-fail'}">
+            ${supported ? 'Supported' : 'Not Supported'}
+          </span>
+        `;
+        featureList.appendChild(listItem);
+      });
+      
+      return criticalFeaturesMissing;
+    }
+    
+    // Test WebGL
+    function testWebGL() {
+      const canvas = document.getElementById('test-canvas');
+      let gl = null;
+      
+      try {
+        gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      } catch(e) {
+        document.getElementById('webgl-info').innerHTML = 
+          '<span class="error">❌ WebGL initialization failed. Error: ' + e.message + '</span>';
+        return false;
+      }
+      
+      if (!gl) {
+        document.getElementById('webgl-info').innerHTML = 
+          '<span class="error">❌ WebGL is not supported in your browser.</span>';
+        return false;
+      }
+      
+      // Successfully initialized WebGL, draw a simple scene
+      gl.clearColor(0.9, 0.9, 0.9, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      
+      // Draw a triangle
+      const vertexShaderSource = `
+        attribute vec2 position;
+        void main() {
+          gl_Position = vec4(position, 0.0, 1.0);
+        }
+      `;
+      
+      const fragmentShaderSource = `
+        precision mediump float;
+        void main() {
+          gl_FragColor = vec4(0.7, 0.6, 0.1, 1.0); // Dogecoin gold
+        }
+      `;
+      
+      function createShader(gl, type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error('Shader compilation failed:', gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        
+        return shader;
+      }
+      
+      const vertexShader = createShader(gl, gl.VERTEX_SHADER, vertexShaderSource);
+      const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fragmentShaderSource);
+      
+      if (!vertexShader || !fragmentShader) {
+        document.getElementById('webgl-info').innerHTML = 
+          '<span class="error">❌ WebGL shader compilation failed.</span>';
+        return false;
+      }
+      
+      const program = gl.createProgram();
+      gl.attachShader(program, vertexShader);
+      gl.attachShader(program, fragmentShader);
+      gl.linkProgram(program);
+      
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error('Program linking failed:', gl.getProgramInfoLog(program));
+        document.getElementById('webgl-info').innerHTML = 
+          '<span class="error">❌ WebGL program linking failed.</span>';
+        return false;
+      }
+      
+      gl.useProgram(program);
+      
+      const positions = new Float32Array([
+        -0.5, -0.5,
+         0.5, -0.5,
+         0.0,  0.5
+      ]);
+      
+      const positionBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+      
+      const positionLocation = gl.getAttribLocation(program, 'position');
+      gl.enableVertexAttribArray(positionLocation);
+      gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+      
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      
+      document.getElementById('webgl-info').innerHTML = 
+        '<span class="success">✅ WebGL is fully supported and working.</span>';
+      
+      return true;
+    }
+    
+    // Test Web Workers
+    function testWebWorkers() {
+      if (!window.Worker) {
+        document.getElementById('worker-info').innerHTML = 
+          '<span class="error">❌ Web Workers are not supported in your browser.</span>';
+        document.getElementById('worker-test-btn').disabled = true;
+        return false;
+      }
+      
+      document.getElementById('worker-info').innerHTML = 
+        '<span class="success">✅ Web Workers are supported. Click button to test functionality.</span>';
+      
+      document.getElementById('worker-test-btn').addEventListener('click', function() {
+        this.disabled = true;
+        document.getElementById('worker-info').innerHTML = 
+          '<span class="warning">⏳ Testing Web Worker functionality...</span>';
+        
+        try {
+          const workerBlob = new Blob([`
+            self.onmessage = function(e) {
+              // Simple calculation to verify worker is functioning
+              let result = 0;
+              for (let i = 0; i < 1000000; i++) {
+                result += i;
+              }
+              self.postMessage({result: result});
+            };
+          `], { type: 'application/javascript' });
+          
+          const workerUrl = URL.createObjectURL(workerBlob);
+          const worker = new Worker(workerUrl);
+          
+          worker.onmessage = function(e) {
+            document.getElementById('worker-info').innerHTML = 
+              '<span class="success">✅ Web Worker test successful! Calculation result: ' + e.data.result + '</span>';
+            document.getElementById('worker-test-btn').disabled = false;
+            URL.revokeObjectURL(workerUrl);
+          };
+          
+          worker.onerror = function(e) {
+            document.getElementById('worker-info').innerHTML = 
+              '<span class="error">❌ Web Worker test failed: ' + e.message + '</span>';
+            document.getElementById('worker-test-btn').disabled = false;
+            URL.revokeObjectURL(workerUrl);
+          };
+          
+          worker.postMessage({});
+        } catch (e) {
+          document.getElementById('worker-info').innerHTML = 
+            '<span class="error">❌ Web Worker test failed: ' + e.message + '</span>';
+          document.getElementById('worker-test-btn').disabled = false;
+        }
+      });
+      
+      return true;
+    }
+    
+    // Test WebSockets
+    function testWebSockets() {
+      if (!window.WebSocket) {
+        document.getElementById('websocket-info').innerHTML = 
+          '<span class="error">❌ WebSockets are not supported in your browser.</span>';
+        document.getElementById('websocket-test-btn').disabled = true;
+        return false;
+      }
+      
+      document.getElementById('websocket-info').innerHTML = 
+        '<span class="success">✅ WebSockets are supported. Click button to test connectivity.</span>';
+      
+      document.getElementById('websocket-test-btn').addEventListener('click', function() {
+        this.disabled = true;
+        document.getElementById('websocket-info').innerHTML = 
+          '<span class="warning">⏳ Testing WebSocket connectivity...</span>';
+        
+        // Create a secure WebSocket connection
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws-echo`;
+        
+        try {
+          const socket = new WebSocket(wsUrl);
+          
+          socket.onopen = function() {
+            socket.send('Hello from DogeWallet compatibility test!');
+          };
+          
+          socket.onmessage = function(event) {
+            document.getElementById('websocket-info').innerHTML = 
+              '<span class="success">✅ WebSocket test successful! Echo received: ' + event.data + '</span>';
+            document.getElementById('websocket-test-btn').disabled = false;
+            socket.close();
+          };
+          
+          socket.onerror = function(error) {
+            document.getElementById('websocket-info').innerHTML = 
+              '<span class="error">❌ WebSocket connection failed. This may be due to network restrictions or server configuration.</span>';
+            document.getElementById('websocket-test-btn').disabled = false;
+          };
+          
+          socket.onclose = function() {
+            if (document.getElementById('websocket-info').innerHTML.includes('Testing')) {
+              document.getElementById('websocket-info').innerHTML = 
+                '<span class="warning">⚠️ WebSocket connection closed without receiving data.</span>';
+              document.getElementById('websocket-test-btn').disabled = false;
+            }
+          };
+          
+          // Set a timeout in case the connection hangs
+          setTimeout(function() {
+            if (socket.readyState !== WebSocket.CLOSED) {
+              socket.close();
+              document.getElementById('websocket-info').innerHTML = 
+                '<span class="error">❌ WebSocket connection timed out. This may be due to network restrictions.</span>';
+              document.getElementById('websocket-test-btn').disabled = false;
+            }
+          }, 5000);
+        } catch (e) {
+          document.getElementById('websocket-info').innerHTML = 
+            '<span class="error">❌ WebSocket initialization failed: ' + e.message + '</span>';
+          document.getElementById('websocket-test-btn').disabled = false;
+        }
+      });
+      
+      return true;
+    }
+    
+    // Test LocalStorage
+    function testLocalStorage() {
+      try {
+        if (typeof localStorage === 'undefined') {
+          document.getElementById('storage-info').innerHTML = 
+            '<span class="error">❌ LocalStorage is not supported in your browser.</span>';
+          return false;
+        }
+        
+        // Test write access
+        localStorage.setItem('dogewalletTest', 'such wow ' + new Date().toISOString());
+        
+        // Test read access
+        const testValue = localStorage.getItem('dogewalletTest');
+        
+        if (testValue && testValue.includes('such wow')) {
+          document.getElementById('storage-info').innerHTML = 
+            '<span class="success">✅ LocalStorage is working correctly. Test value: ' + testValue + '</span>';
+          
+          // Test storage event
+          const storageTestResult = document.getElementById('storage-test-result');
+          storageTestResult.innerHTML = `
+            <p>Testing storage events...</p>
+            <button id="storage-test-btn" class="btn">Change Storage Value</button>
+          `;
+          
+          document.getElementById('storage-test-btn').addEventListener('click', function() {
+            localStorage.setItem('dogewalletTest', 'many storage ' + new Date().toISOString());
+            storageTestResult.innerHTML += `<p>Storage value updated. Check if the event was detected.</p>`;
+          });
+          
+          window.addEventListener('storage', function(e) {
+            if (e.key === 'dogewalletTest') {
+              storageTestResult.innerHTML += `
+                <p class="success">✅ Storage event detected! New value: ${e.newValue}</p>
+              `;
+            }
+          });
+          
+          return true;
+        } else {
+          document.getElementById('storage-info').innerHTML = 
+            '<span class="error">❌ LocalStorage read/write test failed.</span>';
+          return false;
+        }
+      } catch (e) {
+        document.getElementById('storage-info').innerHTML = 
+          '<span class="error">❌ LocalStorage test threw an exception: ' + e.message + '</span>';
+        return false;
+      }
+    }
+    
+    // Generate recommendations based on test results
+    function generateRecommendations(browser, criticalFeaturesMissing, webglSupported) {
+      const recommendationEl = document.getElementById('recommendation');
+      
+      if (criticalFeaturesMissing > 0) {
+        recommendationEl.innerHTML = `
+          <span class="error">❌ Your browser is missing ${criticalFeaturesMissing} critical features required by DogeWallet.</span>
+          <p>Recommendation: Try using a modern browser like Chrome, Firefox, Edge, or Safari.</p>
+        `;
+        return;
+      }
+      
+      if (!webglSupported) {
+        recommendationEl.innerHTML = `
+          <span class="warning">⚠️ WebGL is not fully supported in your browser.</span>
+          <p>DogeWallet will work, but some visual effects may be limited. Try enabling hardware acceleration in your browser settings if available.</p>
+        `;
+        return;
+      }
+      
+      if (browser.isWebView) {
+        recommendationEl.innerHTML = `
+          <span class="warning">⚠️ You're using a WebView which may have limited features.</span>
+          <p>For the best experience, we recommend using a full browser app instead of an embedded WebView.</p>
+        `;
+        return;
+      }
+      
+      recommendationEl.innerHTML = `
+        <span class="success">✅ Your browser supports all required features for DogeWallet!</span>
+        <p>You're ready to use the full application. Enjoy!</p>
+      `;
+    }
+    
+    // Run all tests
+    window.addEventListener('load', function() {
+      const browser = detectBrowser();
+      const criticalFeaturesMissing = checkFeatures();
+      const webglSupported = testWebGL();
+      testWebWorkers();
+      testWebSockets();
+      testLocalStorage();
+      
+      generateRecommendations(browser, criticalFeaturesMissing, webglSupported);
+    });
+  </script>
+</body>
+</html>
