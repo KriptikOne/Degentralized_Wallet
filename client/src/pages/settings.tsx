@@ -78,7 +78,7 @@ interface ExchangeRateAPIKeys {
 }
 
 // Cursor style options
-type CursorStyle = "default" | "doge-meme" | "doge-coin" | "doge-glasses" | "ghost-sheet" | "boo-ghost";
+type CursorStyle = "default" | "doge-meme" | "doge-coin" | "doge-glasses" | "ghost-sheet" | "boo-ghost" | "middle-finger" | "doge-simple";
 
 interface Settings {
   preferredAIProvider: string;
@@ -216,7 +216,8 @@ export default function Settings() {
 
   // Apply cursor style when settings change
   useEffect(() => {
-    const { enableCustomCursor, cursorStyle } = settings.customization || {};
+    const customization = settings.customization || { enableCustomCursor: false, cursorStyle: 'default' };
+    const { enableCustomCursor, cursorStyle: settingsCursorStyle } = customization;
     
     // Remove all cursor classes first
     document.body.classList.remove(
@@ -225,15 +226,17 @@ export default function Settings() {
       'cursor-doge-coin',
       'cursor-doge-glasses',
       'cursor-ghost-sheet',
-      'cursor-boo-ghost'
+      'cursor-boo-ghost',
+      'cursor-middle-finger',
+      'cursor-doge-simple'
     );
     
     // Apply the selected cursor style if enabled
-    if (enableCustomCursor && cursorStyle) {
-      document.body.classList.add(`cursor-${cursorStyle}`);
+    if (enableCustomCursor && settingsCursorStyle) {
+      document.body.classList.add(`cursor-${settingsCursorStyle}`);
       
       // Log the applied cursor style
-      console.log(`Applied cursor style from settings: ${cursorStyle}`);
+      console.log(`Applied cursor style from settings: ${settingsCursorStyle}`);
       
       // Remove any direct style that might interfere with our cursor classes
       document.body.style.removeProperty('cursor');
@@ -428,15 +431,27 @@ export default function Settings() {
   const handleCursorStyleChange = (style: CursorStyle) => {
     setCursorStyle(style);
     
-    // Update settings with the new cursor style
-    setSettings({
+    // Create updated settings object
+    const updatedSettings = {
       ...settings,
       customization: {
         ...settings.customization,
         cursorStyle: style,
         enableCustomCursor: true
       }
-    });
+    };
+    
+    // Update settings with the new cursor style
+    setSettings(updatedSettings);
+    
+    // Save settings to localStorage for persistence
+    localStorage.setItem("doge_settings", JSON.stringify(updatedSettings));
+    
+    // Simulate a storage event to update other components
+    window.dispatchEvent(new StorageEvent("storage", {
+      key: "doge_settings",
+      newValue: JSON.stringify(updatedSettings)
+    }));
     
     // Apply the cursor style immediately
     document.body.classList.remove(
@@ -445,7 +460,9 @@ export default function Settings() {
       'cursor-doge-coin',
       'cursor-doge-glasses',
       'cursor-ghost-sheet',
-      'cursor-boo-ghost'
+      'cursor-boo-ghost',
+      'cursor-middle-finger',
+      'cursor-doge-simple'
     );
     document.body.classList.add(`cursor-${style}`);
     document.body.style.removeProperty('cursor');
@@ -1058,7 +1075,11 @@ export default function Settings() {
                           'cursor-default',
                           'cursor-doge-meme',
                           'cursor-doge-coin',
-                          'cursor-doge-glasses'
+                          'cursor-doge-glasses',
+                          'cursor-ghost-sheet',
+                          'cursor-boo-ghost',
+                          'cursor-middle-finger',
+                          'cursor-doge-simple'
                         );
                         document.body.classList.add('cursor-default');
                         document.body.style.removeProperty('cursor');
@@ -1071,7 +1092,11 @@ export default function Settings() {
                           'cursor-default',
                           'cursor-doge-meme',
                           'cursor-doge-coin',
-                          'cursor-doge-glasses'
+                          'cursor-doge-glasses',
+                          'cursor-ghost-sheet',
+                          'cursor-boo-ghost',
+                          'cursor-middle-finger',
+                          'cursor-doge-simple'
                         );
                         document.body.classList.add(`cursor-${settings.customization.cursorStyle}`);
                         document.body.style.removeProperty('cursor');
@@ -1083,7 +1108,11 @@ export default function Settings() {
                           'cursor-default',
                           'cursor-doge-meme',
                           'cursor-doge-coin',
-                          'cursor-doge-glasses'
+                          'cursor-doge-glasses',
+                          'cursor-ghost-sheet',
+                          'cursor-boo-ghost',
+                          'cursor-middle-finger',
+                          'cursor-doge-simple'
                         );
                         document.body.classList.add('cursor-doge-meme');
                         document.body.style.removeProperty('cursor');
@@ -1133,10 +1162,10 @@ export default function Settings() {
                       </div>
                       <p className="text-xs text-muted-foreground mb-3">Move your cursor over these areas to see your custom cursor style in action</p>
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="border border-dashed border-amber-300 dark:border-amber-700 rounded-lg h-24 flex items-center justify-center cursor-preview-area bg-background/70 hover:bg-background/90 transition-colors">
+                        <div className={`border border-dashed border-amber-300 dark:border-amber-700 rounded-lg h-24 flex items-center justify-center cursor-preview-area bg-background/70 hover:bg-background/90 transition-colors cursor-${settings.customization?.cursorStyle || 'default'}`}>
                           <span className="text-muted-foreground">Hover here</span>
                         </div>
-                        <div className="border border-dashed border-amber-300 dark:border-amber-700 rounded-lg h-24 flex items-center justify-center cursor-preview-area bg-background/70 hover:bg-background/90 transition-colors">
+                        <div className={`border border-dashed border-amber-300 dark:border-amber-700 rounded-lg h-24 flex items-center justify-center cursor-preview-area bg-background/70 hover:bg-background/90 transition-colors cursor-${settings.customization?.cursorStyle || 'default'}`}>
                           <button className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-md">
                             Click me
                           </button>
@@ -1157,32 +1186,32 @@ export default function Settings() {
                             'cursor-default',
                             'cursor-doge-meme',
                             'cursor-doge-coin',
-                            'cursor-doge-glasses'
+                            'cursor-doge-glasses',
+                            'cursor-ghost-sheet',
+                            'cursor-boo-ghost',
+                            'cursor-middle-finger',
+                            'cursor-doge-simple'
                           );
                           document.body.classList.add('cursor-doge-meme');
                           
                           // Update settings
-                          setSettings({
+                          const updatedSettings = {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-meme",
+                              cursorStyle: "doge-meme" as CursorStyle,
                               enableCustomCursor: true
                             }
-                          });
+                          };
+                          
+                          // Save the updated settings
+                          setSettings(updatedSettings);
                           
                           // Remove any direct cursor style that might interfere
                           document.body.style.removeProperty('cursor');
                           
                           // Save settings to localStorage for persistence
-                          localStorage.setItem("doge_settings", JSON.stringify({
-                            ...settings,
-                            customization: {
-                              ...settings.customization,
-                              cursorStyle: "doge-meme",
-                              enableCustomCursor: true
-                            }
-                          }));
+                          localStorage.setItem("doge_settings", JSON.stringify(updatedSettings));
                           
                           console.log("Applied cursor style: doge-meme");
                         }}
@@ -1205,32 +1234,32 @@ export default function Settings() {
                             'cursor-default',
                             'cursor-doge-meme',
                             'cursor-doge-coin',
-                            'cursor-doge-glasses'
+                            'cursor-doge-glasses',
+                            'cursor-ghost-sheet',
+                            'cursor-boo-ghost',
+                            'cursor-middle-finger',
+                            'cursor-doge-simple'
                           );
                           document.body.classList.add('cursor-doge-coin');
                           
                           // Update settings
-                          setSettings({
+                          const updatedSettings = {
                             ...settings,
                             customization: {
                               ...settings.customization,
                               cursorStyle: "doge-coin",
                               enableCustomCursor: true
                             }
-                          });
+                          };
+                          
+                          // Save the updated settings
+                          setSettings(updatedSettings);
                           
                           // Remove any direct cursor style that might interfere
                           document.body.style.removeProperty('cursor');
                           
                           // Save settings to localStorage for persistence
-                          localStorage.setItem("doge_settings", JSON.stringify({
-                            ...settings,
-                            customization: {
-                              ...settings.customization,
-                              cursorStyle: "doge-coin",
-                              enableCustomCursor: true
-                            }
-                          }));
+                          localStorage.setItem("doge_settings", JSON.stringify(updatedSettings));
                           
                           console.log("Applied cursor style: doge-coin");
                         }}
@@ -1253,7 +1282,9 @@ export default function Settings() {
                             'cursor-default',
                             'cursor-doge-meme',
                             'cursor-doge-coin',
-                            'cursor-doge-glasses'
+                            'cursor-doge-glasses',
+                            'cursor-ghost-sheet',
+                            'cursor-boo-ghost'
                           );
                           document.body.classList.add('cursor-doge-glasses');
                           
@@ -1292,10 +1323,47 @@ export default function Settings() {
                       
                       {/* Ghost Sheet Cursor */}
                       <div 
-                        className={`flex flex-col items-center gap-1 cursor-pointer ${
-                          cursorStyle === 'ghost-sheet' ? 'ring-2 ring-primary p-2 rounded' : 'p-2'
-                        }`}
-                        onClick={() => handleCursorStyleChange('ghost-sheet')}
+                        className={cn(
+                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
+                          settings.customization?.cursorStyle === "ghost-sheet" && settings.customization?.enableCustomCursor ? "border-primary bg-accent/30" : "border-muted"
+                        )}
+                        onClick={() => {
+                          // Apply cursor style immediately
+                          document.body.classList.remove(
+                            'cursor-default',
+                            'cursor-doge-meme',
+                            'cursor-doge-coin',
+                            'cursor-doge-glasses',
+                            'cursor-ghost-sheet',
+                            'cursor-boo-ghost'
+                          );
+                          document.body.classList.add('cursor-ghost-sheet');
+                          
+                          // Update settings
+                          setSettings({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "ghost-sheet",
+                              enableCustomCursor: true
+                            }
+                          });
+                          
+                          // Remove any direct cursor style that might interfere
+                          document.body.style.removeProperty('cursor');
+                          
+                          // Save settings to localStorage for persistence
+                          localStorage.setItem("doge_settings", JSON.stringify({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "ghost-sheet",
+                              enableCustomCursor: true
+                            }
+                          }));
+                          
+                          console.log("Applied cursor style: ghost-sheet");
+                        }}
                       >
                         <div className="w-16 h-16 flex items-center justify-center bg-slate-100 dark:bg-slate-900/30 rounded cursor-ghost-sheet relative">
                           <span className="text-2xl">👻</span>
@@ -1306,16 +1374,161 @@ export default function Settings() {
                       
                       {/* Boo Ghost Cursor */}
                       <div 
-                        className={`flex flex-col items-center gap-1 cursor-pointer ${
-                          cursorStyle === 'boo-ghost' ? 'ring-2 ring-primary p-2 rounded' : 'p-2'
-                        }`}
-                        onClick={() => handleCursorStyleChange('boo-ghost')}
+                        className={cn(
+                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
+                          settings.customization?.cursorStyle === "boo-ghost" && settings.customization?.enableCustomCursor ? "border-primary bg-accent/30" : "border-muted"
+                        )}
+                        onClick={() => {
+                          // Apply cursor style immediately
+                          document.body.classList.remove(
+                            'cursor-default',
+                            'cursor-doge-meme',
+                            'cursor-doge-coin',
+                            'cursor-doge-glasses',
+                            'cursor-ghost-sheet',
+                            'cursor-boo-ghost',
+                            'cursor-middle-finger',
+                            'cursor-doge-simple'
+                          );
+                          document.body.classList.add('cursor-boo-ghost');
+                          
+                          // Update settings
+                          setSettings({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "boo-ghost",
+                              enableCustomCursor: true
+                            }
+                          });
+                          
+                          // Remove any direct cursor style that might interfere
+                          document.body.style.removeProperty('cursor');
+                          
+                          // Save settings to localStorage for persistence
+                          localStorage.setItem("doge_settings", JSON.stringify({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "boo-ghost",
+                              enableCustomCursor: true
+                            }
+                          }));
+                          
+                          console.log("Applied cursor style: boo-ghost");
+                        }}
                       >
                         <div className="w-16 h-16 flex items-center justify-center bg-purple-100 dark:bg-purple-900/30 rounded cursor-boo-ghost relative">
                           <span className="text-2xl">👻</span>
                           <div className="absolute bottom-1 right-1 text-xs bg-primary/20 px-1 rounded text-primary-foreground">BOO</div>
                         </div>
                         <span className="text-sm font-medium">Boo Ghost</span>
+                      </div>
+                      
+                      {/* Middle Finger Cursor */}
+                      <div 
+                        className={cn(
+                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
+                          settings.customization?.cursorStyle === "middle-finger" && settings.customization?.enableCustomCursor ? "border-primary bg-accent/30" : "border-muted"
+                        )}
+                        onClick={() => {
+                          // Apply cursor style immediately
+                          document.body.classList.remove(
+                            'cursor-default',
+                            'cursor-doge-meme',
+                            'cursor-doge-coin',
+                            'cursor-doge-glasses',
+                            'cursor-ghost-sheet',
+                            'cursor-boo-ghost',
+                            'cursor-middle-finger',
+                            'cursor-doge-simple'
+                          );
+                          document.body.classList.add('cursor-middle-finger');
+                          
+                          // Update settings
+                          setSettings({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "middle-finger" as CursorStyle,
+                              enableCustomCursor: true
+                            }
+                          });
+                          
+                          // Remove any direct cursor style that might interfere
+                          document.body.style.removeProperty('cursor');
+                          
+                          // Save settings to localStorage for persistence
+                          localStorage.setItem("doge_settings", JSON.stringify({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "middle-finger" as CursorStyle,
+                              enableCustomCursor: true
+                            }
+                          }));
+                          
+                          console.log("Applied cursor style: middle-finger");
+                        }}
+                      >
+                        <div className="w-16 h-16 flex items-center justify-center bg-red-100 dark:bg-red-900/30 rounded cursor-middle-finger relative">
+                          <span className="text-2xl">🖕</span>
+                          <div className="absolute bottom-1 right-1 text-xs bg-primary/20 px-1 rounded text-primary-foreground">YO</div>
+                        </div>
+                        <span className="text-sm font-medium">Middle Finger</span>
+                      </div>
+                      
+                      {/* Simple Doge Cursor */}
+                      <div 
+                        className={cn(
+                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
+                          settings.customization?.cursorStyle === "doge-simple" && settings.customization?.enableCustomCursor ? "border-primary bg-accent/30" : "border-muted"
+                        )}
+                        onClick={() => {
+                          // Apply cursor style immediately
+                          document.body.classList.remove(
+                            'cursor-default',
+                            'cursor-doge-meme',
+                            'cursor-doge-coin',
+                            'cursor-doge-glasses',
+                            'cursor-ghost-sheet',
+                            'cursor-boo-ghost',
+                            'cursor-middle-finger',
+                            'cursor-doge-simple'
+                          );
+                          document.body.classList.add('cursor-doge-simple');
+                          
+                          // Update settings
+                          setSettings({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "doge-simple" as CursorStyle,
+                              enableCustomCursor: true
+                            }
+                          });
+                          
+                          // Remove any direct cursor style that might interfere
+                          document.body.style.removeProperty('cursor');
+                          
+                          // Save settings to localStorage for persistence
+                          localStorage.setItem("doge_settings", JSON.stringify({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "doge-simple" as CursorStyle,
+                              enableCustomCursor: true
+                            }
+                          }));
+                          
+                          console.log("Applied cursor style: doge-simple");
+                        }}
+                      >
+                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded cursor-doge-simple relative">
+                          <span className="text-2xl">🐕</span>
+                          <div className="absolute bottom-1 right-1 text-xs bg-primary/20 px-1 rounded text-primary-foreground">SVG</div>
+                        </div>
+                        <span className="text-sm font-medium">Simple Doge</span>
                       </div>
                     </div>
                     

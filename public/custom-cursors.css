@@ -73,6 +73,32 @@ body.cursor-boo-ghost .cursor-pointer {
   cursor: url('/boo-ghost-pointer.cur'), pointer !important;
 }
 
+/* Middle Finger cursor style */
+body.cursor-middle-finger {
+  cursor: url('/middle-finger-cursor.cur'), auto !important;
+}
+body.cursor-middle-finger a, 
+body.cursor-middle-finger button,
+body.cursor-middle-finger input,
+body.cursor-middle-finger select,
+body.cursor-middle-finger [role="button"],
+body.cursor-middle-finger .cursor-pointer {
+  cursor: url('/middle-finger-pointer.cur'), pointer !important;
+}
+
+/* Simple Doge cursor style (SVG) */
+body.cursor-doge-simple {
+  cursor: url('/doge-simple-cursor.svg'), auto !important;
+}
+body.cursor-doge-simple a, 
+body.cursor-doge-simple button,
+body.cursor-doge-simple input,
+body.cursor-doge-simple select,
+body.cursor-doge-simple [role="button"],
+body.cursor-doge-simple .cursor-pointer {
+  cursor: url('/doge-simple-pointer.svg'), pointer !important;
+}
+
 /* Apply cursor styles directly to preview elements */
 .cursor-doge-meme {
   cursor: url('/doge-meme-cursor.cur'), auto !important;
@@ -88,6 +114,12 @@ body.cursor-boo-ghost .cursor-pointer {
 }
 .cursor-boo-ghost {
   cursor: url('/boo-ghost-cursor.ani'), auto !important;
+}
+.cursor-middle-finger {
+  cursor: url('/middle-finger-cursor.cur'), auto !important;
+}
+.cursor-doge-simple {
+  cursor: url('/doge-simple-cursor.svg'), auto !important;
 }
 
 /* Custom class for cursor preview area to help with visualization */
