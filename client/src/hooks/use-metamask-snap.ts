@@ -39,7 +39,7 @@ export function useMetaMaskSnap() {
   const initializeMetaMask = useCallback(async () => {
     // If already initialized or initializing, don't do it again
     if (isInitialized || isInitializing) return;
-    
+
     try {
       setIsInitializing(true);
       setError(null);
@@ -106,6 +106,12 @@ export function useMetaMaskSnap() {
       }
 
       // Request account access - this will trigger the MetaMask popup/deeplink
+      // Request permissions explicitly
+      await provider.request({
+        method: 'wallet_requestPermissions',
+        params: [{ eth_accounts: {} }]
+      });
+
       const accounts = await provider.request({
         method: 'eth_requestAccounts'
       });
@@ -151,7 +157,7 @@ export function useMetaMaskSnap() {
       if (!isInitialized) {
         await initializeMetaMask();
       }
-      
+
       const provider = MMSDK?.getProvider();
       if (!provider) {
         throw new Error('MetaMask not installed');

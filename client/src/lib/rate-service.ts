@@ -199,15 +199,26 @@ class RateService {
       return this.currentExchangeRate;
     }
     
-    // Check if manual override is enabled
-    const settings = this.getSettings();
-    if (settings.manualRateOverride && settings.manualExchangeRate) {
-      const manualRate = parseFloat(settings.manualExchangeRate);
-      if (!isNaN(manualRate) && manualRate > 0) {
-        this.setExchangeRate(manualRate);
-        return manualRate;
+    try {
+      // First try API endpoint
+      const response = await fetch('/api/exchange-rate/doge');
+      if (response.ok) {
+        const data = await response.json();
+        if (data && typeof data.rate === 'number' && data.rate > 0) {
+          this.setExchangeRate(data.rate);
+          return data.rate;
+        }
       }
-    }
+
+      // Fallback to manual/settings
+      const settings = this.getSettings();
+      if (settings.manualRateOverride && settings.manualExchangeRate) {
+        const manualRate = parseFloat(settings.manualExchangeRate);
+        if (!isNaN(manualRate) && manualRate > 0) {
+          this.setExchangeRate(manualRate);
+          return manualRate;
+        }
+      }
     
     // Check if we need to update (cache time)
     const now = Date.now();
