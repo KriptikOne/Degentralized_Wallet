@@ -29,11 +29,29 @@ app.use((req, res, next) => {
   
   // Handle SSL Protocol Error cases
   if (req.path === '/' || req.path === '/index.html') {
+    // First check for Replit outage indicator in query params
+    if (req.query.replit_outage === 'true' || req.query.outage === 'true') {
+      console.log('Replit outage detected via query param, redirecting to outage page');
+      return res.redirect('/replit-outage');
+    }
+    
     // If there's an SSL error in the URL, query parameter, or Replit mobile
     if (referer.includes('ERR_SSL_PROTOCOL_ERROR') || 
         req.query.ssl_error === 'true' || 
         req.query.error === 'ssl' ||
         isReplitWebview) {
+      
+      // Check if this might be a Replit outage by testing for known symptoms
+      const replitOutageSymptoms = 
+        referer.includes('ERR_SSL_PROTOCOL_ERROR') && 
+        isReplitDomain &&
+        (new Date().toISOString().includes('2025-03-15') || new Date().toISOString().includes('2025-03-16')); // Date range for known outage
+      
+      if (replitOutageSymptoms) {
+        console.log('Potential Replit outage detected, redirecting to outage info page');
+        return res.redirect('/replit-outage');
+      }
+      
       console.log('SSL error detected, serving no-ssl.html');
       return res.sendFile('public/no-ssl.html', { root: process.cwd() });
     }
@@ -156,6 +174,7 @@ app.use((req, res, next) => {
   if (req.path.startsWith('/api/') || 
       req.path.includes('.') || 
       req.path === '/replit-check' ||
+      req.path === '/replit-outage' ||
       req.path === '/ssl-check') {
     return next();
   }
@@ -211,6 +230,7 @@ app.use((req, res, next) => {
       req.path === '/doge-error' ||
       req.path === '/mobile-error' ||
       req.path === '/no-ssl' ||
+      req.path === '/replit-outage' ||
       req.path === '/ssl-check' ||
       req.query.loaded === 'true') {
     return next();

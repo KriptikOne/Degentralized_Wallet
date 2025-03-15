@@ -754,6 +754,11 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
   app.get("/mobile-entry", (req, res) => {
     res.sendFile(path.join(process.cwd(), "public/mobile-entry.html"));
   });
+  
+  // Route to provide information about Replit outages
+  app.get("/replit-outage", (req, res) => {
+    res.sendFile(path.join(process.cwd(), "public/replit-outage.html"));
+  });
 
   // Add convenience routes for static test files
   app.get("/test", (req, res) => {
