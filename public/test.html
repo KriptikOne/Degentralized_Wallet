@@ -134,13 +134,20 @@
   </div>
 
   <script>
+    function updateResult(text) {
+      const resultElement = document.getElementById('result');
+      if (resultElement) {
+        resultElement.textContent = text;
+      }
+    }
+
     async function testHealth() {
       try {
         const res = await fetch('/api/health');
         const data = await res.json();
-        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+        updateResult(JSON.stringify(data, null, 2));
       } catch (err) {
-        document.getElementById('result').textContent = 'Error: ' + err.message;
+        updateResult('Error: ' + err.message);
       }
     }
 
@@ -148,9 +155,9 @@
       try {
         const res = await fetch('/api/ssl-check');
         const data = await res.json();
-        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+        updateResult(JSON.stringify(data, null, 2));
       } catch (err) {
-        document.getElementById('result').textContent = 'Error: ' + err.message;
+        updateResult('Error: ' + err.message);
       }
     }
 
@@ -158,9 +165,9 @@
       try {
         const res = await fetch('/replit-check?format=json');
         const data = await res.json();
-        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+        updateResult(JSON.stringify(data, null, 2));
       } catch (err) {
-        document.getElementById('result').textContent = 'Error: ' + err.message;
+        updateResult('Error: ' + err.message);
       }
     }
 
@@ -169,12 +176,13 @@
         const res = await fetch('/');
         const html = await res.text();
         const isReact = html.includes('react') || html.includes('React');
-        document.getElementById('result').textContent = 
+        updateResult(
           'React App Test: ' + (isReact ? 'Detected React' : 'No React detected') + 
           '\n\nStatus: ' + res.status + ' ' + res.statusText +
-          '\n\nFirst 500 chars of response:\n' + html.substring(0, 500);
+          '\n\nFirst 500 chars of response:\n' + html.substring(0, 500)
+        );
       } catch (err) {
-        document.getElementById('result').textContent = 'Error: ' + err.message;
+        updateResult('Error: ' + err.message);
       }
     }
 
