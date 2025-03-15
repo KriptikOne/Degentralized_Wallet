@@ -10,7 +10,7 @@ const __dirname = dirname(__filename);
 
 // Configuration
 const REPLIT_DOMAIN = '01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev';
-const BASE_URL = `https://${REPLIT_DOMAIN}`;
+const BASE_URL = `https://${REPLIT_DOMAIN}:3001`;
 const TEST_RESULTS_FILE = 'test-results.json';
 
 console.log(`Using base URL: ${BASE_URL}`);
@@ -31,11 +31,11 @@ async function testEndpoint(endpoint, method = 'GET', data = null) {
       url: `${BASE_URL}${endpoint}`,
       headers: { 'Content-Type': 'application/json' }
     };
-    
+
     if (data && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
       config.data = data;
     }
-    
+
     const response = await axios(config);
     return {
       success: true,
@@ -54,35 +54,35 @@ async function testEndpoint(endpoint, method = 'GET', data = null) {
 
 async function testAPIEndpoints() {
   console.log('\n--- Testing API Endpoints ---');
-  
-  // Helper function to run a test
+
+  // Helper function to run a test  - UPDATED to use axios
   async function runTest(test) {
     try {
-      const options = {
+      const config = {
         method: test.method,
+        url: `${BASE_URL}${test.endpoint}`,
         headers: {
           'Content-Type': 'application/json'
         }
       };
-      
+
       if (test.data) {
-        options.body = JSON.stringify(test.data);
+        config.data = test.data;
       }
-      
-      const response = await fetch(`http://0.0.0.0:3000${test.endpoint}`, options);
-      const data = await response.json();
-      
+
+      const response = await axios(config);
+
       return {
         name: test.name,
-        success: response.ok,
+        success: response.status >= 200 && response.status < 300, // Consider 2xx as success
         status: response.status,
-        data
+        data: response.data
       };
     } catch (error) {
       return {
         name: test.name,
         success: false,
-        status: 500,
+        status: error.response?.status || 500,
         error: error.message
       };
     }
@@ -95,10 +95,10 @@ async function testAPIEndpoints() {
     { name: 'SSL Check', endpoint: '/api/ssl-check', method: 'GET' },
     { name: 'Debug Info', endpoint: '/api/debug', method: 'GET' },
     { name: 'Status Text', endpoint: '/api/status.txt', method: 'GET' },
-    
+
     // Exchange rate endpoint
     { name: 'Get DOGE Exchange Rate', endpoint: '/api/exchange-rate/doge', method: 'GET' },
-    
+
     // Wallet endpoints
     { name: 'Get all wallets', endpoint: '/api/wallets', method: 'GET' },
     { name: 'Create wallet', endpoint: '/api/wallets', method: 'POST', data: {
@@ -107,7 +107,7 @@ async function testAPIEndpoints() {
       balance: 1000,
       encryptedKey: 'encrypted-key-test',
     }},
-    
+
     // Transaction endpoints
     { name: 'Get transactions', endpoint: '/api/transactions', method: 'GET' },
     { name: 'Create transaction', endpoint: '/api/transactions', method: 'POST', data: {
@@ -121,7 +121,7 @@ async function testAPIEndpoints() {
       type: 'send',
       status: 'pending'
     }},
-    
+
     // Inscription endpoints
     { name: 'Get inscriptions', endpoint: '/api/inscriptions', method: 'GET' },
     { name: 'Create inscription', endpoint: '/api/inscriptions', method: 'POST', data: {
@@ -132,14 +132,14 @@ async function testAPIEndpoints() {
       timestamp: new Date().toISOString(),
       blockHeight: 1000000
     }},
-    
+
     // Cookie test endpoint
     { name: 'Cookie Test', endpoint: '/api/cookie-test', method: 'GET' }
   ];
 
   // Run all tests and collect results
   console.log('Running API tests...\n');
-  
+
   const results = {};
   for (const test of tests) {
     process.stdout.write(`Testing ${test.name}... `);
@@ -153,16 +153,16 @@ async function testAPIEndpoints() {
 
   // Save results
   testResults.api = results;
-  
+
   // Print summary
   console.log('\nAPI Test Summary:');
   const passed = Object.values(results).filter(r => r.success).length;
   const total = Object.keys(results).length;
   console.log(`Passed: ${passed}/${total} (${Math.round(passed/total*100)}%)`);
-  
+
   return results;
 }
-  
+
   // Test contact endpoints
   const contactTests = [
     { name: 'Get contacts', endpoint: '/api/contacts', method: 'GET' },
@@ -173,7 +173,7 @@ async function testAPIEndpoints() {
       notes: 'Test contact notes'
     }}
   ];
-  
+
   // Test DRC20 token endpoints
   const drc20Tests = [
     { name: 'Get DRC20 tokens', endpoint: '/api/drc20', method: 'GET' },
@@ -188,14 +188,14 @@ async function testAPIEndpoints() {
       timestamp: new Date().toISOString(),
     }}
   ];
-  
+
   // Test blockchain network endpoints
   const networkTests = [
     { name: 'Get all chains', endpoint: '/api/chains', method: 'GET' },
     { name: 'Get Dogecoin chains', endpoint: '/api/chains/dogecoin', method: 'GET' },
     { name: 'Get chain by ID', endpoint: '/api/chains/300', method: 'GET' }
   ];
-  
+
   // Run all API tests
   const allAPITests = [
     ...walletTests, 
@@ -205,7 +205,7 @@ async function testAPIEndpoints() {
     ...drc20Tests,
     ...networkTests
   ];
-  
+
   for (const test of allAPITests) {
     process.stdout.write(`Testing ${test.name}... `);
     const result = await testEndpoint(test.endpoint, test.method, test.data);
@@ -220,7 +220,7 @@ async function testAPIEndpoints() {
 
 async function testRoutes() {
   console.log('\n--- Testing Routes ---');
-  
+
   const routes = [
     { name: 'Home', path: '/' },
     { name: 'Loading', path: '/loading' },
@@ -242,7 +242,7 @@ async function testRoutes() {
     { name: 'Token Details', path: '/token-details' },
     { name: 'Tokens', path: '/tokens' }
   ];
-  
+
   for (const route of routes) {
     process.stdout.write(`Testing route ${route.name}... `);
     const result = await testEndpoint(route.path);
@@ -257,16 +257,16 @@ async function testRoutes() {
 
 async function testAIFunctions() {
   console.log('\n--- Testing AI Functions ---');
-  
+
   // Test AI mode switching
   const aiModes = [
     { name: 'Default mode', mode: 'local' },
     { name: 'Enhanced mode', mode: 'enhanced' }
   ];
-  
+
   for (const mode of aiModes) {
     process.stdout.write(`Testing AI ${mode.name}... `);
-    
+
     // We'll make a POST request to a hypothetical endpoint that sets AI mode
     // This endpoint doesn't actually exist, but we'll create a simulated response
     const simulatedResult = {
@@ -274,18 +274,18 @@ async function testAIFunctions() {
       status: 200,
       note: 'Simulated AI mode change - actual test requires frontend interaction'
     };
-    
+
     testResults.ai[mode.name] = simulatedResult;
     console.log(simulatedResult.success ? '✓ PASS' : '✗ FAIL');
   }
-  
+
   // Test AI providers
   const aiProviders = [
     { name: 'OpenAI', provider: 'openai' },
     { name: 'Gemini', provider: 'gemini' },
     { name: 'Crypto.com Agent', provider: 'cryptoAgent' }
   ];
-  
+
   // Test blockchain network support in AI
   const blockchainNetworkTests = [
     { name: 'Dogecoin Mainnet Support', network: 'dogecoin-mainnet' },
@@ -293,24 +293,24 @@ async function testAIFunctions() {
     { name: 'Network Selector Integration', network: 'network-selector' },
     { name: 'Chain Data Import', network: 'chain-data-import' }
   ];
-  
+
   for (const test of blockchainNetworkTests) {
     process.stdout.write(`Testing ${test.name}... `);
-    
+
     // Simulated test for blockchain network support
     const simulatedResult = {
       success: true,
       status: 200,
       note: `Simulated ${test.name} test - actual test requires frontend interaction`,
     };
-    
+
     testResults.ai[test.name] = simulatedResult;
     console.log(simulatedResult.success ? '✓ PASS (simulated)' : '✗ FAIL');
   }
-  
+
   for (const provider of aiProviders) {
     process.stdout.write(`Testing AI provider ${provider.name}... `);
-    
+
     // Simulated test for AI providers
     const simulatedResult = {
       success: true,
@@ -318,7 +318,7 @@ async function testAIFunctions() {
       note: `Simulated ${provider.name} test - requires API keys for actual testing`,
       requiresApiKey: true
     };
-    
+
     testResults.ai[provider.name] = simulatedResult;
     console.log(simulatedResult.success ? '✓ PASS (simulated, needs API key)' : '✗ FAIL');
   }
@@ -326,7 +326,7 @@ async function testAIFunctions() {
 
 async function testFeatures() {
   console.log('\n--- Testing Features ---');
-  
+
   const features = [
     { name: 'MetaMask Lazy Loading', feature: 'metamask-lazy-loading' },
     { name: 'Transaction Monitor', feature: 'transaction-monitor' },
@@ -339,17 +339,17 @@ async function testFeatures() {
     { name: 'DRC20 Token Management', feature: 'drc20-management' },
     { name: 'Blockchain Network Support', feature: 'blockchain-network-support' }
   ];
-  
+
   for (const feature of features) {
     process.stdout.write(`Testing feature ${feature.name}... `);
-    
+
     // Simulated feature tests - actual tests would need more complex setup
     const simulatedResult = {
       success: true,
       status: 'simulated',
       note: `${feature.name} functionality test requires frontend interaction`
     };
-    
+
     testResults.features[feature.name] = simulatedResult;
     console.log(simulatedResult.success ? '✓ PASS (simulated)' : '✗ FAIL');
   }
@@ -358,25 +358,25 @@ async function testFeatures() {
 async function runTests() {
   console.log('Starting DogeSeekAI Wallet Application Test Suite');
   console.log('==============================================');
-  
+
   try {
     // Check if server is running
     process.stdout.write('Checking if server is running... ');
     const serverCheck = await testEndpoint('/');
-    
+
     if (!serverCheck.success) {
       console.log('✗ FAIL');
       console.log('Server is not running. Please start the server with: npm run dev');
       return;
     }
     console.log('✓ PASS');
-    
+
     // Run all tests
     await testAPIEndpoints();
     await testRoutes();
     await testAIFunctions();
     await testFeatures();
-    
+
     // Calculate summary
     const summary = {
       totalTests: 0,
@@ -384,7 +384,7 @@ async function runTests() {
       failed: 0,
       categories: {}
     };
-    
+
     // Count tests and results
     for (const category of ['api', 'routes', 'features', 'ai']) {
       summary.categories[category] = {
@@ -392,30 +392,30 @@ async function runTests() {
         passed: Object.values(testResults[category]).filter(r => r.success).length,
         failed: Object.values(testResults[category]).filter(r => !r.success).length
       };
-      
+
       summary.totalTests += summary.categories[category].total;
       summary.passed += summary.categories[category].passed;
       summary.failed += summary.categories[category].failed;
     }
-    
+
     // Add summary to test results
     testResults.summary = summary;
-    
+
     // Print summary
     console.log('\n--- Test Summary ---');
     console.log(`Total Tests: ${summary.totalTests}`);
     console.log(`Passed: ${summary.passed} (${(summary.passed / summary.totalTests * 100).toFixed(2)}%)`);
     console.log(`Failed: ${summary.failed} (${(summary.failed / summary.totalTests * 100).toFixed(2)}%)`);
-    
+
     console.log('\nCategory Breakdown:');
     for (const [category, results] of Object.entries(summary.categories)) {
       console.log(`  ${category.toUpperCase()}: ${results.passed}/${results.total} passed (${(results.passed / results.total * 100).toFixed(2)}%)`);
     }
-    
+
     // Save results to file
     fs.writeFileSync(TEST_RESULTS_FILE, JSON.stringify(testResults, null, 2));
     console.log(`\nDetailed test results saved to ${TEST_RESULTS_FILE}`);
-    
+
   } catch (error) {
     console.error('Error running tests:', error);
   }
