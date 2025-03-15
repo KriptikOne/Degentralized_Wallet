@@ -102,16 +102,16 @@ export function configureSSL(app: Express): void {
       return next();
     }
 
-    // Only redirect to compatibility pages if there's an actual SSL issue
+    // Only check for SSL issues, skip the direct access redirect
     const referer = req.headers.referer || '';
     const hasSSLError = referer.includes('ERR_SSL_PROTOCOL_ERROR');
+    const isDirectAccess = !referer || referer === '';
     
-    if (hasSSLError) {
-      if (req.path === '/' || req.path === '/index.html') {
-        return res.sendFile('public/no-ssl.html', { root: process.cwd() });
-      }
+    if (hasSSLError && (req.path === '/' || req.path === '/index.html')) {
+      return res.sendFile('public/no-ssl.html', { root: process.cwd() });
     }
 
+    // Allow direct browser access
     next();
   });
 
