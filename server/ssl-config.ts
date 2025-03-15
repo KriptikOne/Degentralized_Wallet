@@ -44,7 +44,6 @@ export function configureSSL(app: Express): void {
     if (req.method === 'OPTIONS') {
       return res.status(200).end();
     }
-    next();
   });
 
   // Force HTTP for problematic clients
