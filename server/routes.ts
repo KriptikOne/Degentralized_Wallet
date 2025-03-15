@@ -564,23 +564,179 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
   });
 
   // Route to determine if the server is available from a Replit webview
+  // Enhanced Replit check endpoint for troubleshooting and testing
   app.get("/replit-check", (req, res) => {
     const userAgent = req.headers["user-agent"] || "";
     const isReplitApp = userAgent.includes("Replit");
     const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
     const isReplitWebview = isReplitApp && isMobile;
     
-    res.json({
-      status: "ok",
-      timestamp: new Date().toISOString(),
-      server: "DogeWallet",
-      environment: process.env.NODE_ENV,
-      userAgent,
-      isReplitApp,
-      isReplitWebview,
-      protocol: req.protocol,
-      headers: req.headers
-    });
+    // Check if JSON response is requested
+    if (req.query.format === 'json' || req.accepts('json')) {
+      return res.json({
+        status: "ok",
+        timestamp: new Date().toISOString(),
+        server: "DogeWallet",
+        environment: process.env.NODE_ENV,
+        userAgent,
+        isReplitApp,
+        isReplitWebview,
+        protocol: req.protocol,
+        headers: req.headers
+      });
+    }
+    
+    // Otherwise return HTML for easier testing
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>DogeWallet Replit Check</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+        <meta http-equiv="Pragma" content="no-cache">
+        <style>
+          body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+            max-width: 800px;
+            margin: 0 auto;
+          }
+          h1, h2 { color: #b39223; }
+          .section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+          }
+          .success { color: green; }
+          .warning { color: orange; }
+          .error { color: red; }
+          pre {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 5px;
+            overflow: auto;
+            white-space: pre-wrap;
+          }
+          .links {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+          }
+          .link-button {
+            display: inline-block;
+            background: #b39223;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+          }
+          .link-button:hover {
+            background: #96791d;
+          }
+          .secondary {
+            background: #555;
+          }
+          .secondary:hover {
+            background: #333;
+          }
+          .data-list {
+            list-style: none;
+            padding: 0;
+          }
+          .data-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+          }
+          .data-list strong {
+            display: inline-block;
+            min-width: 180px;
+          }
+        </style>
+      </head>
+      <body>
+        <h1>DogeWallet Replit Check</h1>
+        <p class="success">✅ Server is running correctly</p>
+        
+        <div class="section">
+          <h2>Server Information</h2>
+          <ul class="data-list">
+            <li><strong>Server:</strong> DogeWallet</li>
+            <li><strong>Environment:</strong> ${process.env.NODE_ENV || 'development'}</li>
+            <li><strong>Protocol:</strong> ${req.protocol}</li>
+            <li><strong>Secure:</strong> ${req.secure ? 'Yes' : 'No'}</li>
+            <li><strong>Host:</strong> ${req.headers.host || 'unknown'}</li>
+            <li><strong>Timestamp:</strong> ${new Date().toISOString()}</li>
+            <li><strong>Replit Domain:</strong> ${process.env.REPLIT_DOMAINS || 'Not defined'}</li>
+          </ul>
+        </div>
+        
+        <div class="section">
+          <h2>Browser/Device Information</h2>
+          <ul class="data-list">
+            <li><strong>User Agent:</strong> ${userAgent}</li>
+            <li><strong>Mobile Device:</strong> ${isMobile ? 'Yes' : 'No'}</li>
+            <li><strong>Replit App:</strong> ${isReplitApp ? 'Yes' : 'No'}</li>
+            <li><strong>Replit Webview:</strong> ${isReplitWebview ? 'Yes' : 'No'}</li>
+            <li><strong>Request ID:</strong> ${req.headers['x-request-id'] || 'Not available'}</li>
+          </ul>
+        </div>
+        
+        <div class="section">
+          <h2>Access Options</h2>
+          <p>Here are different ways to access the application:</p>
+          
+          <div class="links">
+            <a href="/" class="link-button">Standard App</a>
+            <a href="/direct" class="link-button">Direct Mode</a>
+            <a href="/text/" class="link-button">Text Mode</a>
+            <a href="/ssl-check" class="link-button">SSL Diagnostics</a>
+            <a href="/test.html" class="link-button secondary">API Tests</a>
+            <a href="/api/health" class="link-button secondary">Health Check</a>
+            <a href="/no-ssl" class="link-button secondary">No-SSL Page</a>
+          </div>
+        </div>
+        
+        <div class="section">
+          <h2>Raw Headers</h2>
+          <pre>${JSON.stringify(req.headers, null, 2)}</pre>
+        </div>
+        
+        <script>
+          // Simple check to see if we can fetch the main app
+          (async () => {
+            try {
+              const statusElement = document.createElement('div');
+              statusElement.className = 'section';
+              statusElement.innerHTML = '<h2>Main App Connection Test</h2><p>Testing connection to main app...</p>';
+              document.body.appendChild(statusElement);
+              
+              const res = await fetch('/?noredirect=true');
+              const success = res.ok;
+              
+              if (success) {
+                statusElement.innerHTML = '<h2>Main App Connection Test</h2><p class="success">✅ Successfully connected to main app!</p>';
+              } else {
+                statusElement.innerHTML = '<h2>Main App Connection Test</h2><p class="error">❌ Failed to connect to main app. Status: ' + res.status + '</p>';
+              }
+            } catch (err) {
+              const statusElement = document.createElement('div');
+              statusElement.className = 'section';
+              statusElement.innerHTML = '<h2>Main App Connection Test</h2><p class="error">❌ Error testing connection: ' + err.message + '</p>';
+              document.body.appendChild(statusElement);
+            }
+          })();
+        </script>
+      </body>
+      </html>
+    `;
+    
+    res.send(html);
   });
   
   // Route to serve the SSL check page
@@ -643,7 +799,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
           
           async function testReplitCheck() {
             try {
-              const res = await fetch('/replit-check');
+              const res = await fetch('/replit-check?format=json');
               const data = await res.json();
               document.getElementById('result').textContent = JSON.stringify(data, null, 2);
             } catch (err) {
