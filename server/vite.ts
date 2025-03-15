@@ -1,3 +1,4 @@
+
 import express, { type Express } from "express";
 import fs from "fs";
 import path, { dirname } from "path";
@@ -36,26 +37,24 @@ export async function setupVite(app: Express, server: Server) {
       ...viteLogger,
       error: (msg, options) => {
         viteLogger.error(msg, options);
-        process.exit(1);
       },
     },
     server: serverOptions,
     appType: "custom",
   });
 
+  // Use Vite's connect instance as middleware
   app.use(vite.middlewares);
+
+  // Handle HTML requests after other routes
   app.use("*", async (req, res, next) => {
-    const url = req.originalUrl;
+    if (res.headersSent) {
+      return next();
+    }
 
     try {
-      const clientTemplate = path.resolve(
-        __dirname,
-        "..",
-        "client",
-        "index.html",
-      );
-
-      // always reload the index.html file from disk incase it changes
+      const url = req.originalUrl;
+      const clientTemplate = path.resolve(__dirname, "..", "client", "index.html");
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
       template = template.replace(
         `src="/src/main.tsx"`,
@@ -80,9 +79,9 @@ export function serveStatic(app: Express) {
   }
 
   app.use(express.static(distPath));
-
-  // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
-    res.sendFile(path.resolve(distPath, "index.html"));
+    if (!res.headersSent) {
+      res.sendFile(path.resolve(distPath, "index.html"));
+    }
   });
 }
