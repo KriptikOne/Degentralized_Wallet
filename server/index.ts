@@ -35,6 +35,10 @@ app.use((req, res, next) => {
       return res.redirect('/replit-outage');
     }
     
+    // Check if this is a Replit domain for outage detection
+    const host = req.headers.host || '';
+    const isReplitDomain = host.includes('replit') || host.includes('.repl.co');
+    
     // If there's an SSL error in the URL, query parameter, or Replit mobile
     if (referer.includes('ERR_SSL_PROTOCOL_ERROR') || 
         req.query.ssl_error === 'true' || 
