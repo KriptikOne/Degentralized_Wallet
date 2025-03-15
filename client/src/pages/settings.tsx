@@ -78,7 +78,7 @@ interface ExchangeRateAPIKeys {
 }
 
 // Cursor style options
-type CursorStyle = "default" | "doge-meme" | "doge-coin" | "doge-glasses";
+type CursorStyle = "default" | "doge-meme" | "doge-coin" | "doge-glasses" | "ghost-sheet" | "boo-ghost";
 
 interface Settings {
   preferredAIProvider: string;
@@ -169,6 +169,7 @@ export default function Settings() {
   const [nodeDialogOpen, setNodeDialogOpen] = useState(false);
   const [currentRate, setCurrentRate] = useState<number>(0.12);
   const [isRateLoading, setIsRateLoading] = useState(false);
+  const [cursorStyle, setCursorStyle] = useState<CursorStyle>(settings.customization?.cursorStyle || 'default');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
@@ -206,6 +207,13 @@ export default function Settings() {
     }
   }, []);
   
+  // Update local cursorStyle state when settings change
+  useEffect(() => {
+    if (settings.customization?.cursorStyle) {
+      setCursorStyle(settings.customization.cursorStyle);
+    }
+  }, [settings.customization?.cursorStyle]);
+
   // Apply cursor style when settings change
   useEffect(() => {
     const { enableCustomCursor, cursorStyle } = settings.customization || {};
@@ -215,14 +223,23 @@ export default function Settings() {
       'cursor-default',
       'cursor-doge-meme',
       'cursor-doge-coin',
-      'cursor-doge-glasses'
+      'cursor-doge-glasses',
+      'cursor-ghost-sheet',
+      'cursor-boo-ghost'
     );
     
     // Apply the selected cursor style if enabled
     if (enableCustomCursor && cursorStyle) {
       document.body.classList.add(`cursor-${cursorStyle}`);
+      
+      // Log the applied cursor style
+      console.log(`Applied cursor style from settings: ${cursorStyle}`);
+      
+      // Remove any direct style that might interfere with our cursor classes
+      document.body.style.removeProperty('cursor');
     } else {
       document.body.classList.add('cursor-default');
+      document.body.style.cursor = 'default';
     }
   }, [settings.customization]);
   
@@ -406,6 +423,34 @@ export default function Settings() {
     } finally {
       setIsRateLoading(false);
     }
+  };
+
+  const handleCursorStyleChange = (style: CursorStyle) => {
+    setCursorStyle(style);
+    
+    // Update settings with the new cursor style
+    setSettings({
+      ...settings,
+      customization: {
+        ...settings.customization,
+        cursorStyle: style,
+        enableCustomCursor: true
+      }
+    });
+    
+    // Apply the cursor style immediately
+    document.body.classList.remove(
+      'cursor-default',
+      'cursor-doge-meme',
+      'cursor-doge-coin',
+      'cursor-doge-glasses',
+      'cursor-ghost-sheet',
+      'cursor-boo-ghost'
+    );
+    document.body.classList.add(`cursor-${style}`);
+    document.body.style.removeProperty('cursor');
+    
+    console.log(`Applied cursor style: ${style}`);
   };
 
   const handleSaveSettings = () => {
@@ -994,74 +1039,117 @@ export default function Settings() {
             <CardContent className="space-y-6">
               {/* Custom Cursor Section */}
               <div className="space-y-4">
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
+                <div className="flex items-center justify-between rounded-lg border p-4 bg-muted/20">
+                  <div className="flex items-center space-x-3">
+                    <MousePointer className="h-5 w-5 text-primary" />
+                    <div>
+                      <h4 className="text-sm font-medium">Custom Doge Cursor</h4>
+                      <p className="text-xs text-muted-foreground">Use fun Doge-themed cursor styles</p>
+                    </div>
+                  </div>
+                  <Switch 
                     id="enable-custom-cursor"
                     checked={settings.customization?.enableCustomCursor || false}
-                    onCheckedChange={(checked) => setSettings({
-                      ...settings,
-                      customization: {
-                        ...settings.customization,
-                        enableCustomCursor: checked === true
+                    onCheckedChange={(checked) => {
+                      // Apply cursor immediately
+                      if (!checked) {
+                        // Disable custom cursor
+                        document.body.classList.remove(
+                          'cursor-default',
+                          'cursor-doge-meme',
+                          'cursor-doge-coin',
+                          'cursor-doge-glasses'
+                        );
+                        document.body.classList.add('cursor-default');
+                        document.body.style.removeProperty('cursor');
+                        
+                        console.log("Custom cursor disabled");
+                      } else if (settings.customization?.cursorStyle && 
+                                settings.customization.cursorStyle !== "default") {
+                        // Re-enable previously selected cursor
+                        document.body.classList.remove(
+                          'cursor-default',
+                          'cursor-doge-meme',
+                          'cursor-doge-coin',
+                          'cursor-doge-glasses'
+                        );
+                        document.body.classList.add(`cursor-${settings.customization.cursorStyle}`);
+                        document.body.style.removeProperty('cursor');
+                        
+                        console.log(`Custom cursor re-enabled: ${settings.customization.cursorStyle}`);
+                      } else {
+                        // No previous selection, default to doge-meme
+                        document.body.classList.remove(
+                          'cursor-default',
+                          'cursor-doge-meme',
+                          'cursor-doge-coin',
+                          'cursor-doge-glasses'
+                        );
+                        document.body.classList.add('cursor-doge-meme');
+                        document.body.style.removeProperty('cursor');
+                        
+                        console.log("Custom cursor enabled with default: doge-meme");
                       }
-                    })}
+                      
+                      // Update settings
+                      setSettings({
+                        ...settings,
+                        customization: {
+                          ...settings.customization,
+                          enableCustomCursor: checked,
+                          // If enabling and no valid style is set, default to doge-meme
+                          cursorStyle: checked ? 
+                            (settings.customization?.cursorStyle === "default" ? 
+                              "doge-meme" : (settings.customization?.cursorStyle || "doge-meme")) 
+                            : "default"
+                        }
+                      });
+                      
+                      // Save to localStorage
+                      const updatedSettings = {
+                        ...settings,
+                        customization: {
+                          ...settings.customization,
+                          enableCustomCursor: checked,
+                          cursorStyle: checked ? 
+                            (settings.customization?.cursorStyle === "default" ? 
+                              "doge-meme" : (settings.customization?.cursorStyle || "doge-meme")) 
+                            : "default"
+                        }
+                      };
+                      localStorage.setItem("doge_settings", JSON.stringify(updatedSettings));
+                    }}
                   />
-                  <label
-                    htmlFor="enable-custom-cursor"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
-                    Enable Custom Doge Cursor
-                  </label>
                 </div>
                 
                 {settings.customization?.enableCustomCursor && (
                   <div className="mt-4 space-y-4">
                     <Label>Select Cursor Style</Label>
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                      <div 
-                        className={cn(
-                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
-                          settings.customization?.cursorStyle === "default" ? "border-primary bg-accent/30" : "border-muted"
-                        )}
-                        onClick={() => {
-                          // Apply cursor style immediately
-                          document.body.classList.remove(
-                            'cursor-default',
-                            'cursor-doge-meme',
-                            'cursor-doge-coin',
-                            'cursor-doge-glasses'
-                          );
-                          document.body.classList.add('cursor-default');
-                          
-                          // Update settings
-                          setSettings({
-                            ...settings,
-                            customization: {
-                              ...settings.customization,
-                              cursorStyle: "default"
-                            }
-                          });
-                          
-                          // Save settings to localStorage for persistence
-                          localStorage.setItem("doge_settings", JSON.stringify({
-                            ...settings,
-                            customization: {
-                              ...settings.customization,
-                              cursorStyle: "default"
-                            }
-                          }));
-                        }}
-                      >
-                        <div className="w-16 h-16 flex items-center justify-center text-2xl">
-                          <MousePointer className="w-8 h-8" />
-                        </div>
-                        <span className="text-sm font-medium">Default</span>
+                    {/* Preview area at the top for better visibility */}
+                    <div className="bg-gradient-to-b from-amber-100/30 to-orange-100/30 dark:from-amber-900/20 dark:to-orange-900/20 p-4 rounded-lg mb-6">
+                      <div className="flex items-center mb-2">
+                        <MousePointer className="w-5 h-5 text-primary mr-2" />
+                        <h4 className="font-medium">Live Cursor Preview</h4>
                       </div>
+                      <p className="text-xs text-muted-foreground mb-3">Move your cursor over these areas to see your custom cursor style in action</p>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="border border-dashed border-amber-300 dark:border-amber-700 rounded-lg h-24 flex items-center justify-center cursor-preview-area bg-background/70 hover:bg-background/90 transition-colors">
+                          <span className="text-muted-foreground">Hover here</span>
+                        </div>
+                        <div className="border border-dashed border-amber-300 dark:border-amber-700 rounded-lg h-24 flex items-center justify-center cursor-preview-area bg-background/70 hover:bg-background/90 transition-colors">
+                          <button className="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-md">
+                            Click me
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-3 gap-4">
                       
                       <div 
                         className={cn(
                           "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
-                          settings.customization?.cursorStyle === "doge-meme" ? "border-primary bg-accent/30" : "border-muted"
+                          settings.customization?.cursorStyle === "doge-meme" && settings.customization?.enableCustomCursor ? "border-primary bg-accent/30" : "border-muted"
                         )}
                         onClick={() => {
                           // Apply cursor style immediately
@@ -1078,22 +1166,30 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-meme"
+                              cursorStyle: "doge-meme",
+                              enableCustomCursor: true
                             }
                           });
+                          
+                          // Remove any direct cursor style that might interfere
+                          document.body.style.removeProperty('cursor');
                           
                           // Save settings to localStorage for persistence
                           localStorage.setItem("doge_settings", JSON.stringify({
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-meme"
+                              cursorStyle: "doge-meme",
+                              enableCustomCursor: true
                             }
                           }));
+                          
+                          console.log("Applied cursor style: doge-meme");
                         }}
                       >
-                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded-full">
+                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded cursor-doge-meme relative">
                           <span className="text-2xl">🐕</span>
+                          <div className="absolute bottom-1 right-1 text-xs bg-primary/20 px-1 rounded text-primary-foreground">Meme</div>
                         </div>
                         <span className="text-sm font-medium">Doge Meme</span>
                       </div>
@@ -1101,7 +1197,7 @@ export default function Settings() {
                       <div 
                         className={cn(
                           "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
-                          settings.customization?.cursorStyle === "doge-coin" ? "border-primary bg-accent/30" : "border-muted"
+                          settings.customization?.cursorStyle === "doge-coin" && settings.customization?.enableCustomCursor ? "border-primary bg-accent/30" : "border-muted"
                         )}
                         onClick={() => {
                           // Apply cursor style immediately
@@ -1118,22 +1214,30 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-coin"
+                              cursorStyle: "doge-coin",
+                              enableCustomCursor: true
                             }
                           });
+                          
+                          // Remove any direct cursor style that might interfere
+                          document.body.style.removeProperty('cursor');
                           
                           // Save settings to localStorage for persistence
                           localStorage.setItem("doge_settings", JSON.stringify({
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-coin"
+                              cursorStyle: "doge-coin",
+                              enableCustomCursor: true
                             }
                           }));
+                          
+                          console.log("Applied cursor style: doge-coin");
                         }}
                       >
-                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded-full">
+                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded cursor-doge-coin relative">
                           <span className="text-2xl">🪙</span>
+                          <div className="absolute bottom-1 right-1 text-xs bg-primary/20 px-1 rounded text-primary-foreground">Coin</div>
                         </div>
                         <span className="text-sm font-medium">Dogecoin</span>
                       </div>
@@ -1141,7 +1245,7 @@ export default function Settings() {
                       <div 
                         className={cn(
                           "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
-                          settings.customization?.cursorStyle === "doge-glasses" ? "border-primary bg-accent/30" : "border-muted"
+                          settings.customization?.cursorStyle === "doge-glasses" && settings.customization?.enableCustomCursor ? "border-primary bg-accent/30" : "border-muted"
                         )}
                         onClick={() => {
                           // Apply cursor style immediately
@@ -1158,33 +1262,64 @@ export default function Settings() {
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-glasses"
+                              cursorStyle: "doge-glasses",
+                              enableCustomCursor: true
                             }
                           });
+                          
+                          // Remove any direct cursor style that might interfere
+                          document.body.style.removeProperty('cursor');
                           
                           // Save settings to localStorage for persistence
                           localStorage.setItem("doge_settings", JSON.stringify({
                             ...settings,
                             customization: {
                               ...settings.customization,
-                              cursorStyle: "doge-glasses"
+                              cursorStyle: "doge-glasses",
+                              enableCustomCursor: true
                             }
                           }));
+                          
+                          console.log("Applied cursor style: doge-glasses");
                         }}
                       >
-                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded-full">
+                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded cursor-doge-glasses relative">
                           <span className="text-2xl">😎</span>
+                          <div className="absolute bottom-1 right-1 text-xs bg-primary/20 px-1 rounded text-primary-foreground">MLG</div>
                         </div>
                         <span className="text-sm font-medium">MLG Glasses</span>
                       </div>
-                    </div>
-                    
-                    <div className="mt-2 text-sm text-muted-foreground">
-                      <p>Preview your custom cursor by moving it over this box:</p>
-                      <div className="mt-2 border border-dashed border-muted-foreground rounded-lg h-32 flex items-center justify-center cursor-preview-area">
-                        <span className="text-muted-foreground">Cursor Preview Area</span>
+                      
+                      {/* Ghost Sheet Cursor */}
+                      <div 
+                        className={`flex flex-col items-center gap-1 cursor-pointer ${
+                          cursorStyle === 'ghost-sheet' ? 'ring-2 ring-primary p-2 rounded' : 'p-2'
+                        }`}
+                        onClick={() => handleCursorStyleChange('ghost-sheet')}
+                      >
+                        <div className="w-16 h-16 flex items-center justify-center bg-slate-100 dark:bg-slate-900/30 rounded cursor-ghost-sheet relative">
+                          <span className="text-2xl">👻</span>
+                          <div className="absolute bottom-1 right-1 text-xs bg-primary/20 px-1 rounded text-primary-foreground">GHOST</div>
+                        </div>
+                        <span className="text-sm font-medium">Ghost Sheet</span>
+                      </div>
+                      
+                      {/* Boo Ghost Cursor */}
+                      <div 
+                        className={`flex flex-col items-center gap-1 cursor-pointer ${
+                          cursorStyle === 'boo-ghost' ? 'ring-2 ring-primary p-2 rounded' : 'p-2'
+                        }`}
+                        onClick={() => handleCursorStyleChange('boo-ghost')}
+                      >
+                        <div className="w-16 h-16 flex items-center justify-center bg-purple-100 dark:bg-purple-900/30 rounded cursor-boo-ghost relative">
+                          <span className="text-2xl">👻</span>
+                          <div className="absolute bottom-1 right-1 text-xs bg-primary/20 px-1 rounded text-primary-foreground">BOO</div>
+                        </div>
+                        <span className="text-sm font-medium">Boo Ghost</span>
                       </div>
                     </div>
+                    
+
                   </div>
                 )}
               </div>

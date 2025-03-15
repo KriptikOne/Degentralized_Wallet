@@ -95,21 +95,30 @@ function App() {
         if (savedSettings) {
           const settings = JSON.parse(savedSettings);
           const cursorStyle = settings?.customization?.cursorStyle || "default";
+          const enableCustomCursor = settings?.customization?.enableCustomCursor === true;
           
-          // Remove all cursor classes
+          // Remove all cursor classes and inline styles
           document.body.classList.remove(
             'cursor-default',
             'cursor-doge-meme',
             'cursor-doge-coin',
             'cursor-doge-glasses'
           );
+          document.body.style.removeProperty('cursor');
           
-          // Apply the saved cursor style
-          document.body.classList.add(`cursor-${cursorStyle}`);
-          console.log(`Applied cursor style: ${cursorStyle}`);
+          // Apply the saved cursor style if enabled
+          if (enableCustomCursor && cursorStyle !== "default") {
+            document.body.classList.add(`cursor-${cursorStyle}`);
+            console.log(`Applied cursor style from settings: ${cursorStyle}`);
+          } else {
+            // Default to standard cursor if custom cursors disabled
+            document.body.classList.add('cursor-default');
+            console.log(`Applied cursor style from settings: default`);
+          }
         } else {
           // Default to standard cursor if no settings
           document.body.classList.add('cursor-default');
+          console.log(`No cursor settings found, using default`);
         }
       } catch (error) {
         console.error("Error applying cursor style:", error);

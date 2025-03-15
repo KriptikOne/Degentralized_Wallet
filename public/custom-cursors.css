@@ -10,7 +10,7 @@ body.cursor-default {
 
 /* Doge Meme cursor style */
 body.cursor-doge-meme {
-  cursor: url('Doge Meme--cursor--SweezyCursors.cur'), auto !important;
+  cursor: url('/doge-meme-cursor.cur'), auto !important;
 }
 body.cursor-doge-meme a, 
 body.cursor-doge-meme button,
@@ -18,12 +18,12 @@ body.cursor-doge-meme input,
 body.cursor-doge-meme select,
 body.cursor-doge-meme [role="button"],
 body.cursor-doge-meme .cursor-pointer {
-  cursor: url('Doge Meme--pointer--SweezyCursors.cur'), pointer !important;
+  cursor: url('/doge-meme-pointer.cur'), pointer !important;
 }
 
 /* Dogecoin cursor style */
 body.cursor-doge-coin {
-  cursor: url('Dogecoin--cursor--SweezyCursors.cur'), auto !important;
+  cursor: url('/doge-coin-cursor.cur'), auto !important;
 }
 body.cursor-doge-coin a, 
 body.cursor-doge-coin button,
@@ -31,12 +31,12 @@ body.cursor-doge-coin input,
 body.cursor-doge-coin select,
 body.cursor-doge-coin [role="button"],
 body.cursor-doge-coin .cursor-pointer {
-  cursor: url('Dogecoin--pointer--SweezyCursors.cur'), pointer !important;
+  cursor: url('/doge-coin-pointer.cur'), pointer !important;
 }
 
-/* Doge with MLG Glasses cursor style (animated) */
+/* Doge with MLG Glasses cursor style */
 body.cursor-doge-glasses {
-  cursor: url('Doge in MLG Glasses Meme Animated--cursor--SweezyCursors.ani'), auto !important;
+  cursor: url('/doge-glasses-cursor.ani'), auto !important;
 }
 body.cursor-doge-glasses a, 
 body.cursor-doge-glasses button,
@@ -44,7 +44,50 @@ body.cursor-doge-glasses input,
 body.cursor-doge-glasses select,
 body.cursor-doge-glasses [role="button"],
 body.cursor-doge-glasses .cursor-pointer {
-  cursor: url('Doge in MLG Glasses Meme Animated--pointer--SweezyCursors.cur'), pointer !important;
+  cursor: url('/doge-glasses-pointer.cur'), pointer !important;
+}
+
+/* Ghost Sheet Meme cursor style */
+body.cursor-ghost-sheet {
+  cursor: url('/ghost-sheet-cursor.ani'), auto !important;
+}
+body.cursor-ghost-sheet a, 
+body.cursor-ghost-sheet button,
+body.cursor-ghost-sheet input,
+body.cursor-ghost-sheet select,
+body.cursor-ghost-sheet [role="button"],
+body.cursor-ghost-sheet .cursor-pointer {
+  cursor: url('/ghost-sheet-pointer.cur'), pointer !important;
+}
+
+/* Boo Ghost cursor style */
+body.cursor-boo-ghost {
+  cursor: url('/boo-ghost-cursor.ani'), auto !important;
+}
+body.cursor-boo-ghost a, 
+body.cursor-boo-ghost button,
+body.cursor-boo-ghost input,
+body.cursor-boo-ghost select,
+body.cursor-boo-ghost [role="button"],
+body.cursor-boo-ghost .cursor-pointer {
+  cursor: url('/boo-ghost-pointer.cur'), pointer !important;
+}
+
+/* Apply cursor styles directly to preview elements */
+.cursor-doge-meme {
+  cursor: url('/doge-meme-cursor.cur'), auto !important;
+}
+.cursor-doge-coin {
+  cursor: url('/doge-coin-cursor.cur'), auto !important;
+}
+.cursor-doge-glasses {
+  cursor: url('/doge-glasses-cursor.ani'), auto !important;
+}
+.cursor-ghost-sheet {
+  cursor: url('/ghost-sheet-cursor.ani'), auto !important;
+}
+.cursor-boo-ghost {
+  cursor: url('/boo-ghost-cursor.ani'), auto !important;
 }
 
 /* Custom class for cursor preview area to help with visualization */
