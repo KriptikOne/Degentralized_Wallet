@@ -114,6 +114,28 @@ export function registerRoutes(app: Express): Server {
     res.send(`DogeWallet API Status: OK\nTime: ${new Date().toISOString()}\nServer: Running\nSSL: ${req.secure ? 'Enabled' : 'Disabled'}`);
   });
 
+  // Exchange rate endpoint for Dogecoin
+  app.get("/api/exchange-rate/doge", (req, res) => {
+    try {
+      // For now, we'll return a fixed exchange rate
+      // In a production environment, this would fetch from a real API
+      const exchangeRate = {
+        currency: "USD",
+        rate: 0.123,
+        timestamp: Date.now(),
+        provider: "DogeWallet API"
+      };
+      
+      res.json(exchangeRate);
+    } catch (error) {
+      console.error("Error fetching exchange rate:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch exchange rate",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   // SSL check endpoint already defined above
 
   // Function to serve text mode content

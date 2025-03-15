@@ -16,27 +16,59 @@ app.use((req, res, next) => {
   const userAgent = req.headers['user-agent'] || '';
   const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
   const isReplitApp = /Replit|replit.com/i.test(userAgent);
+  const isReplitWebview = isReplitApp && isMobile;
+  
+  // Log request for debugging
+  console.log(`[Request] ${req.method} ${req.path} - UserAgent: ${userAgent.substring(0, 50)}...`);
+  
+  // Handle direct entry routes (high priority)
+  if (req.path === '/direct' || req.path === '/direct.html') {
+    console.log('Serving direct HTML entry point');
+    return res.sendFile('public/direct.html', { root: process.cwd() });
+  }
   
   // Handle SSL Protocol Error cases
   if (req.path === '/' || req.path === '/index.html') {
-    // If there's an SSL error in the URL or query parameter
+    // If there's an SSL error in the URL, query parameter, or Replit mobile
     if (referer.includes('ERR_SSL_PROTOCOL_ERROR') || 
         req.query.ssl_error === 'true' || 
-        (isReplitApp && isMobile)) {
-      // Send the mobile-friendly HTML page that should work without SSL
+        req.query.error === 'ssl' ||
+        isReplitWebview) {
+      console.log('SSL error detected, serving no-ssl.html');
       return res.sendFile('public/no-ssl.html', { root: process.cwd() });
     }
     
     // Special direct entry - an alternative entry point
     if (req.query.direct === 'true') {
-      return res.sendFile('public/replit-direct.html', { root: process.cwd() });
+      console.log('Direct mode requested, using direct.html');
+      return res.sendFile('public/direct.html', { root: process.cwd() });
     }
     
     // HTTP compatibility mode
     if (req.query.mode === 'http') {
-      // Continue to the app, but use HTTP mode
+      console.log('HTTP mode requested, continuing to app with HTTP compatibility');
+      req.headers['x-forwarded-proto'] = 'http';
+      req.headers['x-doge-compat-mode'] = 'http';
       return next();
     }
+    
+    // Bypass mode
+    if (req.query.bypass === 'true') {
+      console.log('Bypass mode requested, continuing to app with security relaxed');
+      req.headers['x-doge-compat-mode'] = 'bypass';
+      return next();
+    }
+  }
+  
+  // Text mode access (maximum compatibility)
+  if (req.path.startsWith('/text')) {
+    console.log('Text mode requested');
+  }
+  
+  // SSL check diagnostics
+  if (req.path === '/ssl-check' || req.path === '/ssl-check.html') {
+    console.log('SSL diagnostics requested');
+    return res.sendFile('public/ssl-check.html', { root: process.cwd() });
   }
   
   // Otherwise continue to the normal app flow
@@ -130,7 +162,17 @@ app.use((req, res, next) => {
 
   // For Replit webviews with potential SSL issues, provide alternate routes
   const isReplitWebview = (req as any).isReplitWebview;
-  if (isReplitDomain && (req.path === '/' || req.path === '/index.html')) {
+  // Check if this is an API request
+  const isApiRequest = req.path.startsWith('/api/');
+  // Check if this is a compatibility mode request
+  const isCompatMode = req.headers['x-doge-compat-mode'] === 'http' || 
+                      req.headers['x-doge-compat-mode'] === 'bypass' || 
+                      req.query.mode === 'http' ||
+                      req.query.bypass === 'true';
+  // Get referer for redirect decisions
+  const referer = req.headers.referer || '';
+                      
+  if (isReplitDomain && (req.path === '/' || req.path === '/index.html') && !isApiRequest && !isCompatMode) {
     // For debugging SSL issues
     if (req.query.debug === 'ssl') {
       res.setHeader('Content-Type', 'application/json');
@@ -139,33 +181,20 @@ app.use((req, res, next) => {
         host,
         headers: req.headers,
         isReplitDomain,
-        isReplitWebview
+        isReplitWebview,
+        isCompatMode
       });
     }
     
-    // If the user is explicitly bypassing SSL checks
-    if (req.query.bypass === 'true') {
+    // Direct access path - skip redirection for direct paths
+    if (req.path.startsWith('/direct') || req.query.direct === 'true') {
       return next();
     }
     
-    // If the user is requesting HTTP mode
-    if (req.query.mode === 'http') {
-      // Force HTTP protocol
-      return next();
+    // First try - provide /direct as a reliable entry point
+    if (!referer || !referer.includes(host)) {
+      return res.redirect('/direct');
     }
-    
-    // For Replit webview with SSL issues, redirect to our diagnostic page
-    if (isReplitWebview) {
-      return res.redirect('/ssl-check');
-    }
-    
-    // Check for specific SSL errors in query parameters (for mobile app fallback)
-    if (req.query.error === 'ssl') {
-      return res.redirect('/ssl-check');
-    }
-    
-    // Use a simpler approach: try with a bypass flag
-    return res.redirect('/?bypass=true');
   }
   
   next();
