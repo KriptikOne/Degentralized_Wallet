@@ -30,6 +30,12 @@ export function configureSSL(app: Express): void {
     const host = req.headers.host || '';
     const isReplitDomain = host.includes('.replit.') || host.includes('.repl.co');
     
+    // Force HTTP mode for mobile
+    if (isReplitMobile) {
+      req.query.mode = 'http';
+      req.query.bypass = 'true';
+    }
+    
     // Add detection info to request for other middleware
     (req as any).isReplitMobile = isReplitMobile;
     (req as any).isReplitDomain = isReplitDomain;
