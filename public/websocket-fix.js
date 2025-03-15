@@ -111,3 +111,19 @@
     console.log('[WebSocket Fix] Compatibility mode active - WebSockets disabled');
   }
 })();
+// WebSocket compatibility fix
+(function() {
+  if (typeof WebSocket !== 'undefined') {
+    console.log('WebSocket support detected');
+    return;
+  }
+  
+  window.WebSocket = function() {
+    console.warn('WebSocket not supported, using fallback');
+    return {
+      send: function() {},
+      close: function() {}
+    };
+  };
+  window.WebSocket.isCompatibilityMode = true;
+})();

@@ -83,3 +83,15 @@
   // Preload common fonts
   preloadCommonWebFonts();
 })();
+// Font loading fallback
+(function() {
+  if (typeof FontFace === 'undefined') {
+    window.FontFace = function() {
+      return {
+        load: function() {
+          return Promise.resolve();
+        }
+      };
+    };
+  }
+})();

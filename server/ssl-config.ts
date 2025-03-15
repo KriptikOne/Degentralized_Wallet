@@ -24,9 +24,17 @@ export function configureSSL(app: Express): void {
     res.header('Access-Control-Allow-Methods', '*');
     res.header('Access-Control-Allow-Headers', '*');
     res.header('Cross-Origin-Opener-Policy', 'same-origin');
-    res.header('Cross-Origin-Embedder-Policy', 'require-corp');
-    res.header('Cross-Origin-Resource-Policy', 'same-site');
+    res.header('Cross-Origin-Embedder-Policy', 'cross-origin');
+    res.header('Cross-Origin-Resource-Policy', 'cross-origin');
     res.header('X-Content-Type-Options', 'nosniff');
+    
+    // Set correct MIME types
+    if (req.path.endsWith('.js')) {
+      res.type('application/javascript');
+    } else if (req.path.endsWith('.css')) {
+      res.type('text/css');
+    }
+    
     next();
 
     if (req.method === 'OPTIONS') {
