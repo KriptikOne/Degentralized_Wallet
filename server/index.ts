@@ -33,11 +33,6 @@ app.use((req, res, next) => {
 
   // Handle SSL Protocol Error cases
   if (req.path === '/' || req.path === '/index.html') {
-    // Skip middleware handling for root route in development
-    if (process.env.NODE_ENV === 'development') {
-      return next();
-    }
-    
     // First check for Replit outage indicator in query params
     if (req.query.replit_outage === 'true' || req.query.outage === 'true') {
       console.log('Replit outage detected via query param, redirecting to outage page');
