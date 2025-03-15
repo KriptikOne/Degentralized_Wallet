@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet</title>
+  <script type="module" src="/@vite/client"></script>
+  <script type="module" src="/src/main.tsx"></script>
+  <style>
+    /* Initial loading styles */
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    #root {
+      min-height: 100vh;
+    }
+    .initial-loader {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background-color: #f9f9fa;
+      transition: opacity 0.5s ease-out;
+    }
+    .spinner {
+      display: inline-block;
+      width: 50px;
+      height: 50px;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #b39223;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 20px 0;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .app-title {
+      font-size: 24px;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 10px;
+    }
+    .loading-text {
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div class="initial-loader">
+      <div class="app-title">DogeWallet</div>
+      <div class="spinner"></div>
+      <div class="loading-text">Loading...</div>
+    </div>
+  </div>
+  
+  <script>
+    // This script checks if we're in a compatibility mode
+    (function() {
+      // Get URL parameters
+      const params = new URLSearchParams(window.location.search);
+      
+      // Check for explicit mode configurations
+      if (params.get('mode') === 'http') {
+        localStorage.setItem('dogewalletCompatMode', 'http');
+      }
+      
+      if (params.get('bypass') === 'true') {
+        localStorage.setItem('dogewalletBypassSSL', 'true');
+      }
+      
+      // Send a loaded message to parent if in an iframe
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({ type: 'APP_LOADED' }, '*');
+        } catch (e) {
+          // Silently fail if postMessage isn't available
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

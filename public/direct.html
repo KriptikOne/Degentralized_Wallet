@@ -3,18 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0;url=/?mode=http">
-  <title>DogeWallet - Direct Access</title>
+  <title>DogeWallet - Direct HTTP Access</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       margin: 0;
-      padding: 20px;
-      text-align: center;
+      padding: 0;
       background-color: #f9f9fa;
       color: #333;
+      min-height: 100vh;
     }
-    .container {
+    #loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #f9f9fa;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.5s ease-out;
+    }
+    .loading-container {
+      text-align: center;
       max-width: 600px;
       margin: 40px auto;
       background-color: white;
@@ -25,7 +39,7 @@
     h1 {
       color: #b39223;
     }
-    .loading {
+    .spinner {
       display: inline-block;
       width: 50px;
       height: 50px;
@@ -39,39 +53,120 @@
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
-    .manual-link {
-      display: inline-block;
+    .help-text {
       margin-top: 20px;
+      padding: 15px;
+      background-color: #fff9e6;
+      border-left: 4px solid #b39223;
+      border-radius: 4px;
+      text-align: left;
+    }
+    .app-container {
+      display: none;
+      width: 100%;
+      height: 100vh;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    .options {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .option-button {
       padding: 10px 15px;
       background-color: #b39223;
       color: white;
       text-decoration: none;
       border-radius: 4px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
     }
-    .manual-link:hover {
+    .option-button:hover {
       background-color: #927a1e;
+    }
+    .option-button.alt {
+      background-color: #555;
+    }
+    .option-button.alt:hover {
+      background-color: #333;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>DogeWallet Direct Access</h1>
-    <p>You are being redirected to the HTTP compatibility mode...</p>
-    <div class="loading"></div>
-    <p>If you are not redirected automatically, please click the button below:</p>
-    <a href="/?mode=http" class="manual-link">Access DogeWallet</a>
+  <div id="loading-screen">
+    <div class="loading-container">
+      <h1>DogeWallet - Direct HTTP Mode</h1>
+      <p>Loading your wallet in a special compatibility mode...</p>
+      <div class="spinner"></div>
+      
+      <div class="help-text">
+        <p><strong>Why am I seeing this page?</strong><br>
+        This is a special entry point designed to help you access DogeWallet if you're experiencing SSL errors or connectivity issues on the main domain.</p>
+        
+        <p><strong>What's happening?</strong><br>
+        We're loading DogeWallet with HTTP compatibility mode enabled, which should work in most browser environments.</p>
+      </div>
+      
+      <div class="options">
+        <button id="continueButton" class="option-button">Continue to App</button>
+        <a href="/text/" class="option-button alt">Use Text Mode</a>
+        <a href="/no-ssl" class="option-button alt">Try SSL Bypass</a>
+      </div>
+    </div>
+  </div>
+  
+  <div id="app-container" class="app-container">
+    <iframe id="app-frame" src="/?mode=http&direct=true&loaded=true" allow="clipboard-read; clipboard-write"></iframe>
   </div>
 
   <script>
-    window.onload = function() {
-      // Force HTTP mode
-      localStorage.setItem('dogewalletCompatMode', 'http');
+    // Store compatibility preferences in localStorage
+    localStorage.setItem('dogewalletCompatMode', 'http');
+    localStorage.setItem('dogewalletBypassSSL', 'true');
+    
+    // Set up loading behavior
+    document.getElementById('continueButton').addEventListener('click', function() {
+      document.getElementById('loading-screen').style.opacity = '0';
+      document.getElementById('app-container').style.display = 'block';
       
-      // Redirect after a short delay
       setTimeout(function() {
-        window.location.href = "/?mode=http";
-      }, 1000);
-    };
+        document.getElementById('loading-screen').style.display = 'none';
+      }, 500);
+    });
+    
+    // Auto-continue after 3 seconds if everything looks good
+    setTimeout(function() {
+      // Check if iframe loaded successfully
+      const iframe = document.getElementById('app-frame');
+      try {
+        // If we can access the iframe content, it's probably loaded fine
+        const iframeLoaded = iframe.contentWindow && 
+                            iframe.contentWindow.document && 
+                            iframe.contentWindow.document.body;
+        
+        if (iframeLoaded) {
+          document.getElementById('continueButton').click();
+        }
+      } catch(e) {
+        // If there's an error accessing iframe content, it might be a cross-origin issue
+        // which is actually expected behavior for a successfully loaded iframe
+        document.getElementById('continueButton').click();
+      }
+    }, 3000);
+    
+    // Listen for messages from the iframe
+    window.addEventListener('message', function(event) {
+      if (event.data && event.data.type === 'APP_LOADED') {
+        document.getElementById('continueButton').click();
+      }
+    });
   </script>
 </body>
 </html>
