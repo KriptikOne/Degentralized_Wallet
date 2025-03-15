@@ -4,21 +4,21 @@ import helmet from 'helmet';
 export function configureSSL(app: Express): void {
   app.use(helmet.contentSecurityPolicy({
     directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:", "blob:"],
-      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
-      connectSrc: ["'self'", "wss:", "ws:"],
-      frameSrc: ["'self'", "https://replit.com"],
+      defaultSrc: ["'self'", "*"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "*"],
+      styleSrc: ["'self'", "'unsafe-inline'", "*"],
+      imgSrc: ["'self'", "data:", "blob:", "*"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com", "data:", "*"],
+      connectSrc: ["'self'", "wss:", "ws:", "*"],
+      frameSrc: ["'self'", "https://replit.com", "*"],
       objectSrc: ["'none'"],
-      mediaSrc: ["'self'"],
-      workerSrc: ["'self'", "blob:"],
-      childSrc: ["'self'", "blob:"],
-      formAction: ["'self'"],
+      mediaSrc: ["'self'", "*"],
+      workerSrc: ["'self'", "blob:", "*"],
+      childSrc: ["'self'", "blob:", "*"],
+      formAction: ["'self'", "*"],
       baseUri: ["'self'"],
       manifestSrc: ["'self'"],
-      scriptSrcAttr: ["'unsafe-inline'"],
+      scriptSrcAttr: ["'unsafe-inline'", "'unsafe-hashes'"],
     }
   }));
 
@@ -32,18 +32,11 @@ export function configureSSL(app: Express): void {
     res.header('Cross-Origin-Resource-Policy', 'cross-origin');
     res.header('X-Content-Type-Options', 'nosniff');
 
-    // Set correct MIME types and caching
+    // Set correct MIME types
     if (req.path.endsWith('.js')) {
-      res.setHeader('Content-Type', 'application/javascript');
-      res.setHeader('Cache-Control', 'no-cache');
+      res.type('application/javascript');
     } else if (req.path.endsWith('.css')) {
-      res.setHeader('Content-Type', 'text/css');
-      res.setHeader('Cache-Control', 'no-cache');
-    }
-
-    // Handle specific files
-    if (req.path === '/websocket-fix.js' || req.path === '/font-fallback.js') {
-      return res.sendFile(req.path.substring(1), { root: './public' });
+      res.type('text/css');
     }
 
     next();
