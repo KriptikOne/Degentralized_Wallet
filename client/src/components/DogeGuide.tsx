@@ -191,11 +191,12 @@ export function DogeGuide({
                             /what('s| is) (the |)weather|how('s| is) (the |)weather/i.test(userInput) ||
                             /(dogecoin|doge)( price| value| worth)/i.test(userInput);
     
-    // Check if the user has any available AI model
-    const hasConfiguredModel = aiSettings && 
-      aiSettings.aiMode === "enhanced" && 
-      availableModels.length > 1; // "public" is always available so we need > 1
-      
+    // Check if we have available models (even if not in enhanced mode)
+    const hasMultipleModels = availableModels.length > 1; // "public" is always available so we need > 1
+    
+    // Check if we're in enhanced mode with API keys
+    const isEnhancedMode = aiSettings && aiSettings.aiMode === "enhanced";
+    
     // Log available models for debugging
     console.log("Available AI models:", availableModels);
       
@@ -203,9 +204,17 @@ export function DogeGuide({
     if (currentModel && aiSettings) {
       // Set the current model in the settings for this request
       aiSettings.currentModel = currentModel;
+      
+      // Always ensure enhanced mode is enabled when using the model switcher
+      if (currentModel !== 'public' && aiSettings) {
+        aiSettings.aiMode = "enhanced";
+      }
     }
 
-    if ((isWebSearchQuery || availableModels.length > 1) && hasConfiguredModel) {
+    // Use enhanced capabilities when:
+    // 1. It's a web search query and we're in enhanced mode, OR
+    // 2. We have multiple models available and we're in enhanced mode
+    if ((isWebSearchQuery && isEnhancedMode) || (hasMultipleModels && isEnhancedMode)) {
       // Use the API service for enhanced capabilities
       import("@/lib/ai-service").then(({ getAIResponse }) => {
         getAIResponse(userInput, aiSettings!)
@@ -332,7 +341,7 @@ export function DogeGuide({
                 DogeSeekAI
               </DialogTitle>
               <div className="flex items-center space-x-2">
-                {/* AI Model Selector - made more prominent for better visibility */}
+                {/* AI Model Selector - always visible when multiple models are available */}
                 {availableModels.length > 1 && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

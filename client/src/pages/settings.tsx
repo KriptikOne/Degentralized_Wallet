@@ -21,8 +21,11 @@ import {
   Database,
   RefreshCw,
   DollarSign,
-  Key
+  Key,
+  Bot,
+  MousePointer
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   Tooltip,
   TooltipContent,
@@ -71,7 +74,11 @@ interface ExchangeRateAPIKeys {
   sochain?: string;
   blockchair?: string;
   binance?: string;
+  gemini?: string;
 }
+
+// Cursor style options
+type CursorStyle = "default" | "doge-meme" | "doge-coin" | "doge-glasses";
 
 interface Settings {
   preferredAIProvider: string;
@@ -105,6 +112,11 @@ interface Settings {
     useMagicLink?: boolean;
     magicLinkKey?: string;
     enableTracing?: boolean;
+  };
+  // App customization settings
+  customization?: {
+    cursorStyle?: CursorStyle;
+    enableCustomCursor?: boolean;
   };
 }
 
@@ -145,6 +157,10 @@ const DEFAULT_SETTINGS: Settings = {
     useWalletAnalysis: false,
     useMagicLink: false,
     enableTracing: false
+  },
+  customization: {
+    cursorStyle: "default",
+    enableCustomCursor: false
   }
 };
 
@@ -177,6 +193,10 @@ export default function Settings() {
           feeRateSettings: {
             ...DEFAULT_SETTINGS.feeRateSettings,
             ...(parsedSettings.feeRateSettings || {})
+          },
+          customization: {
+            ...DEFAULT_SETTINGS.customization,
+            ...(parsedSettings.customization || {})
           }
         });
       } catch (e) {
@@ -185,6 +205,26 @@ export default function Settings() {
       }
     }
   }, []);
+  
+  // Apply cursor style when settings change
+  useEffect(() => {
+    const { enableCustomCursor, cursorStyle } = settings.customization || {};
+    
+    // Remove all cursor classes first
+    document.body.classList.remove(
+      'cursor-default',
+      'cursor-doge-meme',
+      'cursor-doge-coin',
+      'cursor-doge-glasses'
+    );
+    
+    // Apply the selected cursor style if enabled
+    if (enableCustomCursor && cursorStyle) {
+      document.body.classList.add(`cursor-${cursorStyle}`);
+    } else {
+      document.body.classList.add('cursor-default');
+    }
+  }, [settings.customization]);
   
   // Fetch exchange rate when component mounts or when API keys change
   useEffect(() => {
@@ -234,6 +274,40 @@ export default function Settings() {
         }
       } catch (error) {
         console.log("Backend API unavailable, falling back to direct API calls");
+      }
+      
+      // Try Gemini Exchange API if enabled and key exists
+      if (settings.geminiSettings?.useExchange && settings.exchangeRateAPIKeys?.gemini) {
+        try {
+          // Gemini uses "DOGEUSD" symbol for Dogecoin/USD pair
+          const response = await fetch(
+            `https://api.gemini.com/v1/pubticker/dogeusd`,
+            {
+              headers: {
+                'X-GEMINI-APIKEY': settings.exchangeRateAPIKeys.gemini
+              }
+            }
+          );
+          if (response.ok) {
+            const data = await response.json();
+            if (data && data.last) {
+              const rate = parseFloat(data.last);
+              console.log(`Exchange rate fetched (source: gemini): $${rate}`);
+              setCurrentRate(rate);
+              rateSource = "gemini";
+              // Display toast notification for rate update
+              toast({
+                title: "Exchange rate updated",
+                description: `Current DOGE/USD rate from Gemini: $${rate.toFixed(5)}`,
+                variant: "default"
+              });
+              setIsRateLoading(false);
+              return rate;
+            }
+          }
+        } catch (error) {
+          console.log("Gemini API failed, trying next source:", error);
+        }
       }
       
       // Try CoinGecko if API key exists
@@ -361,6 +435,7 @@ export default function Settings() {
             <TabsTrigger value="ai" className="flex-shrink-0 min-w-[100px] snap-start">AI Assistant</TabsTrigger>
             <TabsTrigger value="exchange" className="flex-shrink-0 min-w-[100px] snap-start">Exchange Rate</TabsTrigger>
             <TabsTrigger value="node" className="flex-shrink-0 min-w-[100px] snap-start">Node Config</TabsTrigger>
+            <TabsTrigger value="customize" className="flex-shrink-0 min-w-[100px] snap-start">Customize App</TabsTrigger>
             <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start">Backup</TabsTrigger>
           </TabsList>
         </div>
@@ -401,6 +476,59 @@ export default function Settings() {
                   </SelectContent>
                 </Select>
               </div>
+              
+              {/* Model Switching Helper Card */}
+              <Card className="mt-4 mb-2 border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/50">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Bot className="h-5 w-5 text-amber-600" />
+                    Model Switching
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm">
+                  <p>To enable the model switcher in DogeSeekAI:</p>
+                  <ol className="list-decimal list-inside mt-2 space-y-1">
+                    <li>Select <strong>Enhanced Mode</strong> above</li>
+                    <li>Configure <strong>at least one AI provider</strong> below (even with test keys)</li>
+                    <li>The model switcher will appear in the DogeSeekAI chat header</li>
+                  </ol>
+                  <div className="mt-3 flex justify-end">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700"
+                      onClick={() => {
+                        // Run the fix-settings.js code directly
+                        const script = document.createElement('script');
+                        script.src = '/fix-settings.js';
+                        document.body.appendChild(script);
+                        
+                        // Remove the script after execution
+                        script.onload = () => {
+                          document.body.removeChild(script);
+                          
+                          // Refresh the settings display
+                          const savedSettings = localStorage.getItem("doge_settings");
+                          if (savedSettings) {
+                            try {
+                              setSettings(JSON.parse(savedSettings));
+                              toast({
+                                title: "Model Switching Enabled",
+                                description: "DogeSeekAI has been configured for model switching!",
+                                variant: "default"
+                              });
+                            } catch (e) {
+                              console.error("Error parsing settings:", e);
+                            }
+                          }
+                        };
+                      }}
+                    >
+                      Auto-Configure Model Switching
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
               
               {settings.aiMode === "enhanced" && (
                 <>
@@ -853,6 +981,225 @@ export default function Settings() {
             <p className="mb-2"><strong>Note:</strong> API keys are stored in your browser's local storage and are never sent to our servers.</p>
             <p>In local mode, DogeSeekAI provides basic information about Dogecoin and wallet features. Enhanced mode adds web search and more advanced capabilities.</p>
           </div>
+        </TabsContent>
+        
+        <TabsContent value="customize" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Customize App</CardTitle>
+              <CardDescription>
+                Personalize your DogeWallet experience with custom cursors and visual themes
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Custom Cursor Section */}
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id="enable-custom-cursor"
+                    checked={settings.customization?.enableCustomCursor || false}
+                    onCheckedChange={(checked) => setSettings({
+                      ...settings,
+                      customization: {
+                        ...settings.customization,
+                        enableCustomCursor: checked === true
+                      }
+                    })}
+                  />
+                  <label
+                    htmlFor="enable-custom-cursor"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    Enable Custom Doge Cursor
+                  </label>
+                </div>
+                
+                {settings.customization?.enableCustomCursor && (
+                  <div className="mt-4 space-y-4">
+                    <Label>Select Cursor Style</Label>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                      <div 
+                        className={cn(
+                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
+                          settings.customization?.cursorStyle === "default" ? "border-primary bg-accent/30" : "border-muted"
+                        )}
+                        onClick={() => {
+                          // Apply cursor style immediately
+                          document.body.classList.remove(
+                            'cursor-default',
+                            'cursor-doge-meme',
+                            'cursor-doge-coin',
+                            'cursor-doge-glasses'
+                          );
+                          document.body.classList.add('cursor-default');
+                          
+                          // Update settings
+                          setSettings({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "default"
+                            }
+                          });
+                          
+                          // Save settings to localStorage for persistence
+                          localStorage.setItem("doge_settings", JSON.stringify({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "default"
+                            }
+                          }));
+                        }}
+                      >
+                        <div className="w-16 h-16 flex items-center justify-center text-2xl">
+                          <MousePointer className="w-8 h-8" />
+                        </div>
+                        <span className="text-sm font-medium">Default</span>
+                      </div>
+                      
+                      <div 
+                        className={cn(
+                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
+                          settings.customization?.cursorStyle === "doge-meme" ? "border-primary bg-accent/30" : "border-muted"
+                        )}
+                        onClick={() => {
+                          // Apply cursor style immediately
+                          document.body.classList.remove(
+                            'cursor-default',
+                            'cursor-doge-meme',
+                            'cursor-doge-coin',
+                            'cursor-doge-glasses'
+                          );
+                          document.body.classList.add('cursor-doge-meme');
+                          
+                          // Update settings
+                          setSettings({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "doge-meme"
+                            }
+                          });
+                          
+                          // Save settings to localStorage for persistence
+                          localStorage.setItem("doge_settings", JSON.stringify({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "doge-meme"
+                            }
+                          }));
+                        }}
+                      >
+                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded-full">
+                          <span className="text-2xl">🐕</span>
+                        </div>
+                        <span className="text-sm font-medium">Doge Meme</span>
+                      </div>
+                      
+                      <div 
+                        className={cn(
+                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
+                          settings.customization?.cursorStyle === "doge-coin" ? "border-primary bg-accent/30" : "border-muted"
+                        )}
+                        onClick={() => {
+                          // Apply cursor style immediately
+                          document.body.classList.remove(
+                            'cursor-default',
+                            'cursor-doge-meme',
+                            'cursor-doge-coin',
+                            'cursor-doge-glasses'
+                          );
+                          document.body.classList.add('cursor-doge-coin');
+                          
+                          // Update settings
+                          setSettings({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "doge-coin"
+                            }
+                          });
+                          
+                          // Save settings to localStorage for persistence
+                          localStorage.setItem("doge_settings", JSON.stringify({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "doge-coin"
+                            }
+                          }));
+                        }}
+                      >
+                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded-full">
+                          <span className="text-2xl">🪙</span>
+                        </div>
+                        <span className="text-sm font-medium">Dogecoin</span>
+                      </div>
+                      
+                      <div 
+                        className={cn(
+                          "border rounded-lg p-4 flex flex-col items-center space-y-2 cursor-pointer hover:bg-accent/50 transition-colors",
+                          settings.customization?.cursorStyle === "doge-glasses" ? "border-primary bg-accent/30" : "border-muted"
+                        )}
+                        onClick={() => {
+                          // Apply cursor style immediately
+                          document.body.classList.remove(
+                            'cursor-default',
+                            'cursor-doge-meme',
+                            'cursor-doge-coin',
+                            'cursor-doge-glasses'
+                          );
+                          document.body.classList.add('cursor-doge-glasses');
+                          
+                          // Update settings
+                          setSettings({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "doge-glasses"
+                            }
+                          });
+                          
+                          // Save settings to localStorage for persistence
+                          localStorage.setItem("doge_settings", JSON.stringify({
+                            ...settings,
+                            customization: {
+                              ...settings.customization,
+                              cursorStyle: "doge-glasses"
+                            }
+                          }));
+                        }}
+                      >
+                        <div className="w-16 h-16 flex items-center justify-center bg-amber-100 dark:bg-amber-900/30 rounded-full">
+                          <span className="text-2xl">😎</span>
+                        </div>
+                        <span className="text-sm font-medium">MLG Glasses</span>
+                      </div>
+                    </div>
+                    
+                    <div className="mt-2 text-sm text-muted-foreground">
+                      <p>Preview your custom cursor by moving it over this box:</p>
+                      <div className="mt-2 border border-dashed border-muted-foreground rounded-lg h-32 flex items-center justify-center cursor-preview-area">
+                        <span className="text-muted-foreground">Cursor Preview Area</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              {/* Save Settings Button */}
+              <div className="flex justify-end pt-4">
+                <Button 
+                  onClick={handleSaveSettings}
+                  className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
+                >
+                  Save Cursor Settings
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
         
         <TabsContent value="node" className="space-y-6">
@@ -1453,6 +1800,29 @@ export default function Settings() {
                       </a>
                     </p>
                   </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="gemini-api">Gemini API Key</Label>
+                    <Input 
+                      id="gemini-api"
+                      type="password"
+                      placeholder="Gemini API Key" 
+                      value={settings.exchangeRateAPIKeys?.gemini || ""}
+                      onChange={(e) => setSettings({
+                        ...settings,
+                        exchangeRateAPIKeys: {
+                          ...settings.exchangeRateAPIKeys,
+                          gemini: e.target.value
+                        }
+                      })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Used for accurate Dogecoin market data from the Gemini exchange. 
+                      <a href="https://exchange.gemini.com/settings/api" target="_blank" rel="noopener noreferrer" className="text-primary ml-1">
+                        Get API key
+                      </a>
+                    </p>
+                  </div>
                 </div>
                 
                 <div className="space-y-2 pt-4 border-t">
@@ -1518,7 +1888,26 @@ export default function Settings() {
                       <p className="text-xs text-muted-foreground">How often the exchange rate will be automatically updated</p>
                     </div>
                     
-                    {/* Removed simulated rates when APIs fail option */}
+                    {/* Option to use Gemini Exchange API */}
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="use-gemini-exchange"
+                          checked={settings.geminiSettings?.useExchange || false}
+                          onCheckedChange={(checked) => setSettings({
+                            ...settings,
+                            geminiSettings: {
+                              ...settings.geminiSettings,
+                              useExchange: checked
+                            }
+                          })}
+                        />
+                        <Label htmlFor="use-gemini-exchange">Use Gemini Exchange API for Dogecoin price data</Label>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Uses the Gemini Exchange API (if key is provided above) for accurate Dogecoin price data
+                      </p>
+                    </div>
                     
                     <div className="space-y-2">
                       <div className="flex items-center space-x-2">
@@ -1561,6 +1950,47 @@ export default function Settings() {
                       <Database className="h-5 w-5 text-amber-500" />
                       <h3 className="text-lg font-medium">Network Fee Rate Settings</h3>
                     </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="h-8 gap-1 text-xs"
+                      onClick={async () => {
+                        try {
+                          // Try to fetch from API or use fallback logic
+                          const response = await fetch('/api/fee-rate/doge');
+                          if (response.ok) {
+                            const data = await response.json();
+                            if (data && data.rate) {
+                              toast({
+                                title: "Fee rate updated",
+                                description: `Current fee rate: ${data.rate.toFixed(4)} DOGE/kB`,
+                                variant: "default"
+                              });
+                            }
+                          } else {
+                            // Fallback to simulated fee calculation
+                            const exchangeRate = parseFloat(localStorage.getItem('doge_exchange_rate') || '0.1');
+                            // Base fee in USD (around 0.001-0.003 USD), divided by exchange rate to get DOGE
+                            const feeInDoge = (0.0025 / exchangeRate);
+                            toast({
+                              title: "Fee rate updated",
+                              description: `Estimated fee rate: ${feeInDoge.toFixed(4)} DOGE/kB`,
+                              variant: "default"
+                            });
+                          }
+                        } catch (error) {
+                          console.error("Error fetching fee rate:", error);
+                          toast({
+                            title: "Error updating fee rate",
+                            description: "Could not fetch current fee rate",
+                            variant: "destructive"
+                          });
+                        }
+                      }}
+                    >
+                      <RefreshCw size={14} className="mr-1" />
+                      Refresh Fee Rate
+                    </Button>
                   </div>
                   
                   <div className="border rounded-md p-4 space-y-4">

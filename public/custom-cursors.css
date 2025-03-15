@@ -1,0 +1,57 @@
+/**
+ * DogeWallet Custom Cursors
+ * Provides Doge-themed cursor styles for the application
+ */
+
+/* Default cursor style (no changes) */
+body.cursor-default {
+  cursor: default !important;
+}
+
+/* Doge Meme cursor style */
+body.cursor-doge-meme {
+  cursor: url('Doge Meme--cursor--SweezyCursors.cur'), auto !important;
+}
+body.cursor-doge-meme a, 
+body.cursor-doge-meme button,
+body.cursor-doge-meme input,
+body.cursor-doge-meme select,
+body.cursor-doge-meme [role="button"],
+body.cursor-doge-meme .cursor-pointer {
+  cursor: url('Doge Meme--pointer--SweezyCursors.cur'), pointer !important;
+}
+
+/* Dogecoin cursor style */
+body.cursor-doge-coin {
+  cursor: url('Dogecoin--cursor--SweezyCursors.cur'), auto !important;
+}
+body.cursor-doge-coin a, 
+body.cursor-doge-coin button,
+body.cursor-doge-coin input,
+body.cursor-doge-coin select,
+body.cursor-doge-coin [role="button"],
+body.cursor-doge-coin .cursor-pointer {
+  cursor: url('Dogecoin--pointer--SweezyCursors.cur'), pointer !important;
+}
+
+/* Doge with MLG Glasses cursor style (animated) */
+body.cursor-doge-glasses {
+  cursor: url('Doge in MLG Glasses Meme Animated--cursor--SweezyCursors.ani'), auto !important;
+}
+body.cursor-doge-glasses a, 
+body.cursor-doge-glasses button,
+body.cursor-doge-glasses input,
+body.cursor-doge-glasses select,
+body.cursor-doge-glasses [role="button"],
+body.cursor-doge-glasses .cursor-pointer {
+  cursor: url('Doge in MLG Glasses Meme Animated--pointer--SweezyCursors.cur'), pointer !important;
+}
+
+/* Custom class for cursor preview area to help with visualization */
+.cursor-preview-area {
+  position: relative;
+  transition: background-color 0.2s;
+}
+.cursor-preview-area:hover {
+  background-color: rgba(var(--primary), 0.05);
+}

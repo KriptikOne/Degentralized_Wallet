@@ -51,8 +51,15 @@ async function fetchCurrentFeeRate(): Promise<number> {
     if (settings?.nodeSettings?.feeRate) {
       const nodeRate = parseFloat(settings.nodeSettings.feeRate);
       if (!isNaN(nodeRate) && nodeRate > 0) {
-        console.log(`Fee rate from node settings: ${nodeRate} doge/kB`);
-        return nodeRate;
+        // Validate that the node rate is reasonable (less than 100 DOGE/kB)
+        // This prevents using extremely high values like 10000 DOGE/kB
+        if (nodeRate < 100) {
+          console.log(`Fee rate from node settings: ${nodeRate} doge/kB`);
+          return nodeRate;
+        } else {
+          console.log(`Node fee rate (${nodeRate} doge/kB) too high, using API rate instead`);
+          // Continue to API-based fee estimation
+        }
       }
     }
     
@@ -588,19 +595,60 @@ export default function Inscriptions() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between mb-1">
                 <Label htmlFor="sendFeeRate" className="text-lg font-medium text-amber-900 dark:text-amber-400">Network Fee</Label>
-                <button 
-                  type="button" 
-                  className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
-                  onClick={() => {
-                    toast({
-                      title: "Network Fee",
-                      description: "The fee paid to miners to process your transaction on the Dogecoin blockchain. Higher fees can result in faster confirmation times.",
-                      duration: 8000,
-                    });
-                  }}
-                >
-                  <CircleHelp className="h-5 w-5" />
-                </button>
+                <div className="flex items-center space-x-2">
+                  <button 
+                    type="button" 
+                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                    onClick={async () => {
+                      try {
+                        // Call the fee rate API
+                        const response = await fetch('/api/fee-rate/doge');
+                        if (response.ok) {
+                          const data = await response.json();
+                          if (data && data.rate) {
+                            setSendData({ ...sendData, feeRate: data.rate.toFixed(4) });
+                            toast({
+                              title: "Fee rate updated",
+                              description: `Current recommended fee: ${data.rate.toFixed(4)} DOGE/kB`,
+                              variant: "default"
+                            });
+                          }
+                        } else {
+                          // Fallback to local rate calculation
+                          const currentRate = await fetchCurrentFeeRate();
+                          setSendData({ ...sendData, feeRate: currentRate.toFixed(4) });
+                          toast({
+                            title: "Fee rate updated",
+                            description: `Current recommended fee: ${currentRate.toFixed(4)} DOGE/kB`,
+                            variant: "default"
+                          });
+                        }
+                      } catch (error) {
+                        console.error("Error updating fee rate:", error);
+                        toast({
+                          title: "Error updating fee rate",
+                          description: "Could not fetch current network fee rate",
+                          variant: "destructive"
+                        });
+                      }
+                    }}
+                  >
+                    <RefreshCw className="h-5 w-5" />
+                  </button>
+                  <button 
+                    type="button" 
+                    className="bg-amber-200/50 dark:bg-amber-900/50 text-amber-900 dark:text-amber-400 rounded-full p-1"
+                    onClick={() => {
+                      toast({
+                        title: "Network Fee",
+                        description: "The fee paid to miners to process your transaction on the Dogecoin blockchain. Higher fees can result in faster confirmation times.",
+                        duration: 8000,
+                      });
+                    }}
+                  >
+                    <CircleHelp className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
               <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Transaction fee rate in DOGE/kB</p>
               <Input

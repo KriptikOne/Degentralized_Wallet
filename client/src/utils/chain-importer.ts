@@ -141,12 +141,30 @@ export function convertToChainInfo(chain: ChainIdNetworkChain): ChainInfo {
     }
   }
   
+  // Handle specific chain overrides and corrections
+  let isTestnet = chain.testnet || false;
+  
+  // Fix Laika testnet issue - explicitly check for Laika testnet
+  if (chainNameLower.includes("laika") && 
+      (chainNameLower.includes("testnet") || 
+       chainNameLower.includes("test net"))) {
+    isTestnet = true;
+  }
+  
+  // Special case for Laika Testnet which might be incorrectly named in chainid.network
+  if (chainNameLower.includes("laika") && chain.chainId === 6942) {
+    // Check if it has testnet in the name
+    if (!chainNameLower.includes("mainnet")) {
+      isTestnet = true;
+    }
+  }
+  
   return {
     id: chain.chainId,
     name: chain.name,
     shortName: chain.shortName,
     type: chainType,
-    testnet: chain.testnet || false,
+    testnet: isTestnet,
     rpcUrl: validRpcUrl,
     explorerUrl: explorer,
     currencySymbol: chain.nativeCurrency.symbol,

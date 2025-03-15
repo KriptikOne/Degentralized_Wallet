@@ -10,16 +10,7 @@
   font-style: normal;
 }
 
-/* Custom cursor for desktop users */
-@media (min-width: 768px) {
-  body {
-    cursor: url('https://wonky-ord.dogeord.io/content/0798bf75ab07fcdf153c13fc07ef381916a010ebe5d5729564aef3dd0aac4a54i0'), auto;
-  }
-  
-  a, button, .cursor-pointer {
-    cursor: url('https://wonky-ord.dogeord.io/content/0798bf75ab07fcdf153c13fc07ef381916a010ebe5d5729564aef3dd0aac4a54i0'), pointer;
-  }
-}
+/* Custom cursor styling is now managed by custom-cursors.css */
 
 @layer utilities {
   .scrollbar-hide {

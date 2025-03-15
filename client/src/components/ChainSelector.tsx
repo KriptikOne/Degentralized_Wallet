@@ -50,6 +50,27 @@ export function ChainSelector({
             chain.currencySymbol.toLowerCase().includes("doge") ||
             chain.type === ChainType.DOGECOIN;
           
+          // Special fix for Laika testnet - force testnet flag if name contains testnet or test
+          chains = chains.map(chain => {
+            // Clone the chain to avoid modifying the original reference
+            const chainClone = { ...chain };
+            
+            // Apply specific fixes for common misclassifications
+            if (chainClone.name.toLowerCase().includes("laika")) {
+              if (chainClone.name.toLowerCase().includes("testnet") || 
+                  chainClone.name.toLowerCase().includes("test net")) {
+                chainClone.testnet = true;
+              }
+              
+              // Special case for Laika with specific chain ID
+              if (chainClone.id === 6942 && !chainClone.name.toLowerCase().includes("mainnet")) {
+                chainClone.testnet = true;
+              }
+            }
+            
+            return chainClone;
+          });
+          
           // Separate Dogecoin chains from others
           const dogeChains = chains.filter(isDogecoinChain);
           const otherChains = chains.filter(c => !isDogecoinChain(c));
@@ -92,14 +113,46 @@ export function ChainSelector({
   ) {
     let chains: ChainInfo[] = [];
     
+    // Fix for Laika testnet - ensure chain categorization is correct
+    // Apply this before determining which chains to show
+    const fixTestnets = (chains: ChainInfo[]): ChainInfo[] => {
+      return chains.map(chain => {
+        // Clone the chain to avoid modifying the original reference
+        const chainClone = { ...chain };
+        
+        // Check for Laika testnet specifically - misclassified as mainnet sometimes
+        if (chainClone.name.toLowerCase().includes("laika")) {
+          if (chainClone.name.toLowerCase().includes("testnet") || 
+              chainClone.name.toLowerCase().includes("test net")) {
+            chainClone.testnet = true;
+          }
+          
+          // Chain ID 6942 is the Laika testnet ID
+          if (chainClone.id === 6942 && !chainClone.name.toLowerCase().includes("mainnet")) {
+            chainClone.testnet = true;
+          }
+        }
+        
+        return chainClone;
+      });
+    };
+    
+    // Apply the fixes
+    const fixedMainnetChains = fixTestnets(mainnetChains);
+    const fixedTestnetChains = fixTestnets(testnetChains);
+    
+    // Re-filter the fixed chains to make sure they're in the right category
+    const properMainnets = fixedMainnetChains.filter(chain => !chain.testnet);
+    const properTestnets = [...fixedTestnetChains, ...fixedMainnetChains.filter(chain => chain.testnet)];
+    
     // Determine which chains to show based on view
     if (currentView === "mainnets") {
-      chains = [...mainnetChains];
+      chains = [...properMainnets];
     } else if (currentView === "testnets") {
-      chains = [...testnetChains];
+      chains = [...properTestnets];
     } else {
       // "all" view
-      chains = [...mainnetChains, ...(showTestnets ? testnetChains : [])];
+      chains = [...properMainnets, ...(showTestnets ? properTestnets : [])];
     }
     
     // Apply search filter

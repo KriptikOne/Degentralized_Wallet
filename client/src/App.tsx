@@ -69,7 +69,7 @@ function Router() {
 }
 
 function App() {
-  // Initialize rate service when the app loads
+  // Initialize rate service and apply custom cursor when the app loads
   useEffect(() => {
     // Fetch exchange and fee rates
     const initRates = async () => {
@@ -87,6 +87,38 @@ function App() {
     };
     
     initRates();
+    
+    // Apply custom cursor from saved settings
+    const loadAndApplyCursorStyle = () => {
+      try {
+        const savedSettings = localStorage.getItem("doge_settings");
+        if (savedSettings) {
+          const settings = JSON.parse(savedSettings);
+          const cursorStyle = settings?.customization?.cursorStyle || "default";
+          
+          // Remove all cursor classes
+          document.body.classList.remove(
+            'cursor-default',
+            'cursor-doge-meme',
+            'cursor-doge-coin',
+            'cursor-doge-glasses'
+          );
+          
+          // Apply the saved cursor style
+          document.body.classList.add(`cursor-${cursorStyle}`);
+          console.log(`Applied cursor style: ${cursorStyle}`);
+        } else {
+          // Default to standard cursor if no settings
+          document.body.classList.add('cursor-default');
+        }
+      } catch (error) {
+        console.error("Error applying cursor style:", error);
+        // Fallback to default cursor
+        document.body.classList.add('cursor-default');
+      }
+    };
+    
+    loadAndApplyCursorStyle();
     
     // Clean up rate service on unmount
     return () => {
