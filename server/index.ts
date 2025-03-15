@@ -37,7 +37,7 @@ app.use((req, res, next) => {
     if (process.env.NODE_ENV === 'development') {
       return next();
     }
-
+    
     // First check for Replit outage indicator in query params
     if (req.query.replit_outage === 'true' || req.query.outage === 'true') {
       console.log('Replit outage detected via query param, redirecting to outage page');
@@ -334,7 +334,7 @@ app.use((req, res, next) => {
 
   // Set primary port to 5000
   const PRIMARY_PORT = process.env.PORT ? parseInt(process.env.PORT) : 5000;
-  const FALLBACK_PORTS = [80, 8080, 3000];
+  const FALLBACK_PORTS = [3000, 8080, 4000];
 
   // Function to attempt binding to a specific port
   const attemptBind = (port: number): Promise<number> => {
@@ -413,3 +413,4 @@ app.use((req, res, next) => {
     process.exit(1);
   }
 })();
+
