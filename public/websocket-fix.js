@@ -4,115 +4,110 @@
  * or when explicitly requested via URL parameters
  */
 (function() {
-  // Check if we should disable WebSockets
+  // Early detection of WebSocket issues
+  const originalWebSocket = window.WebSocket;
+  let disableWebSockets = false;
+  
+  // Determine if we should disable WebSockets
   function shouldDisableWebSocket() {
-    // Parse URL parameters
+    // Check URL parameters
     const urlParams = new URLSearchParams(window.location.search);
-    
-    // Check explicit disable parameter
     if (urlParams.get('disableWebsocket') === 'true') {
-      console.log('WebSocket disabled by URL parameter');
       return true;
     }
     
-    // Check compatibility mode
-    if (urlParams.get('mode') === 'http' || localStorage.getItem('dogewalletCompatMode') === 'http') {
-      console.log('WebSocket disabled due to HTTP compatibility mode');
+    // Check for stored compatibility mode
+    if (localStorage.getItem('dogewalletDisableWS') === 'true') {
       return true;
     }
     
-    // Check for mobile device in Replit webview
-    const userAgent = navigator.userAgent || '';
-    const isMobile = /Mobile|Android|iPhone|iPad|iPod/i.test(userAgent);
-    const isReplitApp = /Replit|replit.com/i.test(userAgent);
+    // Check if we're in an iframe
+    if (window !== window.parent) {
+      return true;
+    }
     
-    if (isMobile && isReplitApp) {
-      console.log('WebSocket disabled for Replit mobile app');
+    // Check if running in mobile app webview 
+    if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) && 
+        window.location.hostname.includes('.replit.')) {
+      return true;
+    }
+    
+    // Check for previous SSL errors
+    if (document.referrer.includes('ERR_SSL_PROTOCOL_ERROR')) {
       return true;
     }
     
     return false;
   }
   
-  // Store the original WebSocket constructor
-  const OriginalWebSocket = window.WebSocket;
+  disableWebSockets = shouldDisableWebSocket();
   
-  // If we should disable WebSockets, replace the constructor
-  if (shouldDisableWebSocket()) {
-    // Create a fake WebSocket that logs but doesn't actually connect
-    window.WebSocket = function(url) {
-      console.log('WebSocket connection prevented to:', url);
+  if (disableWebSockets) {
+    console.log('[WebSocket Fix] WebSocket compatibility mode enabled');
+    
+    // Store the decision in localStorage for future page loads
+    localStorage.setItem('dogewalletDisableWS', 'true');
+    
+    // Replace WebSocket with a non-functional version
+    window.WebSocket = function() {
+      console.warn('[WebSocket Fix] WebSocket connections are disabled in compatibility mode');
       
-      // Create an object that mimics WebSocket but doesn't connect
-      const mockWs = {
-        url: url,
-        readyState: 3, // CLOSED
-        protocol: '',
-        extensions: '',
-        bufferedAmount: 0,
-        onopen: null,
-        onerror: null,
-        onclose: null,
-        onmessage: null,
-        close: function() { console.log('Mock WebSocket: close() called'); },
-        send: function() { console.log('Mock WebSocket: send() called - message not sent'); },
+      // Return a mock WebSocket object
+      return {
+        send: function() { 
+          console.warn('[WebSocket Fix] send() called but WebSockets are disabled'); 
+        },
+        close: function() { 
+          console.warn('[WebSocket Fix] close() called but WebSockets are disabled'); 
+        },
         addEventListener: function(type, listener) {
-          console.log('Mock WebSocket: addEventListener() called for', type);
-          // If it's an error event, trigger it to complete the connection flow
-          if (type === 'error' && typeof listener === 'function') {
+          if (type === 'error') {
+            // Immediately trigger error listener
             setTimeout(function() {
               listener({ 
                 type: 'error', 
-                message: 'WebSocket connection disabled for compatibility mode'
+                message: 'WebSockets are disabled in compatibility mode'
               });
             }, 0);
           }
-          
-          // If it's a close event, trigger it as well
-          if (type === 'close' && typeof listener === 'function') {
-            setTimeout(function() {
-              listener({
-                type: 'close',
-                code: 1000,
-                reason: 'WebSocket connections disabled for compatibility',
-                wasClean: true
-              });
-            }, 10);
-          }
         },
-        removeEventListener: function() { console.log('Mock WebSocket: removeEventListener() called'); }
-      };
-      
-      // Trigger error callback
-      setTimeout(function() {
-        if (typeof mockWs.onerror === 'function') {
-          mockWs.onerror({ 
-            type: 'error',
-            message: 'WebSocket connection disabled for compatibility mode' 
-          });
+        removeEventListener: function() {},
+        dispatchEvent: function() { return true; },
+        onopen: null,
+        onclose: null,
+        onmessage: null,
+        onerror: function(e) { 
+          console.warn('[WebSocket Fix] WebSocket error:', e); 
         }
-        
-        // Then trigger close
-        setTimeout(function() {
-          if (typeof mockWs.onclose === 'function') {
-            mockWs.onclose({
-              code: 1000,
-              reason: 'WebSocket connections disabled for compatibility',
-              wasClean: true
-            });
-          }
-        }, 10);
-      }, 0);
-      
-      return mockWs;
+      };
     };
     
-    // Copy the static properties
-    window.WebSocket.CONNECTING = OriginalWebSocket.CONNECTING;
-    window.WebSocket.OPEN = OriginalWebSocket.OPEN;
-    window.WebSocket.CLOSING = OriginalWebSocket.CLOSING;
-    window.WebSocket.CLOSED = OriginalWebSocket.CLOSED;
+    // Add properties to mimic the real WebSocket
+    window.WebSocket.CONNECTING = 0;
+    window.WebSocket.OPEN = 1;
+    window.WebSocket.CLOSING = 2;
+    window.WebSocket.CLOSED = 3;
     
-    console.log('WebSocket connections have been disabled for compatibility');
+    // Also add a class property to help identify this as a mock
+    window.WebSocket.isCompatibilityMode = true;
+    
+    // Handle Vite's HMR and similar libraries
+    const originalFetch = window.fetch;
+    window.fetch = function(resource, options) {
+      if (resource && typeof resource === 'string') {
+        // Detect WebSocket upgrade requests
+        if (resource.includes('ws') || 
+            (options && options.headers && 
+             options.headers['Upgrade'] === 'websocket')) {
+          return Promise.reject(new Error('WebSocket connections are disabled in compatibility mode'));
+        }
+      }
+      return originalFetch.apply(this, arguments);
+    };
+    
+    // Also set a flag for Vite client/other scripts to detect
+    window.__WEBSOCKET_COMPAT_MODE__ = true;
+    
+    console.log('[WebSocket Fix] Compatibility mode active - WebSockets disabled');
   }
 })();
