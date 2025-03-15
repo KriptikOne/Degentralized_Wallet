@@ -328,8 +328,8 @@ app.use((req, res, next) => {
   });
 
   // Primary and fallback ports
-  const PRIMARY_PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
-  const FALLBACK_PORTS = [5000, 8080, 4000];
+  const PRIMARY_PORT = process.env.PORT ? parseInt(process.env.PORT) : 5000;
+  const FALLBACK_PORTS = [3000, 8080, 4000];
 
   // Function to attempt binding to a specific port
   const attemptBind = (port: number): Promise<number> => {
