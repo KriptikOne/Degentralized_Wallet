@@ -1,0 +1,50 @@
+Denying load of chrome-extension://ecdbmkcphlholpojdglodopmlaficcji/fonts/Ruda-Regular.ttf. Resources must be listed in the web_accessible_resources manifest key in order to be loaded by pages outside the extension.Understand this errorAI
+loading:135 
+            
+            
+           GET https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev/src/main.tsx?v=I2VDXu-mi4g0uAwIcIql3 net::ERR_SSL_PROTOCOL_ERRORUnderstand this errorAI
+loading:121 
+            
+            
+           GET https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev/@react-refresh net::ERR_SSL_PROTOCOL_ERRORUnderstand this errorAI
+client:536 WebSocket connection to 'wss://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev/?token=saBJM3lpAvgN' failed: 
+setupWebSocket @ client:536
+(anonymous) @ client:531Understand this errorAI
+client:536 Uncaught (in promise) SyntaxError: Failed to construct 'WebSocket': The URL 'wss://localhost:undefined/?token=saBJM3lpAvgN' is invalid.
+    at setupWebSocket (client:536:19)
+    at fallback (client:509:16)
+    at WebSocket.<anonymous> (client:555:7)
+setupWebSocket @ client:536
+fallback @ client:509
+(anonymous) @ client:555Understand this errorAI
+content.339c992c.js:63 
+            
+            
+           POST https://o1340060.ingest.sentry.io/api/4505921081049088/envelope/?sentry_key=27cb8894b989cc7be53947454d1656fe&sentry_version=7&sentry_client=sentry.javascript.react%2F7.92.0 403 (Forbidden)
+J @ content.339c992c.js:63
+er @ content.339c992c.js:56
+J @ content.339c992c.js:49
+$ @ content.339c992c.js:56
+_sendEnvelope @ content.339c992c.js:56
+sendSession @ content.339c992c.js:55
+captureSession @ content.339c992c.js:55
+_sendSessionUpdate @ content.339c992c.js:54
+captureSession @ content.339c992c.js:54
+startSessionOnHub @ content.339c992c.js:63
+startSessionTracking @ content.339c992c.js:63
+init$1 @ content.339c992c.js:63
+init @ content.339c992c.js:63
+ErrorBoundary @ content.339c992c.js:63
+ii @ content.339c992c.js:1
+sL @ content.339c992c.js:1
+er @ content.339c992c.js:1
+cc @ content.339c992c.js:1
+cs @ content.339c992c.js:1
+ci @ content.339c992c.js:1
+l3 @ content.339c992c.js:1
+eb @ content.339c992c.js:1
+eC @ content.339c992c.js:1Understand this errorAI
+loading:1 Unchecked runtime.lastError: Could not establish connection. Receiving end does not exist.Understand this errorAI
+loading:1 Unchecked runtime.lastError: Could not establish connection. Receiving end does not exist.Understand this errorAI
+loading:1 Unchecked runtime.lastError: Could not establish connection. Receiving end does not exist.Understand this errorAI
+loading:1 Unchecked runtime.lastError: Could not establish connection. Receiving end does not exist.

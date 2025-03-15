@@ -131,40 +131,48 @@
     localStorage.setItem('dogewalletCompatMode', 'http');
     localStorage.setItem('dogewalletBypassSSL', 'true');
     
-    // Set up loading behavior
-    document.getElementById('continueButton').addEventListener('click', function() {
-      document.getElementById('loading-screen').style.opacity = '0';
-      document.getElementById('app-container').style.display = 'block';
-      
-      setTimeout(function() {
-        document.getElementById('loading-screen').style.display = 'none';
-      }, 500);
-    });
+    // Reference DOM elements once to avoid repeated lookups
+    const loadingScreen = document.getElementById('loading-screen');
+    const appContainer = document.getElementById('app-container');
+    const continueButton = document.getElementById('continueButton');
+    const appFrame = document.getElementById('app-frame');
     
-    // Auto-continue after 3 seconds if everything looks good
-    setTimeout(function() {
-      // Check if iframe loaded successfully
-      const iframe = document.getElementById('app-frame');
-      try {
-        // If we can access the iframe content, it's probably loaded fine
-        const iframeLoaded = iframe.contentWindow && 
-                            iframe.contentWindow.document && 
-                            iframe.contentWindow.document.body;
+    // Function to transition to the app view
+    function showApp() {
+      if (loadingScreen && appContainer) {
+        loadingScreen.style.opacity = '0';
+        appContainer.style.display = 'block';
         
-        if (iframeLoaded) {
-          document.getElementById('continueButton').click();
-        }
-      } catch(e) {
-        // If there's an error accessing iframe content, it might be a cross-origin issue
-        // which is actually expected behavior for a successfully loaded iframe
-        document.getElementById('continueButton').click();
+        // Use requestAnimationFrame instead of setTimeout when possible
+        window.requestAnimationFrame(function() {
+          window.requestAnimationFrame(function() {
+            if (loadingScreen) {
+              loadingScreen.style.display = 'none';
+            }
+          });
+        });
+      }
+    }
+    
+    // Set up loading behavior with click handler
+    if (continueButton) {
+      continueButton.addEventListener('click', showApp);
+    }
+    
+    // Auto-continue after 3 seconds
+    const autoContinueTimeout = window.setTimeout(function() {
+      if (continueButton) {
+        continueButton.click();
       }
     }, 3000);
     
     // Listen for messages from the iframe
     window.addEventListener('message', function(event) {
       if (event.data && event.data.type === 'APP_LOADED') {
-        document.getElementById('continueButton').click();
+        window.clearTimeout(autoContinueTimeout);
+        if (continueButton) {
+          continueButton.click();
+        }
       }
     });
   </script>

@@ -61,16 +61,27 @@
   
   <script>
     // This script checks if we're in a compatibility mode
-    (function() {
-      // Get URL parameters
-      const params = new URLSearchParams(window.location.search);
+    document.addEventListener('DOMContentLoaded', function() {
+      // Get URL parameters without eval
+      var search = window.location.search.substring(1);
+      var params = {};
+      
+      if (search) {
+        var pairs = search.split('&');
+        for (var i = 0; i < pairs.length; i++) {
+          var pair = pairs[i].split('=');
+          var key = decodeURIComponent(pair[0]);
+          var value = pair.length > 1 ? decodeURIComponent(pair[1]) : '';
+          params[key] = value;
+        }
+      }
       
       // Check for explicit mode configurations
-      if (params.get('mode') === 'http') {
+      if (params['mode'] === 'http') {
         localStorage.setItem('dogewalletCompatMode', 'http');
       }
       
-      if (params.get('bypass') === 'true') {
+      if (params['bypass'] === 'true') {
         localStorage.setItem('dogewalletBypassSSL', 'true');
       }
       
@@ -82,7 +93,7 @@
           // Silently fail if postMessage isn't available
         }
       }
-    })();
+    });
   </script>
 </body>
 </html>
