@@ -696,6 +696,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             <a href="/direct" class="link-button">Direct Mode</a>
             <a href="/text/" class="link-button">Text Mode</a>
             <a href="/ssl-check" class="link-button">SSL Diagnostics</a>
+            <a href="/html5-check" class="link-button">HTML5 Compatibility</a>
             <a href="/test.html" class="link-button secondary">API Tests</a>
             <a href="/api/health" class="link-button secondary">Health Check</a>
             <a href="/no-ssl" class="link-button secondary">No-SSL Page</a>
