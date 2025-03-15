@@ -6,11 +6,15 @@ export function configureSSL(app: Express): void {
   app.use(helmet.contentSecurityPolicy({
     directives: {
       defaultSrc: ["'self'", "*", "data:", "blob:", "'unsafe-inline'", "'unsafe-eval'"],
-      connectSrc: ["'self'", "*"],
+      connectSrc: ["'self'", "*", "wss:", "ws:"],
       frameSrc: ["'self'", "*"],
       imgSrc: ["'self'", "*", "data:", "blob:"],
       scriptSrc: ["'self'", "*", "'unsafe-inline'", "'unsafe-eval'"],
-      styleSrc: ["'self'", "*", "'unsafe-inline'"]
+      styleSrc: ["'self'", "*", "'unsafe-inline'"],
+      scriptSrcAttr: ["'unsafe-inline'", "'unsafe-hashes'"],
+      workerSrc: ["'self'", "blob:", "data:"],
+      childSrc: ["'self'", "blob:", "data:"],
+      fontSrc: ["'self'", "data:", "chrome-extension:"]
     }
   }));
 
