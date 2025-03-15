@@ -128,42 +128,45 @@ class RateService {
 
     try {
       this.exchangeRateUpdateInProgress = true;
-      const settings = this.getSettings();
+      
+      return this.currentExchangeRate;
+    }
 
-      // Check manual override first
-      if (settings.manualRateOverride && settings.manualExchangeRate) {
-        const manualRate = parseFloat(settings.manualExchangeRate);
-        if (!isNaN(manualRate) && manualRate > 0) {
-          this.setExchangeRate(manualRate);
-          return manualRate;
+    // Check if manual override is enabled
+    const settings = this.getSettings();
+    if (settings.manualRateOverride && settings.manualExchangeRate) {
+      const manualRate = parseFloat(settings.manualExchangeRate);
+      if (!isNaN(manualRate) && manualRate > 0) {
+        this.setExchangeRate(manualRate);
+        return manualRate;
+      }
+    }
+
+    // Check if we need to update (cache time)
+    const now = Date.now();
+    if (now - this.lastExchangeRateUpdate < EXCHANGE_RATE_CACHE_TIME) {
+      return this.currentExchangeRate;
+    }
+
+    // Try API first
+    try {
+      const response = await fetch('/api/exchange-rate/doge');
+      if (response.ok) {
+        const data = await response.json();
+        if (data && typeof data.rate === 'number' && data.rate > 0) {
+          this.setExchangeRate(data.rate);
+          console.log(`Exchange rate updated: $${data.rate} (source: ${data.source})`);
+          return data.rate;
         }
       }
+    } catch (error) {
+      console.error("API exchange rate fetch failed:", error);
+    }
 
-      // Check cache time
-      const now = Date.now();
-      if (now - this.lastExchangeRateUpdate < EXCHANGE_RATE_CACHE_TIME) {
-        return this.currentExchangeRate;
-      }
-
-      // Try API first
-      try {
-        const response = await fetch('/api/exchange-rate/doge');
-        if (response.ok) {
-          const data = await response.json();
-          if (data && typeof data.rate === 'number' && data.rate > 0) {
-            this.setExchangeRate(data.rate);
-            console.log(`Exchange rate updated: $${data.rate} (source: ${data.source})`);
-            return data.rate;
-          }
-        }
-      } catch (error) {
-        console.error("API exchange rate fetch failed:", error);
-      }
-
-      // Fallback to default if API fails
-      console.log(`Using default exchange rate: $${DEFAULT_EXCHANGE_RATE}`);
-      this.setExchangeRate(DEFAULT_EXCHANGE_RATE);
-      return DEFAULT_EXCHANGE_RATE;
+    // Fallback to default if API fails
+    console.log(`Using default exchange rate: $${DEFAULT_EXCHANGE_RATE}`);
+    this.setExchangeRate(DEFAULT_EXCHANGE_RATE);
+    return DEFAULT_EXCHANGE_RATE;
 
     } finally {
       this.lastExchangeRateUpdate = Date.now();
