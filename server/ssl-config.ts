@@ -23,14 +23,11 @@ export function configureSSL(app: Express): void {
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Methods', '*');
     res.header('Access-Control-Allow-Headers', '*');
-    res.header('Cross-Origin-Opener-Policy', 'unsafe-none');
-    res.header('Cross-Origin-Embedder-Policy', 'unsafe-none');
-    res.header('Cross-Origin-Resource-Policy', 'cross-origin');
-
-    // Remove any security headers that might cause issues
-    res.removeHeader('X-Frame-Options');
-    res.removeHeader('X-Content-Type-Options');
-    res.removeHeader('Strict-Transport-Security');
+    res.header('Cross-Origin-Opener-Policy', 'same-origin');
+    res.header('Cross-Origin-Embedder-Policy', 'require-corp');
+    res.header('Cross-Origin-Resource-Policy', 'same-site');
+    res.header('X-Content-Type-Options', 'nosniff');
+    next();
 
     if (req.method === 'OPTIONS') {
       return res.status(200).end();
