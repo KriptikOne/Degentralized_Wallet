@@ -134,6 +134,50 @@
   </div>
 
   <script>
+    async function testHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('result').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function testSSLCheck() {
+      try {
+        const res = await fetch('/api/ssl-check');
+        const data = await res.json();
+        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('result').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function testReplitCheck() {
+      try {
+        const res = await fetch('/replit-check?format=json');
+        const data = await res.json();
+        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        document.getElementById('result').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    async function testReactApp() {
+      try {
+        const res = await fetch('/');
+        const html = await res.text();
+        const isReact = html.includes('react') || html.includes('React');
+        document.getElementById('result').textContent = 
+          'React App Test: ' + (isReact ? 'Detected React' : 'No React detected') + 
+          '\n\nStatus: ' + res.status + ' ' + res.statusText +
+          '\n\nFirst 500 chars of response:\n' + html.substring(0, 500);
+      } catch (err) {
+        document.getElementById('result').textContent = 'Error: ' + err.message;
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
       // Display browser information
       const browserInfoDiv = document.getElementById('browser-info');
