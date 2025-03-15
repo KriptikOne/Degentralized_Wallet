@@ -48,12 +48,13 @@ export async function setupVite(app: Express, server: Server) {
 
   // Handle HTML requests after other routes
   app.use("*", async (req, res, next) => {
-    // Skip non-GET requests and already handled responses
-    if (req.method !== 'GET' || res.headersSent || req.path.includes('.')) {
-      return next();
-    }
+    try {
+      // Skip non-GET requests and already handled responses
+      if (req.method !== 'GET' || res.headersSent || req.path.includes('.')) {
+        return next();
+      }
 
-    const url = req.originalUrl;
+      const url = req.originalUrl;
     
     // Skip asset requests
     if (url.match(/\.(ico|css|js|json|png|jpg|jpeg|gif|svg|map)$/)) {
@@ -67,11 +68,15 @@ export async function setupVite(app: Express, server: Server) {
         `src="/src/main.tsx"`,
         `src="/src/main.tsx?v=${nanoid()}"`,
       );
-      const page = await vite.transformIndexHtml(url, template);
-      res.status(200).set({ "Content-Type": "text/html" }).end(page);
+      if (!res.headersSent) {
+        const page = await vite.transformIndexHtml(url, template);
+        res.status(200).set({ "Content-Type": "text/html" }).end(page);
+      }
     } catch (e) {
       vite.ssrFixStacktrace(e as Error);
-      next(e);
+      if (!res.headersSent) {
+        next(e);
+      }
     }
   });
 }
