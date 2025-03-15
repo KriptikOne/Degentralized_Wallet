@@ -95,25 +95,22 @@ export function configureSSL(app: Express): void {
 
   // Special routes for SSL compatibility
   app.use((req, res, next) => {
-    // Handle direct.html as an entry point for Replit mobile
-    if (req.path === '/direct' || req.path === '/direct.html') {
-      return res.sendFile('public/direct.html', { root: process.cwd() });
+    // Skip compatibility checks for static assets and API
+    if (req.path.startsWith('/api/') || 
+        req.path.includes('.') || 
+        req.path === '/replit-check' ||
+        req.path === '/ssl-check') {
+      return next();
     }
 
-    // Handle older direct URL access pattern (?direct=true)
-    if (req.query.direct === 'true' && (req.path === '/' || req.path === '/index.html')) {
-      return res.sendFile('public/direct.html', { root: process.cwd() });
-    }
-
-    // Handle no-ssl entry point
-    if (req.path === '/no-ssl' || req.path === '/no-ssl.html') {
-      return res.sendFile('public/no-ssl.html', { root: process.cwd() });
-    }
-
-    // Detect SSL errors in referer
+    // Only redirect to compatibility pages if there's an actual SSL issue
     const referer = req.headers.referer || '';
-    if (referer.includes('ERR_SSL_PROTOCOL_ERROR')) {
-      return res.sendFile('public/no-ssl.html', { root: process.cwd() });
+    const hasSSLError = referer.includes('ERR_SSL_PROTOCOL_ERROR');
+    
+    if (hasSSLError) {
+      if (req.path === '/' || req.path === '/index.html') {
+        return res.sendFile('public/no-ssl.html', { root: process.cwd() });
+      }
     }
 
     next();
