@@ -49,7 +49,7 @@ export async function setupVite(app: Express, server: Server) {
   // Handle HTML requests after other routes
   app.use("*", async (req, res, next) => {
     // Skip non-GET requests and already handled responses
-    if (req.method !== 'GET' || res.headersSent) {
+    if (req.method !== 'GET' || res.headersSent || req.path.includes('.')) {
       return next();
     }
 
