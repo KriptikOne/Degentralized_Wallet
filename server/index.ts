@@ -327,10 +327,10 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Fixed port configuration
   const PORT = 3001;
+  const FALLBACK_PORTS = [3000, 5000, 8080];
 
-  // Simplified port binding
+  // Function to attempt binding to a specific port
   const attemptBind = (port: number): Promise<number> => {
     return new Promise((resolve, reject) => {
       const tempServer = server.listen(port, "0.0.0.0", () => {
