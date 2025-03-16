@@ -327,11 +327,10 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Primary and fallback ports
-  const PRIMARY_PORT = process.env.PORT ? parseInt(process.env.PORT) : 3001;
-  const FALLBACK_PORTS = [3000, 5000, 8080];
+  // Fixed port configuration
+  const PORT = 3001;
 
-  // Function to attempt binding to a specific port
+  // Simplified port binding
   const attemptBind = (port: number): Promise<number> => {
     return new Promise((resolve, reject) => {
       const tempServer = server.listen(port, "0.0.0.0", () => {
