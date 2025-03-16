@@ -227,37 +227,20 @@ app.use((req, res, next) => {
   next();
 });
 
-// Loading page middleware - show the Doge loading page on first visit
+// Simplified middleware - direct access to main app
 app.use((req, res, next) => {
-  // Skip for API routes, static assets, and the loading page itself
+  // Skip for API routes and static assets
   if (req.path.startsWith('/api/') || 
-      req.path.startsWith('/text/') || 
       req.path.includes('.') || 
-      req.path === '/loading' ||
-      req.path === '/replit-check' ||
-      req.path === '/doge-error' ||
-      req.path === '/mobile-error' ||
-      req.path === '/no-ssl' ||
-      req.path === '/replit-outage' ||
-      req.path === '/ssl-check' ||
-      req.query.loaded === 'true') {
+      req.path === '/text/' ||
+      req.path === '/direct' ||
+      req.path === '/no-ssl') {
     return next();
   }
 
-  // Only show loading page for the root route on first visit
+  // For root path, serve the main app directly
   if (req.path === '/' || req.path === '/index.html') {
-    // Check if this is a direct refresh or back navigation
-    const referer = req.headers.referer || '';
-    const host = req.headers.host || '';
-
-    // If there's a referer from the same host, this is likely a refresh or navigation
-    // rather than initial visit, so we'll skip the loading page
-    if (referer && referer.includes(host)) {
-      return next();
-    }
-
-    // Otherwise show the loading page for first visit
-    return res.redirect('/loading');
+    return next();
   }
 
   next();
