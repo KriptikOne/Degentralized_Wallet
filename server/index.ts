@@ -327,7 +327,7 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  const PORT = 3001;
+  const PRIMARY_PORT = 3001;
   const FALLBACK_PORTS = [3000, 5000, 8080];
 
   // Function to attempt binding to a specific port
