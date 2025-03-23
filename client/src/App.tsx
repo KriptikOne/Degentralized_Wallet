@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { NotificationsProvider } from "@/lib/notifications-context";
+import { WalletProvider } from "@/contexts/wallet-context";
 import { TransactionMonitorInitializer } from "@/components/TransactionMonitorInitializer";
 import { rateService } from "@/lib/rate-service";
 import NotFound from "@/pages/not-found";
@@ -143,9 +144,11 @@ function App() {
     <ThemeProvider defaultTheme="system">
       <QueryClientProvider client={queryClient}>
         <NotificationsProvider>
-          <Router />
-          <TransactionMonitorInitializer />
-          <Toaster />
+          <WalletProvider>
+            <Router />
+            <TransactionMonitorInitializer />
+            <Toaster />
+          </WalletProvider>
         </NotificationsProvider>
       </QueryClientProvider>
     </ThemeProvider>
