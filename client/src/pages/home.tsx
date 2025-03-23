@@ -8,8 +8,8 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { snapService } from "@/lib/snap-service";
 import { useExchangeRate } from "@/lib/rate-service";
-import { RateDisplayDemo } from "@/components/RateDisplayDemo";
 import { DogeThinking } from "@/components/DogeLoader";
+import { useWallet } from "@/contexts/wallet-context";
 
 interface HomeProps {
   setShowGuide: (show: boolean) => void;
@@ -19,6 +19,9 @@ export default function Home({ setShowGuide }: HomeProps) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
+  
+  // Get wallet data from context - moved this up to maintain hook order
+  const { isConnected, address, balance, refreshWalletData } = useWallet();
   
   // Use our rate service hook instead of manual state
   const { rate: dogePrice, isLoading: isRateLoading, update: updateExchangeRate } = useExchangeRate();
@@ -81,44 +84,142 @@ export default function Home({ setShowGuide }: HomeProps) {
   }
 
   const mainWallet = wallets[0];
-
+  
   return (
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 max-w-md w-full mx-auto px-3 sm:px-4 space-y-6 sm:space-y-8 mb-20 pt-4">
-        <div className="text-center space-y-3 sm:space-y-4">
-          <div className="relative">
-            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
-            
-            {/* Current Dogecoin Price */}
-            <div 
-              className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
-              onClick={updateExchangeRate}
-            >
-              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              <span>${dogePrice.toFixed(4)}</span>
-              {isRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
-            </div>
-            
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
-              onClick={handleRefresh}
-              disabled={refreshing}
-            >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            </Button>
-          </div>
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-primary">
-              Ð{mainWallet?.balance.toFixed(3) || "0.000"}
-            </h1>
-            <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
-              ${((mainWallet?.balance || 0) * dogePrice).toFixed(2)} USD
-            </p>
+        {/* Current Dogecoin Price tag - Floating */}
+        <div className="relative text-center">
+          <div 
+            className="bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer absolute right-0 top-0"
+            onClick={updateExchangeRate}
+          >
+            <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            <span>${dogePrice.toFixed(4)}</span>
+            {isRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
           </div>
         </div>
-
+        
+        {/* MetaMask Wallet Section - Dynamic based on connection state */}
+        <div className="bg-card border rounded-lg overflow-hidden shadow-sm">
+          <div className="p-4 sm:p-6 space-y-4">
+            {/* Wallet Header with balance */}
+            <div className="flex justify-between items-start">
+              <div>
+                <h3 className="text-lg font-medium">Your Wallet</h3>
+                <p className="text-sm text-muted-foreground">{mainWallet?.name || "Main Wallet"}</p>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={handleRefresh}
+                disabled={refreshing}
+              >
+                {refreshing ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-4 w-4" />
+                )}
+                <span className="ml-2 hidden sm:inline">Refresh</span>
+              </Button>
+            </div>
+            
+            {/* Wallet Balance Display */}
+            <div className="flex flex-col gap-1">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Address:</span>
+                <span className="text-sm font-mono">
+                  {address ? `${address.substring(0, 8)}...${address.substring(address.length - 4)}` : 
+                  (mainWallet?.address ? `${mainWallet.address.substring(0, 8)}...${mainWallet.address.substring(mainWallet.address.length - 4)}` : "Not connected")}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Balance:</span>
+                <div className="text-right">
+                  <div className="font-bold text-lg">
+                    {balance || (mainWallet?.balance ? mainWallet.balance : "0")} DOGE
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    ${(parseFloat(balance || (mainWallet?.balance?.toString() || "0")) * dogePrice).toFixed(2)} USD
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Action Buttons */}
+            <div className="flex gap-2">
+              <Button 
+                className="flex-1"
+                onClick={() => navigate("/send")}
+              >
+                <Send className="mr-2 h-4 w-4" />
+                Send
+              </Button>
+              <Button 
+                className="flex-1"
+                variant="outline"
+                onClick={() => navigate("/receive")}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Receive
+              </Button>
+            </div>
+          </div>
+          
+          {/* Recent Transactions */}
+          <div className="border-t px-4 py-3 sm:px-6">
+            <div className="flex justify-between items-center mb-3">
+              <h4 className="font-medium text-sm">Recent Transactions</h4>
+              {transactions.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => refetchTransactions()}
+                  className="h-8 px-2"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
+            
+            {transactions.length > 0 ? (
+              <div className="space-y-2">
+                {transactions.slice(0, 3).map((tx) => (
+                  <div 
+                    key={tx.id}
+                    className="flex justify-between items-center py-2 text-sm border-b last:border-0"
+                  >
+                    <div className="flex flex-col">
+                      <span className="font-medium">{tx.type === 'send' ? 'Sent' : 'Received'}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(tx.timestamp).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <span className={tx.type === 'receive' ? 'text-green-600' : 'text-red-600'}>
+                      {tx.type === 'receive' ? '+' : '-'}{tx.amount} DOGE
+                    </span>
+                  </div>
+                ))}
+                
+                {transactions.length > 3 && (
+                  <Button 
+                    variant="ghost" 
+                    className="w-full text-xs" 
+                    onClick={() => navigate("/transactions")}
+                  >
+                    View all {transactions.length} transactions
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-3 text-muted-foreground text-sm">
+                No transactions yet
+              </div>
+            )}
+          </div>
+        </div>
+        
+        {/* Quick Action Buttons */}
         <div className="grid grid-cols-4 gap-2 sm:gap-4">
           {[
             { icon: Send, label: "Send", onClick: () => navigate("/send") },
@@ -137,35 +238,6 @@ export default function Home({ setShowGuide }: HomeProps) {
               <span className="text-xs sm:text-sm">{label}</span>
             </button>
           ))}
-        </div>
-
-        {/* Removed Rate Service Demo Panel */}
-
-        <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
-          <div className="flex items-center">
-            <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400">Transactions</h2>
-          </div>
-          <div className="space-y-3 sm:space-y-4">
-            {[
-              { user: "JoanneisinWonderland", time: "23 days ago", amount: "+0.42" },
-              { user: "Heimdall", time: "a month ago", amount: "+0.001" },
-              { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
-            ].map((tx, i) => (
-              <div key={i} className="flex items-center justify-between p-2 sm:p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
-                <div className="flex flex-col">
-                  <h3 className="font-medium text-sm sm:text-base text-black dark:text-primary overflow-hidden text-ellipsis max-w-[180px]">{tx.user}</h3>
-                  <p className="text-xs sm:text-sm text-black/70 dark:text-primary/70">{tx.time}</p>
-                </div>
-                <div className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
-                  tx.amount.startsWith('+') 
-                    ? 'text-green-500 bg-green-500/10' 
-                    : 'text-red-500 bg-red-500/10'
-                }`}>
-                  {tx.amount}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
