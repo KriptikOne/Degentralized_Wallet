@@ -39,7 +39,21 @@ export function useMetaMaskSnap() {
       setIsInitializing(true);
       setError(null);
 
-      // Use window.ethereum directly to check status
+      // First try using snapService to get wallet address as a simplified check
+      // This benefits from our improved caching and retry mechanisms
+      try {
+        const address = await snapService.getAddress().catch(() => null);
+        if (address) {
+          setIsInstalled(true);
+          setIsConnected(true);
+          setIsInitialized(true);
+          return { isConnected: true, isInstalled: true };
+        }
+      } catch (err) {
+        console.log("Snap service not connected, trying direct check");
+      }
+
+      // Fallback to direct check if snap service fails
       const ethereum = window.ethereum;
       if (!ethereum) {
         // This should not happen as we checked isMetaMaskAvailable
@@ -73,6 +87,16 @@ export function useMetaMaskSnap() {
             setIsConnected(isSnapInstalled);
             setIsInitialized(true);
             
+            // If snap is installed, ensure our keep-alive mechanism is running
+            if (isSnapInstalled) {
+              try {
+                // This will ensure snapService internal connection state is updated
+                await snapService.getAddress().catch(e => console.warn("Could not refresh address:", e));
+              } catch (err) {
+                console.warn("Failed to initialize snapService keep-alive:", err);
+              }
+            }
+            
             return { isConnected: isSnapInstalled, isInstalled: isSnapInstalled };
           } catch (snapError) {
             console.warn('Error checking snap installation:', snapError);
@@ -101,10 +125,30 @@ export function useMetaMaskSnap() {
     }
   }, [isMetaMaskAvailable]);
 
-  // Check status on mount
+  // Check status on mount and set up periodic status check
   useEffect(() => {
     checkStatus();
-  }, [checkStatus]);
+    
+    // Set up a periodic status check to recover from disconnections
+    const statusCheckInterval = setInterval(() => {
+      if (isConnected) {
+        // Only perform lightweight checks if already connected
+        // This will trigger the keep-alive in snapService
+        snapService.getAddress().catch(err => {
+          console.log("Connection check failed, running full status check");
+          checkStatus();
+        });
+      } else if (isInitialized && !isConnected) {
+        // If initialized but disconnected, check again occasionally
+        // This helps recover from temporary disconnections
+        checkStatus();
+      }
+    }, 30000); // Check every 30 seconds
+    
+    return () => {
+      clearInterval(statusCheckInterval);
+    };
+  }, [checkStatus, isConnected, isInitialized]);
 
   /**
    * Connect to MetaMask and install the Snap
@@ -183,35 +227,38 @@ export function useMetaMaskSnap() {
     try {
       setIsInitializing(true);
       
-      // Use window.ethereum directly for disconnection
-      const ethereum = window.ethereum;
-      if (!ethereum) {
-        // This should not happen as we checked isMetaMaskAvailable
-        cleanupState();
-        return;
+      // First use our snap service to handle disconnection properly
+      try {
+        await snapService.disconnectSnap();
+      } catch (snapError) {
+        console.warn('Error disconnecting via snap service:', snapError);
       }
       
-      // First revoke site permissions
-      try {
-        await ethereum.request({
-          method: 'wallet_revokePermissions',
-          params: [{ eth_accounts: {} }],
-        });
-      } catch (permError) {
-        console.warn('Error revoking permissions:', permError);
-      }
-
-      // Then remove the snap
-      try {
-        const snapId = 'npm:@doggyfi-official/kobosu';
-        await ethereum.request({
-          method: 'wallet_requestSnaps',
-          params: {
-            [snapId]: null,
-          },
-        });
-      } catch (snapError) {
-        console.warn('Error removing snap:', snapError);
+      // As a backup, use window.ethereum directly for disconnection
+      const ethereum = window.ethereum;
+      if (ethereum) {
+        // First revoke site permissions
+        try {
+          await ethereum.request({
+            method: 'wallet_revokePermissions',
+            params: [{ eth_accounts: {} }],
+          });
+        } catch (permError) {
+          console.warn('Error revoking permissions:', permError);
+        }
+  
+        // Then remove the snap if needed
+        try {
+          const snapId = 'npm:@doggyfi-official/kobosu';
+          await ethereum.request({
+            method: 'wallet_requestSnaps',
+            params: {
+              [snapId]: null,
+            },
+          });
+        } catch (snapError) {
+          console.warn('Error removing snap:', snapError);
+        }
       }
       
       // Clean up state
