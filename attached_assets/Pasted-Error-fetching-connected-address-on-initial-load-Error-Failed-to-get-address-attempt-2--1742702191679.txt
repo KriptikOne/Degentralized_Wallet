@@ -1,0 +1,77 @@
+Error fetching connected address on initial load: 
+Error {}
+
+Failed to get address (attempt 2) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Failed to get address (attempt 3) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Error fetching connected address on initial load: 
+Error {}
+
+Failed to get address (attempt 2) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Requesting address (attempts remaining: 3)
+Address retrieved successfully: DG2Ypkgq...
+Requesting address (attempts remaining: 2)
+Requesting address (attempts remaining: 1)
+Requesting address (attempts remaining: 2)
+Requesting address (attempts remaining: 1)
+Using cached address: DG2Ypkgq...
+Address retrieved successfully: DG2Ypkgq...
+Using cached address: DG2Ypkgq...
+Requesting balance (attempts remaining: 3)
+Using cached address: DG2Ypkgq...
+Invalid balance format received: 3
+Failed to get balance (attempt 1) 
+Error {}
+
+Using cached address: DG2Ypkgq...
+Requesting balance (attempts remaining: 2)
+Using cached address: DG2Ypkgq...
+Invalid balance format received: 3
+Failed to get balance (attempt 2) 
+Error {}
+
+Using cached address: DG2Ypkgq...
+Requesting balance (attempts remaining: 1)
+Using cached address: DG2Ypkgq...
+Invalid balance format received: 3
+Failed to get balance (attempt 3) 
+Error {}
+
+Failed to fetch DRC-20 balance: 
+Error {}
+
+Using cached address: DG2Ypkgq...
+Exchange rate fetched (source: coingecko-api): $0.168755
+Exchange rate updated: 0.168755
+Using cached address: DG2Ypkgq...
+Exchange rate fetched (source: coingecko-api): $0.168752
+Using cached address: DG2Ypkgq...
+Fee rate updated: 0.0117 DOGE/kB (source: coingecko-api-market)
+Using cached address: DG2Ypkgq...
+Failed to get Dune balances: 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Failed to fetch Dune balances: 
+Error {}
+
+Using cached address: DG2Ypkgq...
+API call for fee rate would happen here in production
+Network fee rate estimate (source: simulation): 0.0458 doge/kB
+Using cached address: DG2Ypkgq...
+Requesting address (attempts remaining: 3)
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}

@@ -208,18 +208,22 @@ export class SnapService {
         });
         
         // Validate the balance format
-        if (typeof balance === 'string') {
-          const numBalance = parseFloat(balance);
+        // Handle both string and numeric balance formats
+        if (balance !== null && balance !== undefined) {
+          // Convert to string if it's a number
+          const balanceStr = typeof balance === 'string' ? balance : String(balance);
+          const numBalance = parseFloat(balanceStr);
+          
           if (!isNaN(numBalance)) {
             console.log(`Balance retrieved successfully: ${numBalance} DOGE`);
             
             // Update cache
             this.cache.balance = {
-              value: balance,
+              value: balanceStr,
               timestamp: Date.now()
             };
             
-            return balance;
+            return balanceStr;
           }
         }
         
