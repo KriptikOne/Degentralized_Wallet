@@ -23,8 +23,10 @@ import {
   DollarSign,
   Key,
   Bot,
-  MousePointer
+  MousePointer,
+  Trash2
 } from "lucide-react";
+import { ResetWalletButton } from "@/components/ResetWalletButton";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,
@@ -2013,6 +2015,36 @@ export default function Settings() {
               
               <div className="text-sm text-muted-foreground mt-4">
                 <p><strong>Note:</strong> Backup files contain sensitive information. Store them securely and never share them with others.</p>
+              </div>
+              
+              {/* Reset Wallet Section */}
+              <div className="border border-destructive/30 rounded-lg p-6 space-y-4 mt-8">
+                <div className="flex items-center gap-2">
+                  <Trash2 className="h-6 w-6 text-destructive" />
+                  <h3 className="text-lg font-medium text-destructive">Reset Wallet State</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Clear all wallet data, connection states, and cached information. This is useful for testing or when you want to start from scratch.
+                </p>
+                
+                <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-md">
+                  <p className="text-sm text-destructive flex items-start gap-2">
+                    <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Warning:</strong> This action will remove all wallet data from your browser.
+                      Make sure you have backed up any important wallet information before proceeding.
+                    </span>
+                  </p>
+                </div>
+                
+                <div className="flex justify-center pt-2">
+                  <ResetWalletButton 
+                    variant="destructive"
+                    size="lg"
+                    showIcon={true}
+                    className="w-full max-w-xs"
+                  />
+                </div>
               </div>
             </CardContent>
           </Card>
