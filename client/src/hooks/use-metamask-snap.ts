@@ -119,18 +119,53 @@ export function useMetaMaskSnap() {
       setIsInitializing(true);
       setError(null);
       
-      // Use the snap service to connect
-      await snapService.connectSnap();
+      // Implement retry logic with exponential backoff
+      let retries = 0;
+      const maxRetries = 3;
+      const baseDelay = 1000; // 1 second base delay
       
-      // Update status after successful connection
-      setIsConnected(true);
-      setIsInstalled(true);
-      setIsInitialized(true);
+      while (retries < maxRetries) {
+        try {
+          // Use the snap service to connect
+          await snapService.connectSnap();
+          
+          // If successful, update status and break out of the loop
+          setIsConnected(true);
+          setIsInstalled(true);
+          setIsInitialized(true);
+          console.log("Dogecoin snap connected successfully!");
+          break;
+        } catch (error: any) {
+          // Check if this is a rate limiting error
+          if (error?.message?.includes("maximum number of requests") || 
+              error?.code === -32603) {
+            retries++;
+            if (retries < maxRetries) {
+              // Calculate delay with exponential backoff
+              const delay = baseDelay * Math.pow(2, retries);
+              console.log(`Rate limit hit, retrying in ${delay}ms... (attempt ${retries}/${maxRetries})`);
+              await new Promise(resolve => setTimeout(resolve, delay));
+              continue;
+            }
+          }
+          
+          // If it's not a rate limiting error or we've hit max retries, throw the error
+          throw error;
+        }
+      }
     } catch (e) {
       console.error('Error connecting to snap:', e);
-      setError(e instanceof Error ? e.message : 'Failed to connect to Dogecoin snap');
+      const errorMessage = e instanceof Error ? e.message : 'Failed to connect to Dogecoin snap';
+      setError(errorMessage);
       setIsConnected(false);
       setIsInstalled(false);
+      
+      // Provide more specific error messages
+      if (errorMessage.includes("maximum number of requests")) {
+        setError("MetaMask is busy processing requests. Please wait a moment and try again.");
+      } else if (errorMessage.includes("User rejected the request")) {
+        setError("Connection rejected. Please allow access to MetaMask to continue.");
+      }
     } finally {
       setIsInitializing(false);
     }

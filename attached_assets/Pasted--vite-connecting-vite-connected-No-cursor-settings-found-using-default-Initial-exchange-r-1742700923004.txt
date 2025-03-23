@@ -1,0 +1,43 @@
+[vite] connecting...
+[vite] connected.
+No cursor settings found, using default
+Initial exchange rate loaded: $0.12
+Initial fee rate loaded: 0.042 DOGE/kB
+Found 8 Dogecoin chains from chainid.network
+Loaded 2167 chains from chainid.network
+Exchange rate updated: $0.168669 (source: coingecko-api)
+Fee rate updated: 0.0117 DOGE/kB (source: coingecko-api-market)
+Requesting MetaMask account access...
+MetaMask connected with account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+Installing Dogecoin snap...
+Dogecoin snap connected successfully!
+Requesting address (attempts remaining: 3)
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Requesting address (attempts remaining: 3)
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Requesting address (attempts remaining: 3)
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+code: -32603
+data: Object
+message: "Exceeds maximum number of requests waiting to be resolved, please try again."
+[[Prototype]]: Object
+
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}
+
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Exceeds maximum number of requests waiting to be resolved, please try again.", data: {…}}

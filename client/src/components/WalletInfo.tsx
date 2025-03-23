@@ -49,25 +49,51 @@ export function WalletInfo() {
   const [isRateLoading, setIsRateLoading] = useState(false);
   const { toast } = useToast();
 
+  // Helper function to add delay between API calls
+  const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
   const fetchWalletInfo = async () => {
     try {
       setLoading(true);
-      console.log("Fetching wallet address...");
+      console.log("Fetching wallet information...");
       
-      // First try to get the address - if this fails, it might mean the wallet isn't properly connected
-      const fetchedAddress = await snapService.getAddress();
-      console.log("Address fetched successfully:", fetchedAddress);
-      setAddress(fetchedAddress);
-
-      // Then fetch the balance with detailed error handling
-      console.log("Fetching wallet balance...");
-      try {
-        const fetchedBalance = await snapService.getBalance();
+      // Use Promise.allSettled to fetch all data in parallel with independent error handling
+      // This prevents one failure from blocking the others
+      const results = await Promise.allSettled([
+        snapService.getAddress(),
+        // Small delay for the second request to avoid rate limiting
+        (async () => {
+          await delay(300);
+          return snapService.getBalance();
+        })(),
+        // Another small delay for the third request
+        (async () => {
+          await delay(600); 
+          return snapService.getTransactions();
+        })()
+      ]);
+      
+      // Handle address result
+      if (results[0].status === 'fulfilled') {
+        const fetchedAddress = results[0].value;
+        console.log("Address retrieved successfully:", fetchedAddress.substring(0, 10) + "...");
+        setAddress(fetchedAddress);
+      } else {
+        console.error("Error fetching address:", results[0].reason);
+        toast({
+          title: "Address Fetch Failed",
+          description: "Could not retrieve your wallet address. Please check your MetaMask connection.",
+          variant: "destructive",
+        });
+      }
+      
+      // Handle balance result
+      if (results[1].status === 'fulfilled') {
+        const fetchedBalance = results[1].value;
         console.log("Balance fetched successfully:", fetchedBalance);
         setBalance(fetchedBalance);
-      } catch (balanceError) {
-        console.error("Error fetching balance:", balanceError);
-        // Don't throw here, continue to fetch transactions
+      } else {
+        console.error("Error fetching balance:", results[1].reason);
         toast({
           title: "Balance Update Failed",
           description: "Could not retrieve your balance, please try again later",
@@ -76,11 +102,10 @@ export function WalletInfo() {
         // Set a placeholder to indicate failure
         setBalance("Error");
       }
-
-      // Finally fetch transactions with their own error handling
-      console.log("Fetching transactions...");
-      try {
-        const fetchedTransactions = await snapService.getTransactions();
+      
+      // Handle transactions result
+      if (results[2].status === 'fulfilled') {
+        const fetchedTransactions = results[2].value;
         console.log("Transactions fetched:", fetchedTransactions?.length || 0);
         
         // Validate transaction data and handle empty arrays gracefully
@@ -95,9 +120,8 @@ export function WalletInfo() {
           console.warn("Invalid transactions data received:", fetchedTransactions);
           setTransactions([]);
         }
-      } catch (txError) {
-        console.error("Error fetching transactions:", txError);
-        // Don't throw here, just show a toast
+      } else {
+        console.error("Error fetching transactions:", results[2].reason);
         toast({
           title: "Transactions Update Failed",
           description: "Could not retrieve your transaction history",

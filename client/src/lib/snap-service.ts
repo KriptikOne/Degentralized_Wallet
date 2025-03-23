@@ -10,8 +10,17 @@ const SNAP_ID = 'npm:@doggyfi-official/kobosu';
 
 export class SnapService {
   private static instance: SnapService;
+  private cache: {
+    address?: { value: string; timestamp: number };
+    balance?: { value: string; timestamp: number };
+    transactions?: { value: any[]; timestamp: number };
+  };
+  // Cache TTL in milliseconds (2 minutes)
+  private readonly CACHE_TTL = 2 * 60 * 1000;
 
-  private constructor() {}
+  private constructor() {
+    this.cache = {};
+  }
 
   static getInstance(): SnapService {
     if (!SnapService.instance) {
@@ -95,6 +104,15 @@ export class SnapService {
 
   // Account and transaction methods
   async getAddress(addressIndex: number = 0): Promise<string> {
+    // Check cache first
+    if (this.cache.address) {
+      const now = Date.now();
+      if (now - this.cache.address.timestamp < this.CACHE_TTL) {
+        console.log(`Using cached address: ${this.cache.address.value.substring(0, 8)}...`);
+        return this.cache.address.value;
+      }
+    }
+    
     const { ethereum } = window;
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
@@ -121,6 +139,13 @@ export class SnapService {
         // Validate the address format
         if (typeof address === 'string' && address.startsWith('D')) {
           console.log(`Address retrieved successfully: ${address.substring(0, 8)}...`);
+          
+          // Update cache
+          this.cache.address = {
+            value: address,
+            timestamp: Date.now()
+          };
+          
           return address;
         }
         
@@ -139,11 +164,26 @@ export class SnapService {
       }
     }
     
-    // If we got here, all retries failed
+    // If we have a cached address and all retries failed, return cached value with warning
+    if (this.cache.address) {
+      console.warn('Using stale cached address after failed refresh');
+      return this.cache.address.value;
+    }
+    
+    // If we got here, all retries failed and we have no cache
     throw lastError || new Error('Failed to get Dogecoin address after multiple attempts');
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
+    // Check cache first
+    if (this.cache.balance) {
+      const now = Date.now();
+      if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
+        console.log(`Using cached balance: ${this.cache.balance.value} DOGE`);
+        return this.cache.balance.value;
+      }
+    }
+    
     const { ethereum } = window;
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
@@ -172,6 +212,13 @@ export class SnapService {
           const numBalance = parseFloat(balance);
           if (!isNaN(numBalance)) {
             console.log(`Balance retrieved successfully: ${numBalance} DOGE`);
+            
+            // Update cache
+            this.cache.balance = {
+              value: balance,
+              timestamp: Date.now()
+            };
+            
             return balance;
           }
         }
@@ -191,31 +238,85 @@ export class SnapService {
       }
     }
     
-    // If we got here, all retries failed
+    // If we have a cached balance and all retries failed, return cached value with warning
+    if (this.cache.balance) {
+      console.warn('Using stale cached balance after failed refresh');
+      return this.cache.balance.value;
+    }
+    
+    // If we got here, all retries failed and we have no cache
     throw lastError || new Error('Failed to get Dogecoin balance after multiple attempts');
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
+    // Check cache first
+    if (this.cache.transactions) {
+      const now = Date.now();
+      if (now - this.cache.transactions.timestamp < this.CACHE_TTL) {
+        console.log(`Using cached transactions: ${this.cache.transactions.value.length} items`);
+        return this.cache.transactions.value;
+      }
+    }
+    
     const { ethereum } = window;
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-    try {
-      const transactions = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'doge_getTransactions',
-            params: { addressIndex }
+    
+    // Add retry logic for more reliable transaction history retrieval
+    let retries = 3;
+    let lastError: Error | null = null;
+    
+    while (retries > 0) {
+      try {
+        console.log(`Requesting transactions (attempts remaining: ${retries})`);
+        const transactions = await ethereum.request({
+          method: 'wallet_invokeSnap',
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: 'doge_getTransactions',
+              params: { addressIndex }
+            }
           }
+        });
+        
+        // Validate the transactions format
+        if (Array.isArray(transactions)) {
+          console.log(`Transactions retrieved successfully: ${transactions.length} items`);
+          
+          // Update cache
+          this.cache.transactions = {
+            value: transactions as any[],
+            timestamp: Date.now()
+          };
+          
+          return transactions as any[];
         }
-      });
-      return transactions as any[];
-    } catch (error) {
-      console.error('Failed to get transactions:', error);
-      throw new Error('Failed to get Dogecoin transactions');
+        
+        console.warn(`Invalid transactions format received:`, transactions);
+        throw new Error('Invalid transactions format received from wallet');
+      } catch (error) {
+        console.error(`Failed to get transactions (attempt ${4-retries})`, error);
+        lastError = error instanceof Error ? error : new Error(String(error));
+        retries--;
+        
+        // If this is the last attempt, don't delay before throwing
+        if (retries > 0) {
+          // Add a small delay between retries with exponential backoff
+          await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, 3-retries))); 
+        }
+      }
     }
+    
+    // If we have cached transactions and all retries failed, return cached value with warning
+    if (this.cache.transactions) {
+      console.warn('Using stale cached transactions after failed refresh');
+      return this.cache.transactions.value;
+    }
+    
+    // If we got here, all retries failed and we have no cache
+    throw lastError || new Error('Failed to get Dogecoin transactions after multiple attempts');
   }
 
   async sendTransaction(toAddress: string, amountInSatoshi: number, addressIndex: number = 0): Promise<string> {
@@ -223,26 +324,52 @@ export class SnapService {
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-    try {
-      const txId = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'doge_makeTransaction',
-            params: {
-              addressIndex,
-              toAddress,
-              amountInSatoshi
+    
+    // Add retry logic for more reliable transaction sending
+    let retries = 3;
+    let lastError: Error | null = null;
+    
+    while (retries > 0) {
+      try {
+        console.log(`Sending transaction (attempts remaining: ${retries})`);
+        const txId = await ethereum.request({
+          method: 'wallet_invokeSnap',
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: 'doge_makeTransaction',
+              params: {
+                addressIndex,
+                toAddress,
+                amountInSatoshi
+              }
             }
           }
+        });
+        
+        // Validate the transaction ID format
+        if (typeof txId === 'string' && txId.length > 0) {
+          console.log(`Transaction sent successfully: ${txId.substring(0, 8)}...`);
+          return txId as string;
         }
-      });
-      return txId as string;
-    } catch (error) {
-      console.error('Failed to send transaction:', error);
-      throw new Error('Failed to send Dogecoin transaction');
+        
+        console.warn(`Invalid transaction ID format received:`, txId);
+        throw new Error('Invalid transaction ID format received from wallet');
+      } catch (error) {
+        console.error(`Failed to send transaction (attempt ${4-retries})`, error);
+        lastError = error instanceof Error ? error : new Error(String(error));
+        retries--;
+        
+        // If this is the last attempt, don't delay before throwing
+        if (retries > 0) {
+          // Add a small delay between retries with exponential backoff
+          await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, 3-retries))); 
+        }
+      }
     }
+    
+    // If we got here, all retries failed
+    throw lastError || new Error('Failed to send Dogecoin transaction after multiple attempts');
   }
 
   // DRC-20 methods
