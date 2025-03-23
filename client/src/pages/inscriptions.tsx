@@ -159,11 +159,8 @@ export default function Inscriptions() {
     return [...realWonkyInscriptions, ...dicebearInscriptions];
   };
   
-  // Create inscriptions for display with pagination (showing 10 per page)
-  const exampleInscriptions: Inscription[] = createWonkyInscriptions();
-
-  // Combine API and example inscriptions
-  const allInscriptions = [...apiInscriptions, ...exampleInscriptions];
+  // No example inscriptions - only show actual inscriptions
+  const allInscriptions = apiInscriptions;
   
   // Pagination logic
   const totalPages = Math.ceil(allInscriptions.length / itemsPerPage);
@@ -352,38 +349,57 @@ export default function Inscriptions() {
         {/* Content */}
         {activeView === "collectibles" && (
           <>
-            <div className="grid grid-cols-2 gap-4">
-              {paginatedInscriptions.map((inscription: Inscription) => (
-                <Card key={inscription.id} className="overflow-hidden">
-                  <CardContent className="p-0">
-                    <AspectRatio ratio={1}>
-                      <div className="relative w-full h-full bg-amber-900/20 flex items-center justify-center overflow-hidden">
-                        {/* Simplified loading/display approach */}
-                        <div className="absolute inset-0 bg-gradient-to-br from-amber-800/30 to-amber-950/30 flex items-center justify-center">
-                          <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
+            {paginatedInscriptions.length > 0 ? (
+              <div className="grid grid-cols-2 gap-4">
+                {paginatedInscriptions.map((inscription: Inscription) => (
+                  <Card key={inscription.id} className="overflow-hidden">
+                    <CardContent className="p-0">
+                      <AspectRatio ratio={1}>
+                        <div className="relative w-full h-full bg-amber-900/20 flex items-center justify-center overflow-hidden">
+                          {/* Simplified loading/display approach */}
+                          <div className="absolute inset-0 bg-gradient-to-br from-amber-800/30 to-amber-950/30 flex items-center justify-center">
+                            <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
+                          </div>
+                          
+                          {/* The image with simple fallback */}
+                          <img
+                            src={inscription.content}
+                            alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                            className="object-cover w-full h-full z-10"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).onerror = null;
+                              (e.target as HTMLImageElement).style.display = "none";
+                            }}
+                          />
                         </div>
-                        
-                        {/* The image with simple fallback */}
-                        <img
-                          src={inscription.content}
-                          alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                          className="object-cover w-full h-full z-10"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).onerror = null;
-                            (e.target as HTMLImageElement).style.display = "none";
-                          }}
-                        />
+                      </AspectRatio>
+                      <div className="p-2">
+                        <h3 className="text-sm font-medium truncate">
+                          {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                        </h3>
                       </div>
-                    </AspectRatio>
-                    <div className="p-2">
-                      <h3 className="text-sm font-medium truncate">
-                        {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                      </h3>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              // Empty state for inscriptions
+              <div className="p-8 text-center border rounded-lg bg-muted/10">
+                <FileUp className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+                <h3 className="text-lg font-medium mb-2">No Inscriptions Yet</h3>
+                <p className="text-muted-foreground mb-4">
+                  Such empty! Create your first inscription to see it here.
+                </p>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setInscribeDialogOpen(true)}
+                >
+                  <FileUp className="h-4 w-4 mr-2" />
+                  Create Inscription
+                </Button>
+              </div>
+            )}
             
             {/* Pagination Controls */}
             {totalPages > 1 && (
@@ -416,47 +432,27 @@ export default function Inscriptions() {
 
         {activeView === "listings" && (
           <div className="space-y-4">
-            <div className="font-medium mb-4">Pezuki on Doge</div>
-            <div className="grid grid-cols-2 gap-4">
-              <Card className="overflow-hidden bg-red-100/10">
-                <CardContent className="p-4">
-                  <AspectRatio ratio={1}>
-                    <img
-                      src="/pezuki.jpg"
-                      alt="Pezuki NFT"
-                      className="object-cover w-full h-full rounded-lg"
-                    />
-                  </AspectRatio>
-                  <div className="mt-2">
-                    <p className="text-sm font-medium">$280.86</p>
-                  </div>
-                </CardContent>
-              </Card>
+            {/* Empty state for listings */}
+            <div className="p-8 text-center border rounded-lg bg-muted/10">
+              <ShoppingCart className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+              <h3 className="text-lg font-medium mb-2">No Listings Yet</h3>
+              <p className="text-muted-foreground mb-4">
+                No inscriptions are currently listed for sale. Check back later!
+              </p>
             </div>
           </div>
         )}
 
         {activeView === "history" && (
           <div className="space-y-4">
-            {[
-              { type: "transfer", asset: "dory", hash: "44...7b" },
-              { type: "receive", asset: "pepe", hash: "da...5e" },
-              { type: "send", asset: "", hash: "7d...7a" }
-            ].map((tx, i) => (
-              <Card key={i}>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-medium capitalize">{tx.type}</div>
-                      <div className="text-sm text-muted-foreground">
-                        Asset: {tx.asset}
-                      </div>
-                    </div>
-                    <div className="text-sm text-muted-foreground">{tx.hash}</div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            {/* Empty state for history */}
+            <div className="p-8 text-center border rounded-lg bg-muted/10">
+              <History className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+              <h3 className="text-lg font-medium mb-2">No Transaction History</h3>
+              <p className="text-muted-foreground mb-4">
+                Your inscription transaction history will appear here once you create or receive some inscriptions.
+              </p>
+            </div>
           </div>
         )}
       </div>

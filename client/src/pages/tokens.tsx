@@ -219,42 +219,10 @@ export default function Tokens() {
     setCreateTokenOpen(true);
   };
   
-  // Sample token data with more tokens to demonstrate pagination
-  const tokenData = [
-    { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%" },
-    { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
-    { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
-    { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" },
-    { name: "WONKY", amount: "35", price: "Đ8,420.69", change: "+14.20%" },
-    { name: "DUNES", amount: "3", price: "Đ12,400.00", change: "+22.50%" },
-    { name: "PZUKI", amount: "42", price: "Đ280.86", change: "+1.50%" },
-    { name: "CHEEMS", amount: "750", price: "Đ490.00", change: "-3.70%" },
-    { name: "HUSKY", amount: "175", price: "Đ245.50", change: "+0.25%" },
-    { name: "TOBI", amount: "1,200", price: "Đ63.45", change: "-2.30%" },
-    { name: "DOGE20", amount: "20,000", price: "Đ15.25", change: "+4.20%" },
-    { name: "SHIBB", amount: "50,000", price: "Đ0.0089", change: "-1.50%" },
-    { name: "PUPS", amount: "2,500", price: "Đ120.35", change: "+8.70%" },
-    { name: "BARK", amount: "8,350", price: "Đ42.00", change: "+1.05%" },
-    { name: "SHIBE", amount: "1,475", price: "Đ320.80", change: "-5.30%" },
-    { name: "COIN", amount: "950", price: "Đ73.60", change: "+2.75%" },
-    { name: "HODL", amount: "600", price: "Đ185.40", change: "+0.90%" },
-    { name: "WOOF", amount: "3,200", price: "Đ17.25", change: "-0.50%" },
-    { name: "MOON", amount: "1,000", price: "Đ520.10", change: "+15.30%" },
-    { name: "DEXT", amount: "5,600", price: "Đ8.75", change: "+0.25%" },
-    { name: "TOSA", amount: "875", price: "Đ135.60", change: "-2.10%" },
-    { name: "AKITA", amount: "2,100", price: "Đ72.35", change: "+3.80%" },
-    { name: "ELON", amount: "15,000", price: "Đ1.25", change: "+0.75%" },
-    { name: "FLOKI", amount: "4,200", price: "Đ35.80", change: "+5.60%" },
-    { name: "SAMO", amount: "750", price: "Đ260.45", change: "-1.20%" },
-    { name: "HOGE", amount: "9,800", price: "Đ4.50", change: "+0.30%" },
-    { name: "CORGI", amount: "1,600", price: "Đ95.20", change: "+2.40%" },
-    { name: "KISHU", amount: "25,000", price: "Đ0.85", change: "-0.15%" },
-    { name: "SHIBX", amount: "7,500", price: "Đ6.30", change: "+1.10%" },
-    { name: "BABYD", amount: "12,000", price: "Đ3.75", change: "-0.90%" }
-  ];
+  // No hardcoded sample tokens - only use API data
   
-  // Use the real token data if available, otherwise use the sample data
-  const tokensToDisplay = drc20Tokens && drc20Tokens.length > 0 ? drc20Tokens : (isLoadingTokens ? [] : tokenData);
+  // Use the real token data from API
+  const tokensToDisplay = drc20Tokens || [];
   
   // Calculate pagination
   const totalPages = Math.ceil(tokensToDisplay.length / tokensPerPage);
@@ -276,7 +244,7 @@ export default function Tokens() {
         {/* Balance Display with Refresh Button */}
         <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg relative">
           <h1 className="text-4xl font-bold mb-1 dark:text-primary font-['CustomFont']">
-            {isLoading ? "Loading..." : `Đ${balances || "0.00"}`}
+            {isLoading ? "Loading..." : <><span className="font-['CustomFont']">Đ</span>{balances || "0.00"}</>}
           </h1>
           <p className="text-muted-foreground">${(parseFloat(balances || "0") * dogePrice).toFixed(2)}</p>
 
@@ -370,7 +338,13 @@ export default function Tokens() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-medium text-black dark:text-primary font-['CustomFont']">{token.price}</p>
+                    <p className="font-medium text-black dark:text-primary font-['CustomFont']">
+                      {token.price && token.price.startsWith('Đ') ? (
+                        <><span className="font-['CustomFont']">Đ</span>{token.price.substring(1)}</>
+                      ) : (
+                        token.price
+                      )}
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       ${(parseFloat(token.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
                     </p>

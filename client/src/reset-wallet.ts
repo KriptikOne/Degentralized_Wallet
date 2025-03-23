@@ -77,6 +77,10 @@ export function resetWalletState() {
   } catch (error) {
     console.error("❌ Error clearing session storage:", error);
   }
+  
+  // Set a flag to indicate that example data should not be shown
+  localStorage.setItem('doge_hide_example_data', 'true');
+  console.log(`🚫 Set flag to hide example data`);
 
   // Clear relevant cookies if any
   const clearCookies = () => {

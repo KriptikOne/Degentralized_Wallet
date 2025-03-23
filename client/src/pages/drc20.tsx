@@ -163,6 +163,8 @@ export default function DRC20() {
     setCreateTokenOpen(true);
     console.log("Mint modal opened, createTokenOpen:", true);
   };
+  
+  // No example data - removed all examples to ensure clean reset
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -205,30 +207,33 @@ export default function DRC20() {
             </Button>
           </div>
 
-          {/* Placeholder token list */}
+          {/* Token list - always show empty state (no examples) */}
           <div className="space-y-2">
-            {[
-              { name: "DOGE", amount: "150", price: "Đ150.00", change: "+1.00%" },
-              { name: "PEPE", amount: "200", price: "Đ4,300.00", change: "+3.45%" }
-            ].map((token) => (
-              <Card key={token.name} className="bg-background">
-                <CardContent className="flex items-center justify-between p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
-                      <SiDogecoin className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium">{token.name}</h3>
-                      <p className="text-sm text-muted-foreground">{token.amount}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-medium">{token.price}</p>
-                    <p className="text-sm text-green-500">{token.change}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            <div className="p-8 text-center border rounded-lg bg-muted/10">
+              <SiDogecoin className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+              <h3 className="text-lg font-medium mb-2">No DRC-20 Tokens Yet</h3>
+              <p className="text-muted-foreground mb-4">
+                Wow, much empty! Deploy or mint your first DRC-20 token to see it here.
+              </p>
+              <div className="flex gap-2 justify-center mt-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={openDeployModal}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Deploy Token
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={openMintModal}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Mint Token
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
