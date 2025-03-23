@@ -216,22 +216,34 @@ export class SnapService {
             method: 'wallet_getSnaps'
           });
           
-          // If snap is still installed, try to remove it
+          // If snap is still installed, try to disconnect it
           if (snaps && (SNAP_ID in snaps)) {
-            // Skip the problematic 'doge_disconnect' method that doesn't exist in current snap version
-            // Instead, just try to remove the snap completely
+            // Try multiple approaches to disconnect the snap
             try {
+              // First try modern method to disconnect snap
               await ethereum.request({
                 method: 'wallet_requestSnaps',
-                params: {
-                  [SNAP_ID]: null
-                }
+                params: { [SNAP_ID]: null }
               });
-              console.log("Snap removal request sent");
-            } catch (snapRemoveError) {
-              console.warn('Error requesting snap removal:', snapRemoveError);
-              // Even if we can't remove the snap, we can still consider ourselves disconnected
-              // from this app's perspective
+              console.log("Snap successfully disconnected");
+            } catch (snapDisconnectError) {
+              console.warn('Error using wallet_requestSnaps to disconnect:', snapDisconnectError);
+              
+              // Try alternate method - invoke snap's disconnect method if available
+              try {
+                await ethereum.request({
+                  method: 'wallet_invokeSnap',
+                  params: { 
+                    snapId: SNAP_ID,
+                    request: { method: 'disconnect' }
+                  }
+                });
+                console.log("Used snap's disconnect method");
+              } catch (alternateError) {
+                console.warn('Error invoking snap disconnect method:', alternateError);
+                // Even if we can't remove the snap, we can still consider ourselves disconnected
+                // from this app's perspective
+              }
             }
           } else {
             console.log("Snap not found, already removed");
@@ -258,14 +270,12 @@ export class SnapService {
     // Clear our connection state
     this.connected = false;
     
-    // Keep the cached address for reconnection but mark it as disconnected
+    // Mark as disconnected and completely clear the cache
     localStorage.setItem('doge_metamask_connected', 'false');
+    localStorage.removeItem('doge_cached_address');
     
-    // Don't clear address cache to allow showing the cached address in the UI
-    // but create a new cache object to remove other data like balances
-    this.cache = {
-      address: this.cache.address // Keep only the address cache
-    };
+    // Clear all cached data
+    this.cache = {};
     
     console.log("Disconnected from MetaMask Snap");
     
