@@ -10,6 +10,7 @@ import { snapService } from "@/lib/snap-service";
 import { useExchangeRate } from "@/lib/rate-service";
 import { RateDisplayDemo } from "@/components/RateDisplayDemo";
 import { DogeThinking } from "@/components/DogeLoader";
+import { useWallet } from "@/contexts/wallet-context";
 
 interface HomeProps {
   setShowGuide: (show: boolean) => void;
@@ -20,38 +21,31 @@ export default function Home({ setShowGuide }: HomeProps) {
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
   
+  // Use the wallet context
+  const {
+    address,
+    balance,
+    isConnected,
+    isLoading: walletLoading,
+    transactions,
+    isTransactionsLoading,
+    refreshWalletData,
+    refreshTransactions
+  } = useWallet();
+  
   // Use our rate service hook instead of manual state
   const { rate: dogePrice, isLoading: isRateLoading, update: updateExchangeRate } = useExchangeRate();
-
-  // Fetch wallet data
-  const { data: wallets = [], isLoading: walletsLoading, refetch: refetchWallets } = useQuery<Wallet[]>({
-    queryKey: ["/api/wallets"],
-  });
-
-  // Fetch transaction data
-  const { data: transactions = [], isLoading: txLoading, refetch: refetchTransactions } = useQuery<Transaction[]>({
-    queryKey: ["/api/wallets/1/transactions"],
-    enabled: wallets.length > 0,
-  });
 
   // Function to refresh wallet data
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      // Update exchange rate and wallet data
+      // Update exchange rate and wallet data from context
       await Promise.all([
         updateExchangeRate(),
-        refetchWallets(), 
-        refetchTransactions()
+        refreshWalletData(),
+        refreshTransactions()
       ]);
-
-      // Try to get balance from snap if available
-      try {
-        const balance = await snapService.getBalance();
-        // We don't update the state here as the query refetch will handle that
-      } catch (err) {
-        console.error("Failed to fetch balance from snap:", err);
-      }
 
       toast({
         title: "Updated",
@@ -68,7 +62,7 @@ export default function Home({ setShowGuide }: HomeProps) {
     }
   };
 
-  if (walletsLoading || txLoading) {
+  if (walletLoading || isTransactionsLoading) {
     return (
       <div className="flex flex-col justify-center items-center min-h-screen gap-4">
         <DogeThinking 
@@ -79,8 +73,6 @@ export default function Home({ setShowGuide }: HomeProps) {
       </div>
     );
   }
-
-  const mainWallet = wallets[0];
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -111,10 +103,10 @@ export default function Home({ setShowGuide }: HomeProps) {
           </div>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold text-primary">
-              Ð{mainWallet?.balance.toFixed(3) || "0.000"}
+              Ð{balance ? parseFloat(balance).toFixed(3) : "0.000"}
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
-              ${((mainWallet?.balance || 0) * dogePrice).toFixed(2)} USD
+              ${(parseFloat(balance || "0") * dogePrice).toFixed(2)} USD
             </p>
           </div>
         </div>
@@ -142,29 +134,57 @@ export default function Home({ setShowGuide }: HomeProps) {
         {/* Removed Rate Service Demo Panel */}
 
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
-          <div className="flex items-center">
+          <div className="flex items-center justify-between">
             <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400">Transactions</h2>
+            {isTransactionsLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
           </div>
           <div className="space-y-3 sm:space-y-4">
-            {[
-              { user: "JoanneisinWonderland", time: "23 days ago", amount: "+0.42" },
-              { user: "Heimdall", time: "a month ago", amount: "+0.001" },
-              { user: "DAedxa...cRVN", time: "a month ago", amount: "-19.847" }
-            ].map((tx, i) => (
-              <div key={i} className="flex items-center justify-between p-2 sm:p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
-                <div className="flex flex-col">
-                  <h3 className="font-medium text-sm sm:text-base text-black dark:text-primary overflow-hidden text-ellipsis max-w-[180px]">{tx.user}</h3>
-                  <p className="text-xs sm:text-sm text-black/70 dark:text-primary/70">{tx.time}</p>
-                </div>
-                <div className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
-                  tx.amount.startsWith('+') 
-                    ? 'text-green-500 bg-green-500/10' 
-                    : 'text-red-500 bg-red-500/10'
-                }`}>
-                  {tx.amount}
-                </div>
+            {transactions && transactions.length > 0 ? (
+              transactions.slice(0, 3).map((tx, i) => {
+                // Format the timestamp
+                const txDate = new Date(tx.time * 1000);
+                const now = new Date();
+                const diffDays = Math.floor((now.getTime() - txDate.getTime()) / (1000 * 60 * 60 * 24));
+                
+                let timeStr = "";
+                if (diffDays === 0) {
+                  timeStr = "Today";
+                } else if (diffDays === 1) {
+                  timeStr = "Yesterday";
+                } else if (diffDays < 30) {
+                  timeStr = `${diffDays} days ago`;
+                } else {
+                  timeStr = `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? 's' : ''} ago`;
+                }
+                
+                // Shortened address or recipient
+                const userStr = tx.address ? 
+                  (tx.address.length > 12 ? `${tx.address.slice(0, 6)}...${tx.address.slice(-4)}` : tx.address) : 
+                  "Unknown";
+                
+                return (
+                  <div key={i} className="flex items-center justify-between p-2 sm:p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+                    <div className="flex flex-col">
+                      <h3 className="font-medium text-sm sm:text-base text-black dark:text-primary overflow-hidden text-ellipsis max-w-[180px]">{userStr}</h3>
+                      <p className="text-xs sm:text-sm text-black/70 dark:text-primary/70">{timeStr}</p>
+                    </div>
+                    <div className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
+                      tx.type === 'received' 
+                        ? 'text-green-500 bg-green-500/10' 
+                        : 'text-red-500 bg-red-500/10'
+                    }`}>
+                      {tx.type === 'received' ? '+' : '-'}{tx.amount}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="text-center p-4 text-black/60 dark:text-white/60 italic">
+                {isTransactionsLoading 
+                  ? "Loading transactions..." 
+                  : "No transactions found"}
               </div>
-            ))}
+            )}
           </div>
         </div>
       </div>

@@ -16,6 +16,8 @@ import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
+import { useWallet } from "@/contexts/wallet-context";
+import { useExchangeRate } from "@/lib/rate-service";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +48,15 @@ export default function Dunes() {
   const [refreshing, setRefreshing] = useState(false);
   const [batchMintEnabled, setBatchMintEnabled] = useState(false);
   const [batchMintCount, setBatchMintCount] = useState("10");
+  
+  // Use wallet context for balance
+  const { balance, isLoading: walletLoading } = useWallet();
+  
+  // Use exchange rate service
+  const { rate: dogePrice, isLoading: isExchangeRateLoading } = useExchangeRate();
+  
+  // Calculate balance as number
+  const balanceValue = parseFloat(balance || "0");
 
   // Deploy Dune state
   const [deployParams, setDeployParams] = useState({
@@ -230,10 +241,13 @@ export default function Dunes() {
       <div className="p-4 mb-6">
         {/* Balance Display with Refresh Button */}
         <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg relative">
+          {/* Show wallet balance from context instead of dune balances that may not work */}
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
-            {isLoading ? "Loading..." : `Đ${duneBalances?.totalBalance || "0.00"}`}
+            {walletLoading ? "Loading..." : `Ð${balanceValue}`}
           </h1>
-          <p className="text-red-500 bg-red-500/10 inline-block px-3 py-1 rounded-full">↓ Đ846.38</p>
+          <p className="text-muted-foreground">
+            ${(balanceValue * dogePrice).toFixed(2)}
+          </p>
 
           <Button 
             variant="ghost" 
@@ -947,12 +961,8 @@ export default function Dunes() {
                 </div>
                 <div className="text-right">
                   <p className="font-medium text-black dark:text-primary">{dune.price}</p>
-                  <p className={`text-sm px-3 py-1 rounded-full ${
-                    dune.change.startsWith('+') 
-                      ? 'text-green-500 bg-green-500/10' 
-                      : 'text-red-500 bg-red-500/10'
-                  }`}>
-                    {dune.change}
+                  <p className="text-sm text-muted-foreground">
+                    ${(parseFloat(dune.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
                   </p>
                 </div>
               </div>

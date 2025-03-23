@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
 import { Send, Plus, Upload, ArrowLeft, CircleHelp, X, Loader2, RefreshCw, Ban, CircleDollarSign, Rocket } from "lucide-react";
+import { useWallet } from "@/contexts/wallet-context";
+import { useExchangeRate } from "@/lib/rate-service";
 import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -71,6 +73,12 @@ export default function Tokens() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Use wallet context for balance
+  const { balance, isLoading: walletLoading } = useWallet();
+  
+  // Use exchange rate service
+  const { rate: dogePrice, isLoading: isExchangeRateLoading } = useExchangeRate();
+  
   // Get DRC-20 balance
   const { data: balances, isLoading, refetch } = useQuery({
     queryKey: ['drc20-balance'],
@@ -243,7 +251,7 @@ export default function Tokens() {
           <h1 className="text-4xl font-bold mb-1 dark:text-primary">
             {isLoading ? "Loading..." : `Đ${balances || "0.00"}`}
           </h1>
-          <p className="text-red-500 bg-red-500/10 inline-block px-3 py-1 rounded-full">↓ Đ846.38</p>
+          <p className="text-muted-foreground">${(parseFloat(balances || "0") * dogePrice).toFixed(2)}</p>
 
           <Button
             variant="ghost"
@@ -325,12 +333,8 @@ export default function Tokens() {
                 </div>
                 <div className="text-right">
                   <p className="font-medium text-black dark:text-primary">{token.price}</p>
-                  <p className={`text-sm px-3 py-1 rounded-full ${
-                    token.change.startsWith('+')
-                      ? 'text-green-500 bg-green-500/10'
-                      : 'text-red-500 bg-red-500/10'
-                  }`}>
-                    {token.change}
+                  <p className="text-sm text-muted-foreground">
+                    ${(parseFloat(token.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
                   </p>
                 </div>
               </div>

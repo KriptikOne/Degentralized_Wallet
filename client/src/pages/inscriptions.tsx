@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useWallet } from "@/contexts/wallet-context";
+import { useExchangeRate } from "@/lib/rate-service";
 
 // Define a specific type for metadata
 interface InscriptionMetadata {
@@ -25,90 +27,20 @@ type View = "collectibles" | "listings" | "history";
 // Function to fetch current recommended network fee rate
 async function fetchCurrentFeeRate(): Promise<number> {
   try {
-    // In a production app, this would call an API for real blockchain data using multiple sources
-    
-    // Check if we have settings for fee estimation
-    const savedSettings = localStorage.getItem("doge_settings");
-    let settings = null;
-    if (savedSettings) {
-      try {
-        settings = JSON.parse(savedSettings);
-      } catch (e) {
-        console.error("Error parsing settings:", e);
-      }
+    // Use wallet context fee rate service directly
+    // This will ensure consistent fee rates across the app
+    const response = await fetch('/api/fee-rate/doge');
+    if (response.ok) {
+      const data = await response.json();
+      console.log(`Fee rate from API: ${data.rate} DOGE/kB (source: ${data.source})`);
+      return data.rate;
     }
     
-    // Check for manual override
-    if (settings?.feeRateSettings?.manualFeeRateOverride) {
-      const manualRate = parseFloat(settings.feeRateSettings.baseFeeRate || "0.042");
-      if (!isNaN(manualRate) && manualRate > 0) {
-        console.log(`Fee rate from manual settings: ${manualRate} doge/kB`);
-        return manualRate;
-      }
-    }
-    
-    // Check for node settings
-    if (settings?.nodeSettings?.feeRate) {
-      const nodeRate = parseFloat(settings.nodeSettings.feeRate);
-      if (!isNaN(nodeRate) && nodeRate > 0) {
-        // Validate that the node rate is reasonable (less than 100 DOGE/kB)
-        // This prevents using extremely high values like 10000 DOGE/kB
-        if (nodeRate < 100) {
-          console.log(`Fee rate from node settings: ${nodeRate} doge/kB`);
-          return nodeRate;
-        } else {
-          console.log(`Node fee rate (${nodeRate} doge/kB) too high, using API rate instead`);
-          // Continue to API-based fee estimation
-        }
-      }
-    }
-    
-    // If we're here, we need to get the rate from external APIs
-    
-    // Try to get fee from multiple APIs - in a production app, this would query real APIs
-    // For now, we're simulating this with a more realistic implementation
-    try {
-      // In a real app, this would try multiple endpoints like:
-      // - API specific to fee estimation services
-      // - Blockchain explorers with fee estimation (blockchair, etc)
-      // - Direct RPC calls to dogecoin nodes
-      // Here we're simulating a successful API response
-      
-      // Return simulated response
-      console.log("API call for fee rate would happen here in production");
-    } catch (error) {
-      console.log("Fee rate API call failed, falling back to simulation");
-    }
-    
-    // For simulation or when APIs fail but simulation is allowed
-    if (settings?.feeRateSettings?.preferSimulatedFeeRate !== false) {
-      // Get base rate from settings or use default
-      const baseRate = parseFloat(settings?.feeRateSettings?.baseFeeRate || "0.042");
-      
-      // Simulate network congestion based on time of day and random factors
-      // Peak hours typically have higher fees
-      const hour = new Date().getHours();
-      let congestionFactor = 1.0;
-      
-      // Simulate peak hours
-      if ((hour >= 8 && hour <= 10) || (hour >= 16 && hour <= 18)) {
-        congestionFactor += 0.05; // 5% higher fees during typical peak hours
-      }
-      
-      // Add random variation for realistic simulation
-      const randomVariation = Math.random() * 0.2 - 0.1; // -10% to +10% variation
-      const simulatedRate = baseRate * congestionFactor * (1 + randomVariation);
-      const recommendedRate = parseFloat(simulatedRate.toFixed(4));
-      
-      console.log(`Network fee rate estimate (source: simulation): ${recommendedRate} doge/kB`);
-      return recommendedRate;
-    }
-    
-    // If all else fails, use a reasonable default
-    return 0.042;
+    // If API fails, use a reasonable default
+    return 0.0117;
   } catch (error) {
     console.error("Error fetching fee rate:", error);
-    return 0.042; // Default fallback rate
+    return 0.0117; // Default fallback rate based on current network
   }
 }
 
@@ -119,6 +51,12 @@ export default function Inscriptions() {
   const { toast } = useToast();
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+  
+  // Use wallet context for balance
+  const { balance, isLoading: walletLoading } = useWallet();
+  
+  // Use exchange rate service
+  const { rate: dogePrice, isLoading: isExchangeRateLoading } = useExchangeRate();
   
   // Dialog states
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
@@ -234,8 +172,14 @@ export default function Inscriptions() {
     currentPage * itemsPerPage
   );
   
-  // Set to a magic number for testing celebration effect
-  const price = 69.420;
+  // Calculate USD value from wallet balance and exchange rate
+  const balanceValue = parseFloat(balance || "0");
+  const walletValueUSD = balanceValue * dogePrice;
+  
+  // This calculated value will replace the hardcoded price
+  const price = walletValueUSD || 0;
+  
+  // For demo purposes we'll keep the PNL static
   const pnl = 39.76;
 
   // Listen for settings changes
@@ -338,8 +282,13 @@ export default function Inscriptions() {
     }
   }, [price]);
 
-  if (isLoading) {
-    return <div>Loading inscriptions...</div>;
+  // Check for loading states from all sources
+  if (isLoading || walletLoading || isExchangeRateLoading) {
+    return (
+      <div className="flex flex-col justify-center items-center min-h-screen gap-4">
+        <div className="animate-pulse">Loading wallet and inscriptions...</div>
+      </div>
+    );
   }
 
   const formattedPNL = formatPNL(pnl);
@@ -352,16 +301,13 @@ export default function Inscriptions() {
           <h1 
             className={cn(
               "text-4xl font-bold transition-colors",
-              isMagicNumber(price) && isBlinking ? "text-primary" : "",
+              isMagicNumber(balanceValue) && isBlinking ? "text-primary" : "",
             )}
           >
-            ${price.toFixed(3)}
+            Ð{balanceValue}
           </h1>
-          <p className={cn(
-            "flex items-center justify-center gap-1",
-            formattedPNL.className
-          )}>
-            {formattedPNL.text}
+          <p className="text-muted-foreground">
+            ${(balanceValue * dogePrice).toFixed(2)}
           </p>
         </div>
 

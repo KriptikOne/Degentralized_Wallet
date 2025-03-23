@@ -15,10 +15,10 @@ interface WalletContextType {
   isDrc20Loading: boolean;
   isDunesLoading: boolean;
   isTransactionsLoading: boolean;
-  refreshWalletData: () => Promise<void>;
-  refreshDRC20Tokens: () => Promise<void>;
-  refreshDuneTokens: () => Promise<void>;
-  refreshTransactions: () => Promise<void>;
+  refreshWalletData: (showToast?: boolean) => Promise<void>;
+  refreshDRC20Tokens: (showToast?: boolean) => Promise<void>;
+  refreshDuneTokens: (showToast?: boolean) => Promise<void>;
+  refreshTransactions: (showToast?: boolean) => Promise<void>;
 }
 
 const WalletContext = createContext<WalletContextType | null>(null);
@@ -43,7 +43,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   // Helper function to add delay between API calls
   const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-  const refreshWalletData = useCallback(async (showToast = true) => {
+  const refreshWalletData = useCallback(async function(showToast = true) {
     try {
       setIsLoading(true);
       console.log("Fetching wallet information...");
@@ -169,7 +169,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [address, balance, toast]);
 
-  const refreshDRC20Tokens = useCallback(async (showToast = true) => {
+  const refreshDRC20Tokens = useCallback(async function(showToast = true) {
     try {
       setIsDrc20Loading(true);
       
@@ -220,7 +220,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [toast]);
 
-  const refreshDuneTokens = useCallback(async (showToast = true) => {
+  const refreshDuneTokens = useCallback(async function(showToast = true) {
     try {
       setIsDunesLoading(true);
       
@@ -324,7 +324,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [toast]);
 
-  const refreshTransactions = useCallback(async (showToast = true) => {
+  const refreshTransactions = useCallback(async function(showToast = true) {
     try {
       setIsTransactionsLoading(true);
       
@@ -512,10 +512,10 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export const useWallet = () => {
+export function useWallet() {
   const context = useContext(WalletContext);
   if (!context) {
     throw new Error('useWallet must be used within a WalletProvider');
   }
   return context;
-};
+}

@@ -218,22 +218,8 @@ export class SnapService {
           
           // If snap is still installed, try to remove it
           if (snaps && (SNAP_ID in snaps)) {
-            // Try to remove the snap
-            try {
-              await ethereum.request({
-                method: 'wallet_invokeSnap',
-                params: {
-                  snapId: SNAP_ID,
-                  request: {
-                    method: 'doge_disconnect'
-                  }
-                }
-              });
-            } catch (snapError) {
-              console.warn('Error disconnecting via snap method:', snapError);
-            }
-            
-            // Also try to remove the snap completely
+            // Skip the problematic 'doge_disconnect' method that doesn't exist in current snap version
+            // Instead, just try to remove the snap completely
             try {
               await ethereum.request({
                 method: 'wallet_requestSnaps',
@@ -241,9 +227,14 @@ export class SnapService {
                   [SNAP_ID]: null
                 }
               });
+              console.log("Snap removal request sent");
             } catch (snapRemoveError) {
-              console.warn('Error removing snap:', snapRemoveError);
+              console.warn('Error requesting snap removal:', snapRemoveError);
+              // Even if we can't remove the snap, we can still consider ourselves disconnected
+              // from this app's perspective
             }
+          } else {
+            console.log("Snap not found, already removed");
           }
         } catch (snapCheckError) {
           console.warn('Error checking installed snaps:', snapCheckError);
@@ -255,6 +246,7 @@ export class SnapService {
             method: 'wallet_revokePermissions',
             params: [{ eth_accounts: {} }]
           });
+          console.log("Permissions revoked successfully");
         } catch (permError) {
           console.warn('Error revoking permissions:', permError);
         }

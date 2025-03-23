@@ -12,6 +12,7 @@ import { secureStorage } from "@/lib/secure-storage";
 import { snapService } from "@/lib/snap-service";
 import { Avatar } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useWallet } from "@/contexts/wallet-context";
 
 export default function Send() {
   const [, navigate] = useLocation();
@@ -24,6 +25,10 @@ export default function Send() {
   const [contacts, setContacts] = useState<any[]>([]);
   const [wallet, setWallet] = useState<any>(null);
   const [savedContact, setSavedContact] = useState(false);
+  
+  // Use wallet context for balance
+  const { balance, isLoading: walletLoading } = useWallet();
+  const walletBalance = parseFloat(balance || "0");
   
   // Exchange rate
   const [dogeToUsdRate, setDogeToUsdRate] = useState(0.12);
@@ -157,11 +162,15 @@ export default function Send() {
   
   // Use max amount available
   const handleUseMax = () => {
-    if (wallet) {
-      const maxAmount = wallet.balance || 0;
-      setAmount(maxAmount.toString());
-      setUsdAmount((maxAmount * dogeToUsdRate).toFixed(2));
-    }
+    // Use wallet balance from context instead of local wallet state
+    setAmount(walletBalance.toString());
+    setUsdAmount((walletBalance * dogeToUsdRate).toFixed(2));
+    
+    // Show available balance toast to user
+    toast({
+      title: "Maximum available balance",
+      description: `Using your full balance of Ð${walletBalance}`,
+    });
   };
 
   // Handle send transaction
@@ -294,6 +303,11 @@ export default function Send() {
           
           <div className="flex justify-center my-8">
             <div className="text-center">
+              {/* Show available balance */}
+              <div className="text-xs text-muted-foreground mb-2">
+                Available: Ð{walletBalance}
+              </div>
+              
               <div className="text-5xl font-bold flex items-center justify-center mb-2">
                 <span className="mr-2 text-primary">Ð</span>
                 <Input
