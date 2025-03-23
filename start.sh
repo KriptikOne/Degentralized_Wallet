@@ -1,8 +1,14 @@
 #!/bin/bash
 
-echo "🔍 Checking for processes on port 5000..."
-# Force kill any processes running on port 5000 to avoid conflicts
-lsof -ti:5000 | xargs -r kill -9 || true
+# Free up ports the app might use
+echo "🚀 Starting DogeWallet Application..."
+echo "Cleaning up existing processes..."
 
-echo "🚀 Starting DogeSeekAI application..."
-npm run dev
+echo "Freeing port 3001..."
+lsof -ti:3001 | xargs -r kill -9 2>/dev/null || true
+
+echo "Freeing port 5000..."
+lsof -ti:5000 | xargs -r kill -9 2>/dev/null || true
+
+echo "Starting application server..."
+PORT=3001 npm run dev
