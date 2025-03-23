@@ -54,12 +54,8 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         setAddress(cachedAddress);
       }
       
-      // Check connection status - both explicit connection and explicit cached mode
+      // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      const explicitCachedMode = localStorage.getItem('doge_connection_status') === 'cached';
-      
-      // We're only truly connected if metamask_connected is true
-      // The 'cached' mode means we have data but aren't actively connected
       setIsConnected(isExplicitlyConnected);
 
       // If not connected, don't try to fetch fresh data
@@ -404,12 +400,8 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       if (cachedAddress) {
         setAddress(cachedAddress);
         
-        // Check connection status - both explicit connection and explicit cached mode
+        // Check connection status
         const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-        const explicitCachedMode = localStorage.getItem('doge_connection_status') === 'cached';
-        
-        // We're only truly connected if metamask_connected is true
-        // The 'cached' mode means we have data but aren't actively connected
         setIsConnected(isExplicitlyConnected);
         
         // Load cached balance

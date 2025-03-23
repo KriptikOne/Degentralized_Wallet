@@ -25,11 +25,9 @@ export function useMetaMaskSnap() {
     setError(null);
     setIsInitialized(false);
     
-    // Don't remove the cached address but set the connection status to cached
-    // This allows us to show the blue indicator and cached data view
-    // localStorage.removeItem('doge_cached_address');
+    // Clear any cached connection state in localStorage
+    localStorage.removeItem('doge_cached_address');
     localStorage.setItem('doge_metamask_connected', 'false');
-    localStorage.setItem('doge_connection_status', 'cached');
     
     // Reset the direct connection flag
     localStorage.removeItem('doge_metamask_direct');
@@ -190,9 +188,6 @@ export function useMetaMaskSnap() {
     
     // Set direct connection flag - this will be used to determine indicator color
     localStorage.setItem('doge_metamask_direct', 'true');
-    
-    // Clear any cached connection status flag when actively connecting
-    localStorage.removeItem('doge_connection_status');
 
     try {
       setIsInitializing(true);

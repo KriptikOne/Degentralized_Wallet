@@ -50,20 +50,12 @@ export default function ConnectWallet() {
       setLastConnectionTime(parseInt(lastConnected, 10));
     }
     
-    // Check explicitly for cached mode from localStorage
-    const explicitCachedMode = localStorage.getItem('doge_connection_status') === 'cached';
-    
     if (savedAddress) {
       setCachedAddress(savedAddress);
       
-      // If we're in cached mode and not connected, set the appropriate state
-      if ((!isConnected && !isInitializing) || explicitCachedMode) {
+      // If we have a cached address but no active connection, mark as cached state
+      if (!isConnected && !isInitializing) {
         setConnectionStatus('cached');
-        
-        // Ensure the cached status persists
-        if (explicitCachedMode) {
-          localStorage.setItem('doge_connection_status', 'cached');
-        }
       }
     }
     
@@ -211,14 +203,7 @@ export default function ConnectWallet() {
       setConnectionStatus('connecting');
     } else if (cachedAddress && !isConnected && !isInitializing) {
       // If we have a cached address but no active connection
-      // Also check if disconnection happened via header and we have an explicit cached mode flag
-      const explicitCachedMode = localStorage.getItem('doge_connection_status') === 'cached';
       setConnectionStatus('cached');
-      
-      // If we're in explicitly cached mode from header disconnection, make sure the flag persists
-      if (explicitCachedMode) {
-        localStorage.setItem('doge_connection_status', 'cached');
-      }
     }
   }, [isConnected, error, isInitializing, cachedAddress]);
 

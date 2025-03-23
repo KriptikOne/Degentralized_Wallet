@@ -103,23 +103,6 @@ export default function NavHeader() {
     try {
       // First check the status, then disconnect
       await metamaskSnap.checkStatus();
-      
-      // Make sure we have a cached address BEFORE disconnecting
-      let cachedAddress;
-      try {
-        cachedAddress = await snapService.getAddress().catch(e => null);
-      } catch (e) {
-        console.log("Could not cache address before disconnecting");
-      }
-      
-      // If we have a cached address, save it in localStorage
-      if (cachedAddress) {
-        localStorage.setItem('doge_cached_address', cachedAddress);
-        // Explicitly set connection to cached mode
-        localStorage.setItem('doge_connection_status', 'cached');
-      }
-      
-      // Now disconnect
       await metamaskSnap.disconnectSnap();
       setDisconnectDialogOpen(false);
       setConnectedAddress(null);
@@ -128,10 +111,6 @@ export default function NavHeader() {
         title: "Success",
         description: "Wallet disconnected successfully",
       });
-      
-      // Make sure to set the connection status again right before navigation
-      // This ensures it's available when the connect page loads
-      localStorage.setItem('doge_connection_status', 'cached');
       
       // Navigate to the connect page with details=true to show the cached address view
       // This ensures consistent behavior with the red disconnect button
@@ -212,13 +191,8 @@ export default function NavHeader() {
                   title="Wallet Options" 
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
-                  {/* Show green light when actively connected */}
                   {isConnected && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
-                  )}
-                  {/* Show blue light when in cached mode (address available but not connected) */}
-                  {!isConnected && localStorage.getItem('doge_connection_status') === 'cached' && localStorage.getItem('doge_cached_address') && (
-                    <div className="w-2 h-2 bg-blue-500 rounded-full absolute top-2 right-2" />
+                    <div className={`w-2 h-2 ${localStorage.getItem('doge_metamask_direct') === 'true' ? 'bg-green-500' : 'bg-blue-500'} rounded-full absolute top-2 right-2`} />
                   )}
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
