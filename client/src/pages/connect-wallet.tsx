@@ -1,44 +1,119 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMetaMaskSnap } from "@/hooks/use-metamask-snap";
-import { AlertTriangle, Download, Loader2, RefreshCw, Shield, Wallet } from "lucide-react";
+import { AlertTriangle, Download, InfoIcon, Loader2, RefreshCw, Shield, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
 
 export default function ConnectWallet() {
-  const { isConnected, isInstalled, error, isInitializing, connectSnap, disconnectSnap } = useMetaMaskSnap();
+  const { isConnected, isInstalled, error, isInitializing, connectSnap, disconnectSnap, checkStatus } = useMetaMaskSnap();
   const [seedPhrase, setSeedPhrase] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [reconnectAttempts, setReconnectAttempts] = useState(0);
   const [isReconnecting, setIsReconnecting] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
+  const [connectionStatus, setConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'error' | 'cached'>('idle');
   const [cachedAddress, setCachedAddress] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState<string | null>(null);
+  const [isMetaMaskAvailable, setIsMetaMaskAvailable] = useState<boolean>(false);
+  const [lastConnectionTime, setLastConnectionTime] = useState<number | null>(null);
   const { toast } = useToast();
 
-  // Check for cached address on page load
+  // Check for cached wallet data and MetaMask availability on page load
   useEffect(() => {
+    const checkMetaMaskAvailability = () => {
+      const hasMetaMask = typeof window !== 'undefined' && window.ethereum !== undefined;
+      setIsMetaMaskAvailable(hasMetaMask);
+      return hasMetaMask;
+    };
+
     const savedAddress = localStorage.getItem('doge_cached_address');
+    const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    const lastConnected = localStorage.getItem('doge_last_connected');
+    
+    if (lastConnected) {
+      setLastConnectionTime(parseInt(lastConnected, 10));
+    }
+    
     if (savedAddress) {
       setCachedAddress(savedAddress);
+      
+      // If we have a cached address but no active connection, mark as cached state
+      if (!isConnected && !isInitializing) {
+        setConnectionStatus('cached');
+      }
     }
-  }, []);
+    
+    // Set up listener for connection events
+    const handleConnectionEvent = () => {
+      console.log("Connection event detected");
+      checkStatus();
+      
+      // Update last connection time
+      const now = Date.now();
+      localStorage.setItem('doge_last_connected', now.toString());
+      setLastConnectionTime(now);
+      
+      // Fetch address and balance
+      setTimeout(async () => {
+        try {
+          const address = await snapService.getAddress();
+          if (address) {
+            setCachedAddress(address);
+            
+            // Try to get balance
+            try {
+              const balance = await snapService.getBalance();
+              if (balance) {
+                setWalletBalance(balance);
+              }
+            } catch (balanceErr) {
+              console.warn("Could not fetch balance after connection:", balanceErr);
+            }
+          }
+        } catch (err) {
+          console.warn("Could not fetch address after connection event:", err);
+        }
+      }, 1000);
+    };
+    
+    window.addEventListener('metamaskConnected', handleConnectionEvent);
+    
+    // If MetaMask is available and we have a cached connection, try to verify it
+    if (checkMetaMaskAvailability() && isExplicitlyConnected && savedAddress) {
+      setConnectionStatus('cached');
+      
+      // Try to verify connection status silently
+      checkStatus();
+    }
+    
+    return () => {
+      window.removeEventListener('metamaskConnected', handleConnectionEvent);
+    };
+  }, [isConnected, isInitializing, checkStatus]);
   
-  // Auto-reconnect logic
+  // Auto-reconnect logic (limited attempts, only when explicitly needed)
   useEffect(() => {
-    if (error && !isConnected && reconnectAttempts < 3 && !isReconnecting) {
+    if (error && !isConnected && reconnectAttempts < 2 && !isReconnecting) {
+      // Don't auto-reconnect if the error appears to be user rejection
+      if (error.includes("rejected") || error.includes("denied") || error.includes("cancelled")) {
+        console.log("Not attempting auto-reconnect for user rejection error");
+        return;
+      }
+      
       const attemptReconnect = async () => {
         setIsReconnecting(true);
         setConnectionStatus('connecting');
-        console.log(`Attempting auto-reconnect (attempt ${reconnectAttempts + 1}/3)...`);
+        console.log(`Attempting auto-reconnect (attempt ${reconnectAttempts + 1}/2)...`);
         
         try {
           // First try to disconnect (cleanup) then reconnect
           await disconnectSnap();
           // Small delay before reconnecting
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          await new Promise(resolve => setTimeout(resolve, 1500));
           await connectSnap();
           
           // Verify connection by requesting address
@@ -47,8 +122,25 @@ export default function ConnectWallet() {
             if (address) {
               console.log("Reconnection successful, address verified:", address);
               setConnectionStatus('connected');
+              setCachedAddress(address);
+              
+              // Update last connection time
+              const now = Date.now();
+              localStorage.setItem('doge_last_connected', now.toString());
+              setLastConnectionTime(now);
+              
               // Reset reconnect attempts on success
               setReconnectAttempts(0);
+              
+              // Try to get balance
+              try {
+                const balance = await snapService.getBalance();
+                if (balance) {
+                  setWalletBalance(balance);
+                }
+              } catch (balanceErr) {
+                console.warn("Could not fetch balance after reconnection:", balanceErr);
+              }
             }
           } catch (verifyErr) {
             console.error("Reconnection appeared successful but address verification failed:", verifyErr);
@@ -67,7 +159,7 @@ export default function ConnectWallet() {
       // Don't reconnect immediately - give a short delay
       const timer = setTimeout(() => {
         attemptReconnect();
-      }, 2000);
+      }, 3000);
       
       return () => clearTimeout(timer);
     }
@@ -77,12 +169,62 @@ export default function ConnectWallet() {
   useEffect(() => {
     if (isConnected) {
       setConnectionStatus('connected');
+      
+      // Update last connection time on successful connection
+      const now = Date.now();
+      localStorage.setItem('doge_last_connected', now.toString());
+      setLastConnectionTime(now);
+      
+      // Fetch the balance when connected
+      if (cachedAddress) {
+        snapService.getBalance()
+          .then(balance => {
+            setWalletBalance(balance);
+          })
+          .catch(err => {
+            console.warn("Failed to fetch balance after connection:", err);
+          });
+      }
     } else if (error) {
       setConnectionStatus('error');
     } else if (isInitializing) {
       setConnectionStatus('connecting');
+    } else if (cachedAddress && !isConnected && !isInitializing) {
+      // If we have a cached address but no active connection
+      setConnectionStatus('cached');
     }
-  }, [isConnected, error, isInitializing]);
+  }, [isConnected, error, isInitializing, cachedAddress]);
+
+  // Format the balance for display
+  const formatBalance = (balanceStr: string | null): string => {
+    if (!balanceStr) return '0';
+    
+    try {
+      const balance = parseFloat(balanceStr);
+      return balance.toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 8
+      });
+    } catch {
+      return balanceStr;
+    }
+  };
+  
+  // Format the last connection time
+  const formatLastConnected = (timestamp: number | null): string => {
+    if (!timestamp) return 'Never';
+    
+    const now = Date.now();
+    const diffMs = now - timestamp;
+    const diffMins = Math.floor(diffMs / (1000 * 60));
+    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+    if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
+    return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
+  };
 
   const handleImportWallet = async () => {
     if (!seedPhrase.trim()) {
@@ -120,6 +262,21 @@ export default function ConnectWallet() {
           if (address) {
             localStorage.setItem('doge_cached_address', address);
             setCachedAddress(address);
+            
+            // Update last connection time
+            const now = Date.now();
+            localStorage.setItem('doge_last_connected', now.toString());
+            setLastConnectionTime(now);
+            
+            // Try to get balance
+            try {
+              const balance = await snapService.getBalance();
+              if (balance) {
+                setWalletBalance(balance);
+              }
+            } catch (balanceErr) {
+              console.warn("Could not fetch balance after import:", balanceErr);
+            }
           }
         } catch (err) {
           console.error(`Address fetch attempt ${attempts} failed:`, err);
@@ -161,6 +318,9 @@ export default function ConnectWallet() {
               {isConnected && (
                 <div className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-green-500 border border-white" />
               )}
+              {connectionStatus === 'cached' && !isConnected && (
+                <div className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-blue-500 border border-white" />
+              )}
               {isReconnecting && (
                 <div className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-yellow-500 border border-white animate-pulse" />
               )}
@@ -189,8 +349,19 @@ export default function ConnectWallet() {
               <AlertTitle className="text-yellow-700 dark:text-yellow-300">Connecting...</AlertTitle>
               <AlertDescription className="text-yellow-600 dark:text-yellow-400 text-sm">
                 {isReconnecting 
-                  ? `Reconnection attempt ${reconnectAttempts + 1}/3 in progress...` 
+                  ? `Reconnection attempt ${reconnectAttempts + 1}/2 in progress...` 
                   : "Establishing connection to MetaMask..."}
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          {connectionStatus === 'cached' && !isConnected && !error && (
+            <Alert className="bg-blue-50 border-blue-200 dark:bg-blue-950 dark:border-blue-900">
+              <RefreshCw className="h-4 w-4 text-blue-500" />
+              <AlertTitle className="text-blue-700 dark:text-blue-300">Wallet Data Available</AlertTitle>
+              <AlertDescription className="text-blue-600 dark:text-blue-400 text-sm">
+                Your wallet appears to be disconnected but we have cached data. 
+                Click Connect to access your wallet.
               </AlertDescription>
             </Alert>
           )}
@@ -201,30 +372,52 @@ export default function ConnectWallet() {
               <AlertTitle className="text-red-700 dark:text-red-300">Connection Error</AlertTitle>
               <AlertDescription className="text-red-600 dark:text-red-400 text-sm space-y-2">
                 <p>{error}</p>
-                {reconnectAttempts >= 3 && (
-                  <p className="text-xs">Auto-reconnect failed after multiple attempts. Please try manually reconnecting.</p>
+                {reconnectAttempts >= 2 && (
+                  <p className="text-xs mt-1">Auto-reconnect failed after multiple attempts. Please try manually reconnecting.</p>
                 )}
               </AlertDescription>
             </Alert>
           )}
           
-          {/* Cached address indicator */}
-          {cachedAddress && !isConnected && (
-            <Alert className="bg-blue-50 border-blue-200 dark:bg-blue-950 dark:border-blue-900">
-              <RefreshCw className="h-4 w-4 text-blue-500" />
-              <AlertTitle className="text-blue-700 dark:text-blue-300">Cached Wallet Data Available</AlertTitle>
-              <AlertDescription className="text-blue-600 dark:text-blue-400 text-sm">
-                <p>Address: {cachedAddress.substring(0, 10)}...</p>
-                <p className="text-xs mt-1">Reconnect to access your wallet</p>
+          {!isMetaMaskAvailable && (
+            <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900">
+              <InfoIcon className="h-4 w-4 text-amber-500" />
+              <AlertTitle className="text-amber-700 dark:text-amber-300">MetaMask Not Detected</AlertTitle>
+              <AlertDescription className="text-amber-600 dark:text-amber-400 text-sm">
+                Please install MetaMask extension to use this feature.
               </AlertDescription>
             </Alert>
           )}
 
+          {/* Wallet details section */}
+          {cachedAddress && (
+            <div className="mt-2 p-3 bg-muted/30 rounded-md space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">Wallet Address</p>
+                {lastConnectionTime && (
+                  <p className="text-xs text-muted-foreground">Last connected: {formatLastConnected(lastConnectionTime)}</p>
+                )}
+              </div>
+              <p className="text-xs font-mono break-all">{cachedAddress}</p>
+              
+              {walletBalance && (
+                <div className="mt-2">
+                  <Separator className="my-2" />
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium">Balance</p>
+                    <p className="text-sm font-semibold">{formatBalance(walletBalance)} DOGE</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Connect/Disconnect button */}
           <Button
-            className="w-full"
+            className="w-full mt-2"
             onClick={isConnected ? disconnectSnap : connectSnap}
-            disabled={isInitializing || isReconnecting}
+            disabled={isInitializing || isReconnecting || !isMetaMaskAvailable}
+            variant={isConnected ? "outline" : "default"}
           >
             {isInitializing || isReconnecting ? (
               <>
@@ -233,8 +426,8 @@ export default function ConnectWallet() {
               </>
             ) : isConnected ? (
               "Disconnect MetaMask"
-            ) : !isInstalled && !error ? (
-              "Connect MetaMask"
+            ) : connectionStatus === 'cached' ? (
+              "Reconnect to MetaMask"
             ) : (
               <>
                 {error ? "Retry Connection" : "Connect MetaMask"}
@@ -242,29 +435,29 @@ export default function ConnectWallet() {
             )}
           </Button>
 
-          {!isInstalled && !isInitializing && !error && (
-            <p className="text-sm text-muted-foreground text-center">
-              Please install MetaMask and the Dogecoin Snap to continue
-            </p>
-          )}
-          
-          {/* Connection details when connected */}
-          {isConnected && cachedAddress && (
-            <div className="mt-4 p-3 bg-muted/50 rounded-md">
-              <p className="text-sm font-medium">Connected Address</p>
-              <p className="text-xs font-mono break-all mt-1">{cachedAddress}</p>
+          {!isMetaMaskAvailable && (
+            <div className="flex justify-center">
+              <a 
+                href="https://metamask.io/download/" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-sm text-primary underline underline-offset-4 hover:text-primary/80"
+              >
+                Download MetaMask
+              </a>
             </div>
           )}
           
           {/* Troubleshooting tips */}
-          {error && reconnectAttempts >= 2 && (
-            <div className="mt-2 text-xs text-muted-foreground space-y-1">
-              <p className="font-medium">Troubleshooting Tips:</p>
+          {(error || (!isConnected && connectionStatus !== 'idle')) && (
+            <div className="mt-2 text-xs text-muted-foreground space-y-1 p-2 border border-muted rounded-md">
+              <p className="font-medium">Connection Tips:</p>
               <ul className="list-disc pl-4 space-y-1">
-                <li>Ensure MetaMask is unlocked</li>
-                <li>Try refreshing the page</li>
-                <li>Check if the Dogecoin Snap is installed in MetaMask</li>
-                <li>Try disconnecting and reconnecting manually</li>
+                <li>Ensure MetaMask is unlocked in your browser</li>
+                <li>Check if you've approved the connection in MetaMask</li>
+                <li>Try refreshing the page if MetaMask is open but not responding</li>
+                {reconnectAttempts > 0 && <li>Check if the Dogecoin Snap is installed in MetaMask</li>}
+                {reconnectAttempts > 1 && <li>Try restarting your browser if issues persist</li>}
               </ul>
             </div>
           )}
@@ -293,7 +486,7 @@ export default function ConnectWallet() {
             
             <Input
               type="text"
-              placeholder="Enter your seed phrase"
+              placeholder="Enter your seed phrase (usually 12 words separated by spaces)"
               value={seedPhrase}
               onChange={(e) => setSeedPhrase(e.target.value)}
             />

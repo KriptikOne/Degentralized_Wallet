@@ -517,8 +517,63 @@ export function WalletInfo() {
     return () => clearInterval(interval);
   }, [toast]);
 
+  // Initialize with checking for cached data first
   useEffect(() => {
+    // Initialize with cached data for immediate display
+    const loadCachedData = () => {
+      // Check for cached address first
+      const cachedAddress = localStorage.getItem('doge_cached_address');
+      if (cachedAddress) {
+        setAddress(cachedAddress);
+        
+        // Also check for cached balance
+        const cachedBalance = localStorage.getItem('doge_cached_balance');
+        const cachedTimestamp = localStorage.getItem('doge_cached_balance_timestamp');
+        
+        if (cachedBalance && cachedTimestamp) {
+          const age = Date.now() - parseInt(cachedTimestamp);
+          const ONE_HOUR = 60 * 60 * 1000;
+          
+          if (age < ONE_HOUR) {
+            console.log("Using cached balance on page load:", cachedBalance);
+            setBalance(cachedBalance);
+          }
+        }
+        
+        // Also check for cached transactions
+        const cachedTransactionsJson = localStorage.getItem('doge_cached_transactions');
+        if (cachedTransactionsJson) {
+          try {
+            const cachedTransactions = JSON.parse(cachedTransactionsJson);
+            if (Array.isArray(cachedTransactions)) {
+              console.log("Using cached transactions on page load");
+              setTransactions(cachedTransactions);
+            }
+          } catch (err) {
+            console.warn("Could not parse cached transactions:", err);
+          }
+        }
+      }
+    };
+    
+    // First load any available cached data for instant display
+    loadCachedData();
+    
+    // Then fetch the latest data (if available)
     fetchWalletInfo();
+    
+    // Listen for metamask connection events
+    const handleConnectionEvent = () => {
+      console.log("MetaMask connection event detected in WalletInfo, refreshing data");
+      // Slight delay to ensure connection is fully established
+      setTimeout(() => fetchWalletInfo(), 1000);
+    };
+    
+    window.addEventListener('metamaskConnected', handleConnectionEvent);
+    
+    return () => {
+      window.removeEventListener('metamaskConnected', handleConnectionEvent);
+    };
   }, []);
 
   return (

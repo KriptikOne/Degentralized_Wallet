@@ -127,23 +127,40 @@ export function useMetaMaskSnap() {
 
   // Check status on mount and set up periodic status check
   useEffect(() => {
-    checkStatus();
+    // Instead of checking status immediately on mount, just set initialized status
+    // This prevents the unwanted auto-connection attempts
+    setIsInitialized(true);
     
-    // Set up a periodic status check to recover from disconnections
+    // Set up a controlled periodic status check to recover only from verified disconnections
+    // But only if previously connected and now initialized
     const statusCheckInterval = setInterval(() => {
+      // Only perform checks if user has explicitly connected before
       if (isConnected) {
-        // Only perform lightweight checks if already connected
-        // This will trigger the keep-alive in snapService
-        snapService.getAddress().catch(err => {
-          console.log("Connection check failed, running full status check");
-          checkStatus();
-        });
-      } else if (isInitialized && !isConnected) {
-        // If initialized but disconnected, check again occasionally
-        // This helps recover from temporary disconnections
-        checkStatus();
+        // Use a passive check - don't trigger any MetaMask popups or errors
+        const checkCurrentStatus = async () => {
+          try {
+            // Use a cached address if available (this won't trigger MetaMask popup)
+            const cachedAddress = localStorage.getItem('doge_cached_address');
+            if (cachedAddress) {
+              // We have a cached address, assume connection is still valid
+              return;
+            }
+            
+            // Only do a lightweight check if needed
+            await snapService.getAddress().catch(() => {
+              // Only log this, don't trigger a full checkStatus which can cause UI disruption
+              console.log("Connection check failed, but not triggering reconnection");
+            });
+          } catch (err) {
+            // Ignore errors to prevent excessive reconnection attempts
+            console.warn("Connection check error:", err);
+          }
+        };
+        
+        // Run the passive check
+        checkCurrentStatus();
       }
-    }, 30000); // Check every 30 seconds
+    }, 60000); // Check less frequently - every 60 seconds
     
     return () => {
       clearInterval(statusCheckInterval);

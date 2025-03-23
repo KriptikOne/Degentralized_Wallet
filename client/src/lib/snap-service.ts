@@ -77,7 +77,10 @@ export class SnapService {
 
   // Connect and import wallet methods
   async connectSnap(): Promise<void> {
-    if (this.connected) {
+    // Check connection status in both local state and localStorage
+    const storedConnection = localStorage.getItem('doge_metamask_connected') === 'true';
+    
+    if (this.connected && storedConnection) {
       console.log("Already connected to MetaMask");
       return;
     }
@@ -90,8 +93,9 @@ export class SnapService {
     try {
       console.log("Requesting MetaMask account access...");
       
-      // Clear previous cache when reconnecting
-      this.cache = {};
+      // Keep the address cache but clear other values when reconnecting
+      const addressCache = this.cache.address;
+      this.cache = { address: addressCache };
       
       // First request account access - this is essential before requesting snap installation
       const accounts = await ethereum.request({
@@ -113,18 +117,23 @@ export class SnapService {
         }
       });
       
-      // Set connected state
+      // Set connected state in both memory and localStorage
       this.connected = true;
+      localStorage.setItem('doge_metamask_connected', 'true');
       
       // Add event listener for disconnect events
       window.addEventListener('metamaskDisconnected', () => {
         console.log("MetaMask disconnected event received");
         this.connected = false;
-        this.cache = {}; // Clear cache on disconnect
+        localStorage.setItem('doge_metamask_connected', 'false');
+        this.cache = { address: this.cache.address }; // Keep address but clear other cache
       });
       
-      // Set up periodic ping to keep connection alive (every 50 seconds)
+      // Set up periodic ping to keep connection alive
       this.setupConnectionKeepAlive();
+      
+      // Emit a connection event for other components to listen to
+      window.dispatchEvent(new CustomEvent('metamaskConnected'));
       
       console.log("Dogecoin snap connected successfully!");
       
@@ -197,9 +206,74 @@ export class SnapService {
       this._keepAliveInterval = null;
     }
     
-    // Clear connection state and cache
+    // Actually try to disconnect from MetaMask first
+    try {
+      const { ethereum } = window;
+      if (ethereum) {
+        // First check if the snap is still installed
+        try {
+          const snaps: any = await ethereum.request({
+            method: 'wallet_getSnaps'
+          });
+          
+          // If snap is still installed, try to remove it
+          if (snaps && (SNAP_ID in snaps)) {
+            // Try to remove the snap
+            try {
+              await ethereum.request({
+                method: 'wallet_invokeSnap',
+                params: {
+                  snapId: SNAP_ID,
+                  request: {
+                    method: 'doge_disconnect'
+                  }
+                }
+              });
+            } catch (snapError) {
+              console.warn('Error disconnecting via snap method:', snapError);
+            }
+            
+            // Also try to remove the snap completely
+            try {
+              await ethereum.request({
+                method: 'wallet_requestSnaps',
+                params: {
+                  [SNAP_ID]: null
+                }
+              });
+            } catch (snapRemoveError) {
+              console.warn('Error removing snap:', snapRemoveError);
+            }
+          }
+        } catch (snapCheckError) {
+          console.warn('Error checking installed snaps:', snapCheckError);
+        }
+        
+        // Also revoke site permissions
+        try {
+          await ethereum.request({
+            method: 'wallet_revokePermissions',
+            params: [{ eth_accounts: {} }]
+          });
+        } catch (permError) {
+          console.warn('Error revoking permissions:', permError);
+        }
+      }
+    } catch (error) {
+      console.warn('Error during disconnection process:', error);
+    }
+    
+    // Clear our connection state
     this.connected = false;
-    this.cache = {};
+    
+    // Keep the cached address for reconnection but mark it as disconnected
+    localStorage.setItem('doge_metamask_connected', 'false');
+    
+    // Don't clear address cache to allow showing the cached address in the UI
+    // but create a new cache object to remove other data like balances
+    this.cache = {
+      address: this.cache.address // Keep only the address cache
+    };
     
     console.log("Disconnected from MetaMask Snap");
     
@@ -231,13 +305,40 @@ export class SnapService {
 
   // Account and transaction methods
   async getAddress(addressIndex: number = 0): Promise<string> {
-    // Check cache first
+    // Always check for localStorage cached address first, regardless of internal cache
+    const localStorageAddress = localStorage.getItem('doge_cached_address');
+    if (localStorageAddress) {
+      // Update our internal cache with this address if needed
+      if (!this.cache.address || this.cache.address.value !== localStorageAddress) {
+        this.cache.address = {
+          value: localStorageAddress,
+          timestamp: Date.now()
+        };
+      }
+      
+      console.log(`Using cached address: ${localStorageAddress.substring(0, 8)}...`);
+      return localStorageAddress;
+    }
+    
+    // Check internal cache
     if (this.cache.address) {
       const now = Date.now();
       if (now - this.cache.address.timestamp < this.CACHE_TTL) {
         console.log(`Using cached address: ${this.cache.address.value.substring(0, 8)}...`);
         return this.cache.address.value;
       }
+    }
+    
+    // Check connection status - this prevents excessive requests on pages that don't need it
+    const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    if (!isExplicitlyConnected && !this.connected) {
+      // If we have a cached address, return it rather than trying to reconnect automatically
+      if (this.cache.address) {
+        console.log(`Not connected, using cached address: ${this.cache.address.value.substring(0, 8)}...`);
+        return this.cache.address.value;
+      }
+      
+      throw new Error('Not connected to MetaMask');
     }
     
     // Check if this request should be throttled
@@ -248,6 +349,8 @@ export class SnapService {
         console.log(`Throttled address request - using cached data`);
         return this.cache.address.value;
       }
+      
+      throw new Error('Request throttled');
     }
     
     const { ethereum } = window;
@@ -279,11 +382,15 @@ export class SnapService {
           if (typeof address === 'string' && address.startsWith('D')) {
             console.log(`Address retrieved successfully: ${address.substring(0, 8)}...`);
             
-            // Update cache
+            // Update both caches
             this.cache.address = {
               value: address,
               timestamp: Date.now()
             };
+            
+            // Store in localStorage for persistence across sessions
+            localStorage.setItem('doge_cached_address', address);
+            localStorage.setItem('doge_metamask_connected', 'true');
             
             // Set connection state to true when we successfully retrieve address
             this.connected = true;
