@@ -15,10 +15,10 @@ interface WalletContextType {
   isDrc20Loading: boolean;
   isDunesLoading: boolean;
   isTransactionsLoading: boolean;
-  refreshWalletData: (showToast?: boolean) => Promise<void>;
-  refreshDRC20Tokens: (showToast?: boolean) => Promise<void>;
-  refreshDuneTokens: (showToast?: boolean) => Promise<void>;
-  refreshTransactions: (showToast?: boolean) => Promise<void>;
+  refreshWalletData: () => Promise<void>;
+  refreshDRC20Tokens: () => Promise<void>;
+  refreshDuneTokens: () => Promise<void>;
+  refreshTransactions: () => Promise<void>;
 }
 
 const WalletContext = createContext<WalletContextType | null>(null);
@@ -512,13 +512,10 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-// Make the hook compatible with Fast Refresh
-function useWalletHook(): WalletContextType {
+export const useWallet = () => {
   const context = useContext(WalletContext);
   if (!context) {
     throw new Error('useWallet must be used within a WalletProvider');
   }
   return context;
-}
-
-export const useWallet = useWalletHook;
+};

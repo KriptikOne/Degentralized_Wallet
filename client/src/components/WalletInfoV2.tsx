@@ -189,8 +189,8 @@ export function WalletInfoV2() {
         
         // Refresh the wallet data
         setTimeout(() => {
-          refreshWalletData();
-          refreshTransactions();
+          refreshWalletData(true);
+          refreshTransactions(true);
         }, 1000);
       } else {
         throw new Error("Failed to send transaction after multiple attempts");
@@ -243,7 +243,7 @@ export function WalletInfoV2() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => refreshWalletData()}
+            onClick={() => refreshWalletData(true)}
             disabled={isLoading}
           >
             {isLoading ? (
@@ -377,7 +377,7 @@ export function WalletInfoV2() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => refreshTransactions()}
+                      onClick={() => refreshTransactions(true)}
                       disabled={isTransactionsLoading}
                       className="h-7 px-2"
                     >
