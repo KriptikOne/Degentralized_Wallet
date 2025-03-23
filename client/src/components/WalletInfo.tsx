@@ -57,34 +57,78 @@ export function WalletInfo() {
       setLoading(true);
       console.log("Fetching wallet information...");
       
+      // Check if we have a cached address first before trying to fetch everything
+      const cachedAddress = localStorage.getItem('doge_cached_address');
+      if (cachedAddress) {
+        setAddress(cachedAddress);
+        console.log("Using cached address while fetching fresh data");
+      }
+      
       // Use Promise.allSettled to fetch all data in parallel with independent error handling
       // This prevents one failure from blocking the others
       const results = await Promise.allSettled([
-        snapService.getAddress(),
+        // Wrap in retry logic for better reliability
+        (async () => {
+          try {
+            const address = await snapService.getAddress();
+            // Cache the address for future use in case of connection issues
+            if (address) {
+              localStorage.setItem('doge_cached_address', address);
+            }
+            return address;
+          } catch (error) {
+            console.error("Address fetch failed, attempting retry", error);
+            // Add a small delay and retry once more
+            await delay(800);
+            return snapService.getAddress();
+          }
+        })(),
+        
         // Small delay for the second request to avoid rate limiting
         (async () => {
           await delay(300);
-          return snapService.getBalance();
+          try {
+            return snapService.getBalance();
+          } catch (error) {
+            console.error("Balance fetch failed, attempting retry", error);
+            // Add a small delay and retry once more
+            await delay(800);
+            return snapService.getBalance();
+          }
         })(),
+        
         // Another small delay for the third request
         (async () => {
           await delay(600); 
-          return snapService.getTransactions();
+          try {
+            return snapService.getTransactions();
+          } catch (error) {
+            console.error("Transactions fetch failed, attempting retry", error);
+            // Add a small delay and retry once more
+            await delay(800);
+            return snapService.getTransactions();
+          }
         })()
       ]);
+      
+      let updateSuccess = false;
       
       // Handle address result
       if (results[0].status === 'fulfilled') {
         const fetchedAddress = results[0].value;
         console.log("Address retrieved successfully:", fetchedAddress.substring(0, 10) + "...");
         setAddress(fetchedAddress);
+        updateSuccess = true;
       } else {
         console.error("Error fetching address:", results[0].reason);
-        toast({
-          title: "Address Fetch Failed",
-          description: "Could not retrieve your wallet address. Please check your MetaMask connection.",
-          variant: "destructive",
-        });
+        // Only show toast if we don't have a cached address
+        if (!cachedAddress) {
+          toast({
+            title: "Address Fetch Failed",
+            description: "Could not retrieve your wallet address. Please check your MetaMask connection.",
+            variant: "destructive",
+          });
+        }
       }
       
       // Handle balance result
@@ -92,15 +136,48 @@ export function WalletInfo() {
         const fetchedBalance = results[1].value;
         console.log("Balance fetched successfully:", fetchedBalance);
         setBalance(fetchedBalance);
+        
+        // Cache the balance for future use
+        localStorage.setItem('doge_cached_balance', fetchedBalance);
+        localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+        
+        updateSuccess = true;
       } else {
         console.error("Error fetching balance:", results[1].reason);
-        toast({
-          title: "Balance Update Failed",
-          description: "Could not retrieve your balance, please try again later",
-          variant: "destructive",
-        });
-        // Set a placeholder to indicate failure
-        setBalance("Error");
+        
+        // Try to use cached balance if available and not too old
+        const cachedBalance = localStorage.getItem('doge_cached_balance');
+        const cachedTimestamp = localStorage.getItem('doge_cached_balance_timestamp');
+        
+        if (cachedBalance && cachedTimestamp) {
+          const age = Date.now() - parseInt(cachedTimestamp);
+          const ONE_HOUR = 60 * 60 * 1000;
+          
+          if (age < ONE_HOUR) {
+            console.log("Using cached balance:", cachedBalance);
+            setBalance(cachedBalance);
+            toast({
+              title: "Using Cached Balance",
+              description: "Connected to wallet but using cached balance data",
+            });
+          } else {
+            toast({
+              title: "Balance Update Failed",
+              description: "Could not retrieve your balance, please try again later",
+              variant: "destructive",
+            });
+            // Set a placeholder to indicate failure
+            setBalance("Error");
+          }
+        } else {
+          toast({
+            title: "Balance Update Failed",
+            description: "Could not retrieve your balance, please try again later",
+            variant: "destructive",
+          });
+          // Set a placeholder to indicate failure
+          setBalance("Error");
+        }
       }
       
       // Handle transactions result
@@ -116,24 +193,68 @@ export function WalletInfo() {
           const limitedTransactions = sortedTransactions.slice(0, MAX_TRANSACTIONS);
           
           setTransactions(limitedTransactions);
+          
+          // Cache transactions
+          localStorage.setItem('doge_cached_transactions', JSON.stringify(limitedTransactions));
+          localStorage.setItem('doge_cached_transactions_timestamp', Date.now().toString());
+          
+          updateSuccess = true;
         } else {
           console.warn("Invalid transactions data received:", fetchedTransactions);
           setTransactions([]);
         }
       } else {
         console.error("Error fetching transactions:", results[2].reason);
-        toast({
-          title: "Transactions Update Failed",
-          description: "Could not retrieve your transaction history",
-          variant: "destructive",
-        });
-        // Keep the existing transactions
+        
+        // Try to use cached transactions if available
+        const cachedTransactionsJson = localStorage.getItem('doge_cached_transactions');
+        const cachedTimestamp = localStorage.getItem('doge_cached_transactions_timestamp');
+        
+        if (cachedTransactionsJson && cachedTimestamp) {
+          try {
+            const cachedTransactions = JSON.parse(cachedTransactionsJson);
+            if (cachedTransactions && Array.isArray(cachedTransactions)) {
+              const age = Date.now() - parseInt(cachedTimestamp);
+              const TWO_HOURS = 2 * 60 * 60 * 1000;
+              
+              if (age < TWO_HOURS) {
+                console.log("Using cached transactions");
+                setTransactions(cachedTransactions);
+                toast({
+                  title: "Using Cached Transactions",
+                  description: "Unable to fetch new transaction data",
+                });
+              } else {
+                toast({
+                  title: "Transactions Update Failed",
+                  description: "Could not retrieve your transaction history",
+                  variant: "destructive",
+                });
+              }
+            }
+          } catch (error) {
+            console.error("Error parsing cached transactions:", error);
+            toast({
+              title: "Transactions Update Failed",
+              description: "Could not retrieve your transaction history",
+              variant: "destructive",
+            });
+          }
+        } else {
+          toast({
+            title: "Transactions Update Failed",
+            description: "Could not retrieve your transaction history",
+            variant: "destructive",
+          });
+        }
       }
 
-      toast({
-        title: "Updated",
-        description: "Wallet information has been refreshed",
-      });
+      if (updateSuccess) {
+        toast({
+          title: "Updated",
+          description: "Wallet information has been refreshed",
+        });
+      }
     } catch (error) {
       console.error("Error in fetchWalletInfo:", error);
       toast({
@@ -141,8 +262,21 @@ export function WalletInfo() {
         description: error instanceof Error ? error.message : "Failed to fetch wallet information",
         variant: "destructive",
       });
-      // Clear the balance to indicate failure
-      setBalance("Not Available");
+      
+      // Try to use cached data for critical information
+      const cachedAddress = localStorage.getItem('doge_cached_address');
+      const cachedBalance = localStorage.getItem('doge_cached_balance');
+      
+      if (cachedAddress && !address) {
+        setAddress(cachedAddress);
+      }
+      
+      if (cachedBalance && balance === "Error") {
+        setBalance(cachedBalance + " (cached)");
+      } else if (!cachedBalance) {
+        // Clear the balance to indicate failure
+        setBalance("Not Available");
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -163,21 +297,119 @@ export function WalletInfo() {
       });
       return;
     }
+    
+    // Validate amount is a valid number
+    const amount = parseFloat(sendAmount);
+    if (isNaN(amount) || amount <= 0) {
+      toast({
+        title: "Invalid Amount",
+        description: "Please enter a valid positive number for the amount",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Basic address validation (should start with D and be reasonable length)
+    if (!recipientAddress.startsWith('D') || recipientAddress.length < 30) {
+      toast({
+        title: "Invalid Address",
+        description: "Please enter a valid Dogecoin address starting with 'D'",
+        variant: "destructive",
+      });
+      return;
+    }
 
     try {
       setIsSending(true);
-      const amountInSatoshi = Math.floor(parseFloat(sendAmount) * 100000000);
-      const txId = await snapService.sendTransaction(recipientAddress, amountInSatoshi);
-      toast({
-        title: "Success",
-        description: `Transaction sent successfully! TxID: ${txId}`,
-      });
-      setSendAmount("");
-      setRecipientAddress("");
-      fetchWalletInfo();
+      
+      // Validate we have enough balance first
+      const currentBalance = parseFloat(balance);
+      if (isNaN(currentBalance)) {
+        throw new Error("Unable to determine current balance");
+      }
+      
+      if (amount > currentBalance) {
+        throw new Error(`Insufficient balance. You have ${currentBalance} DOGE, trying to send ${amount} DOGE`);
+      }
+      
+      const amountInSatoshi = Math.floor(amount * 100000000);
+      
+      // Implement retry mechanism for better reliability
+      let txId: string | null = null;
+      let attempts = 0;
+      const maxAttempts = 3;
+      
+      while (!txId && attempts < maxAttempts) {
+        try {
+          attempts++;
+          console.log(`Sending transaction attempt ${attempts}/${maxAttempts}`);
+          
+          txId = await snapService.sendTransaction(recipientAddress, amountInSatoshi);
+          
+          if (!txId || typeof txId !== 'string' || txId.length < 10) {
+            throw new Error("Invalid transaction ID returned");
+          }
+        } catch (err) {
+          console.error(`Transaction attempt ${attempts} failed:`, err);
+          
+          if (attempts >= maxAttempts) {
+            throw err; // Rethrow the last error if we've exhausted all attempts
+          }
+          
+          // Add exponential backoff between retries
+          await delay(1000 * Math.pow(2, attempts - 1));
+        }
+      }
+      
+      if (txId) {
+        // Record the transaction in local cache for offline access
+        try {
+          const cachedTxsJson = localStorage.getItem('doge_cached_transactions');
+          const timestamp = Math.floor(Date.now() / 1000);
+          
+          const newTx: Transaction = {
+            txid: txId,
+            amount: -amount, // Negative for outgoing
+            confirmations: 0,
+            time: timestamp,
+            type: 'sent'
+          };
+          
+          if (cachedTxsJson) {
+            const cachedTxs = JSON.parse(cachedTxsJson);
+            if (Array.isArray(cachedTxs)) {
+              localStorage.setItem('doge_cached_transactions', JSON.stringify([newTx, ...cachedTxs]));
+            }
+          }
+          
+          // Also update the cached balance
+          const newBalance = (currentBalance - amount).toString();
+          localStorage.setItem('doge_cached_balance', newBalance);
+          localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+        } catch (err) {
+          console.error("Failed to update local cache with new transaction:", err);
+        }
+        
+        toast({
+          title: "Transaction Sent",
+          description: `Transaction sent successfully! TxID: ${txId.substring(0, 10)}...`,
+        });
+        
+        setSendAmount("");
+        setRecipientAddress("");
+        
+        // Update local balance immediately before fetching
+        setBalance((currentBalance - amount).toString());
+        
+        // Then refresh the data
+        fetchWalletInfo();
+      } else {
+        throw new Error("Failed to send transaction after multiple attempts");
+      }
     } catch (error) {
+      console.error("Transaction error:", error);
       toast({
-        title: "Error",
+        title: "Transaction Failed",
         description: error instanceof Error ? error.message : "Failed to send transaction",
         variant: "destructive",
       });
