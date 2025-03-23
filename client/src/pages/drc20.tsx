@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, RefreshCw, X, CircleHelp } from "lucide-react";
+import { Send, Plus, Upload, RefreshCw, X, CircleHelp, ArrowLeft } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -10,12 +10,23 @@ import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
+import { useWallet } from "@/contexts/wallet-context";
+import { useExchangeRate } from "@/contexts/exchange-rate-context";
+import { useFeeRate } from "@/contexts/fee-rate-context";
 
 export default function DRC20() {
   const [location, navigate] = useLocation();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [tokens, setTokens] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Use wallet context for balance
+  const { balance, isLoading: walletLoading } = useWallet();
+  
+  // Use exchange rate and fee rate contexts
+  const { rate: dogePrice, isLoading: isExchangeRateLoading, update: updateExchangeRate } = useExchangeRate();
+  const { rate: feeRate, isLoading: isFeeRateLoading, update: updateFeeRate } = useFeeRate();
 
   // Create DRC20 Modal State
   const [createTokenOpen, setCreateTokenOpen] = useState(false);
@@ -162,6 +173,32 @@ export default function DRC20() {
     setActiveTab("mint");
     setCreateTokenOpen(true);
     console.log("Mint modal opened, createTokenOpen:", true);
+  };
+  
+  // Handle refreshing balances and tokens
+  const handleRefreshBalance = async () => {
+    try {
+      setRefreshing(true);
+      
+      // Update exchange rate and fee rate
+      await Promise.all([
+        updateExchangeRate(),
+        updateFeeRate()
+      ]);
+      
+      toast({
+        title: "Refreshed",
+        description: "Balance and rates updated",
+      });
+    } catch (error) {
+      toast({
+        title: "Refresh failed",
+        description: error instanceof Error ? error.message : "Could not refresh data",
+        variant: "destructive",
+      });
+    } finally {
+      setRefreshing(false);
+    }
   };
   
   // No example data - removed all examples to ensure clean reset

@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { type Inscription } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Home, Send, CircleHelp, Loader2, Upload, FileUp, RefreshCw } from "lucide-react";
+import { Home, Send, CircleHelp, Loader2, Upload, FileUp, RefreshCw, ShoppingCart, History } from "lucide-react";
 import { cn, isMagicNumber, formatPNL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import confetti from 'canvas-confetti';
@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/contexts/wallet-context";
-import { useExchangeRate } from "@/lib/rate-service";
+import { useExchangeRate, useFeeRate } from "@/lib/rate-service";
+import { SiDogecoin } from "react-icons/si";
 
 // Define a specific type for metadata
 interface InscriptionMetadata {
@@ -56,14 +57,17 @@ export default function Inscriptions() {
   const { balance, isLoading: walletLoading } = useWallet();
   
   // Use exchange rate service
-  const { rate: dogePrice, isLoading: isExchangeRateLoading } = useExchangeRate();
+  const { rate: dogePrice, isLoading: isExchangeRateLoading, update: updateExchangeRate } = useExchangeRate();
+  
+  // Use fee rate service
+  const { rate: feeRate, isLoading: isRefreshingFee, update: refreshFeeRate } = useFeeRate();
   
   // Dialog states
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [inscribeDialogOpen, setInscribeDialogOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [recommendedFeeRate, setRecommendedFeeRate] = useState(0.042);
   const [isRateLoading, setIsRateLoading] = useState(false);
+  const [recommendedFeeRate, setRecommendedFeeRate] = useState(0.042);
   
   // Form states
   const [sendData, setSendData] = useState({
@@ -186,7 +190,7 @@ export default function Inscriptions() {
       if (e.key === 'doge_settings') {
         // If the settings have changed and the dialog is open, update the fee rate
         if (inscribeDialogOpen) {
-          updateFeeRate();
+          refreshFeeRate();
         }
       }
     };
@@ -242,14 +246,14 @@ export default function Inscriptions() {
   // Fetch recommended fee rate when dialog opens
   useEffect(() => {
     if (inscribeDialogOpen) {
-      updateFeeRate();
+      refreshFeeRate();
     }
-  }, [inscribeDialogOpen, inscribeData.useCustomFee, toast]);
+  }, [inscribeDialogOpen, inscribeData.useCustomFee, refreshFeeRate]);
   
   // Also fetch fee rate on component mount
   useEffect(() => {
-    updateFeeRate();
-  }, [toast]);
+    refreshFeeRate();
+  }, [refreshFeeRate]);
 
   useEffect(() => {
     if (isMagicNumber(price)) {
@@ -293,8 +297,31 @@ export default function Inscriptions() {
   return (
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 space-y-6 mb-16">
-        {/* Balance Display */}
-        <div className="text-center">
+        {/* Balance Display with Refresh Button and Fee Rate */}
+        <div className="text-center mb-2 relative">
+          <div className="relative inline-block">
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary mb-2" />
+            
+            {/* Current Dogecoin Price */}
+            <div 
+              className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+              onClick={() => updateExchangeRate()}
+            >
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span>${dogePrice.toFixed(4)}</span>
+              {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
+            </div>
+            
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
+              onClick={() => refreshFeeRate()}
+              disabled={isRefreshingFee}
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshingFee ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
           <h1 
             className={cn(
               "text-4xl font-bold transition-colors",
@@ -303,8 +330,11 @@ export default function Inscriptions() {
           >
             Ð{balanceValue}
           </h1>
-          <p className="text-muted-foreground">
-            ${(balanceValue * dogePrice).toFixed(2)}
+          <p className="text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
+            ${(balanceValue * dogePrice).toFixed(2)} USD
+          </p>
+          <p className="text-xs mt-1 text-muted-foreground">
+            Fee Rate: {feeRate} DOGE/kB
           </p>
         </div>
 

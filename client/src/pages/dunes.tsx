@@ -217,24 +217,37 @@ export default function Dunes() {
 
       <div className="p-4 mb-6">
         {/* Balance Display with Refresh Button */}
-        <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg relative">
-          {/* Show wallet balance from context instead of dune balances that may not work */}
-          <h1 className="text-4xl font-bold mb-1 dark:text-primary">
-            {walletLoading ? "Loading..." : `Ð${balanceValue}`}
-          </h1>
-          <p className="text-muted-foreground">
-            ${(balanceValue * dogePrice).toFixed(2)}
-          </p>
-
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="absolute top-2 right-2 text-primary"
-            onClick={handleRefreshBalance}
-            disabled={refreshing}
-          >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          </Button>
+        <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg">
+          <div className="relative">
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
+            
+            {/* Current Dogecoin Price */}
+            <div 
+              className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+            >
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span>${dogePrice.toFixed(4)}</span>
+              {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
+            </div>
+            
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
+              onClick={handleRefreshBalance}
+              disabled={refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold text-primary">
+              Ð{walletLoading ? "0.000" : balanceValue.toFixed(3)}
+            </h1>
+            <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
+              ${(balanceValue * dogePrice).toFixed(2)} USD
+            </p>
+          </div>
         </div>
 
         {/* Send and Mint Buttons with Dialogs */}

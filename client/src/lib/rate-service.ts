@@ -5,9 +5,13 @@
 
 import { queryClient } from "./queryClient";
 
-// Default values
-const DEFAULT_EXCHANGE_RATE = 0.12; // USD/DOGE
-const DEFAULT_FEE_RATE = 0.042; // DOGE/kB
+// Initial default values
+const INITIAL_EXCHANGE_RATE = 0.12; // USD/DOGE - Initial value before first API fetch
+const INITIAL_FEE_RATE = 0.042; // DOGE/kB - Initial value before first API fetch
+
+// Cache and storage keys
+const STORAGE_KEY_LAST_EXCHANGE_RATE = "doge_last_exchange_rate";
+const STORAGE_KEY_LAST_FEE_RATE = "doge_last_fee_rate";
 const EXCHANGE_RATE_CACHE_TIME = 5 * 60 * 1000; // 5 minutes
 const FEE_RATE_CACHE_TIME = 2 * 60 * 1000; // 2 minutes
 
@@ -41,9 +45,9 @@ type RateListener = (rate: number) => void;
 class RateService {
   private static instance: RateService;
   
-  // Current rates
-  private currentExchangeRate: number = DEFAULT_EXCHANGE_RATE;
-  private currentFeeRate: number = DEFAULT_FEE_RATE;
+  // Current rates - initialize with stored values or defaults
+  private currentExchangeRate: number;
+  private currentFeeRate: number;
   
   // Last update timestamps
   private lastExchangeRateUpdate: number = 0;
@@ -63,6 +67,16 @@ class RateService {
   
   // Private constructor for singleton pattern
   private constructor() {
+    // Initialize rates from localStorage or use initial defaults
+    const storedExchangeRate = localStorage.getItem(STORAGE_KEY_LAST_EXCHANGE_RATE);
+    const storedFeeRate = localStorage.getItem(STORAGE_KEY_LAST_FEE_RATE);
+    
+    this.currentExchangeRate = storedExchangeRate ? parseFloat(storedExchangeRate) : INITIAL_EXCHANGE_RATE;
+    this.currentFeeRate = storedFeeRate ? parseFloat(storedFeeRate) : INITIAL_FEE_RATE;
+    
+    console.log(`Initial exchange rate loaded: $${this.currentExchangeRate}`);
+    console.log(`Initial fee rate loaded: ${this.currentFeeRate} DOGE/kB`);
+    
     // Initialize with stored settings
     this.initializeFromSettings();
     
@@ -493,6 +507,13 @@ class RateService {
     const oldRate = this.currentExchangeRate;
     this.currentExchangeRate = rate;
     
+    // Store the valid rate in localStorage for future fallback
+    try {
+      localStorage.setItem(STORAGE_KEY_LAST_EXCHANGE_RATE, rate.toString());
+    } catch (error) {
+      console.warn("Failed to save exchange rate to localStorage:", error);
+    }
+    
     // Only notify if rate has changed significantly (avoid unnecessary renders)
     if (Math.abs(oldRate - rate) / oldRate > 0.001) {
       this.notifyExchangeRateListeners(rate);
@@ -512,6 +533,13 @@ class RateService {
     if (rate <= 0 || isNaN(rate)) {
       console.error("Invalid fee rate:", rate);
       return;
+    }
+    
+    // Store the valid rate in localStorage for future fallback
+    try {
+      localStorage.setItem(STORAGE_KEY_LAST_FEE_RATE, rate.toString());
+    } catch (error) {
+      console.warn("Failed to save fee rate to localStorage:", error);
     }
     
     const oldRate = this.currentFeeRate;
