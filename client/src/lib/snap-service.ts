@@ -82,7 +82,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_importWallet',
+            method: 'doge_importWallet',
             params: { seedPhrase }
           }
         }
@@ -112,7 +112,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: {
-              method: 'dog_getAddress',
+              method: 'doge_getAddress',
               params: { addressIndex }
             }
           }
@@ -161,7 +161,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: {
-              method: 'dog_getBalance',
+              method: 'doge_getBalance',
               params: { addressIndex }
             }
           }
@@ -206,7 +206,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_getTransactions',
+            method: 'doge_getTransactions',
             params: { addressIndex }
           }
         }
@@ -229,7 +229,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_makeTransaction',
+            method: 'doge_makeTransaction',
             params: {
               addressIndex,
               toAddress,
@@ -263,7 +263,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_deployDrc20',
+            method: 'doge_deployDrc20',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -294,7 +294,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_mintDrc20',
+            method: 'doge_mintDrc20',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -325,7 +325,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_mintTransferDrc20',
+            method: 'doge_mintTransferDrc20',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -358,7 +358,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_sendDrc20',
+            method: 'doge_sendDrc20',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -390,7 +390,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_sendDoginal',
+            method: 'doge_sendDoginal',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -419,7 +419,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_inscribeData',
+            method: 'doge_inscribeData',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -461,7 +461,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_openDune',
+            method: 'doge_openDune',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -492,7 +492,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_mintDune',
+            method: 'doge_mintDune',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -519,7 +519,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_getDuneBalances',
+            method: 'doge_getDuneBalances',
             params: { addressIndex }
           }
         }
@@ -547,7 +547,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_sendDune',
+            method: 'doge_sendDune',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -578,7 +578,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'dog_splitDune',
+            method: 'doge_splitDune',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
