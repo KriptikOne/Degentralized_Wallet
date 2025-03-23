@@ -48,24 +48,42 @@ export default function NavHeader() {
     return () => window.removeEventListener('storage', loadWallets);
   }, []);
 
-  // Only check connection status when dropdown is opened
+  // Check connection status regularly and when dropdown is opened
   useEffect(() => {
+    // Always check on render to ensure we have accurate connection status
+    metamaskSnap.checkStatus().then((status) => {
+      setIsConnected(status.isConnected);
+      
+      // If connected, fetch the address as well
+      if (status.isConnected) {
+        snapService.getAddress().then(address => {
+          setConnectedAddress(address);
+        }).catch(error => {
+          console.error('Error fetching connected address on initial load:', error);
+        });
+      }
+    });
+    
+    // Check when dropdown is opened for real-time status
     if (isDropdownOpen) {
       metamaskSnap.checkStatus().then((status) => {
         setIsConnected(status.isConnected);
       });
     }
+    
+    // Set up a regular check every 30 seconds to keep connection status updated
+    const intervalId = setInterval(() => {
+      metamaskSnap.checkStatus().then((status) => {
+        setIsConnected(status.isConnected);
+      });
+    }, 30000);
+    
+    return () => clearInterval(intervalId);
   }, [isDropdownOpen, metamaskSnap]);
   
-  // Only fetch address when connection is confirmed
+  // Update connected address state when connection status changes
   useEffect(() => {
-    if (isConnected) {
-      snapService.getAddress().then(address => {
-        setConnectedAddress(address);
-      }).catch(error => {
-        console.error('Error fetching connected address:', error);
-      });
-    } else {
+    if (!isConnected) {
       setConnectedAddress(null);
     }
   }, [isConnected]);
@@ -83,15 +101,18 @@ export default function NavHeader() {
 
   const handleDisconnectWallet = async () => {
     try {
-      // Initialize MetaMask if needed before disconnecting
-      await metamaskSnap.initializeMetaMask();
+      // First check the status, then disconnect
+      await metamaskSnap.checkStatus();
       await metamaskSnap.disconnectSnap();
       setDisconnectDialogOpen(false);
+      setConnectedAddress(null);
+      setIsConnected(false);
       toast({
         title: "Success",
         description: "Wallet disconnected successfully",
       });
     } catch (error) {
+      console.error("Disconnect error:", error);
       toast({
         title: "Error",
         description: "Failed to disconnect wallet",

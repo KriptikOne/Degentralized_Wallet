@@ -52,31 +52,73 @@ export function WalletInfo() {
   const fetchWalletInfo = async () => {
     try {
       setLoading(true);
+      console.log("Fetching wallet address...");
+      
+      // First try to get the address - if this fails, it might mean the wallet isn't properly connected
       const fetchedAddress = await snapService.getAddress();
+      console.log("Address fetched successfully:", fetchedAddress);
       setAddress(fetchedAddress);
 
-      const fetchedBalance = await snapService.getBalance();
-      setBalance(fetchedBalance);
+      // Then fetch the balance with detailed error handling
+      console.log("Fetching wallet balance...");
+      try {
+        const fetchedBalance = await snapService.getBalance();
+        console.log("Balance fetched successfully:", fetchedBalance);
+        setBalance(fetchedBalance);
+      } catch (balanceError) {
+        console.error("Error fetching balance:", balanceError);
+        // Don't throw here, continue to fetch transactions
+        toast({
+          title: "Balance Update Failed",
+          description: "Could not retrieve your balance, please try again later",
+          variant: "destructive",
+        });
+        // Set a placeholder to indicate failure
+        setBalance("Error");
+      }
 
-      const fetchedTransactions = await snapService.getTransactions();
-      
-      // Limit transactions to 36 most recent (FIFO deletion for older transactions)
-      const MAX_TRANSACTIONS = 36;
-      const sortedTransactions = [...fetchedTransactions].sort((a, b) => b.time - a.time);
-      const limitedTransactions = sortedTransactions.slice(0, MAX_TRANSACTIONS);
-      
-      setTransactions(limitedTransactions);
+      // Finally fetch transactions with their own error handling
+      console.log("Fetching transactions...");
+      try {
+        const fetchedTransactions = await snapService.getTransactions();
+        console.log("Transactions fetched:", fetchedTransactions?.length || 0);
+        
+        // Validate transaction data and handle empty arrays gracefully
+        if (fetchedTransactions && Array.isArray(fetchedTransactions)) {
+          // Limit transactions to 36 most recent (FIFO deletion for older transactions)
+          const MAX_TRANSACTIONS = 36;
+          const sortedTransactions = [...fetchedTransactions].sort((a, b) => b.time - a.time);
+          const limitedTransactions = sortedTransactions.slice(0, MAX_TRANSACTIONS);
+          
+          setTransactions(limitedTransactions);
+        } else {
+          console.warn("Invalid transactions data received:", fetchedTransactions);
+          setTransactions([]);
+        }
+      } catch (txError) {
+        console.error("Error fetching transactions:", txError);
+        // Don't throw here, just show a toast
+        toast({
+          title: "Transactions Update Failed",
+          description: "Could not retrieve your transaction history",
+          variant: "destructive",
+        });
+        // Keep the existing transactions
+      }
 
       toast({
         title: "Updated",
         description: "Wallet information has been refreshed",
       });
     } catch (error) {
+      console.error("Error in fetchWalletInfo:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to fetch wallet information",
         variant: "destructive",
       });
+      // Clear the balance to indicate failure
+      setBalance("Not Available");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -256,7 +298,23 @@ export function WalletInfo() {
             <>
               <div className="space-y-2">
                 <Label>Address</Label>
-                <div className="font-mono text-sm break-all p-2 rounded bg-muted/50">{address}</div>
+                <div className="flex">
+                  <div className="font-mono text-sm break-all p-2 rounded-l bg-muted/50 flex-1">{address}</div>
+                  <Button 
+                    variant="outline" 
+                    className="rounded-l-none" 
+                    onClick={() => {
+                      navigator.clipboard.writeText(address);
+                      toast({
+                        title: "Address copied",
+                        description: "Address has been copied to clipboard"
+                      });
+                    }}
+                    size="sm"
+                  >
+                    Copy
+                  </Button>
+                </div>
               </div>
               <div className="space-y-2">
                 <Label>Balance</Label>

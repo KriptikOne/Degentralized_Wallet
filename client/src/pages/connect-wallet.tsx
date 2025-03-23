@@ -48,7 +48,12 @@ export default function ConnectWallet() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Wallet className="h-6 w-6" />
+            <div className="relative">
+              <Wallet className="h-6 w-6" />
+              {isConnected && (
+                <div className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-green-500 border border-white" />
+              )}
+            </div>
             Connect with MetaMask
           </CardTitle>
           <CardDescription>

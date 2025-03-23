@@ -26,16 +26,48 @@ export class SnapService {
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
+    
     try {
+      console.log("Requesting MetaMask account access...");
+      
+      // First request account access - this is essential before requesting snap installation
+      const accounts = await ethereum.request({
+        method: 'eth_requestAccounts'
+      });
+      
+      if (!accounts || !Array.isArray(accounts) || accounts.length === 0) {
+        throw new Error('MetaMask access denied - please approve the connection request');
+      }
+      
+      console.log(`MetaMask connected with account: ${accounts[0]}`);
+      
+      // Then install the Dogecoin snap
+      console.log("Installing Dogecoin snap...");
       await ethereum.request({
         method: 'wallet_requestSnaps',
         params: {
           [SNAP_ID]: {}
         }
       });
+      
+      console.log("Dogecoin snap connected successfully!");
     } catch (error) {
       console.error('Failed to connect snap:', error);
-      throw new Error('Failed to connect DoggyFi snap. Please make sure MetaMask is installed and try again.');
+      
+      // Provide user-friendly error messages based on common error types
+      if (error instanceof Error) {
+        if (error.message.includes("User rejected the request")) {
+          throw new Error('Connection cancelled - please approve MetaMask access to continue');
+        } else if (error.message.includes("snap not found")) {
+          throw new Error('Dogecoin snap not found - please ensure you have the latest version of MetaMask');
+        } else if (error.message.includes("Already processing")) {
+          throw new Error('MetaMask is busy - please check your MetaMask extension and complete any pending requests');
+        } else {
+          throw new Error(`Failed to connect DoggyFi snap: ${error.message}`);
+        }
+      } else {
+        throw new Error('Failed to connect DoggyFi snap. Please make sure MetaMask is installed and try again.');
+      }
     }
   }
 
@@ -50,7 +82,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_importWallet',
+            method: 'dog_importWallet',
             params: { seedPhrase }
           }
         }
@@ -67,22 +99,48 @@ export class SnapService {
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-    try {
-      const address = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'doge_getAddress',
-            params: { addressIndex }
+    
+    // Add retry logic for more reliable address retrieval
+    let retries = 3;
+    let lastError: Error | null = null;
+    
+    while (retries > 0) {
+      try {
+        console.log(`Requesting address (attempts remaining: ${retries})`);
+        const address = await ethereum.request({
+          method: 'wallet_invokeSnap',
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: 'dog_getAddress',
+              params: { addressIndex }
+            }
           }
+        });
+        
+        // Validate the address format
+        if (typeof address === 'string' && address.startsWith('D')) {
+          console.log(`Address retrieved successfully: ${address.substring(0, 8)}...`);
+          return address;
         }
-      });
-      return address as string;
-    } catch (error) {
-      console.error('Failed to get address:', error);
-      throw new Error('Failed to get Dogecoin address');
+        
+        console.warn(`Invalid address format received: ${address}`);
+        throw new Error('Invalid address format received from wallet');
+      } catch (error) {
+        console.error(`Failed to get address (attempt ${4-retries})`, error);
+        lastError = error instanceof Error ? error : new Error(String(error));
+        retries--;
+        
+        // If this is the last attempt, don't delay before throwing
+        if (retries > 0) {
+          // Add a small delay between retries
+          await new Promise(resolve => setTimeout(resolve, 1000)); 
+        }
+      }
     }
+    
+    // If we got here, all retries failed
+    throw lastError || new Error('Failed to get Dogecoin address after multiple attempts');
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
@@ -90,22 +148,51 @@ export class SnapService {
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
     }
-    try {
-      const balance = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'doge_getBalance',
-            params: { addressIndex }
+    
+    // Add retry logic for more reliable balance retrieval
+    let retries = 3;
+    let lastError: Error | null = null;
+    
+    while (retries > 0) {
+      try {
+        console.log(`Requesting balance (attempts remaining: ${retries})`);
+        const balance = await ethereum.request({
+          method: 'wallet_invokeSnap',
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: 'dog_getBalance',
+              params: { addressIndex }
+            }
+          }
+        });
+        
+        // Validate the balance format
+        if (typeof balance === 'string') {
+          const numBalance = parseFloat(balance);
+          if (!isNaN(numBalance)) {
+            console.log(`Balance retrieved successfully: ${numBalance} DOGE`);
+            return balance;
           }
         }
-      });
-      return balance as string;
-    } catch (error) {
-      console.error('Failed to get balance:', error);
-      throw new Error('Failed to get Dogecoin balance');
+        
+        console.warn(`Invalid balance format received: ${balance}`);
+        throw new Error('Invalid balance format received from wallet');
+      } catch (error) {
+        console.error(`Failed to get balance (attempt ${4-retries})`, error);
+        lastError = error instanceof Error ? error : new Error(String(error));
+        retries--;
+        
+        // If this is the last attempt, don't delay before throwing
+        if (retries > 0) {
+          // Add a small delay between retries
+          await new Promise(resolve => setTimeout(resolve, 1000)); 
+        }
+      }
     }
+    
+    // If we got here, all retries failed
+    throw lastError || new Error('Failed to get Dogecoin balance after multiple attempts');
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
@@ -119,7 +206,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_getTransactions',
+            method: 'dog_getTransactions',
             params: { addressIndex }
           }
         }
@@ -142,7 +229,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_makeTransaction',
+            method: 'dog_makeTransaction',
             params: {
               addressIndex,
               toAddress,
@@ -176,7 +263,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_deployDrc20',
+            method: 'dog_deployDrc20',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -207,7 +294,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_mintDrc20',
+            method: 'dog_mintDrc20',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -238,7 +325,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_mintTransferDrc20',
+            method: 'dog_mintTransferDrc20',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -271,7 +358,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_sendDrc20',
+            method: 'dog_sendDrc20',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -303,7 +390,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_sendDoginal',
+            method: 'dog_sendDoginal',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -332,7 +419,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_inscribeData',
+            method: 'dog_inscribeData',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -374,7 +461,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_openDune',
+            method: 'dog_openDune',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -405,7 +492,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_mintDune',
+            method: 'dog_mintDune',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -432,7 +519,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_getDuneBalances',
+            method: 'dog_getDuneBalances',
             params: { addressIndex }
           }
         }
@@ -460,7 +547,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_sendDune',
+            method: 'dog_sendDune',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0
@@ -491,7 +578,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: 'doge_splitDune',
+            method: 'dog_splitDune',
             params: {
               ...params,
               addressIndex: params.addressIndex || 0

@@ -1,165 +1,164 @@
-import { useState, useEffect, useCallback } from 'react';
-import { MetaMaskSDK, MetaMaskSDKOptions } from '@metamask/sdk';
-
-const SNAP_ID = 'npm:@doggyfi-official/kobosu';
-// SDK options for MetaMask initialization
-const MMSDKOPTIONS: MetaMaskSDKOptions = {
-  dappMetadata: {
-    name: "DoggyFi Wallet",
-    url: window.location.href,
-  },
-  shouldShimWeb3: false,
-  enableAnalytics: true,
-  checkInstallationImmediately: false, // Don't check immediately - lazy load instead
-  // Other options removed as they're not supported in the type definitions
-};
+import { useState, useCallback, useEffect } from 'react';
+import { snapService } from '@/lib/snap-service';
 
 /**
- * Hook for interacting with MetaMask Snap
- * Lazy loading - only initializes when explicitly requested
+ * Simplified hook for interacting with MetaMask Snap
+ * - Uses snapService for all direct MetaMask interactions
+ * - Manages local state for UI purposes
  */
 export function useMetaMaskSnap() {
   const [isConnected, setIsConnected] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [ethereum, setEthereum] = useState<any>(null);
   const [isInitializing, setIsInitializing] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
-  const [MMSDK, setMMSDK] = useState<MetaMaskSDK | null>(null);
 
+  // Check if MetaMask is available
+  const isMetaMaskAvailable = typeof window !== 'undefined' && !!window.ethereum;
+
+  /**
+   * Clean up connection state
+   */
   const cleanupState = useCallback(() => {
     setIsConnected(false);
     setIsInstalled(false);
     setError(null);
-    setEthereum(null);
-    setMMSDK(null);
     setIsInitialized(false);
   }, []);
 
-  const initializeMetaMask = useCallback(async () => {
-    // If already initialized or initializing, don't do it again
-    if (isInitialized || isInitializing) return;
-    
+  /**
+   * Check MetaMask and Snap status
+   */
+  const checkStatus = useCallback(async () => {
+    if (!isMetaMaskAvailable) {
+      setError('MetaMask is not installed');
+      return { isConnected: false, isInstalled: false };
+    }
+
     try {
       setIsInitializing(true);
       setError(null);
 
-      console.log("Initializing MetaMask SDK...");
-      const sdk = new MetaMaskSDK(MMSDKOPTIONS);
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Give SDK time to initialize
-
-      const provider = sdk.getProvider();
-      if (!provider) {
-        throw new Error('Please install MetaMask');
+      // Use window.ethereum directly to check status
+      const ethereum = window.ethereum;
+      if (!ethereum) {
+        // This should not happen as we checked isMetaMaskAvailable
+        setIsInstalled(false);
+        setIsConnected(false);
+        return { isConnected: false, isInstalled: false };
       }
+      
+      try {
+        // Basic check to see if it responds
+        await ethereum.request({ method: 'eth_chainId' });
+        
+        // Get accounts to check if already connected
+        const accounts = await ethereum.request({ 
+          method: 'eth_accounts'
+        });
+        
+        const hasAccounts = accounts && Array.isArray(accounts) && accounts.length > 0;
+        
+        if (hasAccounts) {
+          // Check if our snap is installed
+          try {
+            const snaps = await ethereum.request({ 
+              method: 'wallet_getSnaps' 
+            }) as Record<string, unknown>;
 
-      setMMSDK(sdk);
-      setEthereum(provider);
-
-      // Check if MetaMask is already connected
-      const accounts = await provider.request({ 
-        method: 'eth_accounts'
-      });
-
-      if (accounts && Array.isArray(accounts) && accounts.length > 0) {
-        try {
-          const snaps = await provider.request({ 
-            method: 'wallet_getSnaps' 
-          }) as Record<string, unknown>;
-
-          const isSnapInstalled = !!snaps && SNAP_ID in snaps;
-          setIsInstalled(isSnapInstalled);
-          setIsConnected(isSnapInstalled);
-        } catch (err) {
-          console.warn('Error checking snap installation:', err);
+            const snapId = 'npm:@doggyfi-official/kobosu';
+            const isSnapInstalled = !!snaps && snapId in snaps;
+            
+            setIsInstalled(isSnapInstalled);
+            setIsConnected(isSnapInstalled);
+            setIsInitialized(true);
+            
+            return { isConnected: isSnapInstalled, isInstalled: isSnapInstalled };
+          } catch (snapError) {
+            console.warn('Error checking snap installation:', snapError);
+            setIsInstalled(false);
+            setIsConnected(false);
+          }
+        } else {
           setIsInstalled(false);
           setIsConnected(false);
         }
-      } else {
+        
+        setIsInitialized(true);
+      } catch (err) {
+        console.warn('Error checking MetaMask status:', err);
         setIsInstalled(false);
         setIsConnected(false);
       }
-
-      setError(null);
-      setIsInitialized(true);
+      
+      return { isConnected: false, isInstalled: false };
     } catch (e) {
-      console.error('Error initializing MetaMask:', e);
-      cleanupState();
-      setError('Failed to initialize MetaMask');
+      console.error('Error checking status:', e);
+      setError('Failed to check MetaMask status');
+      return { isConnected: false, isInstalled: false };
     } finally {
       setIsInitializing(false);
     }
-  }, [isInitialized, isInitializing, cleanupState]);
+  }, [isMetaMaskAvailable]);
 
-  async function connectSnap() {
+  // Check status on mount
+  useEffect(() => {
+    checkStatus();
+  }, [checkStatus]);
+
+  /**
+   * Connect to MetaMask and install the Snap
+   */
+  const connectSnap = useCallback(async () => {
+    if (!isMetaMaskAvailable) {
+      setError('MetaMask is not installed');
+      return;
+    }
+
     try {
+      setIsInitializing(true);
       setError(null);
-
-      // Make sure MetaMask is initialized
-      if (!isInitialized) {
-        await initializeMetaMask();
-      }
-
-      const provider = MMSDK?.getProvider();
-      if (!provider) {
-        throw new Error('Please install MetaMask from metamask.io');
-      }
-
-      // Request account access - this will trigger the MetaMask popup/deeplink
-      const accounts = await provider.request({
-        method: 'eth_requestAccounts'
-      });
-
-      if (!accounts || !Array.isArray(accounts) || accounts.length === 0) {
-        throw new Error('Please connect MetaMask first');
-      }
-
-      // Install the snap
-      await provider.request({
-        method: 'wallet_requestSnaps',
-        params: {
-          [SNAP_ID]: {}
-        },
-      });
-
+      
+      // Use the snap service to connect
+      await snapService.connectSnap();
+      
+      // Update status after successful connection
       setIsConnected(true);
       setIsInstalled(true);
-      setError(null);
-
-      // Force refresh state after successful connection
-      await initializeMetaMask();
+      setIsInitialized(true);
     } catch (e) {
       console.error('Error connecting to snap:', e);
-      let errorMessage = 'Failed to connect to Dogecoin snap. ';
-      if (e instanceof Error) {
-        if (e.message.includes('Already processing eth_requestAccounts')) {
-          errorMessage = 'Please open MetaMask to continue';
-        } else if (e.message.includes('Please install MetaMask')) {
-          errorMessage = 'Please install MetaMask from metamask.io';
-        } else {
-          errorMessage += e.message;
-        }
-      }
-      setError(errorMessage);
+      setError(e instanceof Error ? e.message : 'Failed to connect to Dogecoin snap');
       setIsConnected(false);
+      setIsInstalled(false);
+    } finally {
+      setIsInitializing(false);
     }
-  }
+  }, [isMetaMaskAvailable]);
 
-  async function disconnectSnap() {
+  /**
+   * Disconnect from MetaMask and remove the Snap
+   */
+  const disconnectSnap = useCallback(async () => {
+    if (!isMetaMaskAvailable) {
+      cleanupState();
+      return;
+    }
+
     try {
-      // Make sure MetaMask is initialized
-      if (!isInitialized) {
-        await initializeMetaMask();
+      setIsInitializing(true);
+      
+      // Use window.ethereum directly for disconnection
+      const ethereum = window.ethereum;
+      if (!ethereum) {
+        // This should not happen as we checked isMetaMaskAvailable
+        cleanupState();
+        return;
       }
       
-      const provider = MMSDK?.getProvider();
-      if (!provider) {
-        throw new Error('MetaMask not installed');
-      }
-
       // First revoke site permissions
       try {
-        await provider.request({
+        await ethereum.request({
           method: 'wallet_revokePermissions',
           params: [{ eth_accounts: {} }],
         });
@@ -169,37 +168,26 @@ export function useMetaMaskSnap() {
 
       // Then remove the snap
       try {
-        await provider.request({
+        const snapId = 'npm:@doggyfi-official/kobosu';
+        await ethereum.request({
           method: 'wallet_requestSnaps',
           params: {
-            [SNAP_ID]: null,
+            [snapId]: null,
           },
         });
       } catch (snapError) {
         console.warn('Error removing snap:', snapError);
       }
-
-      // Clean up state and reinitialize
+      
+      // Clean up state
       cleanupState();
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Wait before reinitializing
-      await initializeMetaMask();
     } catch (e) {
       console.error('Error disconnecting snap:', e);
-      setError('Failed to disconnect from Dogecoin snap.');
-      // Still try to clean up local state
-      cleanupState();
-      await initializeMetaMask();
+      setError('Failed to disconnect from Dogecoin snap');
+    } finally {
+      setIsInitializing(false);
     }
-  }
-
-  // Function to check status without initializing
-  async function checkStatus() {
-    // Only initialize if explicitly asked to check status
-    if (!isInitialized) {
-      await initializeMetaMask();
-    }
-    return { isConnected, isInstalled };
-  }
+  }, [isMetaMaskAvailable, cleanupState]);
 
   return {
     isConnected,
@@ -209,7 +197,6 @@ export function useMetaMaskSnap() {
     isInitialized,
     connectSnap,
     disconnectSnap,
-    checkStatus,
-    initializeMetaMask
+    checkStatus
   };
 }
