@@ -54,7 +54,9 @@ export default function ConnectWallet() {
       setCachedAddress(savedAddress);
       
       // If we have a cached address but no active connection, mark as cached state
-      if (!isConnected && !isInitializing) {
+      // Also explicitly check for 'cached' connection status from header disconnect
+      const explicitCachedMode = localStorage.getItem('doge_connection_status') === 'cached';
+      if ((!isConnected && !isInitializing) || explicitCachedMode) {
         setConnectionStatus('cached');
       }
     }
@@ -203,7 +205,14 @@ export default function ConnectWallet() {
       setConnectionStatus('connecting');
     } else if (cachedAddress && !isConnected && !isInitializing) {
       // If we have a cached address but no active connection
+      // Also check if disconnection happened via header and we have an explicit cached mode flag
+      const explicitCachedMode = localStorage.getItem('doge_connection_status') === 'cached';
       setConnectionStatus('cached');
+      
+      // If we're in explicitly cached mode from header disconnection, make sure the flag persists
+      if (explicitCachedMode) {
+        localStorage.setItem('doge_connection_status', 'cached');
+      }
     }
   }, [isConnected, error, isInitializing, cachedAddress]);
 

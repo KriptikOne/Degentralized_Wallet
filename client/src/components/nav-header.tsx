@@ -103,6 +103,23 @@ export default function NavHeader() {
     try {
       // First check the status, then disconnect
       await metamaskSnap.checkStatus();
+      
+      // Make sure we have a cached address BEFORE disconnecting
+      let cachedAddress;
+      try {
+        cachedAddress = await snapService.getAddress().catch(e => null);
+      } catch (e) {
+        console.log("Could not cache address before disconnecting");
+      }
+      
+      // If we have a cached address, save it in localStorage
+      if (cachedAddress) {
+        localStorage.setItem('doge_cached_address', cachedAddress);
+        // Explicitly set connection to cached mode
+        localStorage.setItem('doge_connection_status', 'cached');
+      }
+      
+      // Now disconnect
       await metamaskSnap.disconnectSnap();
       setDisconnectDialogOpen(false);
       setConnectedAddress(null);
