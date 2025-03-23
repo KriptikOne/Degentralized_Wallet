@@ -29,6 +29,9 @@ export function useMetaMaskSnap() {
     localStorage.removeItem('doge_cached_address');
     localStorage.setItem('doge_metamask_connected', 'false');
     
+    // Reset the direct connection flag
+    localStorage.removeItem('doge_metamask_direct');
+    
     // Also dispatch a disconnection event for any listeners
     window.dispatchEvent(new CustomEvent('metamaskDisconnected'));
   }, []);
@@ -182,6 +185,9 @@ export function useMetaMaskSnap() {
       setError('MetaMask is not installed');
       return;
     }
+    
+    // Set direct connection flag - this will be used to determine indicator color
+    localStorage.setItem('doge_metamask_direct', 'true');
 
     try {
       setIsInitializing(true);

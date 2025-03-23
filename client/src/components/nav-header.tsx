@@ -111,6 +111,10 @@ export default function NavHeader() {
         title: "Success",
         description: "Wallet disconnected successfully",
       });
+      
+      // Navigate to the connect page with details=true to show the cached address view
+      // This ensures consistent behavior with the red disconnect button
+      navigate("/connect?details=true");
     } catch (error) {
       console.error("Disconnect error:", error);
       toast({
@@ -188,7 +192,7 @@ export default function NavHeader() {
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
                   {isConnected && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                    <div className={`w-2 h-2 ${localStorage.getItem('doge_metamask_direct') === 'true' ? 'bg-green-500' : 'bg-blue-500'} rounded-full absolute top-2 right-2`} />
                   )}
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
