@@ -8,8 +8,20 @@ import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
+import { useLocation } from "wouter";
+
+/**
+ * Helper function to get search params from URL
+ */
+function useSearchParams() {
+  const [location] = useLocation();
+  return new URLSearchParams(location.split('?')[1] || '');
+}
 
 export default function ConnectWallet() {
+  // Get URL search params to determine UI layout
+  const searchParams = useSearchParams();
+  const showDetailedView = searchParams.get('details') === 'true';
   const { isConnected, isInstalled, error, isInitializing, connectSnap, disconnectSnap, checkStatus } = useMetaMaskSnap();
   const [seedPhrase, setSeedPhrase] = useState("");
   const [isImporting, setIsImporting] = useState(false);
@@ -333,15 +345,7 @@ export default function ConnectWallet() {
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Connection status indicators */}
-          {connectionStatus === 'connected' && (
-            <Alert className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-900">
-              <Shield className="h-4 w-4 text-green-500" />
-              <AlertTitle className="text-green-700 dark:text-green-300">Connected</AlertTitle>
-              <AlertDescription className="text-green-600 dark:text-green-400 text-sm">
-                Your wallet is connected and ready to use
-              </AlertDescription>
-            </Alert>
-          )}
+          {/* We're moving this to be inside the isConnected block */}
           
           {connectionStatus === 'connecting' && (
             <Alert className="bg-yellow-50 border-yellow-200 dark:bg-yellow-950 dark:border-yellow-900">
@@ -389,8 +393,8 @@ export default function ConnectWallet() {
             </Alert>
           )}
 
-          {/* Wallet details section */}
-          {cachedAddress && (
+          {/* Wallet details section - Only shown for disconnected cached state */}
+          {cachedAddress && !isConnected && connectionStatus === 'cached' && (
             <div className="mt-2 p-3 bg-muted/30 rounded-md space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium">Wallet Address</p>
@@ -413,27 +417,93 @@ export default function ConnectWallet() {
           )}
 
           {/* Connect/Disconnect button */}
-          <Button
-            className="w-full mt-2"
-            onClick={isConnected ? disconnectSnap : connectSnap}
-            disabled={isInitializing || isReconnecting || !isMetaMaskAvailable}
-            variant={isConnected ? "outline" : "default"}
-          >
-            {isInitializing || isReconnecting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {isReconnecting ? "Reconnecting..." : "Initializing MetaMask..."}
-              </>
-            ) : isConnected ? (
-              "Disconnect MetaMask"
-            ) : connectionStatus === 'cached' ? (
-              "Reconnect to MetaMask"
-            ) : (
-              <>
-                {error ? "Retry Connection" : "Connect MetaMask"}
-              </>
-            )}
-          </Button>
+          {isConnected || (showDetailedView && cachedAddress) ? (
+            <div className="space-y-3 w-full mt-4">
+              {/* Connected status message - always shown in detailed view */}
+              <Alert className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-900 mb-2">
+                <Shield className="h-4 w-4 text-green-500" />
+                <AlertTitle className="text-green-700 dark:text-green-300">Connected</AlertTitle>
+                <AlertDescription className="text-green-600 dark:text-green-400 text-sm">
+                  Your wallet is connected and ready to use
+                </AlertDescription>
+              </Alert>
+              
+              {/* Display wallet information is now handled in a single card below */}
+              
+              <div className="border-2 border-[#1e1e1e] dark:border-amber-700/30 rounded-md overflow-hidden">
+                <div className="bg-black/90 p-3 text-white">
+                  <div className="font-medium text-lg mb-1">Connected MetaMask Wallet</div>
+                  <p className="text-sm font-mono tracking-wide">{cachedAddress}</p>
+                </div>
+                {/* Button row with disconnect option */}
+                <div className="bg-black/5 dark:bg-black/20 p-3 flex justify-between items-center">
+                  <div className="text-left">
+                    <p className="text-sm text-muted-foreground">Last connected: Just now</p>
+                    {walletBalance && (
+                      <p className="text-xl font-bold mt-1">{formatBalance(walletBalance)} DOGE</p>
+                    )}
+                  </div>
+                  <Button
+                    onClick={disconnectSnap}
+                    disabled={isInitializing || isReconnecting}
+                    variant="outline"
+                    className="text-sm hover:bg-red-500 hover:text-white transition-colors"
+                    size="sm"
+                  >
+                    (Click to disconnect)
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Button
+              className="w-full mt-2 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-black font-medium text-base py-6"
+              onClick={connectSnap}
+              disabled={isInitializing || isReconnecting || !isMetaMaskAvailable}
+              variant="default"
+            >
+              {isInitializing || isReconnecting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {isReconnecting ? "Reconnecting..." : "Initializing MetaMask..."}
+                </>
+              ) : connectionStatus === 'cached' ? (
+                <span className="flex items-center">
+                  <svg width="20" height="20" viewBox="0 0 35 33" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2">
+                    <path d="M32.9582 1L19.8241 10.7183L22.2667 5.09833L32.9582 1Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M2.65881 1L15.6674 10.809L13.3471 5.09833L2.65881 1Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M28.2021 23.5091L24.7046 28.795L32.223 30.8167L34.3612 23.6283L28.2021 23.5091Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M1.25946 23.6283L3.38612 30.8167L10.8934 28.795L7.40737 23.5091L1.25946 23.6283Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.4704 14.5149L8.39037 17.6092L15.82 17.9283L15.5663 9.96582L10.4704 14.5149Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M25.1411 14.5149L19.9766 9.87332L19.8241 17.9283L27.2426 17.6092L25.1411 14.5149Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.8935 28.795L15.3758 26.6367L11.4889 23.6733L10.8935 28.795Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M20.2148 26.6367L24.7047 28.795L24.0983 23.6733L20.2148 26.6367Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M24.7047 28.7949L20.2148 26.6366L20.5813 29.4833L20.5501 30.7249L24.7047 28.7949Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.8936 28.7949L15.0482 30.7249L15.0294 29.4833L15.3759 26.6366L10.8936 28.7949Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M19.8241 17.9283L20.2148 10.3991L22.2667 5.09833H13.3471L15.3758 10.3991L15.8201 17.9283L15.9527 20.3749L15.964 26.1874H19.6265L19.6452 20.3749L19.8241 17.9283Z" fill="white" stroke="white" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  <span className="ml-1">Reconnect MetaMask Snap</span>
+                </span>
+              ) : (
+                <span className="flex items-center">
+                  <svg width="20" height="20" viewBox="0 0 35 33" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2">
+                    <path d="M32.9582 1L19.8241 10.7183L22.2667 5.09833L32.9582 1Z" fill="#E17726" stroke="#E17726" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M2.65881 1L15.6674 10.809L13.3471 5.09833L2.65881 1Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M28.2021 23.5091L24.7046 28.795L32.223 30.8167L34.3612 23.6283L28.2021 23.5091Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M1.25946 23.6283L3.38612 30.8167L10.8934 28.795L7.40737 23.5091L1.25946 23.6283Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.4704 14.5149L8.39037 17.6092L15.82 17.9283L15.5663 9.96582L10.4704 14.5149Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M25.1411 14.5149L19.9766 9.87332L19.8241 17.9283L27.2426 17.6092L25.1411 14.5149Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.8935 28.795L15.3758 26.6367L11.4889 23.6733L10.8935 28.795Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M20.2148 26.6367L24.7047 28.795L24.0983 23.6733L20.2148 26.6367Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M24.7047 28.7949L20.2148 26.6366L20.5813 29.4833L20.5501 30.7249L24.7047 28.7949Z" fill="#D5BFB2" stroke="#D5BFB2" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.8936 28.7949L15.0482 30.7249L15.0294 29.4833L15.3759 26.6366L10.8936 28.7949Z" fill="#D5BFB2" stroke="#D5BFB2" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M19.8241 17.9283L20.2148 10.3991L22.2667 5.09833H13.3471L15.3758 10.3991L15.8201 17.9283L15.9527 20.3749L15.964 26.1874H19.6265L19.6452 20.3749L19.8241 17.9283Z" fill="#F5841F" stroke="#F5841F" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  {error ? "Retry Connection" : "Connect MetaMask Snap"}
+                </span>
+              )}
+            </Button>
+          )}
 
           {!isMetaMaskAvailable && (
             <div className="flex justify-center">

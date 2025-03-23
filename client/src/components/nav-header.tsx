@@ -111,6 +111,10 @@ export default function NavHeader() {
         title: "Success",
         description: "Wallet disconnected successfully",
       });
+      
+      // Navigate to the connect page with details=true to show the cached address view
+      // This ensures consistent behavior with the red disconnect button
+      navigate("/connect?details=true");
     } catch (error) {
       console.error("Disconnect error:", error);
       toast({
@@ -188,7 +192,7 @@ export default function NavHeader() {
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
                   {isConnected && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                    <div className={`w-2 h-2 ${localStorage.getItem('doge_metamask_direct') === 'true' ? 'bg-green-500' : 'bg-blue-500'} rounded-full absolute top-2 right-2`} />
                   )}
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
@@ -242,8 +246,26 @@ export default function NavHeader() {
                   </>
                 )}
 
-                <DropdownMenuItem onClick={() => navigate("/connect")}>
-                  <Wallet className="mr-2 h-4 w-4" />
+                <DropdownMenuItem 
+                  onClick={() => {
+                    // Always navigate to the connect page with the ?details=true parameter to ensure
+                    // we always show the detailed view with balance and address info
+                    navigate("/connect?details=true");
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 35 33" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2">
+                    <path d="M32.9582 1L19.8241 10.7183L22.2667 5.09833L32.9582 1Z" fill="#E17726" stroke="#E17726" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M2.65881 1L15.6674 10.809L13.3471 5.09833L2.65881 1Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M28.2021 23.5091L24.7046 28.795L32.223 30.8167L34.3612 23.6283L28.2021 23.5091Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M1.25946 23.6283L3.38612 30.8167L10.8934 28.795L7.40737 23.5091L1.25946 23.6283Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.4704 14.5149L8.39037 17.6092L15.82 17.9283L15.5663 9.96582L10.4704 14.5149Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M25.1411 14.5149L19.9766 9.87332L19.8241 17.9283L27.2426 17.6092L25.1411 14.5149Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.8935 28.795L15.3758 26.6367L11.4889 23.6733L10.8935 28.795Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M20.2148 26.6367L24.7047 28.795L24.0983 23.6733L20.2148 26.6367Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M24.7047 28.7949L20.2148 26.6366L20.5813 29.4833L20.5501 30.7249L24.7047 28.7949Z" fill="#D5BFB2" stroke="#D5BFB2" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M10.8936 28.7949L15.0482 30.7249L15.0294 29.4833L15.3759 26.6366L10.8936 28.7949Z" fill="#D5BFB2" stroke="#D5BFB2" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M19.8241 17.9283L20.2148 10.3991L22.2667 5.09833H13.3471L15.3758 10.3991L15.8201 17.9283L15.9527 20.3749L15.964 26.1874H19.6265L19.6452 20.3749L19.8241 17.9283Z" fill="#F5841F" stroke="#F5841F" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
                   Connect MetaMask Snap
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/import")}>

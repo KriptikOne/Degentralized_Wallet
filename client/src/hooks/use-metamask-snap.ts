@@ -24,6 +24,16 @@ export function useMetaMaskSnap() {
     setIsInstalled(false);
     setError(null);
     setIsInitialized(false);
+    
+    // Clear any cached connection state in localStorage
+    localStorage.removeItem('doge_cached_address');
+    localStorage.setItem('doge_metamask_connected', 'false');
+    
+    // Reset the direct connection flag
+    localStorage.removeItem('doge_metamask_direct');
+    
+    // Also dispatch a disconnection event for any listeners
+    window.dispatchEvent(new CustomEvent('metamaskDisconnected'));
   }, []);
 
   /**
@@ -175,6 +185,9 @@ export function useMetaMaskSnap() {
       setError('MetaMask is not installed');
       return;
     }
+    
+    // Set direct connection flag - this will be used to determine indicator color
+    localStorage.setItem('doge_metamask_direct', 'true');
 
     try {
       setIsInitializing(true);
@@ -264,17 +277,45 @@ export function useMetaMaskSnap() {
           console.warn('Error revoking permissions:', permError);
         }
   
-        // Then remove the snap if needed
+        // Attempt to disconnect the snap
         try {
           const snapId = 'npm:@doggyfi-official/kobosu';
-          await ethereum.request({
-            method: 'wallet_requestSnaps',
-            params: {
-              [snapId]: null,
-            },
-          });
+          
+          // First check if the snap is installed
+          const snaps = await ethereum.request({
+            method: 'wallet_getSnaps',
+          }) as Record<string, unknown>;
+          
+          const isSnapInstalled = snaps && snapId in snaps;
+          
+          if (isSnapInstalled) {
+            try {
+              // Try modern method for removing a snap if available
+              await ethereum.request({
+                method: 'wallet_requestSnaps',
+                params: { [snapId]: null }
+              });
+              console.log("Snap successfully disconnected");
+            } catch (e) {
+              console.warn("Could not use wallet_requestSnaps to disconnect, falling back to other methods");
+              
+              // Fall back to snap-specific disconnect method if available
+              try {
+                await ethereum.request({
+                  method: 'wallet_invokeSnap',
+                  params: { 
+                    snapId,
+                    request: { method: 'disconnect' }
+                  }
+                });
+                console.log("Used snap's disconnect method");
+              } catch (specificError) {
+                console.warn("Could not invoke snap's disconnect method:", specificError);
+              }
+            }
+          }
         } catch (snapError) {
-          console.warn('Error removing snap:', snapError);
+          console.warn('Error disconnecting snap:', snapError);
         }
       }
       

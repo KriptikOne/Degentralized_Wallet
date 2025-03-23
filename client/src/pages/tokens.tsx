@@ -92,11 +92,26 @@ export default function Tokens() {
       }
     }
   });
+  
+  // Get list of DRC-20 tokens
+  const { data: drc20Tokens, isLoading: isLoadingTokens, refetch: refetchTokens } = useQuery({
+    queryKey: ['drc20-tokens'],
+    queryFn: async () => {
+      try {
+        // In a real implementation, this would fetch actual tokens
+        // Since the snap doesn't have this method, we'll return an empty array
+        return [];
+      } catch (error) {
+        console.error('Failed to fetch DRC-20 tokens:', error);
+        return [];
+      }
+    }
+  });
 
-  // Handle refreshing balances
+  // Handle refreshing balances and tokens
   const handleRefreshBalance = async () => {
     setRefreshing(true);
-    await refetch();
+    await Promise.all([refetch(), refetchTokens()]);
     setRefreshing(false);
     toast({
       title: "Updated",
@@ -120,6 +135,9 @@ export default function Tokens() {
         description: `Token deployed! Commit TX: ${commitTxId.slice(0, 8)}..., Reveal TX: ${revealTxId.slice(0, 8)}...`,
       });
       setCreateTokenOpen(false);
+      
+      // Refresh token list after deployment
+      await Promise.all([refetch(), refetchTokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -145,6 +163,9 @@ export default function Tokens() {
         description: `Tokens minted! Commit TX: ${commitTxId.slice(0, 8)}..., Reveal TX: ${revealTxId.slice(0, 8)}...`,
       });
       setCreateTokenOpen(false);
+      
+      // Refresh token list after minting
+      await Promise.all([refetch(), refetchTokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -172,6 +193,9 @@ export default function Tokens() {
         description: `Tokens sent! TX: ${txId.slice(0, 8)}...`,
       });
       setSendOpen(false);
+      
+      // Refresh token list after sending
+      await Promise.all([refetch(), refetchTokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -229,11 +253,14 @@ export default function Tokens() {
     { name: "BABYD", amount: "12,000", price: "Đ3.75", change: "-0.90%" }
   ];
   
+  // Use the real token data if available, otherwise use the sample data
+  const tokensToDisplay = drc20Tokens && drc20Tokens.length > 0 ? drc20Tokens : (isLoadingTokens ? [] : tokenData);
+  
   // Calculate pagination
-  const totalPages = Math.ceil(tokenData.length / tokensPerPage);
+  const totalPages = Math.ceil(tokensToDisplay.length / tokensPerPage);
   const indexOfLastToken = currentPage * tokensPerPage;
   const indexOfFirstToken = indexOfLastToken - tokensPerPage;
-  const currentTokens = tokenData.slice(indexOfFirstToken, indexOfLastToken);
+  const currentTokens = tokensToDisplay.slice(indexOfFirstToken, indexOfLastToken);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3] dark:bg-black overflow-y-auto">
@@ -248,7 +275,7 @@ export default function Tokens() {
       <div className="p-4 mb-6">
         {/* Balance Display with Refresh Button */}
         <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg relative">
-          <h1 className="text-4xl font-bold mb-1 dark:text-primary">
+          <h1 className="text-4xl font-bold mb-1 dark:text-primary font-['CustomFont']">
             {isLoading ? "Loading..." : `Đ${balances || "0.00"}`}
           </h1>
           <p className="text-muted-foreground">${(parseFloat(balances || "0") * dogePrice).toFixed(2)}</p>
@@ -320,25 +347,37 @@ export default function Tokens() {
           </div>
 
           <div className="space-y-4 mt-4">
-            {currentTokens.map((token) => (
-              <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
-                    <SiDogecoin className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-medium text-black dark:text-primary">{token.name}</h3>
-                    <p className="text-sm text-black dark:text-primary/70">{token.amount}</p>
-                  </div>
+            {currentTokens.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <div className="w-24 h-24 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center mb-4">
+                  <SiDogecoin className="w-16 h-16 text-primary animate-pulse" />
                 </div>
-                <div className="text-right">
-                  <p className="font-medium text-black dark:text-primary">{token.price}</p>
-                  <p className="text-sm text-muted-foreground">
-                    ${(parseFloat(token.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
-                  </p>
-                </div>
+                <h3 className="text-xl font-['CustomFont'] text-black dark:text-primary mb-2">Much empty, very wow!</h3>
+                <p className="text-sm text-black/70 dark:text-primary/70 max-w-xs">
+                  You don't have any DRC-20 tokens yet. Deploy or mint some tokens to get started!
+                </p>
               </div>
-            ))}
+            ) : (
+              currentTokens.map((token) => (
+                <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
+                      <SiDogecoin className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-black dark:text-primary">{token.name}</h3>
+                      <p className="text-sm text-black dark:text-primary/70">{token.amount}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-medium text-black dark:text-primary font-['CustomFont']">{token.price}</p>
+                    <p className="text-sm text-muted-foreground">
+                      ${(parseFloat(token.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
             
             {/* Pagination Controls */}
             {totalPages > 1 && (
