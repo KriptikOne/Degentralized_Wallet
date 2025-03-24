@@ -94,12 +94,12 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
   // Function to enter test mode
   const setupTestMode = () => {
     try {
-      // Navigate to the test panel
-      navigate("/auth-test");
-      
       // Set the test mode flag
       localStorage.setItem('doge_test_mode', 'true');
       localStorage.setItem('doge_wallet_connection', 'test');
+      
+      // Navigate to the test panel
+      navigate("/auth-test");
       
       toast({
         title: "Test Mode Activated",

@@ -42,6 +42,9 @@ declare global {
   }
 }
 
+// Import signup page
+import SignupPage from "./pages/SignupPage";
+
 function Router() {
   const [showGuide, setShowGuide] = useState(false);
   const [_, navigate] = useLocation();
@@ -50,30 +53,32 @@ function Router() {
     <div className="min-h-screen bg-background">
       <NavHeader setShowGuide={setShowGuide} />
       <main className="container mx-auto px-4 py-8 dark:bg-black">
-        <Switch>
-          <Route path="/">
-            {() => <Home setShowGuide={setShowGuide} />}
-          </Route>
-          <Route path="/create" component={CreateWallet} />
-          <Route path="/import" component={ImportWallet} />
-          <Route path="/inscriptions" component={Inscriptions} />
-          <Route path="/connect" component={ConnectWallet} />
-          <Route path="/ai-chat" component={AIChat} />
-          <Route path="/tokens" component={Tokens} />
-          <Route path="/dunes" component={Dunes} />
-          <Route path="/settings" component={Settings} />
-          <Route path="/settings/profile" component={SettingsProfile} />
-          <Route path="/signup" component={() => import("./pages/signup").then(mod => mod.default)()} />
-          <Route path="/contacts" component={Contacts} />
-          <Route path="/shop" component={Shop} />
-          <Route path="/scan" component={Scan} />
-          <Route path="/send" component={Send} />
-          <Route path="/receive" component={Receive} />
-          <Route path="/loading-demo" component={LoadingDemo} />
-          <Route path="/rate-test" component={RateTest} />
-          <Route path="/auth-test" component={AuthTest} />
-          <Route component={NotFound} />
-        </Switch>
+        <Suspense fallback={<div className="flex justify-center items-center h-[60vh]"><p>Loading...</p></div>}>
+          <Switch>
+            <Route path="/">
+              {() => <Home setShowGuide={setShowGuide} />}
+            </Route>
+            <Route path="/create" component={CreateWallet} />
+            <Route path="/import" component={ImportWallet} />
+            <Route path="/inscriptions" component={Inscriptions} />
+            <Route path="/connect" component={ConnectWallet} />
+            <Route path="/ai-chat" component={AIChat} />
+            <Route path="/tokens" component={Tokens} />
+            <Route path="/dunes" component={Dunes} />
+            <Route path="/settings" component={Settings} />
+            <Route path="/settings/profile" component={SettingsProfile} />
+            <Route path="/signup" component={SignupPage} />
+            <Route path="/contacts" component={Contacts} />
+            <Route path="/shop" component={Shop} />
+            <Route path="/scan" component={Scan} />
+            <Route path="/send" component={Send} />
+            <Route path="/receive" component={Receive} />
+            <Route path="/loading-demo" component={LoadingDemo} />
+            <Route path="/rate-test" component={RateTest} />
+            <Route path="/auth-test" component={AuthTest} />
+            <Route component={NotFound} />
+          </Switch>
+        </Suspense>
       </main>
       
       {/* DogeSeekAI Assistant */}

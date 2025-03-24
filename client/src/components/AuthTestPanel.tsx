@@ -159,8 +159,20 @@ export function AuthTestPanel() {
         <div className="flex flex-col gap-2">
           <h3 className="font-semibold">Reset Options</h3>
           <div className="flex flex-wrap gap-2">
-            <ResetAppButton variant="reset">Reset All Auth (Start Fresh)</ResetAppButton>
-            <ResetAppButton variant="demo">Setup Demo Mode</ResetAppButton>
+            <ResetAppButton buttonText="Reset All Auth (Start Fresh)" />
+            <Button 
+              onClick={() => {
+                localStorage.setItem('doge_demo_mode', 'true');
+                localStorage.setItem('doge_wallet_connection', 'demo');
+                toast({
+                  title: "Demo Mode Activated",
+                  description: "You are now in demo mode."
+                });
+                setTimeout(() => window.location.reload(), 1000);
+              }}
+            >
+              Setup Demo Mode
+            </Button>
           </div>
         </div>
         
