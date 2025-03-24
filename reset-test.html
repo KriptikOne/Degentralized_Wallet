@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Reset DogeWallet App State</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    
+    h1 {
+      color: #554;
+    }
+    
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      background-color: #f9f9f9;
+    }
+    
+    button {
+      background-color: #673ab7;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    
+    button:hover {
+      background-color: #5e35b1;
+    }
+    
+    .code {
+      background-color: #eee;
+      padding: 15px;
+      border-radius: 4px;
+      font-family: monospace;
+      white-space: pre;
+    }
+    
+    .test-instructions {
+      margin-top: 30px;
+    }
+    
+    .test-case {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Reset DogeWallet App State</h1>
+  
+  <div class="card">
+    <h2>App Reset Tool</h2>
+    <p>Use this tool to reset the DogeWallet application state to a clean state.</p>
+    <p>This will clear all wallets, credentials, and authentication settings.</p>
+    <button id="resetBtn" onclick="resetApp()">Reset App State</button>
+    <div id="result" style="margin-top: 15px;"></div>
+  </div>
+  
+  <div class="test-instructions">
+    <h2>Testing Instructions</h2>
+    <p>After resetting, use these test credentials to verify the auth flow:</p>
+    
+    <div class="test-case">
+      <strong>Test Case 1:</strong> Using DOGECOIN password
+      <ol>
+        <li>Enter any username and password "DOGECOIN"</li>
+        <li>The app should log you in and show the home page</li>
+      </ol>
+    </div>
+    
+    <div class="test-case">
+      <strong>Test Case 2:</strong> Using 42069 PIN
+      <ol>
+        <li>Enter any username and PIN "42069"</li>
+        <li>The app should log you in and show the home page</li>
+      </ol>
+    </div>
+  </div>
+  
+  <div class="card">
+    <h3>Reset Script Source</h3>
+    <div class="code">// Reset application state
+// This script removes all DogeWallet data from localStorage
+// Run this to clear the app state and start fresh
+
+function resetAppState() {
+  console.log("Resetting application state...");
+  
+  // Keys to remove
+  const appKeys = [
+    'doge_wallets',
+    'doge_current_wallet',
+    'doge_logged_in',
+    'doge_username',
+    'doge_password_hash',
+    'doge_pin',
+    'doge_security_settings',
+    'doge_demo_mode',
+    'doge_test_mode',
+    'doge_wallet_connection',
+    'doge_settings',
+    'doge_test_password',
+    'doge_test_pin',
+    'doge_auth_state'
+  ];
+  
+  let removedCount = 0;
+  
+  appKeys.forEach(key => {
+    if (localStorage.getItem(key) !== null) {
+      localStorage.removeItem(key);
+      removedCount++;
+    }
+  });
+  
+  console.log(`Application state has been completely reset. Removed ${removedCount} items.`);
+  return true;
+}</div>
+  </div>
+  
+  <script>
+    function resetApp() {
+      // Reset application state
+      function resetAppState() {
+        console.log("Resetting application state...");
+        
+        // Keys to remove
+        const appKeys = [
+          'doge_wallets',
+          'doge_current_wallet',
+          'doge_logged_in',
+          'doge_username',
+          'doge_password_hash',
+          'doge_pin',
+          'doge_security_settings',
+          'doge_demo_mode',
+          'doge_test_mode',
+          'doge_wallet_connection',
+          'doge_settings',
+          'doge_test_password',
+          'doge_test_pin',
+          'doge_auth_state'
+        ];
+        
+        let removedCount = 0;
+        
+        appKeys.forEach(key => {
+          if (localStorage.getItem(key) !== null) {
+            localStorage.removeItem(key);
+            removedCount++;
+          }
+        });
+        
+        console.log(`Application state has been completely reset. Removed ${removedCount} items.`);
+        return removedCount;
+      }
+      
+      // Execute the reset
+      const removedCount = resetAppState();
+      
+      // Show result
+      document.getElementById('result').innerHTML = 
+        `<p style="color: green">✓ Application state has been completely reset. Removed ${removedCount} items.</p>`;
+      
+      // Redirect after short delay
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 2000);
+    }
+  </script>
+</body>
+</html>

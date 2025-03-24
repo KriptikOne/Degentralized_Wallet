@@ -162,18 +162,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
           </div>
         </CardContent>
         
-        <CardFooter className="flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <p className="text-xs text-muted-foreground">
-              Locked out?
-            </p>
-            <ResetAppButton 
-              variant="link" 
-              size="sm" 
-              showIcon={false} 
-              buttonText="Reset App" 
-            />
-          </div>
+        <CardFooter className="flex justify-end items-center">
           <Button
             variant="link"
             className="p-0 h-auto text-xs text-muted-foreground"

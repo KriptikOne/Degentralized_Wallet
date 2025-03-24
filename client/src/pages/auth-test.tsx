@@ -62,8 +62,8 @@ export default function AuthTest() {
               <ul>
                 <li><strong>Reset All Auth (Start Fresh)</strong> - Clears all authentication state</li>
                 <li><strong>Setup Demo Mode</strong> - Creates a demo wallet with sample data</li>
-                <li><strong>Test Password Protection</strong> - Sets up test account with password security</li>
-                <li><strong>Test PIN Protection</strong> - Sets up test account with PIN security</li>
+                <li><strong>Test Password Protection</strong> - Sets up test account with password security using the password "DOGECOIN"</li>
+                <li><strong>Test PIN Protection</strong> - Sets up test account with PIN security using the PIN "42069"</li>
               </ul>
               
               <h3>Testing Authentication Features</h3>
@@ -73,13 +73,26 @@ export default function AuthTest() {
                 and session management according to the configured security settings.
               </p>
               
+              <h3>Test Credentials</h3>
+              <p>For testing purposes, the following credentials are pre-configured:</p>
+              <ul>
+                <li><strong>Test Password:</strong> DOGECOIN</li>
+                <li><strong>Test PIN:</strong> 42069</li>
+              </ul>
+              <p>
+                Use these credentials to log back in after setting up the test authentication methods.
+                The system will automatically log you out to test the authentication flow.
+              </p>
+              
               <h3>Connection States</h3>
-              <p>The app maintains three wallet connection states:</p>
-              <ol>
+              <p>The app maintains several wallet connection states, indicated by colored dots:</p>
+              <ul>
                 <li><strong>Disconnected</strong> - No indicator, zero balance</li>
                 <li><strong>Connected</strong> - Green indicator, live data</li>
                 <li><strong>Previously Connected</strong> - Blue indicator, cached data</li>
-              </ol>
+                <li><strong>Demo/Test Mode</strong> - Purple indicator for both demo and testing modes</li>
+                <li><strong>Pending Transactions</strong> - Yellow indicator, transactions awaiting confirmation</li>
+              </ul>
             </CardContent>
           </Card>
         </div>

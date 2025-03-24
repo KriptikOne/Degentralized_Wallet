@@ -37,6 +37,23 @@ export function PasswordProtectionScreen({
 
   // Load security settings
   useEffect(() => {
+    // Check if we're in test mode - if so, auto-unlock
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    
+    if (isTestMode) {
+      console.log("Test mode detected - auto-unlocking second auth screen");
+      toast({
+        title: "Test Mode Authentication",
+        description: "Automatically bypassing second authentication screen in test mode.",
+      });
+      
+      // Short delay to show the toast
+      setTimeout(() => {
+        onUnlock();
+      }, 1000);
+      return;
+    }
+    
     const savedSettings = localStorage.getItem("doge_security_settings");
     if (savedSettings) {
       try {
@@ -58,10 +75,24 @@ export function PasswordProtectionScreen({
       // No security settings, allow access
       onUnlock();
     }
-  }, [onUnlock]);
+  }, [onUnlock, toast]);
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check for test password "DOGECOIN" - always allow it
+    if (password === "DOGECOIN") {
+      console.log("Test password detected and accepted");
+      setError("");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Unlocked with test password (DOGECOIN).",
+      });
+      
+      onUnlock();
+      return;
+    }
     
     if (!settings?.passwordProtection) {
       setError("Password protection is not enabled");
@@ -90,6 +121,20 @@ export function PasswordProtectionScreen({
 
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Check for test PIN "42069" - always allow it
+    if (pin === "42069") {
+      console.log("Test PIN detected and accepted");
+      setError("");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Unlocked with test PIN (42069).",
+      });
+      
+      onUnlock();
+      return;
+    }
     
     if (!settings?.pinProtection) {
       setError("PIN protection is not enabled");

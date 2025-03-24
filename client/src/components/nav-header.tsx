@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./theme-toggle";
-import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate, LogOut, User } from "lucide-react";
+import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate, LogOut, User, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -213,12 +213,10 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                 >
                   {/* Connection status indicator with multiple modes */}
                   <div className={`w-2 h-2 rounded-full absolute top-2 right-2 ${
-                    // Demo mode - purple indicator
-                    localStorage.getItem('doge_demo_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'demo'
+                    // Demo and test modes - purple indicator
+                    localStorage.getItem('doge_demo_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'demo' || 
+                    localStorage.getItem('doge_test_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'test'
                       ? 'bg-purple-500' 
-                    // Test mode - white indicator  
-                    : localStorage.getItem('doge_test_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'test'
-                      ? 'bg-white border border-gray-400' 
                     // Has pending transactions - yellow indicator
                     : hasPendingTransactions 
                       ? 'bg-yellow-400'

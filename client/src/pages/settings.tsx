@@ -24,7 +24,8 @@ import {
   Key,
   Bot,
   MousePointer,
-  Trash2
+  Trash2,
+  ChevronsUpDown
 } from "lucide-react";
 import { ResetWalletButton } from "@/components/ResetWalletButton";
 import { PasswordProtectionSettings } from "@/components/PasswordProtectionSettings";
@@ -504,6 +505,11 @@ export default function Settings() {
             <TabsTrigger value="security" className="flex-shrink-0 min-w-[100px] snap-start">Security</TabsTrigger>
             <TabsTrigger value="customize" className="flex-shrink-0 min-w-[100px] snap-start">Customize App</TabsTrigger>
             <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start">Backup</TabsTrigger>
+            {localStorage.getItem('doge_demo_mode') === 'true' && (
+              <TabsTrigger value="testing" className="flex-shrink-0 min-w-[100px] snap-start bg-purple-100 dark:bg-purple-900/30">
+                Testing
+              </TabsTrigger>
+            )}
           </TabsList>
         </div>
         
@@ -2520,6 +2526,53 @@ export default function Settings() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* Testing Tab - Only visible in demo mode */}
+        {localStorage.getItem('doge_demo_mode') === 'true' && (
+          <TabsContent value="testing" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ChevronsUpDown className="h-5 w-5 text-purple-500" />
+                  Testing Options
+                </CardTitle>
+                <CardDescription>
+                  These options are only available in demo mode for testing purposes
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="p-4 space-y-4">
+                  <div className="bg-purple-50 dark:bg-purple-900/30 rounded-lg p-4 border border-purple-200 dark:border-purple-800">
+                    <h3 className="text-lg font-medium mb-2 text-purple-700 dark:text-purple-300">Authentication Testing</h3>
+                    <p className="text-sm text-purple-600 dark:text-purple-400 mb-4">
+                      Test various authentication flows and security settings
+                    </p>
+                    <Button 
+                      onClick={() => window.location.href = "/auth-test"}
+                      className="bg-purple-500 hover:bg-purple-600 text-white"
+                    >
+                      Open Auth Test Panel
+                    </Button>
+                  </div>
+                  
+                  <div className="rounded-lg border p-4">
+                    <h3 className="text-lg font-medium mb-2">Test Credentials</h3>
+                    <div className="space-y-2">
+                      <div className="flex items-center">
+                        <span className="font-medium min-w-[120px]">Test Password:</span>
+                        <code className="bg-muted p-1 rounded">DOGECOIN</code>
+                      </div>
+                      <div className="flex items-center">
+                        <span className="font-medium min-w-[120px]">Test PIN:</span>
+                        <code className="bg-muted p-1 rounded">42069</code>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

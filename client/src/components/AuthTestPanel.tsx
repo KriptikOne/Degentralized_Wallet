@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from '@/hooks/use-toast';
 import { ResetAppButton } from './ResetAppButton';
+import { Key, Fingerprint, Info } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export function AuthTestPanel() {
   const { toast } = useToast();
@@ -36,13 +38,16 @@ export function AuthTestPanel() {
       localStorage.setItem('doge_wallets', JSON.stringify([demoWallet]));
       localStorage.setItem('doge_current_wallet', '1');
       
-      // Set password protection
-      localStorage.setItem('doge_password_hash', 'demo-password-hash'); // In a real app, this would be properly hashed
+      // Set password protection with consistent test password "DOGECOIN"
+      const testPassword = "DOGECOIN";
+      localStorage.setItem('doge_password_hash', btoa(testPassword + "salt123")); // Simple encoding for testing
+      localStorage.setItem('doge_test_password', testPassword); // Store for reference
       localStorage.setItem('doge_security_settings', JSON.stringify({
         passwordProtection: true,
         pinProtection: false,
         autoLock: true,
-        lockTimeout: 15 // minutes
+        lockTimeout: 15, // minutes
+        requireOnStartup: true
       }));
       
       // Set logged out state
@@ -96,13 +101,16 @@ export function AuthTestPanel() {
       localStorage.setItem('doge_wallets', JSON.stringify([demoWallet]));
       localStorage.setItem('doge_current_wallet', '1');
       
-      // Set PIN protection
-      localStorage.setItem('doge_pin', '1234'); // In a real app, this would be properly hashed
+      // Set PIN protection with consistent test PIN "42069"
+      const testPin = "42069";
+      localStorage.setItem('doge_pin', testPin); // In a real app, this would be properly hashed
+      localStorage.setItem('doge_test_pin', testPin); // Store for reference
       localStorage.setItem('doge_security_settings', JSON.stringify({
         passwordProtection: false,
         pinProtection: true,
         autoLock: true,
-        lockTimeout: 15 // minutes
+        lockTimeout: 15, // minutes
+        requireOnStartup: true
       }));
       
       // Set logged out state
@@ -156,6 +164,31 @@ export function AuthTestPanel() {
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
+        {/* Test Credentials Alert Box */}
+        <Alert className="bg-purple-50 dark:bg-purple-900/30 border-purple-200 dark:border-purple-800">
+          <Info className="h-5 w-5 text-purple-500" />
+          <AlertTitle className="text-purple-700 dark:text-purple-300">Test Credentials</AlertTitle>
+          <AlertDescription className="text-purple-600 dark:text-purple-400">
+            <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+              <div className="flex items-center gap-2">
+                <Key className="h-4 w-4" />
+                <span className="font-semibold">Password:</span>
+              </div>
+              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">DOGECOIN</code>
+              
+              <div className="flex items-center gap-2">
+                <Fingerprint className="h-4 w-4" />
+                <span className="font-semibold">PIN:</span>
+              </div>
+              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">42069</code>
+            </div>
+            <p className="mt-2 text-xs">
+              Use these credentials to log back in after setting up the test authentication methods.
+              The system will automatically log you out to test the authentication flow.
+            </p>
+          </AlertDescription>
+        </Alert>
+        
         <div className="flex flex-col gap-2">
           <h3 className="font-semibold">Reset Options</h3>
           <div className="flex flex-wrap gap-2">

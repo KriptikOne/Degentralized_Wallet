@@ -67,6 +67,78 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       return;
     }
     
+    // Check for test credentials (DOGECOIN password)
+    if (loginPassword === "DOGECOIN") {
+      console.log("Test credentials accepted: Using DOGECOIN password");
+      
+      // Set up test wallet with password protection
+      localStorage.setItem("doge_username", loginUsername || "TestUser");
+      localStorage.setItem("doge_password_hash", btoa("DOGECOIN" + "salt123"));
+      
+      // Set test mode
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_wallet_connection", "test");
+      
+      // Set up a test wallet
+      const testWallet = {
+        id: 1,
+        name: "Test Wallet",
+        address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+        balance: 14250.75,
+        createdAt: new Date().toISOString(),
+        isTest: true
+      };
+      
+      localStorage.setItem("doge_wallets", JSON.stringify([testWallet]));
+      localStorage.setItem("doge_current_wallet", "1");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Logged in with test credentials (DOGECOIN). Test wallet activated.",
+      });
+      
+      // Call the onLogin callback
+      onLogin();
+      return;
+    }
+    
+    // Check for test credentials (42069 PIN)
+    if (loginPassword === "42069") {
+      console.log("Test credentials accepted: Using 42069 PIN");
+      
+      // Set up test wallet with PIN protection
+      localStorage.setItem("doge_username", loginUsername || "TestUser");
+      localStorage.setItem("doge_pin", "42069");
+      
+      // Set test mode
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_wallet_connection", "test");
+      
+      // Set up a test wallet
+      const testWallet = {
+        id: 1,
+        name: "PIN Protected Test Wallet",
+        address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+        balance: 14250.75,
+        createdAt: new Date().toISOString(),
+        isTest: true
+      };
+      
+      localStorage.setItem("doge_wallets", JSON.stringify([testWallet]));
+      localStorage.setItem("doge_current_wallet", "1");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Logged in with test PIN (42069). Test wallet activated.",
+      });
+      
+      // Call the onLogin callback
+      onLogin();
+      return;
+    }
+    
     // Check against stored password hash (in a real app, this would be a proper hash check)
     const storedUsername = localStorage.getItem("doge_username");
     const storedPasswordHash = localStorage.getItem("doge_password_hash");
@@ -163,10 +235,10 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const connectionType = localStorage.getItem("doge_wallet_connection");
     
-    if (isDemoMode || connectionType === "demo") {
-      return <Badge variant="secondary" className="bg-purple-500 hover:bg-purple-600">Demo Mode</Badge>;
-    } else if (isTestMode || connectionType === "test") {
-      return <Badge variant="secondary" className="bg-white text-black hover:bg-gray-200">Test Mode</Badge>;
+    if (isDemoMode || connectionType === "demo" || isTestMode || connectionType === "test") {
+      return <Badge variant="secondary" className="bg-purple-500 hover:bg-purple-600">
+        {isDemoMode || connectionType === "demo" ? "Demo Mode" : "Test Mode"}
+      </Badge>;
     } else if (connectionType === "restored") {
       return <Badge variant="secondary" className="bg-blue-500 hover:bg-blue-600">Restored</Badge>;
     } else {
