@@ -35,24 +35,46 @@ export function PasswordProtectionScreen({
   const [activeTab, setActiveTab] = useState<string>("password");
   const { toast } = useToast();
 
+  // State to track if both password and PIN have been verified
+  const [verificationState, setVerificationState] = useState({
+    passwordVerified: false,
+    pinVerified: false
+  });
+  
   // Load security settings
   useEffect(() => {
-    // Check if we're in test mode - if so, auto-unlock
+    // Check if we're in test mode
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const testType = localStorage.getItem("doge_test_auth_type");
     
-    if (isTestMode) {
-      console.log("Test mode detected - auto-unlocking second auth screen");
-      toast({
-        title: "Test Mode Authentication",
-        description: "Automatically bypassing second authentication screen in test mode.",
-      });
+    // Only auto-bypass if specifically testing single-factor auth and this is the second screen
+    // For two-factor tests, we need to go through the full verification flow
+    if (isTestMode && testType !== "two_factor") {
+      // Check if we've already verified one factor (password or PIN)
+      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
       
-      // Short delay to show the toast
-      setTimeout(() => {
-        onUnlock();
-      }, 1000);
-      return;
+      // Only bypass if one factor is already verified (second screen)
+      if (passwordVerified || pinVerified) {
+        console.log("Test mode detected - auto-unlocking second auth screen");
+        toast({
+          title: "Test Mode Authentication",
+          description: "Automatically bypassing second authentication screen in test mode.",
+        });
+        
+        // Short delay to show the toast
+        setTimeout(() => {
+          onUnlock();
+        }, 1000);
+        return;
+      }
     }
+    
+    // Cleanup function to remove verification flags when component unmounts
+    return () => {
+      localStorage.removeItem("doge_password_verified");
+      localStorage.removeItem("doge_pin_verified");
+    };
     
     const savedSettings = localStorage.getItem("doge_security_settings");
     if (savedSettings) {
@@ -66,6 +88,13 @@ export function PasswordProtectionScreen({
         } else if (parsedSettings.pinProtection) {
           setActiveTab("pin");
         }
+        
+        // Initialize verification state
+        // If only one protection method is enabled, pre-set the other as verified
+        setVerificationState({
+          passwordVerified: !parsedSettings.passwordProtection,
+          pinVerified: !parsedSettings.pinProtection
+        });
       } catch (e) {
         console.error("Error parsing security settings:", e);
         // If we can't load settings, let the user in
@@ -80,8 +109,24 @@ export function PasswordProtectionScreen({
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Check for test password "DOGECOIN" - always allow it
-    if (password === "DOGECOIN") {
+    // Get the stored username
+    const storedUsername = localStorage.getItem("doge_username");
+    
+    // Check for username "DeezNuts" and test password "DOGECOIN" combo
+    if (storedUsername === "DeezNuts" && password === "DOGECOIN") {
+      console.log("Test credentials detected and accepted (DeezNuts/DOGECOIN)");
+      setError("");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Unlocked with DeezNuts/DOGECOIN credentials.",
+      });
+      
+      onUnlock();
+      return;
+    }
+    // Check for test password "DOGECOIN" alone - always allow it
+    else if (password === "DOGECOIN") {
       console.log("Test password detected and accepted");
       setError("");
       
@@ -100,20 +145,37 @@ export function PasswordProtectionScreen({
     }
     
     if (password === settings.password) {
-      // Password matches, unlock the wallet
+      // Password matches
       setError("");
       
-      // Reset inactivity timer if it's an unlock after inactivity timeout
-      if (reason === "timeout") {
-        localStorage.setItem("doge_last_activity", Date.now().toString());
+      // Mark password as verified
+      const newVerificationState = { ...verificationState, passwordVerified: true };
+      setVerificationState(newVerificationState);
+      
+      // Store verification state in localStorage for test mode
+      localStorage.setItem("doge_password_verified", "true");
+      
+      // Check if both password and PIN have been verified or if PIN is not required
+      if (newVerificationState.pinVerified || !settings.pinProtection) {
+        // Reset inactivity timer if it's an unlock after inactivity timeout
+        if (reason === "timeout") {
+          localStorage.setItem("doge_last_activity", Date.now().toString());
+        }
+        
+        toast({
+          title: "Wallet unlocked",
+          description: "Your wallet has been unlocked successfully.",
+        });
+        
+        onUnlock();
+      } else {
+        // If PIN is also required, switch to PIN tab
+        setActiveTab("pin");
+        toast({
+          title: "Password verified",
+          description: "Please also enter your PIN to unlock the wallet.",
+        });
       }
-      
-      toast({
-        title: "Wallet unlocked",
-        description: "Your wallet has been unlocked successfully.",
-      });
-      
-      onUnlock();
     } else {
       setError("Incorrect password");
     }
@@ -122,8 +184,24 @@ export function PasswordProtectionScreen({
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Check for test PIN "42069" - always allow it
-    if (pin === "42069") {
+    // Get the stored username
+    const storedUsername = localStorage.getItem("doge_username");
+    
+    // Check for username "DeezNuts" and test PIN "42069" combo
+    if (storedUsername === "DeezNuts" && pin === "42069") {
+      console.log("Test credentials detected and accepted (DeezNuts/42069)");
+      setError("");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Unlocked with DeezNuts/42069 PIN credentials.",
+      });
+      
+      onUnlock();
+      return;
+    }
+    // Check for test PIN "42069" alone - always allow it
+    else if (pin === "42069") {
       console.log("Test PIN detected and accepted");
       setError("");
       
@@ -142,20 +220,37 @@ export function PasswordProtectionScreen({
     }
     
     if (pin === settings.pin) {
-      // PIN matches, unlock the wallet
+      // PIN matches
       setError("");
       
-      // Reset inactivity timer if it's an unlock after inactivity timeout
-      if (reason === "timeout") {
-        localStorage.setItem("doge_last_activity", Date.now().toString());
+      // Mark PIN as verified
+      const newVerificationState = { ...verificationState, pinVerified: true };
+      setVerificationState(newVerificationState);
+      
+      // Store verification state in localStorage for test mode
+      localStorage.setItem("doge_pin_verified", "true");
+      
+      // Check if both password and PIN have been verified or if password is not required
+      if (newVerificationState.passwordVerified || !settings.passwordProtection) {
+        // Reset inactivity timer if it's an unlock after inactivity timeout
+        if (reason === "timeout") {
+          localStorage.setItem("doge_last_activity", Date.now().toString());
+        }
+        
+        toast({
+          title: "Wallet unlocked",
+          description: "Your wallet has been unlocked successfully.",
+        });
+        
+        onUnlock();
+      } else {
+        // If password is also required, switch to password tab
+        setActiveTab("password");
+        toast({
+          title: "PIN verified",
+          description: "Please also enter your password to unlock the wallet.",
+        });
       }
-      
-      toast({
-        title: "Wallet unlocked",
-        description: "Your wallet has been unlocked successfully.",
-      });
-      
-      onUnlock();
     } else {
       setError("Incorrect PIN");
     }
@@ -199,8 +294,12 @@ export function PasswordProtectionScreen({
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             {settings.passwordProtection && settings.pinProtection && (
               <TabsList className="grid grid-cols-2 mb-4">
-                <TabsTrigger value="password">Password</TabsTrigger>
-                <TabsTrigger value="pin">PIN</TabsTrigger>
+                <TabsTrigger value="password" className={verificationState.passwordVerified ? "bg-green-100 dark:bg-green-900/30" : ""}>
+                  Password {verificationState.passwordVerified && "✓"}
+                </TabsTrigger>
+                <TabsTrigger value="pin" className={verificationState.pinVerified ? "bg-green-100 dark:bg-green-900/30" : ""}>
+                  PIN {verificationState.pinVerified && "✓"}
+                </TabsTrigger>
               </TabsList>
             )}
             

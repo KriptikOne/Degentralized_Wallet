@@ -2559,6 +2559,10 @@ export default function Settings() {
                     <h3 className="text-lg font-medium mb-2">Test Credentials</h3>
                     <div className="space-y-2">
                       <div className="flex items-center">
+                        <span className="font-medium min-w-[120px]">Test Username:</span>
+                        <code className="bg-muted p-1 rounded">DeezNuts</code>
+                      </div>
+                      <div className="flex items-center">
                         <span className="font-medium min-w-[120px]">Test Password:</span>
                         <code className="bg-muted p-1 rounded">DOGECOIN</code>
                       </div>

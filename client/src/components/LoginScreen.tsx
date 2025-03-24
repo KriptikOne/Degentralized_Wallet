@@ -67,8 +67,43 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       return;
     }
     
-    // Check for test credentials (DOGECOIN password)
-    if (loginPassword === "DOGECOIN") {
+    // Check for test credentials (DeezNuts username and DOGECOIN password)
+    if (loginUsername === "DeezNuts" && loginPassword === "DOGECOIN") {
+      console.log("Test credentials accepted: Using DeezNuts/DOGECOIN combo");
+      
+      // Set up test wallet with password protection
+      localStorage.setItem("doge_username", "DeezNuts");
+      localStorage.setItem("doge_password_hash", btoa("DOGECOIN" + "salt123"));
+      
+      // Set test mode
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_wallet_connection", "test");
+      
+      // Set up a test wallet
+      const testWallet = {
+        id: 1,
+        name: "DeezNuts Test Wallet",
+        address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+        balance: 14250.75,
+        createdAt: new Date().toISOString(),
+        isTest: true
+      };
+      
+      localStorage.setItem("doge_wallets", JSON.stringify([testWallet]));
+      localStorage.setItem("doge_current_wallet", "1");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Logged in with DeezNuts/DOGECOIN credentials. Test wallet activated.",
+      });
+      
+      // Call the onLogin callback
+      onLogin();
+      return;
+    }
+    // Check for test credentials (DOGECOIN password only)
+    else if (loginPassword === "DOGECOIN") {
       console.log("Test credentials accepted: Using DOGECOIN password");
       
       // Set up test wallet with password protection
@@ -103,8 +138,43 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       return;
     }
     
-    // Check for test credentials (42069 PIN)
-    if (loginPassword === "42069") {
+    // Check for test credentials (DeezNuts username and 42069 PIN)
+    if (loginUsername === "DeezNuts" && loginPassword === "42069") {
+      console.log("Test credentials accepted: Using DeezNuts/42069 PIN combo");
+      
+      // Set up test wallet with PIN protection
+      localStorage.setItem("doge_username", "DeezNuts");
+      localStorage.setItem("doge_pin", "42069");
+      
+      // Set test mode
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_wallet_connection", "test");
+      
+      // Set up a test wallet
+      const testWallet = {
+        id: 1,
+        name: "DeezNuts PIN Protected Wallet",
+        address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+        balance: 14250.75,
+        createdAt: new Date().toISOString(),
+        isTest: true
+      };
+      
+      localStorage.setItem("doge_wallets", JSON.stringify([testWallet]));
+      localStorage.setItem("doge_current_wallet", "1");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Logged in with DeezNuts/42069 PIN. Test wallet activated.",
+      });
+      
+      // Call the onLogin callback
+      onLogin();
+      return;
+    }
+    // Check for test credentials (42069 PIN only)
+    else if (loginPassword === "42069") {
       console.log("Test credentials accepted: Using 42069 PIN");
       
       // Set up test wallet with PIN protection

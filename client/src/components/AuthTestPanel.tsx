@@ -16,7 +16,7 @@ export function AuthTestPanel() {
       const appKeys = [
         'doge_wallets', 'doge_current_wallet', 'doge_logged_in', 
         'doge_password', 'doge_password_hash', 'doge_pin', 
-        'doge_security_settings', 'doge_demo_mode'
+        'doge_security_settings', 'doge_demo_mode', 'doge_test_mode'
       ];
       
       appKeys.forEach(key => {
@@ -46,12 +46,17 @@ export function AuthTestPanel() {
       const testPassword = "DOGECOIN";
       localStorage.setItem('doge_password_hash', btoa(testPassword + "salt123")); // Simple encoding for testing
       localStorage.setItem('doge_test_password', testPassword); // Store for reference
+      
+      // Set auth type flag for single-factor password
+      localStorage.setItem('doge_test_auth_type', 'password');
+      
       localStorage.setItem('doge_security_settings', JSON.stringify({
         passwordProtection: true,
         pinProtection: false,
         autoLock: true,
         lockTimeout: 15, // minutes
-        requireOnStartup: true
+        requireOnStartup: true,
+        inactivityTimeout: 15 // minutes
       }));
       
       // Set logged out state
@@ -83,7 +88,7 @@ export function AuthTestPanel() {
       const appKeys = [
         'doge_wallets', 'doge_current_wallet', 'doge_logged_in', 
         'doge_password', 'doge_password_hash', 'doge_pin', 
-        'doge_security_settings', 'doge_demo_mode'
+        'doge_security_settings', 'doge_demo_mode', 'doge_test_mode'
       ];
       
       appKeys.forEach(key => {
@@ -113,12 +118,17 @@ export function AuthTestPanel() {
       const testPin = "42069";
       localStorage.setItem('doge_pin', testPin); // In a real app, this would be properly hashed
       localStorage.setItem('doge_test_pin', testPin); // Store for reference
+      
+      // Set auth type flag for single-factor PIN
+      localStorage.setItem('doge_test_auth_type', 'pin');
+      
       localStorage.setItem('doge_security_settings', JSON.stringify({
         passwordProtection: false,
         pinProtection: true,
         autoLock: true,
         lockTimeout: 15, // minutes
-        requireOnStartup: true
+        requireOnStartup: true,
+        inactivityTimeout: 15 // minutes
       }));
       
       // Set logged out state
@@ -231,6 +241,84 @@ export function AuthTestPanel() {
             </Button>
             <Button onClick={setupPinProtection}>
               Test PIN Protection
+            </Button>
+            <Button 
+              onClick={() => {
+                try {
+                  // Reset application state first
+                  const appKeys = [
+                    'doge_wallets', 'doge_current_wallet', 'doge_logged_in', 
+                    'doge_password', 'doge_password_hash', 'doge_pin', 
+                    'doge_security_settings', 'doge_demo_mode', 'doge_test_mode'
+                  ];
+                  
+                  appKeys.forEach(key => {
+                    if (localStorage.getItem(key) !== null) {
+                      localStorage.removeItem(key);
+                    }
+                  });
+                  
+                  // Setup demo wallet
+                  const demoWallet = {
+                    id: 1,
+                    name: "Two-Factor Protected Wallet",
+                    address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+                    balance: 14250.75,
+                    createdAt: new Date().toISOString(),
+                    isDemo: true
+                  };
+                  
+                  localStorage.setItem('doge_wallets', JSON.stringify([demoWallet]));
+                  localStorage.setItem('doge_current_wallet', '1');
+                  
+                  // Set user profile data
+                  const testUsername = "DeezNuts";
+                  localStorage.setItem('doge_username', testUsername);
+                  
+                  // Set both password and PIN protection
+                  const testPassword = "DOGECOIN";
+                  const testPin = "42069";
+                  localStorage.setItem('doge_password_hash', btoa(testPassword + "salt123"));
+                  localStorage.setItem('doge_test_password', testPassword);
+                  localStorage.setItem('doge_pin', testPin);
+                  localStorage.setItem('doge_test_pin', testPin);
+                  
+                  // Set special flag for two-factor test mode
+                  localStorage.setItem('doge_test_auth_type', 'two_factor');
+                  
+                  // Set security settings with both enabled
+                  localStorage.setItem('doge_security_settings', JSON.stringify({
+                    passwordProtection: true,
+                    pinProtection: true,
+                    autoLock: true,
+                    lockTimeout: 15, // minutes
+                    requireOnStartup: true,
+                    inactivityTimeout: 15 // minutes
+                  }));
+                  
+                  // Set logged out state
+                  localStorage.setItem('doge_logged_in', 'false');
+                  
+                  toast({
+                    title: "Two-Factor Protection Enabled",
+                    description: "App has been configured with both password and PIN protection. Reloading page...",
+                  });
+                  
+                  // Reload the page after a brief delay
+                  setTimeout(() => {
+                    window.location.reload();
+                  }, 1500);
+                } catch (error) {
+                  console.error("Error setting up two-factor protection:", error);
+                  toast({
+                    title: "Setup Failed",
+                    description: "An error occurred while setting up two-factor protection.",
+                    variant: "destructive",
+                  });
+                }
+              }}
+            >
+              Test Two-Factor Protection
             </Button>
           </div>
         </div>
