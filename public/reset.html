@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet - Reset Application State</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      background-color: #f9f9f9;
+      color: #333;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 2em;
+    }
+    img.logo {
+      max-width: 120px;
+      margin-bottom: 1em;
+    }
+    h1 {
+      color: #333;
+      font-size: 1.8em;
+      margin-bottom: 0.5em;
+    }
+    .warning {
+      background-color: #fff3cd;
+      border: 1px solid #ffeeba;
+      border-radius: 4px;
+      padding: 1em;
+      margin-bottom: 1.5em;
+    }
+    .card {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      padding: 2em;
+      margin-bottom: 1.5em;
+    }
+    ul {
+      margin-bottom: 1.5em;
+    }
+    button {
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      padding: 0.75em 1.5em;
+      border-radius: 4px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: #c82333;
+    }
+    button:disabled {
+      background-color: #6c757d;
+      cursor: not-allowed;
+    }
+    .success-message {
+      display: none;
+      background-color: #d4edda;
+      border: 1px solid #c3e6cb;
+      border-radius: 4px;
+      padding: 1em;
+      margin-bottom: 1.5em;
+      color: #155724;
+    }
+    .return-btn {
+      background-color: #007bff;
+      margin-top: 1em;
+    }
+    .return-btn:hover {
+      background-color: #0069d9;
+    }
+    pre {
+      background-color: #f8f9fa;
+      border-radius: 4px;
+      padding: 1em;
+      overflow: auto;
+      font-size: 0.9em;
+    }
+    .checkbox-container {
+      margin: 1.5em 0;
+    }
+    .footer {
+      margin-top: 2em;
+      text-align: center;
+      font-size: 0.9em;
+      color: #6c757d;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/doge-logo.svg" alt="DogeWallet Logo" class="logo">
+    <h1>DogeWallet - Reset Application State</h1>
+  </header>
+
+  <div class="card">
+    <div class="warning">
+      <strong>⚠️ Warning:</strong> This operation will clear all wallet data, authentication states, settings and preferences from your browser storage. This action cannot be undone.
+    </div>
+
+    <h2>What will be cleared:</h2>
+    <ul>
+      <li>Wallet data (wallets, addresses, balances)</li>
+      <li>Authentication states (passwords, PINs, login status)</li>
+      <li>Settings and preferences</li>
+      <li>Connection status (MetaMask, Snap)</li>
+      <li>Cache and session data</li>
+    </ul>
+
+    <div class="checkbox-container">
+      <input type="checkbox" id="confirm-checkbox">
+      <label for="confirm-checkbox">I understand that this will reset all application data</label>
+    </div>
+
+    <button id="reset-button" disabled>Reset Application State</button>
+
+    <div id="success-message" class="success-message">
+      <p>✅ Application state has been successfully reset!</p>
+      <pre id="reset-log"></pre>
+      <button id="return-button" class="return-btn">Return to Application</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>DogeWallet &copy; 2025 - Secure Dogecoin Management</p>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const confirmCheckbox = document.getElementById('confirm-checkbox');
+      const resetButton = document.getElementById('reset-button');
+      const successMessage = document.getElementById('success-message');
+      const resetLog = document.getElementById('reset-log');
+      const returnButton = document.getElementById('return-button');
+
+      // Enable/disable button based on checkbox
+      confirmCheckbox.addEventListener('change', () => {
+        resetButton.disabled = !confirmCheckbox.checked;
+      });
+
+      // Handle reset button click
+      resetButton.addEventListener('click', () => {
+        if (confirmCheckbox.checked) {
+          const result = resetAppState();
+          resetLog.textContent = result.log;
+          resetButton.disabled = true;
+          confirmCheckbox.disabled = true;
+          successMessage.style.display = 'block';
+        }
+      });
+
+      // Return to main app
+      returnButton.addEventListener('click', () => {
+        window.location.href = '/?reset=' + Date.now();
+      });
+
+      // Reset function
+      function resetAppState() {
+        const logMessages = [];
+        const log = (message) => {
+          console.log(message);
+          logMessages.push(message);
+        };
+
+        // List of all wallet-related keys in localStorage
+        const keysToRemove = [
+          // Wallet data
+          'doge_wallets',
+          'wallets',
+          'wallet_data', 
+          'current_wallet',
+          'doge_current_wallet',
+          'doge_cached_address',
+          'doge_cached_balance',
+          'doge_cached_balance_timestamp',
+          'doge_last_synced',
+          'last_wallet_id',
+          
+          // Authentication data
+          'doge_pin',
+          'doge_password',
+          'doge_password_hash',
+          'doge_users',
+          'doge_current_user',
+          'doge_logged_in',
+          'doge_last_activity',
+          'doge_timeout_duration',
+          'doge_demo_mode',
+          'doge_lock_timeout',
+          'doge_backup_timestamp',
+          'doge_password_verified',
+          'doge_pin_verified',
+          'doge_auth_factor_password',
+          'doge_auth_factor_pin',
+          'doge_auth_completed',
+          
+          // MetaMask connection data
+          'doge_metamask_connected',
+          'metamask_connected',
+          'snap_connected',
+          
+          // Token data
+          'doge_drc20_tokens',
+          'doge_dune_tokens',
+          'doge_inscriptions', 
+          'doge_cached_drc20',
+          'doge_cached_dunes',
+          'doge_cached_dunes_timestamp',
+          'doge_cached_transactions',
+          'doge_cached_transactions_timestamp',
+          'tokens',
+          'token_list',
+          'drc20_tokens',
+          'dune_tokens',
+          'inscriptions',
+          
+          // App state keys
+          'doge_settings',
+          'doge_transactions',
+          'doge_contacts',
+          'doge_theme',
+          'doge_notifications',
+          'doge_exchange_rate',
+          'doge_fee_rate',
+          'doge_cursor_settings',
+          'doge_profile_settings',
+          'transactions',
+          'contacts',
+          'settings',
+          'theme',
+          'notifications',
+          'exchange_rate',
+          'fee_rate',
+          
+          // Sample data flags
+          'shown_sample_data',
+          'hide_empty_state',
+          'initialized',
+          'doge_hide_example_data'
+        ];
+
+        // Remove all keys one by one
+        let removedCount = 0;
+        keysToRemove.forEach(key => {
+          if (localStorage.getItem(key) !== null) {
+            log(`Removing ${key} from localStorage`);
+            localStorage.removeItem(key);
+            removedCount++;
+          }
+        });
+
+        // Clear session storage
+        let sessionItemCount = 0;
+        try {
+          sessionItemCount = sessionStorage.length;
+          sessionStorage.clear();
+          log(`Cleared ${sessionItemCount} items from session storage`);
+        } catch (error) {
+          log(`Error clearing session storage: ${error}`);
+        }
+
+        // Clear relevant cookies if any
+        const clearCookies = () => {
+          const cookies = document.cookie.split(";");
+          let cookieCount = 0;
+          
+          // Cookie name prefixes to clear
+          const prefixesToClear = ['doge_', 'wallet_', 'token_', 'metamask_', 'snap_'];
+          
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i];
+            const eqPos = cookie.indexOf("=");
+            const name = eqPos > -1 ? cookie.substring(0, eqPos).trim() : cookie.trim();
+            
+            // Check if cookie name starts with any of our prefixes
+            const shouldClear = prefixesToClear.some(prefix => name.startsWith(prefix));
+            
+            if (shouldClear) {
+              document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+              log(`Removing cookie: ${name}`);
+              cookieCount++;
+            }
+          }
+          
+          log(`Removed ${cookieCount} cookies`);
+        };
+        clearCookies();
+
+        // Log summary
+        log(`
+Application state reset complete!
+- ${removedCount} localStorage items removed
+- ${sessionItemCount} sessionStorage items cleared
+        `);
+
+        // Use this opportunity to dispatch a clean state event that components might listen to
+        try {
+          const resetEvent = new CustomEvent('wallet_state_reset', { 
+            detail: { timestamp: Date.now() } 
+          });
+          window.dispatchEvent(resetEvent);
+          log("Dispatched wallet_state_reset event");
+        } catch (error) {
+          log(`Error dispatching reset event: ${error}`);
+        }
+
+        // Clear any browser caches if possible
+        if ('caches' in window) {
+          try {
+            // Clear frontend caches
+            caches.keys().then(names => {
+              names.forEach(name => {
+                caches.delete(name);
+              });
+            });
+            log("Cleared browser caches");
+          } catch (error) {
+            log(`Error clearing caches: ${error}`);
+          }
+        }
+
+        return {
+          removedItems: removedCount,
+          sessionItemsCleared: sessionItemCount,
+          log: logMessages.join('\n')
+        };
+      }
+    });
+  </script>
+</body>
+</html>
