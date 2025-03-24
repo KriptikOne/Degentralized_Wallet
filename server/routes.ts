@@ -320,6 +320,70 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Wallet endpoints
+  // Create a new wallet
+  app.post("/api/wallets", async (req, res) => {
+    try {
+      // Make sure all required fields are present
+      const walletData = req.body;
+      
+      if (!walletData.name || !walletData.address || !walletData.privateKey) {
+        console.error("Invalid wallet data:", walletData);
+        return res.status(400).json({
+          error: "Invalid wallet data",
+          message: "Name, address, and privateKey are required"
+        });
+      }
+      
+      const newWallet = await storage.createWallet(walletData);
+      console.log("Wallet created successfully:", newWallet);
+      res.status(201).json(newWallet);
+    } catch (error) {
+      console.error("Error creating wallet:", error);
+      res.status(500).json({ 
+        error: "Failed to create wallet",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Get all wallets
+  app.get("/api/wallets", async (_req, res) => {
+    try {
+      const wallets = await storage.listWallets();
+      res.json(wallets);
+    } catch (error) {
+      console.error("Error listing wallets:", error);
+      res.status(500).json({ 
+        error: "Failed to list wallets",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Get a specific wallet
+  app.get("/api/wallets/:id", async (req, res) => {
+    try {
+      const walletId = parseInt(req.params.id);
+      if (isNaN(walletId)) {
+        return res.status(400).json({ error: "Invalid wallet ID" });
+      }
+      
+      const wallet = await storage.getWallet(walletId);
+      if (!wallet) {
+        return res.status(404).json({ error: "Wallet not found" });
+      }
+      
+      res.json(wallet);
+    } catch (error) {
+      console.error("Error fetching wallet:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch wallet",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   // Wallet contacts endpoints
   // Get contacts for a specific wallet
   app.get("/api/wallets/:walletId/contacts", async (req, res) => {

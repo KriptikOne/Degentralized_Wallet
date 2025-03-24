@@ -188,39 +188,16 @@ export default function Dunes() {
     }
   });
   
-  // Sample dunes data with more tokens to demonstrate pagination
-  const dunesData = [
-    { name: "DuneCoin", amount: "500", price: "Đ250.00", change: "-2.50%" },
-    { name: "SAND", amount: "1000", price: "Đ5,000.00", change: "+4.20%" },
-    { name: "DESERT", amount: "750", price: "Đ1,500.75", change: "-6.15%" },
-    { name: "OASIS", amount: "250", price: "Đ750.25", change: "+1.80%" },
-    { name: "ARRAKIS", amount: "150", price: "Đ12,250.50", change: "+9.75%" },
-    { name: "SPICE", amount: "5000", price: "Đ34.20", change: "+2.10%" },
-    { name: "FREMEN", amount: "42", price: "Đ8,750.00", change: "+15.30%" },
-    { name: "ATREIDES", amount: "89", price: "Đ4,200.00", change: "-3.50%" },
-    { name: "HARKONNEN", amount: "66", price: "Đ6,666.00", change: "-6.66%" },
-    { name: "SARDAUKAR", amount: "101", price: "Đ9,999.00", change: "+7.25%" },
-    { name: "SHAI-HULUD", amount: "1", price: "Đ999,999.99", change: "+20.00%" },
-    { name: "SIETCH", amount: "300", price: "Đ450.75", change: "-1.25%" },
-    { name: "CRYSKNIFE", amount: "700", price: "Đ175.50", change: "+0.75%" },
-    { name: "THOPTER", amount: "50", price: "Đ8,500.00", change: "+5.30%" },
-    { name: "GLOW-GLOBE", amount: "1200", price: "Đ65.30", change: "-0.90%" },
-    { name: "STILLSUIT", amount: "850", price: "Đ320.40", change: "+2.15%" },
-    { name: "THUMPER", amount: "450", price: "Đ125.75", change: "-4.25%" },
-    { name: "LASGUN", amount: "200", price: "Đ1,750.00", change: "+6.45%" },
-    { name: "SANDWORM", amount: "5", price: "Đ125,000.00", change: "+12.30%" },
-    { name: "MELANGE", amount: "10000", price: "Đ8.75", change: "+3.20%" },
-    { name: "KWISATZ", amount: "1", price: "Đ1,000,000.00", change: "+25.00%" },
-    { name: "WATER", amount: "5000", price: "Đ42.00", change: "+0.50%" },
-    { name: "SHIELD", amount: "300", price: "Đ950.25", change: "-2.10%" },
-    { name: "BENE-GESSERIT", amount: "75", price: "Đ15,000.00", change: "+8.45%" },
-    { name: "MENTATS", amount: "120", price: "Đ4,500.00", change: "+5.75%" },
-    { name: "SPACING-GUILD", amount: "40", price: "Đ25,000.00", change: "+10.30%" },
-    { name: "FREMKIT", amount: "500", price: "Đ185.30", change: "-1.75%" },
-    { name: "HOUSE-IX", amount: "80", price: "Đ7,500.00", change: "+4.20%" },
-    { name: "ORNITHOPTER", amount: "25", price: "Đ12,000.00", change: "+6.80%" },
-    { name: "MUADDIB", amount: "1", price: "Đ2,000,000.00", change: "+30.00%" }
-  ];
+  // Define the Dune type for the application
+  interface Dune {
+    name: string;
+    amount: string;
+    price: string;
+    change?: string;
+  }
+  
+  // Use real data from the Dune balances API, or empty array if not available
+  const dunesData: Dune[] = duneBalances?.dunes || [];
   
   // Calculate pagination
   const totalPages = Math.ceil(dunesData.length / dunesPerPage);
@@ -240,24 +217,37 @@ export default function Dunes() {
 
       <div className="p-4 mb-6">
         {/* Balance Display with Refresh Button */}
-        <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg relative">
-          {/* Show wallet balance from context instead of dune balances that may not work */}
-          <h1 className="text-4xl font-bold mb-1 dark:text-primary">
-            {walletLoading ? "Loading..." : `Ð${balanceValue}`}
-          </h1>
-          <p className="text-muted-foreground">
-            ${(balanceValue * dogePrice).toFixed(2)}
-          </p>
-
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="absolute top-2 right-2 text-primary"
-            onClick={handleRefreshBalance}
-            disabled={refreshing}
-          >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          </Button>
+        <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg">
+          <div className="relative">
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
+            
+            {/* Current Dogecoin Price */}
+            <div 
+              className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+            >
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span>${dogePrice.toFixed(4)}</span>
+              {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
+            </div>
+            
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
+              onClick={handleRefreshBalance}
+              disabled={refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold text-primary">
+              Ð{walletLoading ? "0.000" : balanceValue.toFixed(3)}
+            </h1>
+            <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
+              ${(balanceValue * dogePrice).toFixed(2)} USD
+            </p>
+          </div>
         </div>
 
         {/* Send and Mint Buttons with Dialogs */}
@@ -948,25 +938,37 @@ export default function Dunes() {
           </div>
 
           <div className="space-y-4 mt-4">
-            {currentDunes.map((dune) => (
-              <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
-                    <SiDogecoin className="w-5 h-5 text-primary" />
+            {currentDunes.length > 0 ? (
+              currentDunes.map((dune: Dune) => (
+                <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
+                      <SiDogecoin className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <h3 className="font-medium text-black dark:text-primary">{dune.name}</h3>
+                      <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="font-medium text-black dark:text-primary">{dune.name}</h3>
-                    <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
+                  <div className="text-right">
+                    <p className="font-medium text-black dark:text-primary">{dune.price}</p>
+                    <p className="text-sm text-muted-foreground">
+                      ${(parseFloat(dune.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
+                    </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-medium text-black dark:text-primary">{dune.price}</p>
-                  <p className="text-sm text-muted-foreground">
-                    ${(parseFloat(dune.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
-                  </p>
+              ))
+            ) : (
+              <div className="text-center py-8">
+                <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#F5DEB3]/30 dark:bg-amber-900/20 flex items-center justify-center">
+                  <SiDogecoin className="w-8 h-8 text-primary/50" />
                 </div>
+                <h3 className="text-lg font-medium text-black dark:text-primary mb-2">No Dunes Found</h3>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                  You don't have any Dunes yet. Click on "Deploy Dune" to create your first Dune token, or use "Mint Dunes" to mint existing Dunes.
+                </p>
               </div>
-            ))}
+            )}
             
             {/* Pagination Controls */}
             {totalPages > 1 && (

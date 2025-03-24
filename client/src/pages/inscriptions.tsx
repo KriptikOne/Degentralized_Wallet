@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { type Inscription } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Home, Send, CircleHelp, Loader2, Upload, FileUp, RefreshCw } from "lucide-react";
+import { Home, Send, CircleHelp, Loader2, Upload, FileUp, RefreshCw, ShoppingCart, History } from "lucide-react";
 import { cn, isMagicNumber, formatPNL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import confetti from 'canvas-confetti';
@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/contexts/wallet-context";
-import { useExchangeRate } from "@/lib/rate-service";
+import { useExchangeRate, useFeeRate } from "@/lib/rate-service";
+import { SiDogecoin } from "react-icons/si";
 
 // Define a specific type for metadata
 interface InscriptionMetadata {
@@ -56,14 +57,17 @@ export default function Inscriptions() {
   const { balance, isLoading: walletLoading } = useWallet();
   
   // Use exchange rate service
-  const { rate: dogePrice, isLoading: isExchangeRateLoading } = useExchangeRate();
+  const { rate: dogePrice, isLoading: isExchangeRateLoading, update: updateExchangeRate } = useExchangeRate();
+  
+  // Use fee rate service
+  const { rate: feeRate, isLoading: isRefreshingFee, update: refreshFeeRate } = useFeeRate();
   
   // Dialog states
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [inscribeDialogOpen, setInscribeDialogOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [recommendedFeeRate, setRecommendedFeeRate] = useState(0.042);
   const [isRateLoading, setIsRateLoading] = useState(false);
+  const [recommendedFeeRate, setRecommendedFeeRate] = useState(0.042);
   
   // Form states
   const [sendData, setSendData] = useState({
@@ -159,11 +163,8 @@ export default function Inscriptions() {
     return [...realWonkyInscriptions, ...dicebearInscriptions];
   };
   
-  // Create inscriptions for display with pagination (showing 10 per page)
-  const exampleInscriptions: Inscription[] = createWonkyInscriptions();
-
-  // Combine API and example inscriptions
-  const allInscriptions = [...apiInscriptions, ...exampleInscriptions];
+  // No example inscriptions - only show actual inscriptions
+  const allInscriptions = apiInscriptions;
   
   // Pagination logic
   const totalPages = Math.ceil(allInscriptions.length / itemsPerPage);
@@ -189,7 +190,7 @@ export default function Inscriptions() {
       if (e.key === 'doge_settings') {
         // If the settings have changed and the dialog is open, update the fee rate
         if (inscribeDialogOpen) {
-          updateFeeRate();
+          refreshFeeRate();
         }
       }
     };
@@ -245,14 +246,14 @@ export default function Inscriptions() {
   // Fetch recommended fee rate when dialog opens
   useEffect(() => {
     if (inscribeDialogOpen) {
-      updateFeeRate();
+      refreshFeeRate();
     }
-  }, [inscribeDialogOpen, inscribeData.useCustomFee, toast]);
+  }, [inscribeDialogOpen, inscribeData.useCustomFee, refreshFeeRate]);
   
   // Also fetch fee rate on component mount
   useEffect(() => {
-    updateFeeRate();
-  }, [toast]);
+    refreshFeeRate();
+  }, [refreshFeeRate]);
 
   useEffect(() => {
     if (isMagicNumber(price)) {
@@ -296,8 +297,31 @@ export default function Inscriptions() {
   return (
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 space-y-6 mb-16">
-        {/* Balance Display */}
-        <div className="text-center">
+        {/* Balance Display with Refresh Button and Fee Rate */}
+        <div className="text-center mb-2 relative">
+          <div className="relative inline-block">
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary mb-2" />
+            
+            {/* Current Dogecoin Price */}
+            <div 
+              className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+              onClick={() => updateExchangeRate()}
+            >
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span>${dogePrice.toFixed(4)}</span>
+              {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
+            </div>
+            
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
+              onClick={() => refreshFeeRate()}
+              disabled={isRefreshingFee}
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshingFee ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
           <h1 
             className={cn(
               "text-4xl font-bold transition-colors",
@@ -306,8 +330,11 @@ export default function Inscriptions() {
           >
             Ð{balanceValue}
           </h1>
-          <p className="text-muted-foreground">
-            ${(balanceValue * dogePrice).toFixed(2)}
+          <p className="text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
+            ${(balanceValue * dogePrice).toFixed(2)} USD
+          </p>
+          <p className="text-xs mt-1 text-muted-foreground">
+            Fee Rate: {feeRate} DOGE/kB
           </p>
         </div>
 
@@ -352,38 +379,57 @@ export default function Inscriptions() {
         {/* Content */}
         {activeView === "collectibles" && (
           <>
-            <div className="grid grid-cols-2 gap-4">
-              {paginatedInscriptions.map((inscription: Inscription) => (
-                <Card key={inscription.id} className="overflow-hidden">
-                  <CardContent className="p-0">
-                    <AspectRatio ratio={1}>
-                      <div className="relative w-full h-full bg-amber-900/20 flex items-center justify-center overflow-hidden">
-                        {/* Simplified loading/display approach */}
-                        <div className="absolute inset-0 bg-gradient-to-br from-amber-800/30 to-amber-950/30 flex items-center justify-center">
-                          <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
+            {paginatedInscriptions.length > 0 ? (
+              <div className="grid grid-cols-2 gap-4">
+                {paginatedInscriptions.map((inscription: Inscription) => (
+                  <Card key={inscription.id} className="overflow-hidden">
+                    <CardContent className="p-0">
+                      <AspectRatio ratio={1}>
+                        <div className="relative w-full h-full bg-amber-900/20 flex items-center justify-center overflow-hidden">
+                          {/* Simplified loading/display approach */}
+                          <div className="absolute inset-0 bg-gradient-to-br from-amber-800/30 to-amber-950/30 flex items-center justify-center">
+                            <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
+                          </div>
+                          
+                          {/* The image with simple fallback */}
+                          <img
+                            src={inscription.content}
+                            alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                            className="object-cover w-full h-full z-10"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).onerror = null;
+                              (e.target as HTMLImageElement).style.display = "none";
+                            }}
+                          />
                         </div>
-                        
-                        {/* The image with simple fallback */}
-                        <img
-                          src={inscription.content}
-                          alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                          className="object-cover w-full h-full z-10"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).onerror = null;
-                            (e.target as HTMLImageElement).style.display = "none";
-                          }}
-                        />
+                      </AspectRatio>
+                      <div className="p-2">
+                        <h3 className="text-sm font-medium truncate">
+                          {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                        </h3>
                       </div>
-                    </AspectRatio>
-                    <div className="p-2">
-                      <h3 className="text-sm font-medium truncate">
-                        {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                      </h3>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              // Empty state for inscriptions
+              <div className="p-8 text-center border rounded-lg bg-muted/10">
+                <FileUp className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+                <h3 className="text-lg font-medium mb-2">No Inscriptions Yet</h3>
+                <p className="text-muted-foreground mb-4">
+                  Such empty! Create your first inscription to see it here.
+                </p>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setInscribeDialogOpen(true)}
+                >
+                  <FileUp className="h-4 w-4 mr-2" />
+                  Create Inscription
+                </Button>
+              </div>
+            )}
             
             {/* Pagination Controls */}
             {totalPages > 1 && (
@@ -416,47 +462,27 @@ export default function Inscriptions() {
 
         {activeView === "listings" && (
           <div className="space-y-4">
-            <div className="font-medium mb-4">Pezuki on Doge</div>
-            <div className="grid grid-cols-2 gap-4">
-              <Card className="overflow-hidden bg-red-100/10">
-                <CardContent className="p-4">
-                  <AspectRatio ratio={1}>
-                    <img
-                      src="/pezuki.jpg"
-                      alt="Pezuki NFT"
-                      className="object-cover w-full h-full rounded-lg"
-                    />
-                  </AspectRatio>
-                  <div className="mt-2">
-                    <p className="text-sm font-medium">$280.86</p>
-                  </div>
-                </CardContent>
-              </Card>
+            {/* Empty state for listings */}
+            <div className="p-8 text-center border rounded-lg bg-muted/10">
+              <ShoppingCart className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+              <h3 className="text-lg font-medium mb-2">No Listings Yet</h3>
+              <p className="text-muted-foreground mb-4">
+                No inscriptions are currently listed for sale. Check back later!
+              </p>
             </div>
           </div>
         )}
 
         {activeView === "history" && (
           <div className="space-y-4">
-            {[
-              { type: "transfer", asset: "dory", hash: "44...7b" },
-              { type: "receive", asset: "pepe", hash: "da...5e" },
-              { type: "send", asset: "", hash: "7d...7a" }
-            ].map((tx, i) => (
-              <Card key={i}>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-medium capitalize">{tx.type}</div>
-                      <div className="text-sm text-muted-foreground">
-                        Asset: {tx.asset}
-                      </div>
-                    </div>
-                    <div className="text-sm text-muted-foreground">{tx.hash}</div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            {/* Empty state for history */}
+            <div className="p-8 text-center border rounded-lg bg-muted/10">
+              <History className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+              <h3 className="text-lg font-medium mb-2">No Transaction History</h3>
+              <p className="text-muted-foreground mb-4">
+                Your inscription transaction history will appear here once you create or receive some inscriptions.
+              </p>
+            </div>
           </div>
         )}
       </div>

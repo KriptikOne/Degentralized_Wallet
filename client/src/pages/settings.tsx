@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ChainSelector } from "@/components/ChainSelector";
 import { Badge } from "@/components/ui/badge";
@@ -23,8 +23,12 @@ import {
   DollarSign,
   Key,
   Bot,
-  MousePointer
+  MousePointer,
+  Trash2,
+  ChevronsUpDown
 } from "lucide-react";
+import { ResetWalletButton } from "@/components/ResetWalletButton";
+import { PasswordProtectionSettings } from "@/components/PasswordProtectionSettings";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,
@@ -490,17 +494,72 @@ export default function Settings() {
     <div className="container py-8 max-w-4xl">
       <h1 className="text-3xl font-bold mb-6">Settings</h1>
       
-      <Tabs defaultValue="ai" className="w-full">
+      <Tabs defaultValue="profile" className="w-full">
         <div className="relative mb-6 bg-muted rounded-md">
           <div className="absolute inset-y-0 right-0 w-8 pointer-events-none bg-gradient-to-l from-muted to-transparent" />
           <TabsList className="w-full overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-1">
+            <TabsTrigger value="profile" className="flex-shrink-0 min-w-[100px] snap-start">Profile</TabsTrigger>
             <TabsTrigger value="ai" className="flex-shrink-0 min-w-[100px] snap-start">AI Assistant</TabsTrigger>
             <TabsTrigger value="exchange" className="flex-shrink-0 min-w-[100px] snap-start">Exchange Rate</TabsTrigger>
             <TabsTrigger value="node" className="flex-shrink-0 min-w-[100px] snap-start">Node Config</TabsTrigger>
+            <TabsTrigger value="security" className="flex-shrink-0 min-w-[100px] snap-start">Security</TabsTrigger>
             <TabsTrigger value="customize" className="flex-shrink-0 min-w-[100px] snap-start">Customize App</TabsTrigger>
             <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start">Backup</TabsTrigger>
+            {localStorage.getItem('doge_demo_mode') === 'true' && (
+              <TabsTrigger value="testing" className="flex-shrink-0 min-w-[100px] snap-start bg-purple-100 dark:bg-purple-900/30">
+                Testing
+              </TabsTrigger>
+            )}
           </TabsList>
         </div>
+        
+        <TabsContent value="profile" className="space-y-6">
+          <div className="w-full">
+            <Card>
+              <CardHeader>
+                <CardTitle>User Profile</CardTitle>
+                <CardDescription>
+                  Manage your personal information and wallet settings
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="p-4 text-center">
+                  <div className="mb-6 inline-block">
+                    <div className="w-24 h-24 rounded-full bg-amber-100 dark:bg-amber-900 flex items-center justify-center mx-auto border-2 border-amber-500">
+                      <div className="text-3xl text-amber-800 dark:text-amber-200">
+                        <span className="text-amber-700">{localStorage.getItem("doge_user_profile") ? 
+                            JSON.parse(localStorage.getItem("doge_user_profile") || "{}").username?.charAt(0).toUpperCase() || "D" : "D"}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-lg font-medium">
+                      {localStorage.getItem("doge_user_profile") ? 
+                        JSON.parse(localStorage.getItem("doge_user_profile") || "{}").username || "Doge User" : "Doge User"}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {localStorage.getItem("doge_user_profile") ? 
+                        new Date(JSON.parse(localStorage.getItem("doge_user_profile") || "{}").createdAt).toLocaleDateString() : "New User"}
+                    </p>
+                  </div>
+                  
+                  <Button 
+                    onClick={() => {
+                      window.location.href = "/settings/profile";
+                    }}
+                    className="mt-4"
+                  >
+                    Edit Profile
+                  </Button>
+                  
+                  <p className="mt-8 text-sm text-muted-foreground">
+                    For full profile management, please edit your profile in the dedicated profile page.
+                    This ensures all your profile data is properly saved and secured.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
         
         <TabsContent value="ai" className="space-y-6">
           <Card>
@@ -2014,6 +2073,50 @@ export default function Settings() {
               <div className="text-sm text-muted-foreground mt-4">
                 <p><strong>Note:</strong> Backup files contain sensitive information. Store them securely and never share them with others.</p>
               </div>
+              
+              {/* Reset Wallet Section */}
+              <div className="border border-destructive/30 rounded-lg p-6 space-y-4 mt-8">
+                <div className="flex items-center gap-2">
+                  <Trash2 className="h-6 w-6 text-destructive" />
+                  <h3 className="text-lg font-medium text-destructive">Reset Wallet State</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Clear all wallet data, connection states, and cached information. This is useful for testing or when you want to start from scratch.
+                </p>
+                
+                <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-md">
+                  <p className="text-sm text-destructive flex items-start gap-2">
+                    <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Warning:</strong> This action will remove all wallet data from your browser.
+                      Make sure you have backed up any important wallet information before proceeding.
+                    </span>
+                  </p>
+                </div>
+                
+                <div className="flex justify-center pt-2">
+                  <ResetWalletButton 
+                    variant="destructive"
+                    size="lg"
+                    showIcon={true}
+                    className="w-full max-w-xs"
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="security" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Wallet Security</CardTitle>
+              <CardDescription>
+                Configure security options to protect your wallet
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <PasswordProtectionSettings />
             </CardContent>
           </Card>
         </TabsContent>
@@ -2423,6 +2526,57 @@ export default function Settings() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* Testing Tab - Only visible in demo mode */}
+        {localStorage.getItem('doge_demo_mode') === 'true' && (
+          <TabsContent value="testing" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <ChevronsUpDown className="h-5 w-5 text-purple-500" />
+                  Testing Options
+                </CardTitle>
+                <CardDescription>
+                  These options are only available in demo mode for testing purposes
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="p-4 space-y-4">
+                  <div className="bg-purple-50 dark:bg-purple-900/30 rounded-lg p-4 border border-purple-200 dark:border-purple-800">
+                    <h3 className="text-lg font-medium mb-2 text-purple-700 dark:text-purple-300">Authentication Testing</h3>
+                    <p className="text-sm text-purple-600 dark:text-purple-400 mb-4">
+                      Test various authentication flows and security settings
+                    </p>
+                    <Button 
+                      onClick={() => window.location.href = "/auth-test"}
+                      className="bg-purple-500 hover:bg-purple-600 text-white"
+                    >
+                      Open Auth Test Panel
+                    </Button>
+                  </div>
+                  
+                  <div className="rounded-lg border p-4">
+                    <h3 className="text-lg font-medium mb-2">Test Credentials</h3>
+                    <div className="space-y-2">
+                      <div className="flex items-center">
+                        <span className="font-medium min-w-[120px]">Test Username:</span>
+                        <code className="bg-muted p-1 rounded">DeezNuts</code>
+                      </div>
+                      <div className="flex items-center">
+                        <span className="font-medium min-w-[120px]">Test Password:</span>
+                        <code className="bg-muted p-1 rounded">DOGECOIN</code>
+                      </div>
+                      <div className="flex items-center">
+                        <span className="font-medium min-w-[120px]">Test PIN:</span>
+                        <code className="bg-muted p-1 rounded">42069</code>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

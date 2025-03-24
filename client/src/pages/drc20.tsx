@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { useLocation } from "wouter";
-import { Send, Plus, Upload, RefreshCw, X, CircleHelp } from "lucide-react";
+import { Send, Plus, Upload, RefreshCw, X, CircleHelp, ArrowLeft } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -10,12 +10,22 @@ import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
+import { useWallet } from "@/contexts/wallet-context";
+import { useExchangeRate, useFeeRate } from "@/lib/rate-service";
 
 export default function DRC20() {
   const [location, navigate] = useLocation();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [tokens, setTokens] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Use wallet context for balance
+  const { balance, isLoading: walletLoading } = useWallet();
+  
+  // Use exchange rate and fee rate contexts
+  const { rate: dogePrice, isLoading: isExchangeRateLoading, update: updateExchangeRate } = useExchangeRate();
+  const { rate: feeRate, isLoading: isFeeRateLoading, update: updateFeeRate } = useFeeRate();
 
   // Create DRC20 Modal State
   const [createTokenOpen, setCreateTokenOpen] = useState(false);
@@ -163,6 +173,34 @@ export default function DRC20() {
     setCreateTokenOpen(true);
     console.log("Mint modal opened, createTokenOpen:", true);
   };
+  
+  // Handle refreshing balances and tokens
+  const handleRefreshBalance = async () => {
+    try {
+      setRefreshing(true);
+      
+      // Update exchange rate and fee rate
+      await Promise.all([
+        updateExchangeRate(),
+        updateFeeRate()
+      ]);
+      
+      toast({
+        title: "Refreshed",
+        description: "Balance and rates updated",
+      });
+    } catch (error) {
+      toast({
+        title: "Refresh failed",
+        description: error instanceof Error ? error.message : "Could not refresh data",
+        variant: "destructive",
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  };
+  
+  // No example data - removed all examples to ensure clean reset
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -205,30 +243,33 @@ export default function DRC20() {
             </Button>
           </div>
 
-          {/* Placeholder token list */}
+          {/* Token list - always show empty state (no examples) */}
           <div className="space-y-2">
-            {[
-              { name: "DOGE", amount: "150", price: "Đ150.00", change: "+1.00%" },
-              { name: "PEPE", amount: "200", price: "Đ4,300.00", change: "+3.45%" }
-            ].map((token) => (
-              <Card key={token.name} className="bg-background">
-                <CardContent className="flex items-center justify-between p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
-                      <SiDogecoin className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-medium">{token.name}</h3>
-                      <p className="text-sm text-muted-foreground">{token.amount}</p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-medium">{token.price}</p>
-                    <p className="text-sm text-green-500">{token.change}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+            <div className="p-8 text-center border rounded-lg bg-muted/10">
+              <SiDogecoin className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+              <h3 className="text-lg font-medium mb-2">No DRC-20 Tokens Yet</h3>
+              <p className="text-muted-foreground mb-4">
+                Wow, much empty! Deploy or mint your first DRC-20 token to see it here.
+              </p>
+              <div className="flex gap-2 justify-center mt-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={openDeployModal}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Deploy Token
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={openMintModal}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  Mint Token
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

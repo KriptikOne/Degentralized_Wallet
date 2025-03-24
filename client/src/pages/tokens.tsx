@@ -8,6 +8,14 @@ import { snapService } from "@/lib/snap-service";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
+
+// Define token interface
+interface TokenData {
+  name: string;
+  amount: string;
+  price: string;
+  icon?: string;
+}
 import {
   Dialog,
   DialogContent,
@@ -76,8 +84,8 @@ export default function Tokens() {
   // Use wallet context for balance
   const { balance, isLoading: walletLoading } = useWallet();
   
-  // Use exchange rate service
-  const { rate: dogePrice, isLoading: isExchangeRateLoading } = useExchangeRate();
+  // Use exchange rate service with update function
+  const { rate: dogePrice, isLoading: isExchangeRateLoading, update: updateExchangeRate } = useExchangeRate();
   
   // Get DRC-20 balance
   const { data: balances, isLoading, refetch } = useQuery({
@@ -94,16 +102,16 @@ export default function Tokens() {
   });
   
   // Get list of DRC-20 tokens
-  const { data: drc20Tokens, isLoading: isLoadingTokens, refetch: refetchTokens } = useQuery({
+  const { data: drc20Tokens, isLoading: isLoadingTokens, refetch: refetchTokens } = useQuery<TokenData[]>({
     queryKey: ['drc20-tokens'],
     queryFn: async () => {
       try {
         // In a real implementation, this would fetch actual tokens
-        // Since the snap doesn't have this method, we'll return an empty array
-        return [];
+        // Since the snap doesn't have this method, we'll return an empty array of TokenData
+        return [] as TokenData[];
       } catch (error) {
         console.error('Failed to fetch DRC-20 tokens:', error);
-        return [];
+        return [] as TokenData[];
       }
     }
   });
@@ -111,12 +119,27 @@ export default function Tokens() {
   // Handle refreshing balances and tokens
   const handleRefreshBalance = async () => {
     setRefreshing(true);
-    await Promise.all([refetch(), refetchTokens()]);
-    setRefreshing(false);
-    toast({
-      title: "Updated",
-      description: "Your token balances have been refreshed",
-    });
+    try {
+      // Update exchange rate first
+      await updateExchangeRate();
+      // Then update token data
+      await Promise.all([
+        refetch(), 
+        refetchTokens()
+      ]);
+      toast({
+        title: "Updated",
+        description: "Your token balances have been refreshed",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to refresh data",
+        variant: "destructive"
+      });
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   // Handle Deploy DRC20
@@ -219,48 +242,16 @@ export default function Tokens() {
     setCreateTokenOpen(true);
   };
   
-  // Sample token data with more tokens to demonstrate pagination
-  const tokenData = [
-    { name: "Dogecoin", amount: "150", price: "Đ150.00", change: "-1.00%" },
-    { name: "DOGI", amount: "200", price: "Đ4,300.00", change: "+3.45%" },
-    { name: "DOGX", amount: "4,506", price: "Đ1,200.56", change: "-7.05%" },
-    { name: "PEPE", amount: "0", price: "Đ560.98", change: "+2.50%" },
-    { name: "WONKY", amount: "35", price: "Đ8,420.69", change: "+14.20%" },
-    { name: "DUNES", amount: "3", price: "Đ12,400.00", change: "+22.50%" },
-    { name: "PZUKI", amount: "42", price: "Đ280.86", change: "+1.50%" },
-    { name: "CHEEMS", amount: "750", price: "Đ490.00", change: "-3.70%" },
-    { name: "HUSKY", amount: "175", price: "Đ245.50", change: "+0.25%" },
-    { name: "TOBI", amount: "1,200", price: "Đ63.45", change: "-2.30%" },
-    { name: "DOGE20", amount: "20,000", price: "Đ15.25", change: "+4.20%" },
-    { name: "SHIBB", amount: "50,000", price: "Đ0.0089", change: "-1.50%" },
-    { name: "PUPS", amount: "2,500", price: "Đ120.35", change: "+8.70%" },
-    { name: "BARK", amount: "8,350", price: "Đ42.00", change: "+1.05%" },
-    { name: "SHIBE", amount: "1,475", price: "Đ320.80", change: "-5.30%" },
-    { name: "COIN", amount: "950", price: "Đ73.60", change: "+2.75%" },
-    { name: "HODL", amount: "600", price: "Đ185.40", change: "+0.90%" },
-    { name: "WOOF", amount: "3,200", price: "Đ17.25", change: "-0.50%" },
-    { name: "MOON", amount: "1,000", price: "Đ520.10", change: "+15.30%" },
-    { name: "DEXT", amount: "5,600", price: "Đ8.75", change: "+0.25%" },
-    { name: "TOSA", amount: "875", price: "Đ135.60", change: "-2.10%" },
-    { name: "AKITA", amount: "2,100", price: "Đ72.35", change: "+3.80%" },
-    { name: "ELON", amount: "15,000", price: "Đ1.25", change: "+0.75%" },
-    { name: "FLOKI", amount: "4,200", price: "Đ35.80", change: "+5.60%" },
-    { name: "SAMO", amount: "750", price: "Đ260.45", change: "-1.20%" },
-    { name: "HOGE", amount: "9,800", price: "Đ4.50", change: "+0.30%" },
-    { name: "CORGI", amount: "1,600", price: "Đ95.20", change: "+2.40%" },
-    { name: "KISHU", amount: "25,000", price: "Đ0.85", change: "-0.15%" },
-    { name: "SHIBX", amount: "7,500", price: "Đ6.30", change: "+1.10%" },
-    { name: "BABYD", amount: "12,000", price: "Đ3.75", change: "-0.90%" }
-  ];
+  // No hardcoded sample tokens - only use API data
   
-  // Use the real token data if available, otherwise use the sample data
-  const tokensToDisplay = drc20Tokens && drc20Tokens.length > 0 ? drc20Tokens : (isLoadingTokens ? [] : tokenData);
+  // Use the real token data from API with proper typing
+  const tokensToDisplay: TokenData[] = drc20Tokens || [];
   
   // Calculate pagination
   const totalPages = Math.ceil(tokensToDisplay.length / tokensPerPage);
   const indexOfLastToken = currentPage * tokensPerPage;
   const indexOfFirstToken = indexOfLastToken - tokensPerPage;
-  const currentTokens = tokensToDisplay.slice(indexOfFirstToken, indexOfLastToken);
+  const currentTokens: TokenData[] = tokensToDisplay.slice(indexOfFirstToken, indexOfLastToken);
 
   return (
     <div className="flex flex-col min-h-screen bg-[#F5DEB3] dark:bg-black overflow-y-auto">
@@ -274,21 +265,38 @@ export default function Tokens() {
 
       <div className="p-4 mb-6">
         {/* Balance Display with Refresh Button */}
-        <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg relative">
-          <h1 className="text-4xl font-bold mb-1 dark:text-primary font-['CustomFont']">
-            {isLoading ? "Loading..." : `Đ${balances || "0.00"}`}
-          </h1>
-          <p className="text-muted-foreground">${(parseFloat(balances || "0") * dogePrice).toFixed(2)}</p>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            className="absolute top-2 right-2 text-primary"
-            onClick={handleRefreshBalance}
-            disabled={refreshing}
-          >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          </Button>
+        <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg">
+          <div className="relative">
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
+            
+            {/* Current Dogecoin Price */}
+            <div 
+              className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+              onClick={() => updateExchangeRate()}
+            >
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <span>${dogePrice.toFixed(4)}</span>
+              {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
+            </div>
+            
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
+              onClick={handleRefreshBalance}
+              disabled={refreshing}
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-bold text-primary">
+              Ð{isLoading ? "0.000" : parseFloat(balances || "0").toFixed(3)}
+            </h1>
+            <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
+              ${(parseFloat(balances || "0") * dogePrice).toFixed(2)} USD
+            </p>
+          </div>
         </div>
 
         {/* Send DRC-20 Button */}
@@ -370,9 +378,15 @@ export default function Tokens() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-medium text-black dark:text-primary font-['CustomFont']">{token.price}</p>
+                    <p className="font-medium text-black dark:text-primary">
+                      {token.price && (token.price.startsWith('Đ') || token.price.startsWith('Ð')) ? (
+                        `Ð${token.price.substring(1)}`
+                      ) : (
+                        token.price
+                      )}
+                    </p>
                     <p className="text-sm text-muted-foreground">
-                      ${(parseFloat(token.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
+                      ${(parseFloat(token.price.replace(/[ĐÐ]/g, "").replace(",", "")) * dogePrice).toFixed(2)}
                     </p>
                   </div>
                 </div>

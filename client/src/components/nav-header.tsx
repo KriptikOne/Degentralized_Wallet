@@ -1,8 +1,7 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
-import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate } from "lucide-react";
+import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate, LogOut, User, Trash2 } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,8 +20,14 @@ import { Label } from "@/components/ui/label";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationIcon } from "./NotificationIcon";
+import { useNotifications } from "@/lib/notifications-context";
+import { ConnectionSourceDialog } from "./ConnectionSourceDialog";
 
-export default function NavHeader() {
+interface NavHeaderProps {
+  setShowGuide?: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+export default function NavHeader({ setShowGuide }: NavHeaderProps) {
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
@@ -35,6 +40,9 @@ export default function NavHeader() {
   const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const [connectionSourceDialogOpen, setConnectionSourceDialogOpen] = useState(false);
+  const { notifications } = useNotifications();
+  const hasPendingTransactions = notifications.some(n => n.status === 'pending');
 
   // Load wallets from storage
   useEffect(() => {
@@ -85,6 +93,18 @@ export default function NavHeader() {
   useEffect(() => {
     if (!isConnected) {
       setConnectedAddress(null);
+    }
+  }, [isConnected]);
+  
+  // Check if we should show the connection source dialog on startup
+  useEffect(() => {
+    // Only show the dialog if both node and snap caches exist
+    const hasNodeCache = localStorage.getItem('doge_node_cache') === 'true';
+    const hasSnapCache = localStorage.getItem('doge_snap_cache') === 'true';
+    
+    // If both cache types exist and we're not currently connected, show the dialog
+    if (hasNodeCache && hasSnapCache && !isConnected) {
+      setConnectionSourceDialogOpen(true);
     }
   }, [isConnected]);
 
@@ -175,9 +195,9 @@ export default function NavHeader() {
               className="flex items-center gap-1 sm:gap-2 text-base sm:text-xl font-bold text-primary p-0 hover:bg-transparent"
               onClick={() => navigate("/")}
             >
-              <SiDogecoin className="h-5 w-5 sm:h-6 sm:w-6" />
-              <span className="hidden sm:inline">Degentralized Wallet</span>
-              <span className="sm:hidden">Degentralized Wallet</span>
+              <img src="/doge-logo.svg" alt="DogeWallet Logo" className="h-7 w-7 sm:h-8 sm:w-8" />
+              <span className="hidden sm:inline">DogeWallet</span>
+              <span className="sm:hidden">DogeWallet</span>
             </Button>
           </div>
 
@@ -191,9 +211,25 @@ export default function NavHeader() {
                   title="Wallet Options" 
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
-                  {isConnected && (
-                    <div className={`w-2 h-2 ${localStorage.getItem('doge_metamask_direct') === 'true' ? 'bg-green-500' : 'bg-blue-500'} rounded-full absolute top-2 right-2`} />
-                  )}
+                  {/* Connection status indicator with multiple modes */}
+                  <div className={`w-2 h-2 rounded-full absolute top-2 right-2 ${
+                    // Demo and test modes - purple indicator
+                    localStorage.getItem('doge_demo_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'demo' || 
+                    localStorage.getItem('doge_test_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'test'
+                      ? 'bg-purple-500' 
+                    // Has pending transactions - yellow indicator
+                    : hasPendingTransactions 
+                      ? 'bg-yellow-400'
+                    // Connected via metamask directly - green indicator  
+                    : isConnected && localStorage.getItem('doge_metamask_direct') === 'true' 
+                      ? 'bg-green-500'
+                    // Previously connected - blue indicator  
+                    : isConnected || localStorage.getItem('doge_wallet_connection') === 'restored'
+                      ? 'bg-blue-500'
+                    // Default - no indicator (transparent)  
+                    : 'bg-transparent'
+                  }`} />
+                  
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </DropdownMenuTrigger>
@@ -288,6 +324,95 @@ export default function NavHeader() {
             </DropdownMenu>
 
             <NotificationIcon />
+            
+            {/* AI Assistant Button */}
+            {setShowGuide && (
+              <Button
+                variant="ghost"
+                size="icon"
+                title="DogeSeekAI Assistant"
+                className="h-8 w-8 sm:h-9 sm:w-9"
+                onClick={() => setShowGuide(true)}
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="ml-0.5">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </Button>
+            )}
+            
+            {/* User profile and logout dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  title="User Profile" 
+                  className="h-8 w-8 sm:h-9 sm:w-9 relative"
+                >
+                  {localStorage.getItem("doge_logged_in") === "true" && (
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                  )}
+                  <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {localStorage.getItem("doge_logged_in") === "true" ? (
+                  <>
+                    <DropdownMenuLabel>User Account</DropdownMenuLabel>
+                    <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
+                      <User className="mr-2 h-4 w-4" />
+                      Profile Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem 
+                      onClick={() => {
+                        // Log the user out
+                        localStorage.setItem("doge_logged_in", "false");
+                        
+                        // Clear authentication state if needed
+                        // This will trigger the App component to show the login screen
+                        
+                        // Dispatch storage event to notify other components
+                        window.dispatchEvent(
+                          new StorageEvent("storage", {
+                            key: "doge_logged_in",
+                            newValue: "false",
+                          })
+                        );
+                        
+                        // Show toast notification
+                        toast({
+                          title: "Logged Out",
+                          description: "You have been successfully logged out.",
+                          variant: "default",
+                        });
+                      }}
+                      className="text-red-500 focus:text-red-500 hover:text-red-600"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Log Out
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <DropdownMenuItem onClick={() => {
+                    // Trigger login by setting doge_logged_in to false which will
+                    // cause the App component to show the login screen
+                    localStorage.setItem("doge_logged_in", "false");
+                    window.dispatchEvent(
+                      new StorageEvent("storage", {
+                        key: "doge_logged_in",
+                        newValue: "false",
+                      })
+                    );
+                  }}>
+                    <User className="mr-2 h-4 w-4" />
+                    Log In
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </nav>
       </div>
@@ -342,6 +467,44 @@ export default function NavHeader() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Connection Source Dialog */}
+      <ConnectionSourceDialog 
+        isOpen={connectionSourceDialogOpen}
+        onOpenChange={setConnectionSourceDialogOpen}
+        onSelectSource={(source) => {
+          switch(source) {
+            case 'node':
+              // Use Node cached data
+              localStorage.setItem('doge_connection_source', 'node');
+              localStorage.setItem('doge_metamask_direct', 'false');
+              // Set connected state with cached data
+              setIsConnected(true);
+              // Try to get cached address
+              const cachedNodeAddress = localStorage.getItem('doge_node_address');
+              if (cachedNodeAddress) {
+                setConnectedAddress(cachedNodeAddress);
+              }
+              break;
+            case 'snap':
+              // Use Snap cached data
+              localStorage.setItem('doge_connection_source', 'snap');
+              localStorage.setItem('doge_metamask_direct', 'false');
+              // Set connected state with cached data
+              setIsConnected(true);
+              // Try to get cached address
+              const cachedSnapAddress = localStorage.getItem('doge_snap_address');
+              if (cachedSnapAddress) {
+                setConnectedAddress(cachedSnapAddress);
+              }
+              break;
+            case 'reconnect':
+              // Navigate to connect page for fresh connection
+              navigate("/connect");
+              break;
+          }
+        }}
+      />
     </header>
   );
 }
