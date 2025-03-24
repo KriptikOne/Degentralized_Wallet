@@ -160,9 +160,9 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       <Card className="max-w-md w-full">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex items-center justify-center">
-            <SiDogecoin className="h-10 w-10 text-primary" />
+            <img src="/generated-icon.png" alt="DogeWallet Logo" className="h-16 w-16" />
           </div>
-          <CardTitle className="text-2xl">Degentralized Wallet</CardTitle>
+          <CardTitle className="text-2xl">DogeWallet</CardTitle>
           <CardDescription>
             Login to access your Dogecoin wallet
           </CardDescription>
@@ -317,11 +317,40 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
               variant="link" 
               className="p-0 h-auto" 
               onClick={() => {
-                // Skip login for demo purposes only
+                // Set up demo mode with creator's wallet data
                 localStorage.setItem("doge_logged_in", "true");
                 localStorage.setItem("doge_demo_mode", "true");
                 
-                // Dispatch storage event
+                // Set up demo wallet with creator's address
+                const creatorWallet = {
+                  id: 1,
+                  name: "Creator's Wallet",
+                  address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+                  balance: "420.69",
+                  network: "mainnet",
+                  createdAt: new Date().toISOString()
+                };
+                
+                // Set up demo user profile
+                const creatorProfile = {
+                  username: "DogeCreator",
+                  email: "creator@dogewallet.app",
+                  profilePicture: "/generated-icon.png",
+                  bio: "Creator of the DogeWallet app",
+                  socialLinks: {
+                    twitter: "dogewallet",
+                    github: "dogewallet"
+                  }
+                };
+                
+                // Save demo data to localStorage
+                localStorage.setItem("doge_wallets", JSON.stringify([creatorWallet]));
+                localStorage.setItem("doge_current_wallet", "1");
+                localStorage.setItem("doge_cached_address", creatorWallet.address);
+                localStorage.setItem("doge_cached_balance", creatorWallet.balance);
+                localStorage.setItem("doge_current_user", JSON.stringify(creatorProfile));
+                
+                // Dispatch storage events
                 window.dispatchEvent(
                   new StorageEvent("storage", {
                     key: "doge_logged_in",
@@ -329,9 +358,16 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
                   })
                 );
                 
+                window.dispatchEvent(
+                  new StorageEvent("storage", {
+                    key: "doge_current_wallet",
+                    newValue: "1",
+                  })
+                );
+                
                 toast({
                   title: "Demo Mode",
-                  description: "You're now using the app in demo mode",
+                  description: "You're now using the app in creator demo mode",
                 });
                 
                 onLogin();

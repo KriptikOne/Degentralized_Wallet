@@ -19,7 +19,23 @@ export function resetWalletState() {
     'current_wallet',
     'doge_current_wallet',
     'doge_cached_address',
+    'doge_cached_balance',
+    'doge_cached_balance_timestamp',
+    'doge_last_synced',
     'last_wallet_id',
+    
+    // Authentication data
+    'doge_pin',
+    'doge_password',
+    'doge_password_hash',
+    'doge_users',
+    'doge_current_user',
+    'doge_logged_in',
+    'doge_last_activity',
+    'doge_timeout_duration',
+    'doge_demo_mode',
+    'doge_lock_timeout',
+    'doge_backup_timestamp',
     
     // MetaMask connection data
     'doge_metamask_connected',
@@ -30,6 +46,11 @@ export function resetWalletState() {
     'doge_drc20_tokens',
     'doge_dune_tokens',
     'doge_inscriptions', 
+    'doge_cached_drc20',
+    'doge_cached_dunes',
+    'doge_cached_dunes_timestamp',
+    'doge_cached_transactions',
+    'doge_cached_transactions_timestamp',
     'tokens',
     'token_list',
     'drc20_tokens',
@@ -44,6 +65,8 @@ export function resetWalletState() {
     'doge_notifications',
     'doge_exchange_rate',
     'doge_fee_rate',
+    'doge_cursor_settings',
+    'doge_profile_settings',
     'transactions',
     'contacts',
     'settings',
@@ -55,7 +78,8 @@ export function resetWalletState() {
     // Sample data flags
     'shown_sample_data',
     'hide_empty_state',
-    'initialized'
+    'initialized',
+    'doge_hide_example_data'
   ];
 
   // Remove all keys one by one

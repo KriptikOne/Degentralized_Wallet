@@ -1,6 +1,5 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
 import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate, LogOut, User } from "lucide-react";
 import {
@@ -192,9 +191,9 @@ export default function NavHeader() {
               className="flex items-center gap-1 sm:gap-2 text-base sm:text-xl font-bold text-primary p-0 hover:bg-transparent"
               onClick={() => navigate("/")}
             >
-              <SiDogecoin className="h-5 w-5 sm:h-6 sm:w-6" />
-              <span className="hidden sm:inline">Degentralized Wallet</span>
-              <span className="sm:hidden">Degentralized Wallet</span>
+              <img src="/generated-icon.png" alt="DogeWallet Logo" className="h-7 w-7 sm:h-8 sm:w-8" />
+              <span className="hidden sm:inline">DogeWallet</span>
+              <span className="sm:hidden">DogeWallet</span>
             </Button>
           </div>
 
