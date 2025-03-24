@@ -34,6 +34,7 @@ import LoadingDemo from "./pages/loading-demo";
 import RateTest from "./pages/rate-test";
 import AuthTest from "./pages/auth-test";
 import { DogeGuide } from "@/components/DogeGuide";
+import Favicon from "@/components/Favicon";
 
 // Add autoLockTimerId to Window interface
 declare global {
@@ -383,6 +384,7 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <NotificationsProvider>
           <WalletProvider>
+            <Favicon />
             {/* Authentication flow conditional rendering */}
             {!hasWallets() && !isLoggedIn ? (
               // Initial app state - show landing page

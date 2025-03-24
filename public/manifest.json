@@ -1,0 +1,22 @@
+{
+  "name": "Doge Wallet",
+  "short_name": "DogeWallet",
+  "description": "A cutting-edge Dogecoin wallet application",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2a900",
+  "theme_color": "#f2a900",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
