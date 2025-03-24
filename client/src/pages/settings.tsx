@@ -27,6 +27,7 @@ import {
   Trash2
 } from "lucide-react";
 import { ResetWalletButton } from "@/components/ResetWalletButton";
+import { PasswordProtectionSettings } from "@/components/PasswordProtectionSettings";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,
@@ -499,6 +500,7 @@ export default function Settings() {
             <TabsTrigger value="ai" className="flex-shrink-0 min-w-[100px] snap-start">AI Assistant</TabsTrigger>
             <TabsTrigger value="exchange" className="flex-shrink-0 min-w-[100px] snap-start">Exchange Rate</TabsTrigger>
             <TabsTrigger value="node" className="flex-shrink-0 min-w-[100px] snap-start">Node Config</TabsTrigger>
+            <TabsTrigger value="security" className="flex-shrink-0 min-w-[100px] snap-start">Security</TabsTrigger>
             <TabsTrigger value="customize" className="flex-shrink-0 min-w-[100px] snap-start">Customize App</TabsTrigger>
             <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start">Backup</TabsTrigger>
           </TabsList>
@@ -2046,6 +2048,20 @@ export default function Settings() {
                   />
                 </div>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        
+        <TabsContent value="security" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Wallet Security</CardTitle>
+              <CardDescription>
+                Configure security options to protect your wallet
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <PasswordProtectionSettings />
             </CardContent>
           </Card>
         </TabsContent>

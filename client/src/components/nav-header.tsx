@@ -21,6 +21,8 @@ import { Label } from "@/components/ui/label";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationIcon } from "./NotificationIcon";
+import { useNotifications } from "@/lib/notifications-context";
+import { ConnectionSourceDialog } from "./ConnectionSourceDialog";
 
 export default function NavHeader() {
   const [, navigate] = useLocation();
@@ -35,6 +37,9 @@ export default function NavHeader() {
   const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const [connectionSourceDialogOpen, setConnectionSourceDialogOpen] = useState(false);
+  const { notifications } = useNotifications();
+  const hasPendingTransactions = notifications.some(n => n.status === 'pending');
 
   // Load wallets from storage
   useEffect(() => {
@@ -85,6 +90,18 @@ export default function NavHeader() {
   useEffect(() => {
     if (!isConnected) {
       setConnectedAddress(null);
+    }
+  }, [isConnected]);
+  
+  // Check if we should show the connection source dialog on startup
+  useEffect(() => {
+    // Only show the dialog if both node and snap caches exist
+    const hasNodeCache = localStorage.getItem('doge_node_cache') === 'true';
+    const hasSnapCache = localStorage.getItem('doge_snap_cache') === 'true';
+    
+    // If both cache types exist and we're not currently connected, show the dialog
+    if (hasNodeCache && hasSnapCache && !isConnected) {
+      setConnectionSourceDialogOpen(true);
     }
   }, [isConnected]);
 
@@ -192,7 +209,13 @@ export default function NavHeader() {
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
                   {isConnected && (
-                    <div className={`w-2 h-2 ${localStorage.getItem('doge_metamask_direct') === 'true' ? 'bg-green-500' : 'bg-blue-500'} rounded-full absolute top-2 right-2`} />
+                    <div className={`w-2 h-2 ${
+                      hasPendingTransactions 
+                        ? 'bg-yellow-400' 
+                        : localStorage.getItem('doge_metamask_direct') === 'true' 
+                          ? 'bg-green-500' 
+                          : 'bg-blue-500'
+                    } rounded-full absolute top-2 right-2`} />
                   )}
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
@@ -342,6 +365,44 @@ export default function NavHeader() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Connection Source Dialog */}
+      <ConnectionSourceDialog 
+        isOpen={connectionSourceDialogOpen}
+        onOpenChange={setConnectionSourceDialogOpen}
+        onSelectSource={(source) => {
+          switch(source) {
+            case 'node':
+              // Use Node cached data
+              localStorage.setItem('doge_connection_source', 'node');
+              localStorage.setItem('doge_metamask_direct', 'false');
+              // Set connected state with cached data
+              setIsConnected(true);
+              // Try to get cached address
+              const cachedNodeAddress = localStorage.getItem('doge_node_address');
+              if (cachedNodeAddress) {
+                setConnectedAddress(cachedNodeAddress);
+              }
+              break;
+            case 'snap':
+              // Use Snap cached data
+              localStorage.setItem('doge_connection_source', 'snap');
+              localStorage.setItem('doge_metamask_direct', 'false');
+              // Set connected state with cached data
+              setIsConnected(true);
+              // Try to get cached address
+              const cachedSnapAddress = localStorage.getItem('doge_snap_address');
+              if (cachedSnapAddress) {
+                setConnectedAddress(cachedSnapAddress);
+              }
+              break;
+            case 'reconnect':
+              // Navigate to connect page for fresh connection
+              navigate("/connect");
+              break;
+          }
+        }}
+      />
     </header>
   );
 }

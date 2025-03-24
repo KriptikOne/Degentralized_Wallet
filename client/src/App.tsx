@@ -8,6 +8,7 @@ import { NotificationsProvider } from "@/lib/notifications-context";
 import { WalletProvider } from "@/contexts/wallet-context";
 import { TransactionMonitorInitializer } from "@/components/TransactionMonitorInitializer";
 import { rateService } from "@/lib/rate-service";
+import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
@@ -27,6 +28,13 @@ import Receive from "./pages/receive";
 import LoadingDemo from "./pages/loading-demo";
 import RateTest from "./pages/rate-test";
 import { DogeGuide } from "@/components/DogeGuide";
+
+// Add autoLockTimerId to Window interface
+declare global {
+  interface Window {
+    autoLockTimerId?: number;
+  }
+}
 
 function Router() {
   const [showGuide, setShowGuide] = useState(false);
@@ -70,8 +78,44 @@ function Router() {
 }
 
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [requiresAuth, setRequiresAuth] = useState(false);
+  
+  // Check if authentication is required based on security settings
+  useEffect(() => {
+    try {
+      const securitySettings = localStorage.getItem("doge_security_settings");
+      if (securitySettings) {
+        const parsedSettings = JSON.parse(securitySettings);
+        // Only require auth if password or PIN protection is enabled and requireOnStartup is true
+        const needsAuth = 
+          (parsedSettings.passwordProtection || parsedSettings.pinProtection) && 
+          parsedSettings.requireOnStartup === true;
+        
+        setRequiresAuth(needsAuth);
+        
+        // If no auth required, mark as authenticated
+        if (!needsAuth) {
+          setIsAuthenticated(true);
+        }
+      } else {
+        // No security settings, no auth required
+        setIsAuthenticated(true);
+      }
+    } catch (error) {
+      console.error("Error checking security settings:", error);
+      // On error, don't block access
+      setIsAuthenticated(true);
+    }
+  }, []);
+
   // Initialize rate service and apply custom cursor when the app loads
   useEffect(() => {
+    // Only initialize if authenticated (or if auth not required)
+    if (!isAuthenticated && requiresAuth) {
+      return;
+    }
+    
     // Fetch exchange and fee rates
     const initRates = async () => {
       try {
@@ -134,19 +178,89 @@ function App() {
     
     loadAndApplyCursorStyle();
     
+    // Start auto-lock timer if enabled
+    const startAutoLockTimer = () => {
+      try {
+        const securitySettings = localStorage.getItem("doge_security_settings");
+        if (securitySettings) {
+          const parsedSettings = JSON.parse(securitySettings);
+          const timeoutMinutes = parsedSettings.inactivityTimeout;
+          
+          // Only set timer if timeout is greater than 0 and security is enabled
+          if (timeoutMinutes > 0 && 
+              (parsedSettings.passwordProtection || parsedSettings.pinProtection)) {
+            
+            // Convert minutes to milliseconds
+            const timeoutMs = timeoutMinutes * 60 * 1000;
+            
+            // Create activity handler to reset timer
+            const resetTimer = () => {
+              if (window.autoLockTimerId) {
+                clearTimeout(window.autoLockTimerId);
+              }
+              
+              window.autoLockTimerId = setTimeout(() => {
+                console.log(`Auto-lock triggered after ${timeoutMinutes} minutes of inactivity`);
+                setIsAuthenticated(false);
+              }, timeoutMs);
+            };
+            
+            // Set initial timer
+            resetTimer();
+            
+            // Add activity listeners
+            ['mousedown', 'keydown', 'touchstart', 'scroll'].forEach(eventType => {
+              document.addEventListener(eventType, resetTimer, { passive: true });
+            });
+            
+            // Return cleanup function
+            return () => {
+              if (window.autoLockTimerId) {
+                clearTimeout(window.autoLockTimerId);
+              }
+              
+              ['mousedown', 'keydown', 'touchstart', 'scroll'].forEach(eventType => {
+                document.removeEventListener(eventType, resetTimer);
+              });
+            };
+          }
+        }
+      } catch (error) {
+        console.error("Error setting up auto-lock:", error);
+      }
+    };
+    
+    const autoLockCleanup = startAutoLockTimer();
+    
     // Clean up rate service on unmount
     return () => {
       rateService.cleanup();
+      if (autoLockCleanup) autoLockCleanup();
     };
-  }, []);
+  }, [isAuthenticated, requiresAuth]);
+  
+  // Handle successful authentication
+  const handleAuthSuccess = () => {
+    setIsAuthenticated(true);
+  };
   
   return (
     <ThemeProvider defaultTheme="system">
       <QueryClientProvider client={queryClient}>
         <NotificationsProvider>
           <WalletProvider>
-            <Router />
-            <TransactionMonitorInitializer />
+            {isAuthenticated ? (
+              <>
+                <Router />
+                <TransactionMonitorInitializer />
+              </>
+            ) : (
+              <PasswordProtectionScreen 
+                isOpen={requiresAuth && !isAuthenticated}
+                onSuccess={handleAuthSuccess}
+                purpose="startup"
+              />
+            )}
             <Toaster />
           </WalletProvider>
         </NotificationsProvider>
