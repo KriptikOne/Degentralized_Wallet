@@ -1,8 +1,9 @@
 import { Switch, Route, useLocation } from "wouter";
 import React, { useState, useEffect, lazy, Suspense } from "react";
-import { queryClient } from "./lib/queryClient";
+import { queryClient, apiRequest } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
+import { useToast } from "@/hooks/use-toast";
 import { ThemeProvider } from "@/providers/theme-provider";
 import { NotificationsProvider } from "@/lib/notifications-context";
 import { WalletProvider } from "@/contexts/wallet-context";
@@ -42,10 +43,11 @@ declare global {
 
 function Router() {
   const [showGuide, setShowGuide] = useState(false);
+  const [_, navigate] = useLocation();
   
   return (
     <div className="min-h-screen bg-background">
-      <NavHeader />
+      <NavHeader setShowGuide={setShowGuide} />
       <main className="container mx-auto px-4 py-8 dark:bg-black">
         <Switch>
           <Route path="/">
@@ -88,6 +90,7 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [requiresAuth, setRequiresAuth] = useState(false);
   const [_, navigate] = useLocation();
+  const { toast } = useToast();
   
   // First check if user is logged in
   useEffect(() => {
@@ -318,9 +321,39 @@ function App() {
     }
   };
   
-  // Handle creating a new wallet
+  // Handle creating a new profile
   const handleCreateNew = () => {
-    navigate("/create");
+    // Generate a random wallet for the new profile
+    const newWallet = {
+      name: "My Wallet",
+      address: `D${Math.random().toString(36).slice(2, 10)}`,
+      privateKey: Math.random().toString(36).slice(2),
+      balance: 0,
+    };
+    
+    // Create wallet in the backend
+    apiRequest("POST", "/api/wallets", newWallet)
+      .then((response: any) => {
+        console.log("New profile created:", response);
+        // Set logged in state to true to bypass landing page
+        localStorage.setItem('doge_logged_in', 'true');
+        setIsLoggedIn(true);
+        setIsAuthenticated(true);
+        // Navigate to home page
+        navigate("/");
+        toast({
+          title: "New profile created",
+          description: "Welcome to DogeWallet!",
+        });
+      })
+      .catch((error: Error) => {
+        console.error("Error creating profile:", error);
+        toast({
+          title: "Error",
+          description: "Failed to create your profile. Please try again.",
+          variant: "destructive",
+        });
+      });
   };
   
   // Handle enabling demo mode
@@ -340,7 +373,8 @@ function App() {
               <LandingPage 
                 onLogin={() => {
                   localStorage.setItem('redirect_after_login', '/');
-                  navigate("/login");
+                  navigate("/");
+                  handleLogin(); // This will update the state to show the login screen
                 }}
                 onCreateNew={handleCreateNew}
                 onEnableDemo={handleEnableDemo}

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 
@@ -13,7 +12,6 @@ interface LandingPageProps {
 
 export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageProps) {
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = React.useState<string>("welcome");
   const [_, navigate] = useLocation();
   
   const setupDemoMode = () => {
@@ -96,13 +94,9 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       <div className="flex flex-col items-center mb-8">
         <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mb-4 animate-pulse">
           <img 
-            src="/DogeWallet_icon.png" 
+            src="/doge-logo.svg" 
             alt="DogeWallet Logo" 
             className="w-20 h-20 object-contain" 
-            onError={(e) => {
-              console.error("Error loading logo");
-              e.currentTarget.src = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgMTAwIDEwMCI+PGNpcmNsZSBjeD0iNTAiIGN5PSI1MCIgcj0iNDUiIGZpbGw9IiNGQUMwNDAiLz48dGV4dCB4PSI1MCIgeT0iNjAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSIyMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzAwMCI+RG9nZTwvdGV4dD48L3N2Zz4=";
-            }}
           />
         </div>
         <h1 className="text-4xl font-bold text-center bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
@@ -115,109 +109,31 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       
       <Card className="w-full max-w-md mx-auto shadow-lg border-primary/20">
         <CardHeader>
-          <h2 className="text-xl font-semibold text-center">DogeWallet Access</h2>
+          <h2 className="text-xl font-semibold text-center">Welcome to DogeWallet</h2>
+          <p className="text-center text-muted-foreground">
+            Your gateway to the Dogecoin ecosystem
+          </p>
         </CardHeader>
         
         <CardContent>
-          <Tabs 
-            defaultValue="welcome" 
-            value={activeTab} 
-            onValueChange={setActiveTab}
-            className="w-full"
-          >
-            <TabsList className="grid w-full grid-cols-3 mb-4">
-              <TabsTrigger value="welcome">Welcome</TabsTrigger>
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="create">Create</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="welcome" className="mt-0">
-              <div className="space-y-4 py-2">
-                <p className="text-center font-medium">
-                  Welcome to DogeWallet - Your gateway to the Dogecoin ecosystem
-                </p>
-                
-                <div className="grid gap-3">
-                  <Button 
-                    onClick={() => setActiveTab("login")}
-                    className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
-                  >
-                    Login to Your Wallet
-                  </Button>
-                  
-                  <Button 
-                    onClick={() => setActiveTab("create")}
-                    variant="outline"
-                  >
-                    Create New Wallet
-                  </Button>
-                  
-                  <Button 
-                    onClick={setupDemoMode}
-                    variant="ghost"
-                    className="text-muted-foreground"
-                  >
-                    Try Demo Mode
-                  </Button>
-                </div>
-              </div>
-            </TabsContent>
-            
-            <TabsContent value="login" className="mt-0">
-              <div className="space-y-4 py-2">
-                <p className="text-center">
-                  Log in to access your wallet and manage your Dogecoin
-                </p>
-                
-                <div className="grid gap-3">
-                  <Button 
-                    onClick={onLogin}
-                    className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
-                  >
-                    Login to Existing Wallet
-                  </Button>
-                  
-                  <Button 
-                    onClick={() => setActiveTab("welcome")}
-                    variant="outline"
-                  >
-                    Back to Welcome
-                  </Button>
-                </div>
-              </div>
-            </TabsContent>
-            
-            <TabsContent value="create" className="mt-0">
-              <div className="space-y-4 py-2">
-                <p className="text-center">
-                  Create a new wallet to start your Dogecoin journey
-                </p>
-                
-                <div className="grid gap-3">
-                  <Button 
-                    onClick={onCreateNew}
-                    className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600"
-                  >
-                    Create New Wallet
-                  </Button>
-                  
-                  <Button 
-                    onClick={() => navigate("/import")}
-                    variant="outline"
-                  >
-                    Import Existing Wallet
-                  </Button>
-                  
-                  <Button 
-                    onClick={() => setActiveTab("welcome")}
-                    variant="ghost"
-                  >
-                    Back to Welcome
-                  </Button>
-                </div>
-              </div>
-            </TabsContent>
-          </Tabs>
+          <div className="space-y-5 py-2">
+            <div className="grid gap-3">
+              <Button 
+                onClick={onCreateNew}
+                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6"
+              >
+                Create New Profile
+              </Button>
+              
+              <Button 
+                onClick={setupDemoMode}
+                variant="outline"
+                className="py-6"
+              >
+                Try Demo Mode
+              </Button>
+            </div>
+          </div>
         </CardContent>
         
         <CardFooter className="flex justify-between items-center">
@@ -235,7 +151,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       </Card>
       
       <div className="mt-8 text-center text-xs text-muted-foreground">
-        © 2025 DogeWallet | <Button variant="link" className="p-0 h-auto text-xs text-muted-foreground" onClick={() => navigate("/auth-test")}>Test Authentication</Button>
+        © 2025 DogeWallet
       </div>
     </div>
   );

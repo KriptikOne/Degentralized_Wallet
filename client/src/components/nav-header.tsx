@@ -23,7 +23,11 @@ import { NotificationIcon } from "./NotificationIcon";
 import { useNotifications } from "@/lib/notifications-context";
 import { ConnectionSourceDialog } from "./ConnectionSourceDialog";
 
-export default function NavHeader() {
+interface NavHeaderProps {
+  setShowGuide?: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+export default function NavHeader({ setShowGuide }: NavHeaderProps) {
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
@@ -191,7 +195,7 @@ export default function NavHeader() {
               className="flex items-center gap-1 sm:gap-2 text-base sm:text-xl font-bold text-primary p-0 hover:bg-transparent"
               onClick={() => navigate("/")}
             >
-              <img src="/DogeWallet_icon.png" alt="DogeWallet Logo" className="h-7 w-7 sm:h-8 sm:w-8" />
+              <img src="/doge-logo.svg" alt="DogeWallet Logo" className="h-7 w-7 sm:h-8 sm:w-8" />
               <span className="hidden sm:inline">DogeWallet</span>
               <span className="sm:hidden">DogeWallet</span>
             </Button>
@@ -310,6 +314,23 @@ export default function NavHeader() {
             </DropdownMenu>
 
             <NotificationIcon />
+            
+            {/* AI Assistant Button */}
+            {setShowGuide && (
+              <Button
+                variant="ghost"
+                size="icon"
+                title="DogeSeekAI Assistant"
+                className="h-8 w-8 sm:h-9 sm:w-9"
+                onClick={() => setShowGuide(true)}
+              >
+                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="ml-0.5">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+              </Button>
+            )}
             
             {/* User profile and logout dropdown */}
             <DropdownMenu>

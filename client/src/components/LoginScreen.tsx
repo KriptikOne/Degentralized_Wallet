@@ -160,7 +160,7 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       <Card className="max-w-md w-full">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex items-center justify-center">
-            <img src="/generated-icon.png" alt="DogeWallet Logo" className="h-16 w-16" />
+            <img src="/doge-logo.svg" alt="DogeWallet Logo" className="h-16 w-16" />
           </div>
           <CardTitle className="text-2xl">DogeWallet</CardTitle>
           <CardDescription>
@@ -335,7 +335,7 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
                 const creatorProfile = {
                   username: "DogeCreator",
                   email: "creator@dogewallet.app",
-                  profilePicture: "/generated-icon.png",
+                  profilePicture: "/doge-logo.svg",
                   bio: "Creator of the DogeWallet app",
                   socialLinks: {
                     twitter: "dogewallet",
