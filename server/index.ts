@@ -98,8 +98,8 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Use port 5000 as Replit's workflow system expects this port
-  const PORT = 5000;
+  // Use port 3000 - standard for most Node applications
+  const PORT = 3000;
 
   // Simple server startup function
   async function startServer() {
