@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from '@/hooks/use-toast';
 import { ResetAppButton } from './ResetAppButton';
-import { Key, Fingerprint, Info } from 'lucide-react';
+import { Key, Fingerprint, Info, User } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export function AuthTestPanel() {
@@ -37,6 +37,10 @@ export function AuthTestPanel() {
       
       localStorage.setItem('doge_wallets', JSON.stringify([demoWallet]));
       localStorage.setItem('doge_current_wallet', '1');
+      
+      // Set user profile data
+      const testUsername = "DeezNuts";
+      localStorage.setItem('doge_username', testUsername);
       
       // Set password protection with consistent test password "DOGECOIN"
       const testPassword = "DOGECOIN";
@@ -100,6 +104,10 @@ export function AuthTestPanel() {
       
       localStorage.setItem('doge_wallets', JSON.stringify([demoWallet]));
       localStorage.setItem('doge_current_wallet', '1');
+      
+      // Set user profile data
+      const testUsername = "DeezNuts";
+      localStorage.setItem('doge_username', testUsername);
       
       // Set PIN protection with consistent test PIN "42069"
       const testPin = "42069";
@@ -170,6 +178,12 @@ export function AuthTestPanel() {
           <AlertTitle className="text-purple-700 dark:text-purple-300">Test Credentials</AlertTitle>
           <AlertDescription className="text-purple-600 dark:text-purple-400">
             <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4" />
+                <span className="font-semibold">Username:</span>
+              </div>
+              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">DeezNuts</code>
+              
               <div className="flex items-center gap-2">
                 <Key className="h-4 w-4" />
                 <span className="font-semibold">Password:</span>
