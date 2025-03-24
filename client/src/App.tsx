@@ -29,6 +29,7 @@ import Send from "./pages/send";
 import Receive from "./pages/receive";
 import LoadingDemo from "./pages/loading-demo";
 import RateTest from "./pages/rate-test";
+import AuthTest from "./pages/auth-test";
 import { DogeGuide } from "@/components/DogeGuide";
 
 // Add autoLockTimerId to Window interface
@@ -65,6 +66,7 @@ function Router() {
           <Route path="/receive" component={Receive} />
           <Route path="/loading-demo" component={LoadingDemo} />
           <Route path="/rate-test" component={RateTest} />
+          <Route path="/auth-test" component={AuthTest} />
           <Route component={NotFound} />
         </Switch>
       </main>
