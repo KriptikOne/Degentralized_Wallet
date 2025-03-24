@@ -1,0 +1,419 @@
+import React, { useState, useEffect } from "react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Camera, User, Github, Twitter, Instagram, Link as LinkIcon, Save } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+interface UserProfile {
+  username: string;
+  email?: string;
+  profilePicture?: string | null;
+  bio?: string;
+  walletAddress?: string;
+  socialLinks?: {
+    twitter?: string;
+    github?: string;
+    instagram?: string;
+    website?: string;
+  };
+}
+
+export function UserProfileSettings() {
+  const [profile, setProfile] = useState<UserProfile>({
+    username: "",
+    email: "",
+    profilePicture: null,
+    bio: "",
+    socialLinks: {
+      twitter: "",
+      github: "",
+      instagram: "",
+      website: ""
+    }
+  });
+  
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const { toast } = useToast();
+  
+  // Load user profile from localStorage
+  useEffect(() => {
+    const userJson = localStorage.getItem("doge_current_user");
+    if (userJson) {
+      try {
+        const user = JSON.parse(userJson);
+        setProfile({
+          username: user.username || "",
+          email: user.email || "",
+          profilePicture: user.profilePicture || null,
+          bio: user.bio || "",
+          walletAddress: user.walletAddress || "",
+          socialLinks: {
+            twitter: user.socialLinks?.twitter || "",
+            github: user.socialLinks?.github || "",
+            instagram: user.socialLinks?.instagram || "",
+            website: user.socialLinks?.website || ""
+          }
+        });
+        
+        if (user.profilePicture) {
+          setAvatarPreview(user.profilePicture);
+        }
+      } catch (e) {
+        console.error("Error parsing user profile:", e);
+      }
+    }
+  }, []);
+  
+  // Handle profile picture upload
+  const handleProfilePictureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Convert file to data URL
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const dataUrl = event.target?.result as string;
+        setAvatarPreview(dataUrl);
+        setProfile({ ...profile, profilePicture: dataUrl });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  
+  // Handle form submission
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Update user in localStorage
+    const existingUserJson = localStorage.getItem("doge_current_user");
+    if (existingUserJson) {
+      try {
+        const existingUser = JSON.parse(existingUserJson);
+        const updatedUser = {
+          ...existingUser,
+          username: profile.username,
+          email: profile.email,
+          profilePicture: profile.profilePicture,
+          bio: profile.bio,
+          walletAddress: profile.walletAddress,
+          socialLinks: profile.socialLinks
+        };
+        
+        localStorage.setItem("doge_current_user", JSON.stringify(updatedUser));
+        
+        // Also update in users list to persist across sessions
+        const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
+        const userIndex = users.findIndex((u: any) => u.username === existingUser.username);
+        
+        if (userIndex !== -1) {
+          users[userIndex] = {
+            ...users[userIndex],
+            email: profile.email,
+            profilePicture: profile.profilePicture,
+            bio: profile.bio,
+            walletAddress: profile.walletAddress,
+            socialLinks: profile.socialLinks
+          };
+          
+          localStorage.setItem("doge_users", JSON.stringify(users));
+        }
+        
+        // Dispatch storage event to notify other components
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: "doge_current_user",
+            newValue: JSON.stringify(updatedUser),
+          })
+        );
+        
+        toast({
+          title: "Profile updated",
+          description: "Your profile has been updated successfully.",
+        });
+        
+        setIsEditing(false);
+      } catch (e) {
+        console.error("Error updating user profile:", e);
+        
+        toast({
+          title: "Update failed",
+          description: "There was a problem updating your profile.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+  
+  // Handle input changes
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    
+    if (name.startsWith("social-")) {
+      const socialType = name.split("-")[1];
+      setProfile({
+        ...profile,
+        socialLinks: {
+          ...profile.socialLinks,
+          [socialType]: value
+        }
+      });
+    } else {
+      setProfile({
+        ...profile,
+        [name]: value
+      });
+    }
+  };
+  
+  // Get initials for avatar fallback
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map(part => part[0])
+      .join("")
+      .toUpperCase()
+      .substring(0, 2);
+  };
+  
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <User className="h-5 w-5 text-primary" />
+            User Profile
+          </CardTitle>
+          <CardDescription>
+            Manage your personal information and profile settings
+          </CardDescription>
+        </CardHeader>
+        
+        <CardContent>
+          <Tabs defaultValue="profile" className="w-full">
+            <TabsList className="grid grid-cols-2 mb-4">
+              <TabsTrigger value="profile">Profile</TabsTrigger>
+              <TabsTrigger value="social">Social Links</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="profile" className="space-y-6">
+              <div className="flex flex-col items-center md:flex-row md:items-start gap-6">
+                <div className="relative">
+                  <Avatar className="h-24 w-24 border-2 border-primary/20">
+                    {avatarPreview ? (
+                      <AvatarImage src={avatarPreview} alt={profile.username} />
+                    ) : (
+                      <AvatarFallback className="text-2xl">
+                        {getInitials(profile.username)}
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
+                  
+                  {isEditing && (
+                    <div className="absolute -bottom-2 -right-2">
+                      <label htmlFor="profile-picture" className="cursor-pointer">
+                        <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md">
+                          <Camera className="h-4 w-4" />
+                        </div>
+                        <input
+                          type="file"
+                          id="profile-picture"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleProfilePictureChange}
+                        />
+                      </label>
+                    </div>
+                  )}
+                </div>
+                
+                <form onSubmit={handleSubmit} className="space-y-4 flex-1 w-full">
+                  <div className="space-y-2">
+                    <Label htmlFor="username">Username</Label>
+                    <Input
+                      id="username"
+                      name="username"
+                      value={profile.username}
+                      onChange={handleInputChange}
+                      readOnly={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      value={profile.email || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="walletAddress">Dogecoin Address</Label>
+                    <Input
+                      id="walletAddress"
+                      name="walletAddress"
+                      value={profile.walletAddress || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed font-mono text-sm" : "font-mono text-sm"}
+                      placeholder="Your public DOGE address for receiving funds"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="bio">Bio</Label>
+                    <Textarea
+                      id="bio"
+                      name="bio"
+                      value={profile.bio || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed resize-none" : "resize-none"}
+                      placeholder="Tell others about yourself"
+                      rows={4}
+                    />
+                  </div>
+                  
+                  {isEditing ? (
+                    <div className="flex justify-end gap-2">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setIsEditing(false)}
+                      >
+                        Cancel
+                      </Button>
+                      <Button type="submit">
+                        <Save className="mr-2 h-4 w-4" />
+                        Save Changes
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button 
+                      type="button" 
+                      onClick={() => setIsEditing(true)}
+                      className="w-full"
+                    >
+                      Edit Profile
+                    </Button>
+                  )}
+                </form>
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="social" className="space-y-6">
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="social-twitter" className="flex items-center gap-2">
+                    <Twitter className="h-4 w-4 text-blue-400" />
+                    Twitter
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-twitter"
+                      name="social-twitter"
+                      value={profile.socialLinks?.twitter || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="@username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-github" className="flex items-center gap-2">
+                    <Github className="h-4 w-4" />
+                    GitHub
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-github"
+                      name="social-github"
+                      value={profile.socialLinks?.github || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-instagram" className="flex items-center gap-2">
+                    <Instagram className="h-4 w-4 text-pink-500" />
+                    Instagram
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-instagram"
+                      name="social-instagram"
+                      value={profile.socialLinks?.instagram || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-website" className="flex items-center gap-2">
+                    <LinkIcon className="h-4 w-4 text-green-500" />
+                    Website
+                  </Label>
+                  <Input
+                    id="social-website"
+                    name="social-website"
+                    value={profile.socialLinks?.website || ""}
+                    onChange={handleInputChange}
+                    disabled={!isEditing}
+                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                    placeholder="https://example.com"
+                  />
+                </div>
+                
+                {isEditing ? (
+                  <div className="flex justify-end gap-2">
+                    <Button 
+                      type="button" 
+                      variant="outline" 
+                      onClick={() => setIsEditing(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button type="submit">
+                      <Save className="mr-2 h-4 w-4" />
+                      Save Changes
+                    </Button>
+                  </div>
+                ) : (
+                  <Button 
+                    type="button" 
+                    onClick={() => setIsEditing(true)}
+                    className="w-full"
+                  >
+                    Edit Social Links
+                  </Button>
+                )}
+              </form>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

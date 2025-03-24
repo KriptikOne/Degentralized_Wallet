@@ -1,17 +1,16 @@
 import React, { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { 
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Lock, Key, ShieldAlert } from "lucide-react";
+import { Shield, Eye, EyeOff, Clock, Lock } from "lucide-react";
+
+interface PasswordProtectionScreenProps {
+  onUnlock: () => void;
+  onCancel?: () => void;
+  reason?: "startup" | "timeout" | "transaction" | "sensitive";
+}
 
 interface SecuritySettings {
   passwordProtection: boolean;
@@ -21,252 +20,233 @@ interface SecuritySettings {
   requireOnStartup: boolean;
   requireForTransactions: boolean;
   inactivityTimeout: number;
-  useFingerprint?: boolean;
 }
 
-interface PasswordProtectionScreenProps {
-  isOpen: boolean;
-  onSuccess: () => void;
-  onCancel?: () => void;
-  purpose?: "startup" | "transaction" | "settings";
-  actionDescription?: string;
-}
-
-export function PasswordProtectionScreen({
-  isOpen,
-  onSuccess,
+export function PasswordProtectionScreen({ 
+  onUnlock, 
   onCancel,
-  purpose = "startup",
-  actionDescription
+  reason = "startup" 
 }: PasswordProtectionScreenProps) {
-  const [securitySettings, setSecuritySettings] = useState<SecuritySettings | null>(null);
+  const [settings, setSettings] = useState<SecuritySettings | null>(null);
   const [password, setPassword] = useState("");
   const [pin, setPin] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [authError, setAuthError] = useState("");
+  const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState<string>("password");
   const { toast } = useToast();
 
-  // Load security settings from localStorage
+  // Load security settings
   useEffect(() => {
-    if (isOpen) {
-      const savedSettings = localStorage.getItem("doge_security_settings");
-      if (savedSettings) {
-        try {
-          const parsedSettings = JSON.parse(savedSettings);
-          setSecuritySettings(parsedSettings);
-          
-          // Set the active tab based on available auth methods
-          if (parsedSettings.pinProtection) {
-            setActiveTab("pin");
-          } else if (parsedSettings.passwordProtection) {
-            setActiveTab("password");
-          }
-        } catch (e) {
-          console.error("Error parsing security settings:", e);
-          setSecuritySettings(null);
+    const savedSettings = localStorage.getItem("doge_security_settings");
+    if (savedSettings) {
+      try {
+        const parsedSettings = JSON.parse(savedSettings);
+        setSettings(parsedSettings);
+        
+        // Set initial active tab based on available protection methods
+        if (parsedSettings.passwordProtection) {
+          setActiveTab("password");
+        } else if (parsedSettings.pinProtection) {
+          setActiveTab("pin");
         }
+      } catch (e) {
+        console.error("Error parsing security settings:", e);
+        // If we can't load settings, let the user in
+        onUnlock();
+      }
+    } else {
+      // No security settings, allow access
+      onUnlock();
+    }
+  }, [onUnlock]);
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!settings?.passwordProtection) {
+      setError("Password protection is not enabled");
+      return;
+    }
+    
+    if (password === settings.password) {
+      // Password matches, unlock the wallet
+      setError("");
+      
+      // Reset inactivity timer if it's an unlock after inactivity timeout
+      if (reason === "timeout") {
+        localStorage.setItem("doge_last_activity", Date.now().toString());
       }
       
-      // Clear previous inputs
-      setPassword("");
-      setPin("");
-      setAuthError("");
+      toast({
+        title: "Wallet unlocked",
+        description: "Your wallet has been unlocked successfully.",
+      });
+      
+      onUnlock();
+    } else {
+      setError("Incorrect password");
     }
-  }, [isOpen]);
+  };
 
-  // Return null if not open or no security settings
-  if (!isOpen || !securitySettings) {
+  const handlePinSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!settings?.pinProtection) {
+      setError("PIN protection is not enabled");
+      return;
+    }
+    
+    if (pin === settings.pin) {
+      // PIN matches, unlock the wallet
+      setError("");
+      
+      // Reset inactivity timer if it's an unlock after inactivity timeout
+      if (reason === "timeout") {
+        localStorage.setItem("doge_last_activity", Date.now().toString());
+      }
+      
+      toast({
+        title: "Wallet unlocked",
+        description: "Your wallet has been unlocked successfully.",
+      });
+      
+      onUnlock();
+    } else {
+      setError("Incorrect PIN");
+    }
+  };
+
+  // Get reason text based on the reason prop
+  const getReasonText = () => {
+    switch (reason) {
+      case "startup":
+        return "Please authenticate to access your wallet";
+      case "timeout":
+        return "Your session timed out due to inactivity";
+      case "transaction":
+        return "Authentication required to confirm transaction";
+      case "sensitive":
+        return "Authentication required to access sensitive information";
+      default:
+        return "Authentication required";
+    }
+  };
+
+  // If no security settings or neither method is enabled, return null
+  if (!settings || (!settings.passwordProtection && !settings.pinProtection)) {
     return null;
   }
-
-  // Check if the specified auth method is enabled
-  const isPasswordEnabled = securitySettings.passwordProtection && securitySettings.password;
-  const isPinEnabled = securitySettings.pinProtection && securitySettings.pin;
-
-  // If no auth methods are enabled, auto-succeed
-  if (!isPasswordEnabled && !isPinEnabled) {
-    onSuccess();
-    return null;
-  }
-
-  // Handle authentication
-  const handleAuthenticate = () => {
-    if (activeTab === "password" && isPasswordEnabled) {
-      if (password === securitySettings.password) {
-        setAuthError("");
-        toast({
-          title: "Authentication successful",
-          description: "Welcome back!",
-          variant: "default"
-        });
-        onSuccess();
-      } else {
-        setAuthError("Incorrect password");
-      }
-    } else if (activeTab === "pin" && isPinEnabled) {
-      if (pin === securitySettings.pin) {
-        setAuthError("");
-        toast({
-          title: "Authentication successful",
-          description: "Welcome back!",
-          variant: "default"
-        });
-        onSuccess();
-      } else {
-        setAuthError("Incorrect PIN");
-      }
-    }
-  };
-
-  // Handle Enter key press
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      handleAuthenticate();
-    }
-  };
-
-  // Get title and description based on purpose
-  const getTitle = () => {
-    switch (purpose) {
-      case "transaction":
-        return "Authorization Required";
-      case "settings":
-        return "Confirm Your Identity";
-      default:
-        return "Welcome Back";
-    }
-  };
-
-  const getDescription = () => {
-    switch (purpose) {
-      case "transaction":
-        return actionDescription || "Please authenticate to authorize this transaction";
-      case "settings":
-        return "Please authenticate to access secure settings";
-      default:
-        return "Enter your password or PIN to unlock your wallet";
-    }
-  };
 
   return (
-    <div className="fixed inset-0 bg-background/95 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <Card className="max-w-md w-full border-amber-200 dark:border-amber-800 shadow-lg">
-        <CardHeader className="pb-3">
-          <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 rounded-full bg-amber-100 dark:bg-amber-900 flex items-center justify-center">
-              <ShieldAlert className="h-8 w-8 text-amber-600 dark:text-amber-400" />
-            </div>
-          </div>
-          <CardTitle className="text-center">{getTitle()}</CardTitle>
-          <CardDescription className="text-center">{getDescription()}</CardDescription>
+    <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <Card className="max-w-md w-full">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Lock className="h-5 w-5 text-primary" />
+            Unlock Wallet
+          </CardTitle>
+          <CardDescription>
+            {getReasonText()}
+          </CardDescription>
         </CardHeader>
         
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid grid-cols-2 mb-4">
-              <TabsTrigger 
-                value="password" 
-                disabled={!isPasswordEnabled}
-                className={!isPasswordEnabled ? "opacity-50 cursor-not-allowed" : ""}
-              >
-                Password
-              </TabsTrigger>
-              <TabsTrigger 
-                value="pin" 
-                disabled={!isPinEnabled}
-                className={!isPinEnabled ? "opacity-50 cursor-not-allowed" : ""}
-              >
-                PIN
-              </TabsTrigger>
-            </TabsList>
+            {settings.passwordProtection && settings.pinProtection && (
+              <TabsList className="grid grid-cols-2 mb-4">
+                <TabsTrigger value="password">Password</TabsTrigger>
+                <TabsTrigger value="pin">PIN</TabsTrigger>
+              </TabsList>
+            )}
             
-            <TabsContent value="password" className="space-y-4">
-              <div className="space-y-2">
-                <div className="relative">
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setAuthError("");
-                    }}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Enter your password"
-                    className="pr-10"
-                    autoFocus
-                  />
-                  <button
-                    type="button"
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
+            {settings.passwordProtection && (
+              <TabsContent value="password" className="space-y-4">
+                <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <Input
+                        id="unlock-password"
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="pr-10"
+                        placeholder="Enter your password"
+                        autoFocus={activeTab === "password"}
+                      />
+                      <button
+                        type="button"
+                        className="absolute right-3 top-1/2 transform -translate-y-1/2"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4 text-muted-foreground" />
+                        ) : (
+                          <Eye className="h-4 w-4 text-muted-foreground" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  
+                  {error && activeTab === "password" && (
+                    <p className="text-sm text-red-500">{error}</p>
+                  )}
+                  
+                  <div className="flex gap-2 justify-end">
+                    {onCancel && (
+                      <Button type="button" variant="outline" onClick={onCancel}>
+                        Cancel
+                      </Button>
                     )}
-                  </button>
-                </div>
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-1 text-sm">
-                    <Lock className="h-3 w-3 text-muted-foreground" />
-                    <span className="text-muted-foreground">Secure password</span>
+                    <Button type="submit">
+                      Unlock
+                    </Button>
                   </div>
-                </div>
-              </div>
-            </TabsContent>
+                </form>
+              </TabsContent>
+            )}
             
-            <TabsContent value="pin" className="space-y-4">
-              <div className="space-y-2">
-                <Input
-                  type="password"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={4}
-                  value={pin}
-                  onChange={(e) => {
-                    setPin(e.target.value.replace(/[^0-9]/g, ''));
-                    setAuthError("");
-                  }}
-                  onKeyDown={handleKeyDown}
-                  placeholder="Enter your 4-digit PIN"
-                  className="text-center text-2xl letter-spacing-wider"
-                  autoFocus
-                />
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-1 text-sm">
-                    <Key className="h-3 w-3 text-muted-foreground" />
-                    <span className="text-muted-foreground">4-digit PIN code</span>
+            {settings.pinProtection && (
+              <TabsContent value="pin" className="space-y-4">
+                <form onSubmit={handlePinSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Input
+                      id="unlock-pin"
+                      type="password"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={4}
+                      value={pin}
+                      onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
+                      className="text-center text-2xl letter-spacing-wider"
+                      placeholder="••••"
+                      autoFocus={activeTab === "pin"}
+                    />
                   </div>
-                </div>
-              </div>
-            </TabsContent>
-            
-            {authError && (
-              <div className="mt-2 text-sm text-red-500 text-center">{authError}</div>
+                  
+                  {error && activeTab === "pin" && (
+                    <p className="text-sm text-red-500">{error}</p>
+                  )}
+                  
+                  <div className="flex gap-2 justify-end">
+                    {onCancel && (
+                      <Button type="button" variant="outline" onClick={onCancel}>
+                        Cancel
+                      </Button>
+                    )}
+                    <Button type="submit">
+                      Unlock
+                    </Button>
+                  </div>
+                </form>
+              </TabsContent>
             )}
           </Tabs>
-        </CardContent>
-        
-        <CardFooter className="flex flex-col gap-2">
-          <Button 
-            onClick={handleAuthenticate}
-            className="w-full bg-amber-500 hover:bg-amber-600"
-          >
-            Unlock
-          </Button>
           
-          {onCancel && (
-            <Button 
-              variant="outline" 
-              onClick={onCancel}
-              className="w-full"
-            >
-              Cancel
-            </Button>
-          )}
-        </CardFooter>
+          <div className="mt-4 text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
+            <Clock className="h-3 w-3" />
+            <span>Wallet will lock automatically after {settings.inactivityTimeout} minutes of inactivity</span>
+          </div>
+        </CardContent>
       </Card>
     </div>
   );

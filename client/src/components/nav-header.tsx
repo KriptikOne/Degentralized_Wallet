@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
-import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate } from "lucide-react";
+import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate, LogOut, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -311,6 +311,78 @@ export default function NavHeader() {
             </DropdownMenu>
 
             <NotificationIcon />
+            
+            {/* User profile and logout dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  title="User Profile" 
+                  className="h-8 w-8 sm:h-9 sm:w-9 relative"
+                >
+                  {localStorage.getItem("doge_logged_in") === "true" && (
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                  )}
+                  <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {localStorage.getItem("doge_logged_in") === "true" ? (
+                  <>
+                    <DropdownMenuLabel>User Account</DropdownMenuLabel>
+                    <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
+                      <User className="mr-2 h-4 w-4" />
+                      Profile Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem 
+                      onClick={() => {
+                        // Log the user out
+                        localStorage.setItem("doge_logged_in", "false");
+                        
+                        // Clear authentication state if needed
+                        // This will trigger the App component to show the login screen
+                        
+                        // Dispatch storage event to notify other components
+                        window.dispatchEvent(
+                          new StorageEvent("storage", {
+                            key: "doge_logged_in",
+                            newValue: "false",
+                          })
+                        );
+                        
+                        // Show toast notification
+                        toast({
+                          title: "Logged Out",
+                          description: "You have been successfully logged out.",
+                          variant: "default",
+                        });
+                      }}
+                      className="text-red-500 focus:text-red-500 hover:text-red-600"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Log Out
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <DropdownMenuItem onClick={() => {
+                    // Trigger login by setting doge_logged_in to false which will
+                    // cause the App component to show the login screen
+                    localStorage.setItem("doge_logged_in", "false");
+                    window.dispatchEvent(
+                      new StorageEvent("storage", {
+                        key: "doge_logged_in",
+                        newValue: "false",
+                      })
+                    );
+                  }}>
+                    <User className="mr-2 h-4 w-4" />
+                    Log In
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </nav>
       </div>

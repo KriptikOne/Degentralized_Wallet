@@ -1,5 +1,5 @@
 import { Switch, Route } from "wouter";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -9,6 +9,7 @@ import { WalletProvider } from "@/contexts/wallet-context";
 import { TransactionMonitorInitializer } from "@/components/TransactionMonitorInitializer";
 import { rateService } from "@/lib/rate-service";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
+import { LoginScreen } from "@/components/LoginScreen";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
@@ -17,6 +18,7 @@ import Inscriptions from "@/pages/inscriptions";
 import ConnectWallet from "@/pages/connect-wallet";
 import AIChat from "@/pages/ai-chat";
 import Settings from "@/pages/settings";
+import SettingsProfile from "@/pages/settings-profile";
 import NavHeader from "@/components/nav-header";
 import Tokens from "./pages/tokens";
 import Dunes from "./pages/dunes";
@@ -32,7 +34,7 @@ import { DogeGuide } from "@/components/DogeGuide";
 // Add autoLockTimerId to Window interface
 declare global {
   interface Window {
-    autoLockTimerId?: number;
+    autoLockTimerId?: number | NodeJS.Timeout;
   }
 }
 
@@ -55,6 +57,7 @@ function Router() {
           <Route path="/tokens" component={Tokens} />
           <Route path="/dunes" component={Dunes} />
           <Route path="/settings" component={Settings} />
+          <Route path="/settings/profile" component={SettingsProfile} />
           <Route path="/contacts" component={Contacts} />
           <Route path="/shop" component={Shop} />
           <Route path="/scan" component={Scan} />
@@ -78,11 +81,27 @@ function Router() {
 }
 
 function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [requiresAuth, setRequiresAuth] = useState(false);
   
-  // Check if authentication is required based on security settings
+  // First check if user is logged in
   useEffect(() => {
+    try {
+      const loggedInStatus = localStorage.getItem("doge_logged_in") === "true";
+      setIsLoggedIn(loggedInStatus);
+    } catch (error) {
+      console.error("Error checking login status:", error);
+      setIsLoggedIn(false);
+    }
+  }, []);
+  
+  // Then check if authentication is required based on security settings
+  useEffect(() => {
+    if (!isLoggedIn) {
+      return; // Don't check auth requirements if not logged in
+    }
+    
     try {
       const securitySettings = localStorage.getItem("doge_security_settings");
       if (securitySettings) {
@@ -107,12 +126,12 @@ function App() {
       // On error, don't block access
       setIsAuthenticated(true);
     }
-  }, []);
+  }, [isLoggedIn]);
 
   // Initialize rate service and apply custom cursor when the app loads
   useEffect(() => {
-    // Only initialize if authenticated (or if auth not required)
-    if (!isAuthenticated && requiresAuth) {
+    // Only initialize if logged in and authenticated (or if auth not required)
+    if (!isLoggedIn || (!isAuthenticated && requiresAuth)) {
       return;
     }
     
@@ -193,8 +212,29 @@ function App() {
             // Convert minutes to milliseconds
             const timeoutMs = timeoutMinutes * 60 * 1000;
             
+            // Define user interaction events that should reset the timer
+            const userInteractionEvents = ['mousedown', 'keydown', 'touchstart', 'scroll'];
+            
+            // Define a list of API/internal events that should NOT reset the timer
+            // This prevents auto-refresh API calls from keeping the session alive
+            const isUserInitiatedEvent = (event: Event) => {
+              // Only count events that have a target and are not triggered by rate service
+              if (!event.target) return false;
+              
+              // Check if target is an API request
+              const target = event.target as HTMLElement;
+              if (target.tagName === 'A' && target.getAttribute('href')?.includes('/api/')) {
+                return false;
+              }
+              
+              return true;
+            };
+            
             // Create activity handler to reset timer
-            const resetTimer = () => {
+            const resetTimer = (event: Event) => {
+              // Only reset for user interactions, not API calls
+              if (!isUserInitiatedEvent(event)) return;
+              
               if (window.autoLockTimerId) {
                 clearTimeout(window.autoLockTimerId);
               }
@@ -206,10 +246,13 @@ function App() {
             };
             
             // Set initial timer
-            resetTimer();
+            window.autoLockTimerId = setTimeout(() => {
+              console.log(`Auto-lock triggered after ${timeoutMinutes} minutes of inactivity`);
+              setIsAuthenticated(false);
+            }, timeoutMs);
             
             // Add activity listeners
-            ['mousedown', 'keydown', 'touchstart', 'scroll'].forEach(eventType => {
+            userInteractionEvents.forEach(eventType => {
               document.addEventListener(eventType, resetTimer, { passive: true });
             });
             
@@ -219,7 +262,7 @@ function App() {
                 clearTimeout(window.autoLockTimerId);
               }
               
-              ['mousedown', 'keydown', 'touchstart', 'scroll'].forEach(eventType => {
+              userInteractionEvents.forEach(eventType => {
                 document.removeEventListener(eventType, resetTimer);
               });
             };
@@ -232,15 +275,31 @@ function App() {
     
     const autoLockCleanup = startAutoLockTimer();
     
-    // Clean up rate service on unmount
+    // Listen for logout events
+    const handleLogout = (e: StorageEvent) => {
+      if (e.key === "doge_logged_in" && e.newValue === "false") {
+        setIsLoggedIn(false);
+        setIsAuthenticated(false);
+      }
+    };
+    
+    window.addEventListener("storage", handleLogout);
+    
+    // Clean up on unmount
     return () => {
       rateService.cleanup();
       if (autoLockCleanup) autoLockCleanup();
+      window.removeEventListener("storage", handleLogout);
     };
-  }, [isAuthenticated, requiresAuth]);
+  }, [isLoggedIn, isAuthenticated, requiresAuth]);
+  
+  // Handle successful login
+  const handleLogin = () => {
+    setIsLoggedIn(true);
+  };
   
   // Handle successful authentication
-  const handleAuthSuccess = () => {
+  const handleUnlock = () => {
     setIsAuthenticated(true);
   };
   
@@ -249,17 +308,21 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <NotificationsProvider>
           <WalletProvider>
-            {isAuthenticated ? (
+            {!isLoggedIn ? (
+              <LoginScreen 
+                onLogin={handleLogin}
+                initialTab="login"
+              />
+            ) : !isAuthenticated && requiresAuth ? (
+              <PasswordProtectionScreen 
+                onUnlock={handleUnlock}
+                reason="startup"
+              />
+            ) : (
               <>
                 <Router />
                 <TransactionMonitorInitializer />
               </>
-            ) : (
-              <PasswordProtectionScreen 
-                isOpen={requiresAuth && !isAuthenticated}
-                onSuccess={handleAuthSuccess}
-                purpose="startup"
-              />
             )}
             <Toaster />
           </WalletProvider>
