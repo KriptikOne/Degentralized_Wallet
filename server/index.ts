@@ -98,25 +98,49 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Use Replit's expected port (5000)
-  const PORT = 5000;
+  // Prioritize Replit's expected port but have a few fallbacks
+  const PREFERRED_PORTS = [5000, 3000, 8080];
+  let currentPortIndex = 0;
 
-  // Simple server startup function
+  // Simple server startup function with port fallback
   async function startServer() {
-    server.listen(PORT, "0.0.0.0", () => {
-      log(`serving on port ${PORT}`);
-      console.log(`Server running at http://0.0.0.0:${PORT}/`);
-      console.log(`REPLIT_DOMAINS: ${process.env.REPLIT_DOMAINS || 'not defined'}`);
-      console.log(`✅ Server startup completed, listening on port ${PORT}`);
-    });
+    const PORT = PREFERRED_PORTS[currentPortIndex];
+    
+    // Create server but don't immediately listen
+    const startListening = () => {
+      server.listen(PORT, "0.0.0.0", () => {
+        log(`serving on port ${PORT}`);
+        console.log(`Server running at http://0.0.0.0:${PORT}/`);
+        console.log(`REPLIT_DOMAINS: ${process.env.REPLIT_DOMAINS || 'not defined'}`);
+        console.log(`✅ Server startup completed, listening on port ${PORT}`);
+      });
+    };
 
+    // Handle errors including port conflicts
     server.on('error', (error: any) => {
-      console.error(`❌ Server error: ${error.message}`);
       if (error.code === 'EADDRINUSE') {
-        console.error(`Port ${PORT} is already in use. Please stop any other servers using this port.`);
+        console.error(`Port ${PORT} is already in use. Trying next port...`);
+        
+        // Close the server that failed to bind
+        server.close();
+        
+        // Try the next port if available
+        currentPortIndex++;
+        if (currentPortIndex < PREFERRED_PORTS.length) {
+          console.log(`Attempting to use port ${PREFERRED_PORTS[currentPortIndex]}...`);
+          startListening();
+        } else {
+          console.error(`All ports are in use. Could not start server.`);
+          process.exit(1);
+        }
+      } else {
+        console.error(`❌ Server error: ${error.message}`);
+        process.exit(1);
       }
-      process.exit(1);
     });
+    
+    // Start listening
+    startListening();
   }
 
   // Start the server with error handling

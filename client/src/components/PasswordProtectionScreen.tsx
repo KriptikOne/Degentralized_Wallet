@@ -76,12 +76,10 @@ export function PasswordProtectionScreen({
       localStorage.removeItem("doge_pin_verified");
     };
     
-    const savedSettings = localStorage.getItem("doge_security_settings");
+    const savedSettings = localStorage.getItem("doge_security_settings") || "{}";
     if (savedSettings) {
       try {
-        // Ensure we have a string to parse
-        const settingsStr = savedSettings ? savedSettings : "{}";
-        const parsedSettings = JSON.parse(settingsStr);
+        const parsedSettings = JSON.parse(savedSettings);
         setSettings(parsedSettings);
         
         // Set initial active tab based on available protection methods
