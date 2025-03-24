@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import React, { useState, useEffect, lazy, Suspense } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import { TransactionMonitorInitializer } from "@/components/TransactionMonitorIn
 import { rateService } from "@/lib/rate-service";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import { LoginScreen } from "@/components/LoginScreen";
+import LandingPage from "@/components/LandingPage";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
@@ -86,6 +87,7 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [requiresAuth, setRequiresAuth] = useState(false);
+  const [_, navigate] = useLocation();
   
   // First check if user is logged in
   useEffect(() => {
@@ -305,22 +307,58 @@ function App() {
     setIsAuthenticated(true);
   };
   
+  // Check if any wallets exist in local storage
+  const hasWallets = () => {
+    try {
+      const wallets = localStorage.getItem("doge_wallets");
+      return wallets && JSON.parse(wallets).length > 0;
+    } catch (error) {
+      console.error("Error checking wallets:", error);
+      return false;
+    }
+  };
+  
+  // Handle creating a new wallet
+  const handleCreateNew = () => {
+    navigate("/create");
+  };
+  
+  // Handle enabling demo mode
+  const handleEnableDemo = () => {
+    setIsLoggedIn(true);
+    setIsAuthenticated(true);
+  };
+  
   return (
     <ThemeProvider defaultTheme="system">
       <QueryClientProvider client={queryClient}>
         <NotificationsProvider>
           <WalletProvider>
-            {!isLoggedIn ? (
+            {/* Authentication flow conditional rendering */}
+            {!hasWallets() && !isLoggedIn ? (
+              // Initial app state - show landing page
+              <LandingPage 
+                onLogin={() => {
+                  localStorage.setItem('redirect_after_login', '/');
+                  navigate("/login");
+                }}
+                onCreateNew={handleCreateNew}
+                onEnableDemo={handleEnableDemo}
+              />
+            ) : hasWallets() && !isLoggedIn ? (
+              // Has wallets but not logged in - show login screen
               <LoginScreen 
                 onLogin={handleLogin}
                 initialTab="login"
               />
             ) : !isAuthenticated && requiresAuth ? (
+              // Logged in but auth required - show password/PIN screen
               <PasswordProtectionScreen 
                 onUnlock={handleUnlock}
                 reason="startup"
               />
             ) : (
+              // Fully authenticated - show main app
               <>
                 <Router />
                 <TransactionMonitorInitializer />

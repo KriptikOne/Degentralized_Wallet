@@ -191,7 +191,7 @@ export default function NavHeader() {
               className="flex items-center gap-1 sm:gap-2 text-base sm:text-xl font-bold text-primary p-0 hover:bg-transparent"
               onClick={() => navigate("/")}
             >
-              <img src="/generated-icon.png" alt="DogeWallet Logo" className="h-7 w-7 sm:h-8 sm:w-8" />
+              <img src="/DogeWallet_icon.png" alt="DogeWallet Logo" className="h-7 w-7 sm:h-8 sm:w-8" />
               <span className="hidden sm:inline">DogeWallet</span>
               <span className="sm:hidden">DogeWallet</span>
             </Button>
