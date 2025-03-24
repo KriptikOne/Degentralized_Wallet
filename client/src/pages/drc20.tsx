@@ -11,8 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useWallet } from "@/contexts/wallet-context";
-import { useExchangeRate } from "@/contexts/exchange-rate-context";
-import { useFeeRate } from "@/contexts/fee-rate-context";
+import { useExchangeRate, useFeeRate } from "@/lib/rate-service";
 
 export default function DRC20() {
   const [location, navigate] = useLocation();

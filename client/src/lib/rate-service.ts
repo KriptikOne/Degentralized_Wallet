@@ -3,6 +3,7 @@
  * This service ensures consistent rates across all components of the application.
  */
 
+import React from 'react';
 import { queryClient } from "./queryClient";
 
 // Initial default values
@@ -720,6 +721,3 @@ export function useFeeRate() {
   
   return { rate, isLoading, update, calculateFee };
 }
-
-// Import React for the hooks
-import React from 'react';
