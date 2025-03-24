@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
+import ResetAppButton from './ResetAppButton';
 
 interface LandingPageProps {
   onLogin: () => void;
@@ -30,6 +31,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       localStorage.setItem('doge_wallets', JSON.stringify([demoWallet]));
       localStorage.setItem('doge_current_wallet', '1');
       localStorage.setItem('doge_demo_mode', 'true');
+      localStorage.setItem('doge_wallet_connection', 'demo');
       
       // Set demo transaction data
       const demoTransactions = [
@@ -89,12 +91,36 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
     }
   };
 
+  // Function to enter test mode
+  const setupTestMode = () => {
+    try {
+      // Navigate to the test panel
+      navigate("/auth-test");
+      
+      // Set the test mode flag
+      localStorage.setItem('doge_test_mode', 'true');
+      localStorage.setItem('doge_wallet_connection', 'test');
+      
+      toast({
+        title: "Test Mode Activated",
+        description: "You are now in testing mode. Use the test panel to try different states.",
+      });
+    } catch (error) {
+      console.error("Error entering test mode:", error);
+      toast({
+        title: "Error",
+        description: "Failed to enter test mode. Please try again.",
+        variant: "destructive", 
+      });
+    }
+  };
+
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-background to-muted p-4">
       <div className="flex flex-col items-center mb-8">
         <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mb-4 animate-pulse">
           <img 
-            src="/doge-logo.svg" 
+            src="/DogeWallet_icon.png" 
             alt="DogeWallet Logo" 
             className="w-20 h-20 object-contain" 
           />
@@ -119,7 +145,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
           <div className="space-y-5 py-2">
             <div className="grid gap-3">
               <Button 
-                onClick={onCreateNew}
+                onClick={() => navigate("/signup")}
                 className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6"
               >
                 Create New Profile
@@ -137,13 +163,21 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
         </CardContent>
         
         <CardFooter className="flex justify-between items-center">
-          <p className="text-xs text-muted-foreground">
-            Secured with blockchain technology
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-xs text-muted-foreground">
+              Locked out?
+            </p>
+            <ResetAppButton 
+              variant="link" 
+              size="sm" 
+              showIcon={false} 
+              buttonText="Reset App" 
+            />
+          </div>
           <Button
             variant="link"
             className="p-0 h-auto text-xs text-muted-foreground"
-            onClick={() => navigate("/auth-test")}
+            onClick={setupTestMode}
           >
             Testing Options
           </Button>

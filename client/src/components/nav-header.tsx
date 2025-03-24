@@ -211,15 +211,27 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   title="Wallet Options" 
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
-                  {isConnected && (
-                    <div className={`w-2 h-2 ${
-                      hasPendingTransactions 
-                        ? 'bg-yellow-400' 
-                        : localStorage.getItem('doge_metamask_direct') === 'true' 
-                          ? 'bg-green-500' 
-                          : 'bg-blue-500'
-                    } rounded-full absolute top-2 right-2`} />
-                  )}
+                  {/* Connection status indicator with multiple modes */}
+                  <div className={`w-2 h-2 rounded-full absolute top-2 right-2 ${
+                    // Demo mode - purple indicator
+                    localStorage.getItem('doge_demo_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'demo'
+                      ? 'bg-purple-500' 
+                    // Test mode - white indicator  
+                    : localStorage.getItem('doge_test_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'test'
+                      ? 'bg-white border border-gray-400' 
+                    // Has pending transactions - yellow indicator
+                    : hasPendingTransactions 
+                      ? 'bg-yellow-400'
+                    // Connected via metamask directly - green indicator  
+                    : isConnected && localStorage.getItem('doge_metamask_direct') === 'true' 
+                      ? 'bg-green-500'
+                    // Previously connected - blue indicator  
+                    : isConnected || localStorage.getItem('doge_wallet_connection') === 'restored'
+                      ? 'bg-blue-500'
+                    // Default - no indicator (transparent)  
+                    : 'bg-transparent'
+                  }`} />
+                  
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </DropdownMenuTrigger>

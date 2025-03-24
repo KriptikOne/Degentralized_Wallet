@@ -324,8 +324,19 @@ export function registerRoutes(app: Express): Server {
   // Create a new wallet
   app.post("/api/wallets", async (req, res) => {
     try {
+      // Make sure all required fields are present
       const walletData = req.body;
+      
+      if (!walletData.name || !walletData.address || !walletData.privateKey) {
+        console.error("Invalid wallet data:", walletData);
+        return res.status(400).json({
+          error: "Invalid wallet data",
+          message: "Name, address, and privateKey are required"
+        });
+      }
+      
       const newWallet = await storage.createWallet(walletData);
+      console.log("Wallet created successfully:", newWallet);
       res.status(201).json(newWallet);
     } catch (error) {
       console.error("Error creating wallet:", error);

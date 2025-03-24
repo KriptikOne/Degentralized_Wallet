@@ -9,6 +9,7 @@ import { NotificationsProvider } from "@/lib/notifications-context";
 import { WalletProvider } from "@/contexts/wallet-context";
 import { TransactionMonitorInitializer } from "@/components/TransactionMonitorInitializer";
 import { rateService } from "@/lib/rate-service";
+import { secureStorage } from "@/lib/secure-storage";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import { LoginScreen } from "@/components/LoginScreen";
 import LandingPage from "@/components/LandingPage";
@@ -62,6 +63,7 @@ function Router() {
           <Route path="/dunes" component={Dunes} />
           <Route path="/settings" component={Settings} />
           <Route path="/settings/profile" component={SettingsProfile} />
+          <Route path="/signup" component={() => import("./pages/signup").then(mod => mod.default)()} />
           <Route path="/contacts" component={Contacts} />
           <Route path="/shop" component={Shop} />
           <Route path="/scan" component={Scan} />
@@ -329,31 +331,40 @@ function App() {
       address: `D${Math.random().toString(36).slice(2, 10)}`,
       privateKey: Math.random().toString(36).slice(2),
       balance: 0,
+      seedPhrase: "" // Add empty seedPhrase to satisfy TypeScript
     };
     
-    // Create wallet in the backend
-    apiRequest("POST", "/api/wallets", newWallet)
-      .then((response: any) => {
-        console.log("New profile created:", response);
-        // Set logged in state to true to bypass landing page
-        localStorage.setItem('doge_logged_in', 'true');
-        setIsLoggedIn(true);
-        setIsAuthenticated(true);
-        // Navigate to home page
-        navigate("/");
-        toast({
-          title: "New profile created",
-          description: "Welcome to DogeWallet!",
-        });
-      })
-      .catch((error: Error) => {
-        console.error("Error creating profile:", error);
-        toast({
-          title: "Error",
-          description: "Failed to create your profile. Please try again.",
-          variant: "destructive",
-        });
+    // Create wallet directly in storage
+    const localWallet = {
+      ...newWallet,
+      id: Date.now(), // Use timestamp as a temporary ID
+      encryptedKey: newWallet.privateKey, // In a real app, this would be encrypted
+      encryptedSeedPhrase: "", // Empty string for now
+    };
+    
+    try {
+      // Save to secure storage
+      secureStorage.saveWallet(localWallet);
+      
+      // Set logged in state to true to bypass landing page
+      localStorage.setItem('doge_logged_in', 'true');
+      setIsLoggedIn(true);
+      setIsAuthenticated(true);
+      
+      // Navigate to home page immediately for better UX
+      navigate("/");
+      toast({
+        title: "New profile created",
+        description: "Welcome to DogeWallet!",
       });
+    } catch (error) {
+      console.error("Error creating profile:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create your profile. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
   
   // Handle enabling demo mode

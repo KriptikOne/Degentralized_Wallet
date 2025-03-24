@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -6,27 +6,56 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
-import { SiDogecoin } from "react-icons/si";
-import { Eye, EyeOff, User, Key, LogIn, UserPlus } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import {
+  Eye,
+  EyeOff,
+  User,
+  Key,
+  LogIn,
+  UserPlus,
+  AlertTriangle,
+  RotateCcw,
+  HelpCircle,
+} from "lucide-react";
+import { hasValidBackup, getLastBackupDate, resetAppState } from "@/lib/reset-app-state";
+import ResetAppButton from "./ResetAppButton";
 
 interface LoginScreenProps {
   onLogin: () => void;
-  initialTab?: "login" | "signup";
+  initialTab?: "login" | "signup" | "restore";
 }
 
 export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps) {
   const [activeTab, setActiveTab] = useState<string>(initialTab);
+  // Login state
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPassword, setShowLoginPassword] = useState(false);
-  const [signupUsername, setSignupUsername] = useState("");
-  const [signupPassword, setSignupPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showSignupPassword, setShowSignupPassword] = useState(false);
-  const [email, setEmail] = useState("");
+  const [loginAttempts, setLoginAttempts] = useState(0);
+  
+  // Restore state
+  const [restoreUsername, setRestoreUsername] = useState("");
+  const [restoreCode, setRestoreCode] = useState("");
+  const [hasBackup, setHasBackup] = useState(false);
+  const [backupDate, setBackupDate] = useState<Date | null>(null);
+  
+  // Error state
   const [error, setError] = useState("");
   const { toast } = useToast();
-  const [, navigate] = useLocation();
+  const [_, navigate] = useLocation();
+  
+  // Check if there's a backup on component mount
+  useEffect(() => {
+    const backupExists = hasValidBackup();
+    setHasBackup(backupExists);
+    
+    if (backupExists) {
+      const lastBackup = getLastBackupDate();
+      setBackupDate(lastBackup);
+    }
+  }, []);
 
   // Handle login form submission
   const handleLogin = (e: React.FormEvent) => {
@@ -38,29 +67,45 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       return;
     }
     
-    // Demo authentication logic - in a real app, this would check against the server
-    const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
-    const user = users.find((u: any) => u.username === loginUsername);
+    // Check against stored password hash (in a real app, this would be a proper hash check)
+    const storedUsername = localStorage.getItem("doge_username");
+    const storedPasswordHash = localStorage.getItem("doge_password_hash");
     
-    if (!user || user.password !== loginPassword) {
-      setError("Invalid username or password");
+    // For demo purposes, decode the base64 hash (in a real app, use proper password verification)
+    let passwordValid = false;
+    if (storedPasswordHash) {
+      try {
+        const decodedHash = atob(storedPasswordHash);
+        passwordValid = decodedHash === (loginPassword + "salt123");
+      } catch (error) {
+        console.error("Error verifying password:", error);
+      }
+    }
+    
+    if (storedUsername !== loginUsername || !passwordValid) {
+      // Increment login attempts
+      const newAttempts = loginAttempts + 1;
+      setLoginAttempts(newAttempts);
+      
+      // Different error messages based on attempt count
+      if (newAttempts >= 5) {
+        setError("Too many failed attempts. Consider resetting the app or using the restore option if you have a backup.");
+      } else if (newAttempts >= 3) {
+        setError("Invalid username or password. Try using the Restore tab if you have enabled backups.");
+      } else {
+        setError("Invalid username or password.");
+      }
       return;
     }
     
     // Clear error
     setError("");
     
-    // Set current user
-    localStorage.setItem("doge_current_user", JSON.stringify({
-      username: user.username,
-      email: user.email,
-      profilePicture: user.profilePicture || null,
-      bio: user.bio || "",
-      socialLinks: user.socialLinks || {}
-    }));
-    
     // Mark as logged in
     localStorage.setItem("doge_logged_in", "true");
+    
+    // Set wallet connection as standard (not demo or test)
+    localStorage.setItem("doge_wallet_connection", "standard");
     
     // Dispatch storage event to notify other components
     window.dispatchEvent(
@@ -73,86 +118,60 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
     // Show success message
     toast({
       title: "Login successful",
-      description: `Welcome back, ${user.username}!`,
+      description: `Welcome back, ${loginUsername}!`,
     });
     
     // Call the onLogin callback
     onLogin();
   };
 
-  // Handle signup form submission
-  const handleSignup = (e: React.FormEvent) => {
+  // Handle restore form submission
+  const handleRestore = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate inputs
-    if (!signupUsername.trim() || !signupPassword.trim() || !confirmPassword.trim()) {
-      setError("Please fill in all required fields");
+    if (!restoreUsername.trim() || !restoreCode.trim()) {
+      setError("Please enter both your username and backup code");
       return;
     }
     
-    if (signupPassword !== confirmPassword) {
-      setError("Passwords do not match");
+    // In a real app, this would verify the backup code and restore from an encrypted backup
+    // For demo purposes, we'll check if there's any saved backup data
+    const backupExists = hasValidBackup();
+    
+    if (!backupExists) {
+      setError("No valid backup was found. You may need to reset your profile.");
       return;
     }
     
-    if (signupPassword.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
-    }
-    
-    // Check if username already exists
-    const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
-    if (users.some((u: any) => u.username === signupUsername)) {
-      setError("Username already exists");
-      return;
-    }
-    
-    // Create new user
-    const newUser = {
-      username: signupUsername,
-      password: signupPassword,
-      email: email,
-      profilePicture: null,
-      bio: "",
-      socialLinks: {},
-      createdAt: new Date().toISOString()
-    };
-    
-    // Update users list
-    users.push(newUser);
-    localStorage.setItem("doge_users", JSON.stringify(users));
-    
-    // Set current user (without sensitive info)
-    localStorage.setItem("doge_current_user", JSON.stringify({
-      username: newUser.username,
-      email: newUser.email,
-      profilePicture: newUser.profilePicture,
-      bio: newUser.bio,
-      socialLinks: newUser.socialLinks
-    }));
-    
-    // Mark as logged in
-    localStorage.setItem("doge_logged_in", "true");
-    
-    // Dispatch storage event to notify other components
-    window.dispatchEvent(
-      new StorageEvent("storage", {
-        key: "doge_logged_in",
-        newValue: "true",
-      })
-    );
-    
-    // Clear error
-    setError("");
-    
-    // Show success message
+    // In a real app, we would decrypt and restore the backup here
     toast({
-      title: "Account created",
-      description: `Welcome to DogeWallet, ${newUser.username}!`,
+      title: "Profile Restored",
+      description: "Your wallet profile has been successfully restored.",
     });
     
-    // Call the onLogin callback
+    // Set user as logged in
+    localStorage.setItem("doge_logged_in", "true");
+    localStorage.setItem("doge_wallet_connection", "restored");
+    
     onLogin();
+  };
+
+  // Display appropriate mode badge based on stored connection type
+  const ConnectionModeBadge = () => {
+    // Check for active mode in localStorage
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const connectionType = localStorage.getItem("doge_wallet_connection");
+    
+    if (isDemoMode || connectionType === "demo") {
+      return <Badge variant="secondary" className="bg-purple-500 hover:bg-purple-600">Demo Mode</Badge>;
+    } else if (isTestMode || connectionType === "test") {
+      return <Badge variant="secondary" className="bg-white text-black hover:bg-gray-200">Test Mode</Badge>;
+    } else if (connectionType === "restored") {
+      return <Badge variant="secondary" className="bg-blue-500 hover:bg-blue-600">Restored</Badge>;
+    } else {
+      return null;
+    }
   };
 
   return (
@@ -160,19 +179,23 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       <Card className="max-w-md w-full">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex items-center justify-center">
-            <img src="/doge-logo.svg" alt="DogeWallet Logo" className="h-16 w-16" />
+            <img src="/DogeWallet_icon.png" alt="DogeWallet Logo" className="h-16 w-16" />
           </div>
-          <CardTitle className="text-2xl">DogeWallet</CardTitle>
+          <div className="flex justify-center items-center gap-2">
+            <CardTitle className="text-2xl">DogeWallet</CardTitle>
+            <ConnectionModeBadge />
+          </div>
           <CardDescription>
-            Login to access your Dogecoin wallet
+            Access your Dogecoin wallet
           </CardDescription>
         </CardHeader>
         
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid grid-cols-2 mb-4">
+            <TabsList className="grid grid-cols-3 mb-4">
               <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+              <TabsTrigger value="restore">Restore</TabsTrigger>
+              <TabsTrigger value="reset">Reset</TabsTrigger>
             </TabsList>
             
             <TabsContent value="login" className="space-y-4">
@@ -219,7 +242,22 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
                 </div>
                 
                 {error && activeTab === "login" && (
-                  <p className="text-sm text-red-500">{error}</p>
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription className="text-sm">
+                      {error}
+                      {loginAttempts >= 3 && (
+                        <Button
+                          variant="link"
+                          size="sm"
+                          className="px-0 text-destructive underline"
+                          onClick={() => setActiveTab("restore")}
+                        >
+                          Try restore instead
+                        </Button>
+                      )}
+                    </AlertDescription>
+                  </Alert>
                 )}
                 
                 <Button type="submit" className="w-full" size="lg">
@@ -229,151 +267,145 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
               </form>
             </TabsContent>
             
-            <TabsContent value="signup" className="space-y-4">
-              <form onSubmit={handleSignup} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-username">
-                    Username <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="signup-username"
-                    value={signupUsername}
-                    onChange={(e) => setSignupUsername(e.target.value)}
-                    placeholder="Choose a username"
-                    required
-                    autoFocus={activeTab === "signup"}
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email (optional)</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your@email.com"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="signup-password">
-                    Password <span className="text-red-500">*</span>
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="signup-password"
-                      type={showSignupPassword ? "text" : "password"}
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      placeholder="Create a password"
-                      className="pr-10"
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2"
-                      onClick={() => setShowSignupPassword(!showSignupPassword)}
-                    >
-                      {showSignupPassword ? (
-                        <EyeOff className="h-4 w-4 text-muted-foreground" />
-                      ) : (
-                        <Eye className="h-4 w-4 text-muted-foreground" />
-                      )}
-                    </button>
+            <TabsContent value="restore" className="space-y-4">
+              <form onSubmit={handleRestore} className="space-y-4">
+                {hasBackup ? (
+                  <>
+                    <Alert className="bg-blue-500/10 border-blue-500/50">
+                      <AlertDescription>
+                        Backup found! Last backup was on {backupDate?.toLocaleDateString() || 'unknown date'}.
+                      </AlertDescription>
+                    </Alert>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="restore-username">Username</Label>
+                      <Input
+                        id="restore-username"
+                        value={restoreUsername}
+                        onChange={(e) => setRestoreUsername(e.target.value)}
+                        placeholder="Enter your username"
+                        required
+                        autoFocus={activeTab === "restore"}
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="restore-code">Backup Code</Label>
+                      <Input
+                        id="restore-code"
+                        value={restoreCode}
+                        onChange={(e) => setRestoreCode(e.target.value)}
+                        placeholder="Enter your backup code"
+                        required
+                      />
+                    </div>
+                    
+                    {error && activeTab === "restore" && (
+                      <Alert variant="destructive">
+                        <AlertDescription className="text-sm">{error}</AlertDescription>
+                      </Alert>
+                    )}
+                    
+                    <Button type="submit" className="w-full" size="lg">
+                      <RotateCcw className="mr-2 h-4 w-4" />
+                      Restore Profile
+                    </Button>
+                  </>
+                ) : (
+                  <div className="text-center space-y-4 py-6">
+                    <HelpCircle className="mx-auto h-12 w-12 text-muted-foreground" />
+                    <h3 className="text-lg font-medium">No Backup Found</h3>
+                    <p className="text-muted-foreground">
+                      You don't have any wallet backup to restore from. 
+                      You can create a new profile or reset the app.
+                    </p>
+                    <div className="pt-4 flex gap-2">
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => navigate("/signup")}
+                      >
+                        Create New Profile
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        className="flex-1"
+                        onClick={() => setActiveTab("reset")}
+                      >
+                        Reset App
+                      </Button>
+                    </div>
                   </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="confirm-password">
-                    Confirm Password <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="confirm-password"
-                    type={showSignupPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your password"
-                    required
+                )}
+              </form>
+            </TabsContent>
+            
+            <TabsContent value="reset" className="space-y-4">
+              <div className="text-center space-y-4 py-6">
+                <AlertTriangle className="mx-auto h-12 w-12 text-destructive" />
+                <h3 className="text-lg font-medium">Reset Application</h3>
+                <p className="text-muted-foreground">
+                  Resetting the app will delete all your local data, including wallet information, 
+                  settings, and authentication. This action cannot be undone.
+                </p>
+                <div className="pt-4">
+                  <ResetAppButton 
+                    variant="destructive" 
+                    size="lg" 
+                    buttonText="Reset All Data" 
                   />
                 </div>
-                
-                {error && activeTab === "signup" && (
-                  <p className="text-sm text-red-500">{error}</p>
-                )}
-                
-                <Button type="submit" className="w-full" size="lg">
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Create Account
-                </Button>
-              </form>
+                <p className="text-xs text-muted-foreground mt-4">
+                  After resetting, you'll need to create a new profile or import a wallet.
+                </p>
+              </div>
             </TabsContent>
           </Tabs>
         </CardContent>
         
         <CardFooter className="flex justify-center text-sm text-muted-foreground">
           <div className="text-center">
+            <p className="mb-2">Don't have an account?</p>
+            <Button 
+              variant="link" 
+              className="p-0 h-auto" 
+              onClick={() => navigate("/signup")}
+            >
+              Create New Profile
+            </Button>
+            <span className="mx-2">|</span>
             <Button 
               variant="link" 
               className="p-0 h-auto" 
               onClick={() => {
-                // Set up demo mode with creator's wallet data
+                // Set up demo mode with sample wallet data
                 localStorage.setItem("doge_logged_in", "true");
                 localStorage.setItem("doge_demo_mode", "true");
+                localStorage.setItem("doge_wallet_connection", "demo");
                 
-                // Set up demo wallet with creator's address
-                const creatorWallet = {
+                // Set up demo wallet with sample address
+                const demoWallet = {
                   id: 1,
-                  name: "Creator's Wallet",
+                  name: "Demo Wallet",
                   address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
-                  balance: "420.69",
-                  network: "mainnet",
-                  createdAt: new Date().toISOString()
-                };
-                
-                // Set up demo user profile
-                const creatorProfile = {
-                  username: "DogeCreator",
-                  email: "creator@dogewallet.app",
-                  profilePicture: "/doge-logo.svg",
-                  bio: "Creator of the DogeWallet app",
-                  socialLinks: {
-                    twitter: "dogewallet",
-                    github: "dogewallet"
-                  }
+                  balance: 14250.75,
+                  createdAt: new Date().toISOString(),
+                  isDemo: true
                 };
                 
                 // Save demo data to localStorage
-                localStorage.setItem("doge_wallets", JSON.stringify([creatorWallet]));
+                localStorage.setItem("doge_wallets", JSON.stringify([demoWallet]));
                 localStorage.setItem("doge_current_wallet", "1");
-                localStorage.setItem("doge_cached_address", creatorWallet.address);
-                localStorage.setItem("doge_cached_balance", creatorWallet.balance);
-                localStorage.setItem("doge_current_user", JSON.stringify(creatorProfile));
-                
-                // Dispatch storage events
-                window.dispatchEvent(
-                  new StorageEvent("storage", {
-                    key: "doge_logged_in",
-                    newValue: "true",
-                  })
-                );
-                
-                window.dispatchEvent(
-                  new StorageEvent("storage", {
-                    key: "doge_current_wallet",
-                    newValue: "1",
-                  })
-                );
                 
                 toast({
-                  title: "Demo Mode",
-                  description: "You're now using the app in creator demo mode",
+                  title: "Demo Mode Enabled",
+                  description: "You're now using the app in demo mode with sample data.",
                 });
                 
                 onLogin();
               }}
             >
-              Continue in Demo Mode
+              Demo Mode
             </Button>
           </div>
         </CardFooter>
