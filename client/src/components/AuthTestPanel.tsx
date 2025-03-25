@@ -123,8 +123,8 @@ export function AuthTestPanel() {
       const testUsername = "DeezNuts";
       localStorage.setItem('doge_username', testUsername);
       
-      // Set PIN protection with consistent test PIN "42069"
-      const testPin = "42069";
+      // Set PIN protection with consistent test PIN "4269"
+      const testPin = "4269";
       localStorage.setItem('doge_pin', testPin); // In a real app, this would be properly hashed
       localStorage.setItem('doge_test_pin', testPin); // Store for reference
       
@@ -222,7 +222,7 @@ export function AuthTestPanel() {
                 <Fingerprint className="h-4 w-4" />
                 <span className="font-semibold">PIN:</span>
               </div>
-              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">42069 or test</code>
+              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">4269 or test</code>
             </div>
             <p className="mt-2 text-xs">
               Use these credentials to log back in after setting up the test authentication methods.
@@ -295,7 +295,7 @@ export function AuthTestPanel() {
                   
                   // Set both password and PIN protection
                   const testPassword = "DOGECOIN";
-                  const testPin = "42069";
+                  const testPin = "4269";
                   localStorage.setItem('doge_password_hash', btoa(testPassword + "salt123"));
                   localStorage.setItem('doge_test_password', testPassword);
                   localStorage.setItem('doge_pin', testPin);

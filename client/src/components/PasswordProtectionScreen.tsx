@@ -319,14 +319,14 @@ export function PasswordProtectionScreen({
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
     
-    // Check for username "DeezNuts" and test PIN "42069" combo
-    if (storedUsername === "DeezNuts" && pin === "42069") {
-      console.log("Test credentials detected and accepted (DeezNuts/42069)");
+    // Check for username "DeezNuts" and test PIN "4269" combo
+    if (storedUsername === "DeezNuts" && pin === "4269") {
+      console.log("Test credentials detected and accepted (DeezNuts/4269)");
       setError("");
       
       toast({
         title: "Test Authentication Successful",
-        description: "Unlocked with DeezNuts/42069 PIN credentials.",
+        description: "Unlocked with DeezNuts/4269 PIN credentials.",
       });
       
       // Set all required flags for complete authentication
@@ -341,24 +341,24 @@ export function PasswordProtectionScreen({
         pinVerified: true
       });
       
-      console.log("DEBUG: Set all authentication flags for DeezNuts/42069");
+      console.log("DEBUG: Set all authentication flags for DeezNuts/4269");
       
       try {
         onUnlock();
-        console.log("DEBUG: onUnlock completed successfully for DeezNuts/42069");
+        console.log("DEBUG: onUnlock completed successfully for DeezNuts/4269");
       } catch (error) {
         console.error("ERROR in onUnlock:", error);
       }
       return;
     }
-    // Check for test PIN "42069" alone - always allow it
-    else if (pin === "42069") {
+    // Check for test PIN "4269" alone - always allow it
+    else if (pin === "4269") {
       console.log("Test PIN detected and accepted");
       setError("");
       
       toast({
         title: "Test Authentication Successful",
-        description: "Unlocked with test PIN (42069).",
+        description: "Unlocked with test PIN (4269).",
       });
       
       // Set all required flags for complete authentication
@@ -373,11 +373,11 @@ export function PasswordProtectionScreen({
         pinVerified: true
       });
       
-      console.log("DEBUG: Set all authentication flags for 42069 PIN");
+      console.log("DEBUG: Set all authentication flags for 4269 PIN");
       
       try {
         onUnlock();
-        console.log("DEBUG: onUnlock completed successfully for 42069 PIN");
+        console.log("DEBUG: onUnlock completed successfully for 4269 PIN");
       } catch (error) {
         console.error("ERROR in onUnlock:", error);
       }
