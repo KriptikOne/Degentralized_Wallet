@@ -122,6 +122,20 @@ export function PasswordProtectionScreen({
         description: "Unlocked with DeezNuts/DOGECOIN credentials.",
       });
       
+      // Set all required flags for complete authentication
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
+      localStorage.setItem("doge_logged_in", "true");
+      
+      // Update verification state
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      console.log("DEBUG: Set all authentication flags for DeezNuts/DOGECOIN");
+      
       onUnlock();
       return;
     }
@@ -134,6 +148,20 @@ export function PasswordProtectionScreen({
         title: "Test Authentication Successful",
         description: "Unlocked with test password (DOGECOIN).",
       });
+      
+      // Set all required flags for complete authentication
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
+      localStorage.setItem("doge_logged_in", "true");
+      
+      // Update verification state
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      console.log("DEBUG: Set all authentication flags for DOGECOIN");
       
       onUnlock();
       return;
@@ -148,11 +176,19 @@ export function PasswordProtectionScreen({
         description: "Unlocked with test password (test).",
       });
       
-      // Set required flags for complete authentication
+      // Set all required flags for complete authentication
       localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
+      localStorage.setItem("doge_logged_in", "true");
       
-      // Add debug logging
-      console.log("DEBUG: About to call onUnlock in PasswordProtectionScreen for test password");
+      // Update verification state
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      console.log("DEBUG: Set all authentication flags for test password");
       
       try {
         onUnlock();
@@ -231,12 +267,19 @@ export function PasswordProtectionScreen({
         description: "Unlocked with DeezNuts/42069 PIN credentials.",
       });
       
-      // Set required flags for complete authentication
+      // Set all required flags for complete authentication
       localStorage.setItem("doge_security_unlocked", "true");
       localStorage.setItem("doge_pin_verified", "true");
+      localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
+      localStorage.setItem("doge_logged_in", "true");
       
-      // Add debug logging
-      console.log("DEBUG: About to call onUnlock in PasswordProtectionScreen for DeezNuts/42069");
+      // Update verification state
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      console.log("DEBUG: Set all authentication flags for DeezNuts/42069");
       
       try {
         onUnlock();
@@ -256,12 +299,19 @@ export function PasswordProtectionScreen({
         description: "Unlocked with test PIN (42069).",
       });
       
-      // Set required flags for complete authentication
+      // Set all required flags for complete authentication
       localStorage.setItem("doge_security_unlocked", "true");
       localStorage.setItem("doge_pin_verified", "true");
+      localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
+      localStorage.setItem("doge_logged_in", "true");
       
-      // Add debug logging
-      console.log("DEBUG: About to call onUnlock in PasswordProtectionScreen for 42069 PIN");
+      // Update verification state
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      console.log("DEBUG: Set all authentication flags for 42069 PIN");
       
       try {
         onUnlock();
@@ -281,11 +331,19 @@ export function PasswordProtectionScreen({
         description: "Unlocked with test PIN (test).",
       });
       
-      // Set required flags for complete authentication
+      // Set all required flags for complete authentication
       localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_pin_verified", "true");
+      localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
+      localStorage.setItem("doge_logged_in", "true");
       
-      // Add debug logging
-      console.log("DEBUG: About to call onUnlock in PasswordProtectionScreen for test PIN");
+      // Update verification state
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      console.log("DEBUG: Set all authentication flags for test PIN");
       
       try {
         onUnlock();
