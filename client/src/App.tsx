@@ -131,8 +131,22 @@ function App() {
       const isTestMode = localStorage.getItem("doge_test_mode") === "true";
       const testAuthType = localStorage.getItem("doge_test_auth_type");
       
+      // Clear verification state for fresh tests
       if (isTestMode) {
+        // When starting a fresh test, clear any previous verification flags
+        // except when explicitly testing two-factor authentication
+        if (testAuthType !== "two_factor") {
+          localStorage.removeItem("doge_password_verified");
+          localStorage.removeItem("doge_pin_verified");
+        }
+        
         console.log(`DEBUG: In test mode with auth type: ${testAuthType}`);
+        
+        // Set explicit flag for two-factor tests if needed
+        if (testAuthType === "two_factor" || testAuthType === "2fa") {
+          localStorage.setItem("doge_test_auth_type", "two_factor");
+        }
+        
         // For test mode, we always require authentication but respect the test type
         setRequiresAuth(true);
         return; // Further authentication logic will be handled in the PasswordProtectionScreen component
