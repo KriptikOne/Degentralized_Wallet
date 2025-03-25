@@ -46,7 +46,7 @@ function testCredential(type, value) {
     }
   } else if (type === "PIN") {
     // Handle test PIN
-    if (value === "42069" || value === "test") {
+    if (value === "4269" || value === "test") {
       localStorage.setItem("doge_security_unlocked", "true");
       localStorage.setItem("doge_pin_verified", "true");
       localStorage.setItem("doge_password_verified", "true");
@@ -79,7 +79,7 @@ function testCredential(type, value) {
 const testCases = [
   { type: "password", value: "DOGECOIN" },
   { type: "password", value: "test" },
-  { type: "PIN", value: "42069" },
+  { type: "PIN", value: "4269" },
   { type: "PIN", value: "test" },
   // Special combo
   { type: "password", value: "DOGECOIN", username: "DeezNuts" }
