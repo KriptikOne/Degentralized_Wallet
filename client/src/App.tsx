@@ -127,6 +127,17 @@ function App() {
         return; // Already authenticated, no need to check further
       }
       
+      // Check if we're in test mode
+      const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      
+      if (isTestMode) {
+        console.log(`DEBUG: In test mode with auth type: ${testAuthType}`);
+        // For test mode, we always require authentication but respect the test type
+        setRequiresAuth(true);
+        return; // Further authentication logic will be handled in the PasswordProtectionScreen component
+      }
+      
       const securitySettings = localStorage.getItem("doge_security_settings");
       if (securitySettings) {
         const parsedSettings = JSON.parse(securitySettings);

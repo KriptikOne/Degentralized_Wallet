@@ -45,65 +45,127 @@ export function PasswordProtectionScreen({
   useEffect(() => {
     // Check if we're in test mode
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-    const testType = localStorage.getItem("doge_test_auth_type");
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    // Only auto-bypass if specifically testing single-factor auth and this is the second screen
-    // For two-factor tests, we need to go through the full verification flow
-    if (isTestMode && testType !== "two_factor") {
-      // Check if we've already verified one factor (password or PIN)
-      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+    // Log for debugging
+    if (isTestMode) {
+      console.log(`DEBUG: PasswordProtectionScreen loaded in test mode: ${testAuthType}`);
+    }
+    
+    // Special handling for test mode to ensure proper screen is shown
+    if (isTestMode) {
+      let securitySettings: SecuritySettings = {
+        passwordProtection: false,
+        pinProtection: false,
+        requireOnStartup: true,
+        requireForTransactions: true,
+        inactivityTimeout: 15
+      };
       
-      // Only bypass if one factor is already verified (second screen)
-      if (passwordVerified || pinVerified) {
-        console.log("Test mode detected - auto-unlocking second auth screen");
-        toast({
-          title: "Test Mode Authentication",
-          description: "Automatically bypassing second authentication screen in test mode.",
-        });
+      // Set the appropriate protection method based on test type
+      if (testAuthType === "password") {
+        console.log("DEBUG: Setting up password-only protection for test");
+        securitySettings.passwordProtection = true;
+        securitySettings.pinProtection = false;
+        setActiveTab("password");
+      } 
+      else if (testAuthType === "pin") {
+        console.log("DEBUG: Setting up PIN-only protection for test");
+        securitySettings.passwordProtection = false;
+        securitySettings.pinProtection = true;
+        setActiveTab("pin");
+      } 
+      else if (testAuthType === "two_factor") {
+        console.log("DEBUG: Setting up two-factor protection for test");
+        securitySettings.passwordProtection = true;
+        securitySettings.pinProtection = true;
         
-        // Short delay to show the toast
-        setTimeout(() => {
+        // Check if we've already verified one factor (password or PIN)
+        const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+        const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+        
+        if (passwordVerified && !pinVerified) {
+          // Password already verified, show PIN screen
+          setActiveTab("pin");
+        } else if (pinVerified && !passwordVerified) {
+          // PIN already verified, show password screen
+          setActiveTab("password");
+        } else {
+          // No verification yet or both verified, start with password
+          setActiveTab("password");
+        }
+      }
+      
+      // Set the component state
+      setSettings(securitySettings);
+      
+      // Initialize verification state based on test type
+      setVerificationState({
+        passwordVerified: testAuthType === "pin" || localStorage.getItem("doge_password_verified") === "true",
+        pinVerified: testAuthType === "password" || localStorage.getItem("doge_pin_verified") === "true"
+      });
+      
+      // Only auto-bypass if specifically testing single-factor auth and this is the second screen
+      // For two-factor tests, we need to go through the full verification flow
+      if (testAuthType !== "two_factor") {
+        // Check if we've already verified one factor (password or PIN)
+        const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+        const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+        
+        // Only bypass if one factor is already verified (second screen)
+        if (passwordVerified || pinVerified) {
+          console.log("Test mode detected - auto-unlocking second auth screen");
+          toast({
+            title: "Test Mode Authentication",
+            description: "Automatically bypassing second authentication screen in test mode.",
+          });
+          
+          // Short delay to show the toast
+          setTimeout(() => {
+            onUnlock();
+          }, 1000);
+          return;
+        }
+      }
+    } else {
+      // Normal (non-test) mode
+      const savedSettings = localStorage.getItem("doge_security_settings") || "{}";
+      if (savedSettings) {
+        try {
+          const parsedSettings = JSON.parse(savedSettings);
+          setSettings(parsedSettings);
+          
+          // Set initial active tab based on available protection methods
+          if (parsedSettings.passwordProtection) {
+            setActiveTab("password");
+          } else if (parsedSettings.pinProtection) {
+            setActiveTab("pin");
+          }
+          
+          // Initialize verification state
+          // If only one protection method is enabled, pre-set the other as verified
+          setVerificationState({
+            passwordVerified: !parsedSettings.passwordProtection,
+            pinVerified: !parsedSettings.pinProtection
+          });
+        } catch (e) {
+          console.error("Error parsing security settings:", e);
+          // If we can't load settings, let the user in
           onUnlock();
-        }, 1000);
-        return;
+        }
+      } else {
+        // No security settings, allow access
+        onUnlock();
       }
     }
     
     // Cleanup function to remove verification flags when component unmounts
     return () => {
-      localStorage.removeItem("doge_password_verified");
-      localStorage.removeItem("doge_pin_verified");
-    };
-    
-    const savedSettings = localStorage.getItem("doge_security_settings") || "{}";
-    if (savedSettings) {
-      try {
-        const parsedSettings = JSON.parse(savedSettings);
-        setSettings(parsedSettings);
-        
-        // Set initial active tab based on available protection methods
-        if (parsedSettings.passwordProtection) {
-          setActiveTab("password");
-        } else if (parsedSettings.pinProtection) {
-          setActiveTab("pin");
-        }
-        
-        // Initialize verification state
-        // If only one protection method is enabled, pre-set the other as verified
-        setVerificationState({
-          passwordVerified: !parsedSettings.passwordProtection,
-          pinVerified: !parsedSettings.pinProtection
-        });
-      } catch (e) {
-        console.error("Error parsing security settings:", e);
-        // If we can't load settings, let the user in
-        onUnlock();
+      if (!isTestMode) {
+        localStorage.removeItem("doge_password_verified");
+        localStorage.removeItem("doge_pin_verified");
       }
-    } else {
-      // No security settings, allow access
-      onUnlock();
-    }
+    };
   }, [onUnlock, toast]);
 
   const handlePasswordSubmit = (e: React.FormEvent) => {

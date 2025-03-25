@@ -59,8 +59,17 @@ export function AuthTestPanel() {
         inactivityTimeout: 15 // minutes
       }));
       
+      // Add test mode flag to indicate we're testing password authentication
+      localStorage.setItem('doge_test_mode', 'true');
+      localStorage.setItem('doge_test_auth_type', 'password');
+      
       // Set logged out state
       localStorage.setItem('doge_logged_in', 'false');
+      
+      // Clear any existing auth flags
+      localStorage.removeItem('doge_security_unlocked');
+      localStorage.removeItem('doge_password_verified');
+      localStorage.removeItem('doge_pin_verified');
       
       toast({
         title: "Password Protection Enabled",
@@ -131,8 +140,17 @@ export function AuthTestPanel() {
         inactivityTimeout: 15 // minutes
       }));
       
+      // Add test mode flag to indicate we're testing PIN authentication
+      localStorage.setItem('doge_test_mode', 'true');
+      localStorage.setItem('doge_test_auth_type', 'pin');
+      
       // Set logged out state
       localStorage.setItem('doge_logged_in', 'false');
+      
+      // Clear any existing auth flags
+      localStorage.removeItem('doge_security_unlocked');
+      localStorage.removeItem('doge_password_verified');
+      localStorage.removeItem('doge_pin_verified');
       
       toast({
         title: "PIN Protection Enabled",
@@ -296,8 +314,17 @@ export function AuthTestPanel() {
                     inactivityTimeout: 15 // minutes
                   }));
                   
+                  // Add test mode flag to indicate we're testing two-factor authentication
+                  localStorage.setItem('doge_test_mode', 'true');
+                  localStorage.setItem('doge_test_auth_type', 'two_factor');
+                  
                   // Set logged out state
                   localStorage.setItem('doge_logged_in', 'false');
+                  
+                  // Clear any existing auth flags
+                  localStorage.removeItem('doge_security_unlocked');
+                  localStorage.removeItem('doge_password_verified');
+                  localStorage.removeItem('doge_pin_verified');
                   
                   toast({
                     title: "Two-Factor Protection Enabled",
