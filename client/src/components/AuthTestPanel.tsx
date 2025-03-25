@@ -222,11 +222,14 @@ export function AuthTestPanel() {
                 <Fingerprint className="h-4 w-4" />
                 <span className="font-semibold">PIN:</span>
               </div>
-              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">4269 or test</code>
+              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">4269</code>
             </div>
             <p className="mt-2 text-xs">
               Use these credentials to log back in after setting up the test authentication methods.
               The system will automatically log you out to test the authentication flow.
+              <span className="font-semibold block mt-1">
+                Note: Test credentials only work in test or demo mode and will be rejected in production.
+              </span>
             </p>
           </AlertDescription>
         </Alert>
@@ -263,14 +266,25 @@ export function AuthTestPanel() {
             <Button 
               onClick={() => {
                 try {
-                  // Reset application state first
-                  const appKeys = [
-                    'doge_wallets', 'doge_current_wallet', 'doge_logged_in', 
-                    'doge_password', 'doge_password_hash', 'doge_pin', 
-                    'doge_security_settings', 'doge_demo_mode', 'doge_test_mode'
+                  // First, reset all security flags to ensure clean test state
+                  const authFlags = [
+                    // Authentication state flags
+                    'doge_security_unlocked',
+                    'doge_password_verified',
+                    'doge_pin_verified',
+                    'doge_test_mode',
+                    'doge_test_auth_type',
+                    'doge_logged_in',
+                    // Security settings
+                    'doge_password_protection_enabled',
+                    'doge_pin_protection_enabled',
+                    'doge_security_settings'
                   ];
                   
-                  appKeys.forEach(key => {
+                  console.log("🧹 Resetting security flags for two-factor test");
+                  
+                  // Remove all authentication flags first
+                  authFlags.forEach(key => {
                     if (localStorage.getItem(key) !== null) {
                       localStorage.removeItem(key);
                     }
@@ -301,6 +315,9 @@ export function AuthTestPanel() {
                   localStorage.setItem('doge_pin', testPin);
                   localStorage.setItem('doge_test_pin', testPin);
                   
+                  // IMPORTANT: Set test mode flag to true
+                  localStorage.setItem('doge_test_mode', 'true');
+                  
                   // Set special flag for two-factor test mode
                   localStorage.setItem('doge_test_auth_type', 'two_factor');
                   
@@ -308,23 +325,21 @@ export function AuthTestPanel() {
                   localStorage.setItem('doge_security_settings', JSON.stringify({
                     passwordProtection: true,
                     pinProtection: true,
+                    password: "DOGECOIN", // Store test password in settings
+                    pin: "4269", // Store test PIN in settings
                     autoLock: true,
                     lockTimeout: 15, // minutes
                     requireOnStartup: true,
                     inactivityTimeout: 15 // minutes
                   }));
                   
-                  // Add test mode flag to indicate we're testing two-factor authentication
-                  localStorage.setItem('doge_test_mode', 'true');
-                  localStorage.setItem('doge_test_auth_type', 'two_factor');
+                  // Enable both password and PIN protection for the test
+                  localStorage.setItem('doge_password_protection_enabled', 'true');
+                  localStorage.setItem('doge_pin_protection_enabled', 'true');
                   
-                  // Set logged out state
-                  localStorage.setItem('doge_logged_in', 'false');
-                  
-                  // Clear any existing auth flags
-                  localStorage.removeItem('doge_security_unlocked');
-                  localStorage.removeItem('doge_password_verified');
-                  localStorage.removeItem('doge_pin_verified');
+                  // CRITICAL: Set logged in state but not authenticated
+                  // This ensures we go directly to the protection screen instead of login first
+                  localStorage.setItem('doge_logged_in', 'true');
                   
                   toast({
                     title: "Two-Factor Protection Enabled",

@@ -78,16 +78,16 @@ export default function AuthTest() {
               <ul>
                 <li><strong>Username:</strong> DeezNuts</li>
                 <li><strong>Password:</strong> DOGECOIN or "test"</li>
-                <li><strong>PIN:</strong> 4269 or "test"</li>
+                <li><strong>PIN:</strong> 4269</li>
               </ul>
               <p>
                 Use these credentials to log back in after setting up the test authentication methods.
                 The system will automatically log you out to test the authentication flow.
               </p>
               <p>
-                <strong>Note:</strong> The special passwords "test" and "DOGECOIN" and the PIN values 
-                "test" and "4269" will always authenticate successfully in test environments,
-                regardless of what's actually stored in the security settings.
+                <strong>Note:</strong> The special passwords "test" and "DOGECOIN" and the PIN value 
+                "4269" will only authenticate successfully in test or demo environments,
+                and will be rejected in production mode for security reasons.
               </p>
               
               <h3>Connection States</h3>

@@ -9,7 +9,7 @@ import { Shield, Eye, EyeOff, Clock, Lock } from "lucide-react";
 interface PasswordProtectionScreenProps {
   onUnlock: () => void;
   onCancel?: () => void;
-  reason?: "startup" | "timeout" | "transaction" | "sensitive";
+  reason?: "startup" | "timeout" | "transaction" | "sensitive" | "two_factor_test";
 }
 
 interface SecuritySettings {
@@ -52,8 +52,19 @@ export function PasswordProtectionScreen({
       console.log(`DEBUG: PasswordProtectionScreen loaded in test mode: ${testAuthType}`);
     }
     
+    // Special handling for two_factor_test reason
+    if (reason === "two_factor_test") {
+      console.log("DEBUG: Two-factor test reason detected, enabling special handling");
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_test_auth_type", "two_factor");
+    }
+    
+    // Get updated test mode values (may have been set above)
+    const updatedIsTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const updatedTestAuthType = localStorage.getItem("doge_test_auth_type");
+    
     // Special handling for test mode to ensure proper screen is shown
-    if (isTestMode) {
+    if (updatedIsTestMode) {
       let securitySettings: SecuritySettings = {
         passwordProtection: false,
         pinProtection: false,
@@ -174,14 +185,26 @@ export function PasswordProtectionScreen({
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
     
-    // Check for username "DeezNuts" and test password "DOGECOIN" combo
-    if (storedUsername === "DeezNuts" && password === "DOGECOIN") {
-      console.log("Test credentials detected and accepted (DeezNuts/DOGECOIN)");
+    // Check if we're in test or demo mode - Only accept test credentials in these modes
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+    
+    // SECURITY CHECK: Only allow test credentials to work in test or demo modes
+    if ((isTestMode || isDemoMode) && (
+        (storedUsername === "DeezNuts" && password === "DOGECOIN") || 
+        password === "DOGECOIN" || 
+        password === "test"
+    )) {
+      // Which test credential was used
+      let credentialDesc = password === "DOGECOIN" ? "DOGECOIN" : 
+                          (password === "test" ? "test" : "DeezNuts/DOGECOIN combo");
+      
+      console.log(`Test credentials detected and accepted (${credentialDesc}) - in ${isTestMode ? 'test' : 'demo'} mode`);
       setError("");
       
       toast({
         title: "Test Authentication Successful",
-        description: "Unlocked with DeezNuts/DOGECOIN credentials.",
+        description: `Unlocked with test credentials (${credentialDesc}) in ${isTestMode ? 'test' : 'demo'} mode.`,
       });
       
       // Set all required flags for complete authentication
@@ -196,68 +219,30 @@ export function PasswordProtectionScreen({
         pinVerified: true
       });
       
-      console.log("DEBUG: Set all authentication flags for DeezNuts/DOGECOIN");
-      
-      onUnlock();
-      return;
-    }
-    // Check for test password "DOGECOIN" alone - always allow it
-    else if (password === "DOGECOIN") {
-      console.log("Test password detected and accepted");
-      setError("");
-      
-      toast({
-        title: "Test Authentication Successful",
-        description: "Unlocked with test password (DOGECOIN).",
-      });
-      
-      // Set all required flags for complete authentication
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_password_verified", "true");
-      localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
-      localStorage.setItem("doge_logged_in", "true");
-      
-      // Update verification state
-      setVerificationState({
-        passwordVerified: true,
-        pinVerified: true
-      });
-      
-      console.log("DEBUG: Set all authentication flags for DOGECOIN");
-      
-      onUnlock();
-      return;
-    }
-    // Check for test password "test" - always allow it
-    else if (password === "test") {
-      console.log("Test password detected and accepted");
-      setError("");
-      
-      toast({
-        title: "Test Authentication Successful",
-        description: "Unlocked with test password (test).",
-      });
-      
-      // Set all required flags for complete authentication
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_password_verified", "true");
-      localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
-      localStorage.setItem("doge_logged_in", "true");
-      
-      // Update verification state
-      setVerificationState({
-        passwordVerified: true,
-        pinVerified: true
-      });
-      
-      console.log("DEBUG: Set all authentication flags for test password");
+      console.log(`DEBUG: Set all authentication flags for test credentials in ${isTestMode ? 'test' : 'demo'} mode`);
       
       try {
         onUnlock();
-        console.log("DEBUG: onUnlock completed successfully for test password");
+        console.log(`DEBUG: onUnlock completed successfully for test credentials`);
       } catch (error) {
         console.error("ERROR in onUnlock:", error);
       }
+      return;
+    } 
+    // If test credentials were attempted but we're NOT in test/demo mode, show security warning
+    else if (!isTestMode && !isDemoMode && (
+        (storedUsername === "DeezNuts" && password === "DOGECOIN") || 
+        password === "DOGECOIN" || 
+        password === "test"
+    )) {
+      console.log("SECURITY: Test credentials rejected in production mode");
+      setError("Test credentials can only be used in test or demo modes");
+      
+      toast({
+        title: "Security Notice",
+        description: "Test credentials are only valid in test or demo mode for security reasons.",
+        variant: "destructive"
+      });
       return;
     }
     
@@ -319,14 +304,25 @@ export function PasswordProtectionScreen({
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
     
-    // Check for username "DeezNuts" and test PIN "4269" combo
-    if (storedUsername === "DeezNuts" && pin === "4269") {
-      console.log("Test credentials detected and accepted (DeezNuts/4269)");
+    // Check if we're in test or demo mode - Only accept test credentials in these modes
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+    
+    // SECURITY CHECK: Only allow test credentials to work in test or demo modes
+    if ((isTestMode || isDemoMode) && (
+        (storedUsername === "DeezNuts" && pin === "4269") || 
+        pin === "4269"
+    )) {
+      // Which test credential was used
+      let credentialDesc = (storedUsername === "DeezNuts" && pin === "4269") ? 
+                          "DeezNuts/4269 combo" : "4269";
+      
+      console.log(`Test PIN credentials detected and accepted (${credentialDesc}) - in ${isTestMode ? 'test' : 'demo'} mode`);
       setError("");
       
       toast({
         title: "Test Authentication Successful",
-        description: "Unlocked with DeezNuts/4269 PIN credentials.",
+        description: `Unlocked with test PIN (${credentialDesc}) in ${isTestMode ? 'test' : 'demo'} mode.`,
       });
       
       // Set all required flags for complete authentication
@@ -341,80 +337,32 @@ export function PasswordProtectionScreen({
         pinVerified: true
       });
       
-      console.log("DEBUG: Set all authentication flags for DeezNuts/4269");
+      console.log(`DEBUG: Set all authentication flags for test PIN in ${isTestMode ? 'test' : 'demo'} mode`);
       
       try {
         onUnlock();
-        console.log("DEBUG: onUnlock completed successfully for DeezNuts/4269");
+        console.log(`DEBUG: onUnlock completed successfully for test PIN credentials`);
       } catch (error) {
         console.error("ERROR in onUnlock:", error);
       }
       return;
-    }
-    // Check for test PIN "4269" alone - always allow it
-    else if (pin === "4269") {
-      console.log("Test PIN detected and accepted");
-      setError("");
+    } 
+    // If test credentials were attempted but we're NOT in test/demo mode, show security warning
+    else if (!isTestMode && !isDemoMode && (
+        (storedUsername === "DeezNuts" && pin === "4269") || 
+        pin === "4269"
+    )) {
+      console.log("SECURITY: Test PIN credentials rejected in production mode");
+      setError("Test credentials can only be used in test or demo modes");
       
       toast({
-        title: "Test Authentication Successful",
-        description: "Unlocked with test PIN (4269).",
+        title: "Security Notice",
+        description: "Test PIN credentials are only valid in test or demo mode for security reasons.",
+        variant: "destructive"
       });
-      
-      // Set all required flags for complete authentication
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_pin_verified", "true");
-      localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
-      localStorage.setItem("doge_logged_in", "true");
-      
-      // Update verification state
-      setVerificationState({
-        passwordVerified: true,
-        pinVerified: true
-      });
-      
-      console.log("DEBUG: Set all authentication flags for 4269 PIN");
-      
-      try {
-        onUnlock();
-        console.log("DEBUG: onUnlock completed successfully for 4269 PIN");
-      } catch (error) {
-        console.error("ERROR in onUnlock:", error);
-      }
       return;
     }
-    // Check for test PIN "test" - always allow it
-    else if (pin === "test") {
-      console.log("Test PIN detected and accepted");
-      setError("");
-      
-      toast({
-        title: "Test Authentication Successful",
-        description: "Unlocked with test PIN (test).",
-      });
-      
-      // Set all required flags for complete authentication
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_pin_verified", "true");
-      localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
-      localStorage.setItem("doge_logged_in", "true");
-      
-      // Update verification state
-      setVerificationState({
-        passwordVerified: true,
-        pinVerified: true
-      });
-      
-      console.log("DEBUG: Set all authentication flags for test PIN");
-      
-      try {
-        onUnlock();
-        console.log("DEBUG: onUnlock completed successfully for test PIN");
-      } catch (error) {
-        console.error("ERROR in onUnlock:", error);
-      }
-      return;
-    }
+
     
     if (!settings?.pinProtection) {
       setError("PIN protection is not enabled");
@@ -479,6 +427,8 @@ export function PasswordProtectionScreen({
         return "Authentication required to confirm transaction";
       case "sensitive":
         return "Authentication required to access sensitive information";
+      case "two_factor_test":
+        return "Two-Factor Authentication Test: Please authenticate with both password and PIN";
       default:
         return "Authentication required";
     }

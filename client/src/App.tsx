@@ -454,8 +454,34 @@ function App() {
                   />
                 );
               } else if (!isAuthenticated && requiresAuth) {
+                // Check if we're specifically in two-factor test mode
+                const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                const testAuthType = localStorage.getItem("doge_test_auth_type");
+                
+                // Special handling for two-factor authentication test
+                if (isTestMode && testAuthType === "two_factor") {
+                  console.log("Auth Debug - Rendering: Password Protection Screen (Two-Factor Test)");
+                  
+                  // Makes sure both password and PIN protection are enabled for the test
+                  localStorage.setItem('doge_password_protection_enabled', 'true');
+                  localStorage.setItem('doge_pin_protection_enabled', 'true');
+                  
+                  // Important: Clear any existing verification state for a fresh test
+                  localStorage.removeItem('doge_password_verified');
+                  localStorage.removeItem('doge_pin_verified');
+                  localStorage.removeItem('doge_security_unlocked');
+                  
+                  // Directly render the password protection screen for two-factor test
+                  return (
+                    <PasswordProtectionScreen 
+                      onUnlock={handleUnlock}
+                      reason="two_factor_test"
+                    />
+                  );
+                }
+                
                 console.log("Auth Debug - Rendering: Password Protection Screen");
-                // Logged in but auth required - show password/PIN screen
+                // Standard case: Logged in but auth required - show password/PIN screen
                 return (
                   <PasswordProtectionScreen 
                     onUnlock={handleUnlock}
