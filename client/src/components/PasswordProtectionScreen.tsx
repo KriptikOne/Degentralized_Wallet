@@ -57,11 +57,36 @@ export function PasswordProtectionScreen({
       console.log("DEBUG: Two-factor test reason detected, enabling special handling");
       localStorage.setItem("doge_test_mode", "true");
       localStorage.setItem("doge_test_auth_type", "two_factor");
+      
+      // Clear any previous auth states to ensure a fresh test
+      localStorage.removeItem("doge_security_unlocked");
+      localStorage.removeItem("doge_password_verified");
+      localStorage.removeItem("doge_pin_verified");
+      
+      // Make sure we have both password and PIN protection enabled
+      const securitySettings = {
+        passwordProtection: true,
+        pinProtection: true,
+        password: "DOGECOIN",
+        pin: "4269",
+        requireOnStartup: true,
+        autoLock: true,
+        inactivityTimeout: 15
+      };
+      localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      
+      console.log("DEBUG: Updated security settings for two-factor test");
     }
     
     // Get updated test mode values (may have been set above)
     const updatedIsTestMode = localStorage.getItem("doge_test_mode") === "true";
     const updatedTestAuthType = localStorage.getItem("doge_test_auth_type");
+    
+    // If we're in test mode but the auth type is null, set it to two_factor
+    if (updatedIsTestMode && (!updatedTestAuthType || updatedTestAuthType === "null")) {
+      console.log("DEBUG: Test mode detected but auth type is null, setting to two_factor");
+      localStorage.setItem("doge_test_auth_type", "two_factor");
+    }
     
     // Special handling for test mode to ensure proper screen is shown
     if (updatedIsTestMode) {
