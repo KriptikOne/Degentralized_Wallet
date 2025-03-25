@@ -388,9 +388,32 @@ export function PasswordProtectionScreen({
       const testAuthType = localStorage.getItem("doge_test_auth_type");
       
       if (testAuthType === "two_factor") {
-        // For two-factor test, only verify password but don't bypass PIN
+        // For two-factor test, verify password and set the flag
+        console.log("DEBUG: Two-factor test - verified password only");
+        localStorage.setItem("doge_password_verified", "true");
+        
+        // Check if both password and PIN are now verified
+        // Use a delay to ensure localStorage update has completed
+        setTimeout(() => {
+          if (localStorage.getItem("doge_pin_verified") === "true") {
+            // Both factors verified, attempt unlock
+            localStorage.setItem("doge_security_unlocked", "true");
+            localStorage.setItem("doge_logged_in", "true");
+            console.log("DEBUG: Both factors verified in password path, unlocking");
+            onUnlock();
+          } else {
+            // Only password verified, show PIN tab
+            setActiveTab("pin");
+          }
+        }, 50);
+        
+        // Return early to prevent normal flow
+        return;
+        // The following code is unreachable but kept for reference
+        /* Old implementation:
         localStorage.setItem("doge_password_verified", "true");
         console.log("DEBUG: Two-factor test - verified password only");
+        */
         
         // Check if both password and PIN are verified
         if (checkAndCompleteAuthentication()) {

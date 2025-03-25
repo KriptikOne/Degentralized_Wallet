@@ -3,6 +3,7 @@ import App from "./App";
 import "./index.css";
 import { setupTwoFactorTest, setupPinTest, setupPasswordTest } from "./setup-2fa-test";
 import { resetWalletState } from "./reset-wallet";
+import { fix2FA, forceUnlock, logStorageState } from "./setup-auth-bypass";
 
 // Make key functions available globally
 if (typeof window !== 'undefined') {
@@ -10,6 +11,9 @@ if (typeof window !== 'undefined') {
   (window as any).setupPinTest = setupPinTest;
   (window as any).setupPasswordTest = setupPasswordTest;
   (window as any).resetWalletState = resetWalletState;
+  (window as any).fix2FA = fix2FA;
+  (window as any).forceUnlock = forceUnlock;
+  (window as any).logStorageState = logStorageState;
   
   // Log available test functions to console
   console.log("🧪 Test functions available in console:");
@@ -17,6 +21,9 @@ if (typeof window !== 'undefined') {
   console.log("- window.setupPinTest() - Set up PIN-only authentication test");
   console.log("- window.setupPasswordTest() - Set up password-only authentication test");
   console.log("- window.resetWalletState() - Reset wallet state completely");
+  console.log("- window.fix2FA() - Fix two-factor authentication (sets all flags to true)");
+  console.log("- window.forceUnlock() - Force unlock wallet (emergency bypass)");
+  console.log("- window.logStorageState() - Show current authentication state");
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
