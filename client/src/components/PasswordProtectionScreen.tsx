@@ -292,28 +292,52 @@ export function PasswordProtectionScreen({
           // Both factors are verified, set security unlocked
           localStorage.setItem("doge_security_unlocked", "true");
           console.log("DEBUG: Two-factor test - both factors verified, unlocking");
+          
+          // Update verification state
+          setVerificationState({
+            passwordVerified: true,
+            pinVerified: true
+          });
+          
+          try {
+            onUnlock();
+            console.log(`DEBUG: onUnlock completed successfully after both factors verified`);
+          } catch (error) {
+            console.error("ERROR in onUnlock:", error);
+          }
+        } else {
+          // Password verified but PIN not yet verified, switch to PIN tab
+          setVerificationState({
+            passwordVerified: true,
+            pinVerified: false
+          });
+          setActiveTab("pin");
+          toast({
+            title: "Password verified",
+            description: "Please also enter your PIN to unlock the wallet.",
+          });
         }
       } else {
         // For other tests, set all auth flags
         localStorage.setItem("doge_security_unlocked", "true");
         localStorage.setItem("doge_password_verified", "true");
         localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
-      }
-      localStorage.setItem("doge_logged_in", "true");
-      
-      // Update verification state
-      setVerificationState({
-        passwordVerified: true,
-        pinVerified: true
-      });
-      
-      console.log(`DEBUG: Set all authentication flags for test credentials in ${isTestMode ? 'test' : 'demo'} mode`);
-      
-      try {
-        onUnlock();
-        console.log(`DEBUG: onUnlock completed successfully for test credentials`);
-      } catch (error) {
-        console.error("ERROR in onUnlock:", error);
+        localStorage.setItem("doge_logged_in", "true");
+        
+        // Update verification state
+        setVerificationState({
+          passwordVerified: true,
+          pinVerified: true
+        });
+        
+        console.log(`DEBUG: Set all authentication flags for test credentials in ${isTestMode ? 'test' : 'demo'} mode`);
+        
+        try {
+          onUnlock();
+          console.log(`DEBUG: onUnlock completed successfully for test credentials`);
+        } catch (error) {
+          console.error("ERROR in onUnlock:", error);
+        }
       }
       return;
     } 
@@ -426,28 +450,55 @@ export function PasswordProtectionScreen({
           // Both factors are verified, set security unlocked
           localStorage.setItem("doge_security_unlocked", "true");
           console.log("DEBUG: Two-factor test - both factors verified, unlocking");
+          
+          // Update verification state
+          setVerificationState({
+            passwordVerified: true,
+            pinVerified: true
+          });
+          
+          // Set logged in state flag
+          localStorage.setItem("doge_logged_in", "true");
+          
+          try {
+            onUnlock();
+            console.log(`DEBUG: onUnlock completed successfully after both factors verified`);
+          } catch (error) {
+            console.error("ERROR in onUnlock:", error);
+          }
+        } else {
+          // PIN verified but password not yet verified, switch to password tab
+          setVerificationState({
+            passwordVerified: false,
+            pinVerified: true
+          });
+          setActiveTab("password");
+          toast({
+            title: "PIN verified",
+            description: "Please also enter your password to unlock the wallet.",
+          });
         }
       } else {
         // For other tests, set all auth flags
         localStorage.setItem("doge_security_unlocked", "true");
         localStorage.setItem("doge_pin_verified", "true");
         localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
-      }
-      localStorage.setItem("doge_logged_in", "true");
-      
-      // Update verification state
-      setVerificationState({
-        passwordVerified: true,
-        pinVerified: true
-      });
-      
-      console.log(`DEBUG: Set all authentication flags for test PIN in ${isTestMode ? 'test' : 'demo'} mode`);
-      
-      try {
-        onUnlock();
-        console.log(`DEBUG: onUnlock completed successfully for test PIN credentials`);
-      } catch (error) {
-        console.error("ERROR in onUnlock:", error);
+        localStorage.setItem("doge_logged_in", "true");
+        
+        // Update verification state
+        setVerificationState({
+          passwordVerified: true,
+          pinVerified: true
+        });
+        
+        console.log(`DEBUG: Set all authentication flags for test PIN in ${isTestMode ? 'test' : 'demo'} mode`);
+        
+        try {
+          onUnlock();
+          console.log(`DEBUG: onUnlock completed successfully for test PIN credentials`);
+        } catch (error) {
+          console.error("ERROR in onUnlock:", error);
+        }
       }
       return;
     } 
