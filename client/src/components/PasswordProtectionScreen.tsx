@@ -200,26 +200,15 @@ export function PasswordProtectionScreen({
       });
       
       // Only auto-bypass if specifically testing single-factor auth and this is the second screen
-      // For two-factor tests, we need to go through the full verification flow
-      if (testAuthType !== "two_factor") {
-        // Check if we've already verified one factor (password or PIN)
-        const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-        const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
-        
-        // Only bypass if one factor is already verified (second screen)
-        if (passwordVerified || pinVerified) {
-          console.log("Test mode detected - auto-unlocking second auth screen");
-          toast({
-            title: "Test Mode Authentication",
-            description: "Automatically bypassing second authentication screen in test mode.",
-          });
-          
-          // Short delay to show the toast
-          setTimeout(() => {
-            onUnlock();
-          }, 1000);
-          return;
-        }
+      // For all test types, don't auto-bypass authentication
+      // This ensures two-factor auth requires both factors
+      // and single-factor auth requires their specific factor
+      if (testAuthType === "two_factor") {
+        console.log("Two-factor test requires both password and PIN to unlock");
+      } else if (testAuthType === "password") {
+        console.log("Password-only test requires password to unlock");
+      } else if (testAuthType === "pin") {
+        console.log("PIN-only test requires PIN to unlock");
       }
     } else {
       // Normal (non-test) mode
