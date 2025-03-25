@@ -104,7 +104,32 @@ function App() {
   useEffect(() => {
     try {
       const loggedInStatus = localStorage.getItem("doge_logged_in") === "true";
-      setIsLoggedIn(loggedInStatus);
+      
+      // Check if in demo mode - special handling for demo mode
+      const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+      if (isDemoMode) {
+        console.log("Demo mode detected, ensuring proper login state");
+        // In demo mode, always set logged in to true
+        localStorage.setItem("doge_logged_in", "true");
+        setIsLoggedIn(true);
+        
+        // Make sure we have a minimal wallet in demo mode
+        if (!localStorage.getItem("doge_wallets")) {
+          const demoWallet = {
+            id: 1,
+            name: "Demo Wallet",
+            address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+            balance: 14250.75,
+            createdAt: new Date().toISOString(),
+            isDemo: true
+          };
+          
+          localStorage.setItem("doge_wallets", JSON.stringify([demoWallet]));
+          localStorage.setItem("doge_current_wallet", "1");
+        }
+      } else {
+        setIsLoggedIn(loggedInStatus);
+      }
     } catch (error) {
       console.error("Error checking login status:", error);
       setIsLoggedIn(false);
@@ -118,6 +143,16 @@ function App() {
     }
     
     try {
+      // Check if in demo mode - special handling for demo mode authentication
+      const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+      if (isDemoMode) {
+        console.log("Demo mode detected, bypassing authentication requirements");
+        // In demo mode, bypass authentication requirements
+        setRequiresAuth(false);
+        setIsAuthenticated(true);
+        return;
+      }
+      
       const securitySettings = localStorage.getItem("doge_security_settings");
       if (securitySettings) {
         const parsedSettings = JSON.parse(securitySettings);

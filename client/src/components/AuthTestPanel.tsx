@@ -219,12 +219,34 @@ export function AuthTestPanel() {
             <ResetAppButton buttonText="Reset All Auth (Start Fresh)" />
             <Button 
               onClick={() => {
+                // Setup demo mode with all necessary flags
                 localStorage.setItem('doge_demo_mode', 'true');
                 localStorage.setItem('doge_wallet_connection', 'demo');
+                localStorage.setItem('doge_logged_in', 'true');
+                localStorage.setItem('doge_is_authenticated', 'true');
+                
+                // Set up a demo wallet if needed
+                const demoWallet = {
+                  id: 1,
+                  name: "Demo Wallet",
+                  address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+                  balance: 14250.75,
+                  createdAt: new Date().toISOString(),
+                  isDemo: true
+                };
+                
+                localStorage.setItem('doge_wallets', JSON.stringify([demoWallet]));
+                localStorage.setItem('doge_current_wallet', '1');
+                
+                // Set username for test credentials to work
+                localStorage.setItem('doge_username', 'DeezNuts');
+                
                 toast({
                   title: "Demo Mode Activated",
-                  description: "You are now in demo mode."
+                  description: "You are now in demo mode. Reloading..."
                 });
+                
+                // Give time for the toast to show
                 setTimeout(() => window.location.reload(), 1000);
               }}
             >
