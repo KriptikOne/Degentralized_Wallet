@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fix Login</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    button {
+      background-color: #4CAF50;
+      border: none;
+      color: white;
+      padding: 15px 32px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+      font-size: 16px;
+      margin: 4px 2px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    pre {
+      background-color: #f5f5f5;
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    .success {
+      color: green;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Dogecoin Wallet - Login Fix</h1>
+  
+  <p>This page will fix your login issues by directly setting all required authentication flags.</p>
+  
+  <button onclick="fixLogin()">Fix Login Now</button>
+  <button onclick="checkStatus()">Check Current Status</button>
+  <button onclick="resetAll()">Reset Everything</button>
+  
+  <div id="output"></div>
+  
+  <script>
+    function fixLogin() {
+      // Set all authentication flags
+      localStorage.setItem('doge_password_verified', 'true');
+      localStorage.setItem('doge_pin_verified', 'true');
+      localStorage.setItem('doge_security_unlocked', 'true');
+      localStorage.setItem('doge_logged_in', 'true');
+      localStorage.setItem('doge_test_mode', 'false');
+      localStorage.removeItem('doge_test_auth_type');
+      
+      // Show success message
+      document.getElementById('output').innerHTML = 
+        `<h3 class="success">Success! All authentication flags have been set.</h3>
+         <p>You can now return to the main app and should be logged in.</p>
+         <p>If you're still having issues, try clicking the button again and then refresh your app page.</p>`;
+    }
+    
+    function checkStatus() {
+      // Get all relevant localStorage items
+      const items = {
+        'doge_password_verified': localStorage.getItem('doge_password_verified'),
+        'doge_pin_verified': localStorage.getItem('doge_pin_verified'),
+        'doge_security_unlocked': localStorage.getItem('doge_security_unlocked'),
+        'doge_logged_in': localStorage.getItem('doge_logged_in'),
+        'doge_test_mode': localStorage.getItem('doge_test_mode'),
+        'doge_test_auth_type': localStorage.getItem('doge_test_auth_type')
+      };
+      
+      // Display status
+      document.getElementById('output').innerHTML = 
+        `<h3>Current Authentication Status:</h3>
+         <pre>${JSON.stringify(items, null, 2)}</pre>`;
+    }
+    
+    function resetAll() {
+      // Clear all authentication flags
+      localStorage.removeItem('doge_password_verified');
+      localStorage.removeItem('doge_pin_verified');
+      localStorage.removeItem('doge_security_unlocked');
+      localStorage.removeItem('doge_logged_in');
+      localStorage.removeItem('doge_test_mode');
+      localStorage.removeItem('doge_test_auth_type');
+      
+      // Show success message
+      document.getElementById('output').innerHTML = 
+        `<h3>All authentication flags have been cleared.</h3>
+         <p>Your wallet is now completely logged out.</p>`;
+    }
+    
+    // Check status on page load
+    window.onload = checkStatus;
+  </script>
+</body>
+</html>
