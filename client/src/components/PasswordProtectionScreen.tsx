@@ -43,6 +43,43 @@ export function PasswordProtectionScreen({
     pinVerified: false
   });
   
+  // Helper function to check and complete authentication if both factors are verified
+  const checkAndCompleteAuthentication = () => {
+    const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+    const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    
+    console.log(`DEBUG: Authentication status check - Password: ${passwordVerified}, PIN: ${pinVerified}, Auth Type: ${testAuthType}`);
+    
+    // Update local verification state to match localStorage values
+    setVerificationState({
+      passwordVerified: passwordVerified,
+      pinVerified: pinVerified
+    });
+    
+    if (testAuthType === "two_factor" && passwordVerified && pinVerified) {
+      // Both factors are verified in two-factor mode, complete authentication
+      localStorage.setItem("doge_security_unlocked", "true");
+      console.log("DEBUG: Two-factor test - BOTH factors verified, authentication complete");
+      
+      toast({
+        title: "Two-Factor Authentication Complete",
+        description: "Both password and PIN verified successfully.",
+      });
+      
+      try {
+        onUnlock();
+        console.log("DEBUG: onUnlock called successfully after two-factor verification");
+      } catch (error) {
+        console.error("ERROR calling onUnlock:", error);
+      }
+      
+      return true;
+    }
+    
+    return false;
+  };
+  
   // Load security settings
   useEffect(() => {
     // Check if we're in test mode
@@ -52,6 +89,11 @@ export function PasswordProtectionScreen({
     // Log for debugging
     if (isTestMode) {
       console.log(`DEBUG: PasswordProtectionScreen loaded in test mode: ${testAuthType}`);
+    }
+    
+    // Check if both factors are already verified (could happen if component remounts)
+    if (testAuthType === "two_factor") {
+      checkAndCompleteAuthentication();
     }
     
     // Special handling for test reasons
@@ -287,33 +329,47 @@ export function PasswordProtectionScreen({
         localStorage.setItem("doge_password_verified", "true");
         console.log("DEBUG: Two-factor test - verified password only");
         
-        // Check if PIN is also verified
-        if (localStorage.getItem("doge_pin_verified") === "true") {
-          // Both factors are verified, set security unlocked
-          localStorage.setItem("doge_security_unlocked", "true");
-          console.log("DEBUG: Two-factor test - both factors verified, unlocking");
+        // Check if both password and PIN are verified
+        if (checkAndCompleteAuthentication()) {
+          // Authentication completed in the helper function
+          console.log("DEBUG: Authentication completed via helper function after password verification");
+          return;
+        } else {
+          // PIN not verified yet, switch to PIN tab
+          setActiveTab("pin");
+          
+          // Update verification state to show password is verified but PIN is not
+          setVerificationState({
+            passwordVerified: true,
+            pinVerified: false
+          });
+          
+          toast({
+            title: "Password Verified",
+            description: "Please also enter your PIN to complete two-factor authentication.",
+          });
         }
       } else {
         // For other tests, set all auth flags
         localStorage.setItem("doge_security_unlocked", "true");
         localStorage.setItem("doge_password_verified", "true");
         localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
-      }
-      localStorage.setItem("doge_logged_in", "true");
-      
-      // Update verification state
-      setVerificationState({
-        passwordVerified: true,
-        pinVerified: true
-      });
-      
-      console.log(`DEBUG: Set all authentication flags for test credentials in ${isTestMode ? 'test' : 'demo'} mode`);
-      
-      try {
-        onUnlock();
-        console.log(`DEBUG: onUnlock completed successfully for test credentials`);
-      } catch (error) {
-        console.error("ERROR in onUnlock:", error);
+        localStorage.setItem("doge_logged_in", "true");
+        
+        // Update verification state
+        setVerificationState({
+          passwordVerified: true,
+          pinVerified: true
+        });
+        
+        console.log(`DEBUG: Set all authentication flags for test credentials in ${isTestMode ? 'test' : 'demo'} mode`);
+        
+        try {
+          onUnlock();
+          console.log(`DEBUG: onUnlock completed successfully for test credentials`);
+        } catch (error) {
+          console.error("ERROR in onUnlock:", error);
+        }
       }
       return;
     } 
@@ -421,33 +477,47 @@ export function PasswordProtectionScreen({
         localStorage.setItem("doge_pin_verified", "true");
         console.log("DEBUG: Two-factor test - verified PIN only");
         
-        // Check if password is also verified
-        if (localStorage.getItem("doge_password_verified") === "true") {
-          // Both factors are verified, set security unlocked
-          localStorage.setItem("doge_security_unlocked", "true");
-          console.log("DEBUG: Two-factor test - both factors verified, unlocking");
+        // Check if both password and PIN are verified
+        if (checkAndCompleteAuthentication()) {
+          // Authentication completed in the helper function
+          console.log("DEBUG: Authentication completed via helper function after PIN verification");
+          return;
+        } else {
+          // Password not verified yet, switch to password tab
+          setActiveTab("password");
+          
+          // Update verification state to show PIN is verified but password is not
+          setVerificationState({
+            passwordVerified: false,
+            pinVerified: true
+          });
+          
+          toast({
+            title: "PIN Verified",
+            description: "Please also enter your password to complete two-factor authentication.",
+          });
         }
       } else {
         // For other tests, set all auth flags
         localStorage.setItem("doge_security_unlocked", "true");
         localStorage.setItem("doge_pin_verified", "true");
         localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
-      }
-      localStorage.setItem("doge_logged_in", "true");
-      
-      // Update verification state
-      setVerificationState({
-        passwordVerified: true,
-        pinVerified: true
-      });
-      
-      console.log(`DEBUG: Set all authentication flags for test PIN in ${isTestMode ? 'test' : 'demo'} mode`);
-      
-      try {
-        onUnlock();
-        console.log(`DEBUG: onUnlock completed successfully for test PIN credentials`);
-      } catch (error) {
-        console.error("ERROR in onUnlock:", error);
+        localStorage.setItem("doge_logged_in", "true");
+        
+        // Update verification state
+        setVerificationState({
+          passwordVerified: true,
+          pinVerified: true
+        });
+        
+        console.log(`DEBUG: Set all authentication flags for test PIN in ${isTestMode ? 'test' : 'demo'} mode`);
+        
+        try {
+          onUnlock();
+          console.log(`DEBUG: onUnlock completed successfully for test PIN credentials`);
+        } catch (error) {
+          console.error("ERROR in onUnlock:", error);
+        }
       }
       return;
     } 
@@ -543,6 +613,13 @@ export function PasswordProtectionScreen({
     return null;
   }
 
+  // Handle tab changes - always check verification state when switching tabs
+  const handleTabChange = (newTab: string) => {
+    // Always check our verification state from localStorage before switching tabs
+    checkAndCompleteAuthentication();
+    setActiveTab(newTab);
+  };
+
   return (
     <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <Card className="max-w-md w-full">
@@ -557,7 +634,7 @@ export function PasswordProtectionScreen({
         </CardHeader>
         
         <CardContent>
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
             {settings.passwordProtection && settings.pinProtection && (
               <TabsList className="grid grid-cols-2 mb-4">
                 <TabsTrigger value="password" className={verificationState.passwordVerified ? "bg-green-100 dark:bg-green-900/30" : ""}>
