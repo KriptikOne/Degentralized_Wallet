@@ -1,330 +1,166 @@
-// Reset console utility for DogeWallet
-// This script will kill any running server processes, clear application state,
-// and restart the workflow
+/**
+ * Reset Wallet Application State
+ * 
+ * Copy and paste this entire script into your browser console to reset all application state.
+ */
 
-import { exec } from 'child_process';
-import * as fs from 'fs';
-
-console.log('╔════════════════════════════════════════════════════════════════╗');
-console.log('║                 DogeWallet System Reset Utility                ║');
-console.log('╚════════════════════════════════════════════════════════════════╝');
-console.log('');
-
-// Step 1: Kill any running server processes
-function killProcesses() {
-  return new Promise((resolve) => {
-    console.log('Step 1: Terminating any running server processes...');
-    exec('pkill -f "node|npm"', (error) => {
-      if (error && error.code !== 1) {
-        console.log('   - Warning: Error killing processes:', error.message);
-      } else {
-        console.log('   - All server processes terminated');
-      }
-      resolve();
-    });
-  });
-}
-
-// Step 2: Reset application script to clear browser storage
-function createBrowserResetScript() {
-  return new Promise((resolve) => {
-    console.log('Step 2: Creating browser reset script...');
-    
-    const resetScriptContent = `
-// DogeWallet Complete Reset Script
-// This script clears all application data from browser storage
-
-function completeReset() {
-  console.log("Starting complete DogeWallet reset...");
+// List of all wallet-related keys in localStorage
+const keysToRemove = [
+  // Wallet data
+  'doge_wallets',
+  'wallets',
+  'wallet_data', 
+  'current_wallet',
+  'doge_current_wallet',
+  'doge_cached_address',
+  'doge_cached_balance',
+  'doge_cached_balance_timestamp',
+  'doge_last_synced',
+  'last_wallet_id',
   
-  // Clear all keys related to the application
-  const keysToRemove = [];
+  // Authentication data
+  'doge_pin',
+  'doge_password',
+  'doge_password_hash',
+  'doge_users',
+  'doge_current_user',
+  'doge_logged_in',
+  'doge_last_activity',
+  'doge_timeout_duration',
+  'doge_demo_mode',
+  'doge_lock_timeout',
+  'doge_backup_timestamp',
+  'doge_password_verified',
+  'doge_pin_verified',
+  'doge_auth_factor_password',
+  'doge_auth_factor_pin',
+  'doge_auth_completed',
   
-  // Find all application related keys
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && (
-      key.startsWith('doge_') || 
-      key.includes('wallet') || 
-      key.includes('auth') ||
-      key.includes('metamask') ||
-      key.includes('settings') ||
-      key.includes('transaction') ||
-      key.includes('token') ||
-      key.includes('snap')
-    )) {
-      keysToRemove.push(key);
-    }
-  }
+  // MetaMask connection data
+  'doge_metamask_connected',
+  'metamask_connected',
+  'snap_connected',
   
-  // Remove all found keys
-  let removedCount = 0;
-  keysToRemove.forEach(key => {
+  // Token data
+  'doge_drc20_tokens',
+  'doge_dune_tokens',
+  'doge_inscriptions', 
+  'doge_cached_drc20',
+  'doge_cached_dunes',
+  'doge_cached_dunes_timestamp',
+  'doge_cached_transactions',
+  'doge_cached_transactions_timestamp',
+  'tokens',
+  'token_list',
+  'drc20_tokens',
+  'dune_tokens',
+  'inscriptions',
+  
+  // App state keys
+  'doge_settings',
+  'doge_transactions',
+  'doge_contacts',
+  'doge_theme',
+  'doge_notifications',
+  'doge_exchange_rate',
+  'doge_fee_rate',
+  'doge_cursor_settings',
+  'doge_profile_settings',
+  'transactions',
+  'contacts',
+  'settings',
+  'theme',
+  'notifications',
+  'exchange_rate',
+  'fee_rate',
+  
+  // Sample data flags
+  'shown_sample_data',
+  'hide_empty_state',
+  'initialized',
+  'doge_hide_example_data'
+];
+
+// Remove all keys one by one
+let removedCount = 0;
+keysToRemove.forEach(key => {
+  if (localStorage.getItem(key) !== null) {
+    console.log(`🗑️ Removing ${key} from localStorage`);
     localStorage.removeItem(key);
     removedCount++;
-    console.log(\`Removed key: \${key}\`);
-  });
-  
-  // Clear session storage as well
+  }
+});
+
+// Clear session storage
+let sessionItemCount = 0;
+try {
+  sessionItemCount = sessionStorage.length;
   sessionStorage.clear();
+  console.log(`🗑️ Cleared ${sessionItemCount} items from session storage`);
+} catch (error) {
+  console.error("❌ Error clearing session storage:", error);
+}
+
+// Clear relevant cookies if any
+const clearCookies = () => {
+  const cookies = document.cookie.split(";");
+  let cookieCount = 0;
   
-  console.log(\`Reset complete! Removed \${removedCount} items from localStorage and cleared sessionStorage\`);
-  console.log("The application will be restarted with a clean state");
+  // Cookie name prefixes to clear
+  const prefixesToClear = ['doge_', 'wallet_', 'token_', 'metamask_', 'snap_'];
   
-  // Force page reload
-  setTimeout(() => {
-    window.location.reload(true);
-  }, 1500);
+  for (let i = 0; i < cookies.length; i++) {
+    const cookie = cookies[i];
+    const eqPos = cookie.indexOf("=");
+    const name = eqPos > -1 ? cookie.substring(0, eqPos).trim() : cookie.trim();
+    
+    // Check if cookie name starts with any of our prefixes
+    const shouldClear = prefixesToClear.some(prefix => name.startsWith(prefix));
+    
+    if (shouldClear) {
+      document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/";
+      console.log(`🗑️ Removing cookie: ${name}`);
+      cookieCount++;
+    }
+  }
   
-  return \`Reset successful! Removed \${removedCount} items. Reloading page...\`;
-}
+  console.log(`🗑️ Removed ${cookieCount} cookies`);
+};
+clearCookies();
 
-// Execute the reset
-completeReset();
-    `;
-    
-    fs.writeFileSync('./public/complete-reset.js', resetScriptContent);
-    console.log('   - Browser reset script created at: /public/complete-reset.js');
-    resolve();
+// Log summary
+console.log(`
+✅ Wallet state reset complete!
+- ${removedCount} localStorage items removed
+- ${sessionItemCount} sessionStorage items cleared
+
+🔄 Please refresh the page to complete the reset.
+`);
+
+// Use this opportunity to dispatch a clean state event that components might listen to
+try {
+  const resetEvent = new CustomEvent('wallet_state_reset', { 
+    detail: { timestamp: Date.now() } 
   });
+  window.dispatchEvent(resetEvent);
+  console.log("🔄 Dispatched wallet_state_reset event");
+} catch (error) {
+  console.error("❌ Error dispatching reset event:", error);
 }
 
-// Step 3: Create an HTML page for easy access to the reset
-function createResetPage() {
-  return new Promise((resolve) => {
-    console.log('Step 3: Creating user-friendly reset page...');
-    
-    const resetPageContent = `
-<!DOCTYPE html>
-<html>
-<head>
-  <title>DogeWallet Reset System</title>
-  <style>
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 20px;
-      line-height: 1.6;
-      color: #333;
-    }
-    .container {
-      background: #f9f9f9;
-      border-radius: 8px;
-      padding: 20px;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-    h1 {
-      color: #f2a900;
-      text-align: center;
-      margin-bottom: 30px;
-    }
-    .warning {
-      background: #fff3cd;
-      border-left: 4px solid #ffc107;
-      padding: 15px;
-      margin: 20px 0;
-      border-radius: 4px;
-    }
-    .success {
-      background: #d4edda;
-      border-left: 4px solid #28a745;
-      padding: 15px;
-      margin: 20px 0;
-      border-radius: 4px;
-      display: none;
-    }
-    button {
-      background: #f2a900;
-      color: white;
-      border: none;
-      padding: 12px 24px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 16px;
-      display: block;
-      margin: 30px auto;
-      transition: background 0.3s;
-    }
-    button:hover {
-      background: #d89500;
-    }
-    pre {
-      background: #f4f4f4;
-      padding: 15px;
-      border-radius: 4px;
-      overflow-x: auto;
-      border: 1px solid #ddd;
-    }
-    .steps {
-      counter-reset: step;
-      margin-left: 0;
-      padding-left: 0;
-    }
-    .steps li {
-      list-style-type: none;
-      position: relative;
-      padding-left: 30px;
-      margin-bottom: 15px;
-    }
-    .steps li:before {
-      content: counter(step);
-      counter-increment: step;
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 20px;
-      height: 20px;
-      background: #f2a900;
-      color: white;
-      border-radius: 50%;
-      text-align: center;
-      line-height: 20px;
-      font-size: 12px;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>DogeWallet Reset System</h1>
-    
-    <div class="warning">
-      <strong>Warning:</strong> This will clear all wallet data, authentication information, and settings from your browser. This action cannot be undone.
-    </div>
-    
-    <div class="success" id="success-message">
-      Reset completed! The application will reload with a clean state.
-    </div>
-    
-    <h2>What this does:</h2>
-    <ul>
-      <li>Clears all DogeWallet data from local storage</li>
-      <li>Removes all authentication state</li>
-      <li>Resets all application settings</li>
-      <li>Clears any cached wallet information</li>
-      <li>Removes connection states for MetaMask/Snap</li>
-    </ul>
-    
-    <button id="reset-button">Reset DogeWallet</button>
-    
-    <h2>Manual Reset Instructions:</h2>
-    <p>If the button doesn't work, you can perform a manual reset:</p>
-    
-    <ol class="steps">
-      <li>Open your browser's developer tools (F12 or right-click and select "Inspect")</li>
-      <li>Go to the "Console" tab</li>
-      <li>Copy and paste the code below</li>
-      <li>Press Enter to execute</li>
-    </ol>
-    
-    <pre id="reset-code">// This code will be replaced by the actual reset script</pre>
-  </div>
-  
-  <script>
-    // Fetch and display the reset code
-    fetch('/complete-reset.js')
-      .then(response => response.text())
-      .then(code => {
-        document.getElementById('reset-code').textContent = code;
-      })
-      .catch(error => {
-        document.getElementById('reset-code').textContent = 
-          '// Error loading reset code: ' + error.message + '\\n' +
-          '// Please check the server logs or try again.';
-      });
-    
-    // Handle reset button click
-    document.getElementById('reset-button').addEventListener('click', function() {
-      if (confirm('Are you sure you want to reset DogeWallet? This will clear all data and cannot be undone.')) {
-        // Fetch and execute the reset script
-        fetch('/complete-reset.js')
-          .then(response => response.text())
-          .then(code => {
-            // Execute the reset script
-            eval(code);
-            
-            // Show success message
-            document.getElementById('success-message').style.display = 'block';
-            
-            // Hide the button
-            document.getElementById('reset-button').style.display = 'none';
-          })
-          .catch(error => {
-            alert('Error performing reset: ' + error.message);
-          });
-      }
-    });
-  </script>
-</body>
-</html>
-    `;
-    
-    fs.writeFileSync('./public/reset.html', resetPageContent);
-    console.log('   - User-friendly reset page created at: /public/reset.html');
-    resolve();
-  });
-}
-
-// Step 4: Create a script to restart the workflow
-function createWorkflowRestartScript() {
-  return new Promise((resolve) => {
-    console.log('Step 4: Creating workflow restart script...');
-    
-    const restartScriptContent = `
-#!/bin/bash
-
-echo "Restarting DogeWallet workflow..."
-
-# Kill any running Node.js processes
-pkill -f "node" || true
-
-# Clear npm cache
-npm cache clean --force
-
-# Restart the application workflow
-echo "Starting application workflow..."
-npm run dev
-    `;
-    
-    fs.writeFileSync('./restart-workflow.sh', restartScriptContent);
-    fs.chmodSync('./restart-workflow.sh', '755'); // Make it executable
-    console.log('   - Workflow restart script created at: ./restart-workflow.sh');
-    resolve();
-  });
-}
-
-// Step 5: Restart the workflow
-function restartWorkflow() {
-  return new Promise((resolve) => {
-    console.log('Step 5: Restarting application workflow...');
-    console.log('   - Workflow will restart automatically');
-    console.log('');
-    console.log('╔════════════════════════════════════════════════════════════════╗');
-    console.log('║                    Reset Process Complete                      ║');
-    console.log('╚════════════════════════════════════════════════════════════════╝');
-    console.log('');
-    console.log('Instructions for users:');
-    console.log('1. Navigate to: /reset.html');
-    console.log('2. Click the "Reset DogeWallet" button');
-    console.log('3. The application will reload with a clean state');
-    console.log('');
-    
-    resolve();
-  });
-}
-
-// Run all steps in sequence
-async function runResetProcess() {
+// Clear any browser caches if possible
+if ('caches' in window) {
   try {
-    await killProcesses();
-    await createBrowserResetScript();
-    await createResetPage();
-    await createWorkflowRestartScript();
-    await restartWorkflow();
+    // Clear frontend caches
+    caches.keys().then(names => {
+      names.forEach(name => {
+        caches.delete(name);
+      });
+    });
+    console.log("🧹 Cleared browser caches");
   } catch (error) {
-    console.error('Error during reset process:', error);
+    console.error("❌ Error clearing caches:", error);
   }
 }
 
-// Start the reset process
-runResetProcess();
+console.log("📋 To complete the reset, please refresh the page manually or run: window.location.reload(true);");

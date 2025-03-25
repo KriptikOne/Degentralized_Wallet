@@ -43,26 +43,6 @@ export function PasswordProtectionScreen({
   
   // Load security settings
   useEffect(() => {
-    // Check if we're in demo mode - automatically unlock in demo mode
-    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
-    if (isDemoMode) {
-      console.log("Demo mode detected - automatically unlocking authentication screen");
-      toast({
-        title: "Demo Mode",
-        description: "Authentication automatically bypassed in demo mode.",
-      });
-      
-      // Set demo-related flags
-      localStorage.setItem("doge_logged_in", "true");
-      localStorage.setItem("doge_is_authenticated", "true");
-      
-      // Short delay to show the toast
-      setTimeout(() => {
-        onUnlock();
-      }, 500);
-      return;
-    }
-    
     // Check if we're in test mode
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const testType = localStorage.getItem("doge_test_auth_type");
