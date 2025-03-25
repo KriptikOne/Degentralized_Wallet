@@ -348,16 +348,61 @@ function App() {
     const autoLockCleanup = startAutoLockTimer();
     
     // Listen for logout and authentication events
-    const handleStorageEvents = (e: StorageEvent) => {
+    const handleStorageEvents = (e: StorageEvent | Event) => {
+      // For custom events (manually dispatched), we need to check local storage directly
+      if (!(e instanceof StorageEvent)) {
+        console.log("DEBUG: Non-StorageEvent received in App component");
+        
+        // Check for complete logout
+        if (localStorage.getItem("doge_logged_in") !== "true") {
+          console.log("DEBUG: Manual event - User logged out");
+          setIsLoggedIn(false);
+          setIsAuthenticated(false);
+          return;
+        }
+        
+        // Check if we're in two-factor auth test mode
+        const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+        const testAuthType = localStorage.getItem("doge_test_auth_type");
+        const isTwoFactorAuth = isTestMode && testAuthType === "two_factor";
+        
+        // Always check if security is unlocked directly
+        if (localStorage.getItem("doge_security_unlocked") === "true") {
+          console.log("DEBUG: Manual event - Security unlocked flag is true");
+          setIsAuthenticated(true);
+          return;
+        }
+        
+        // Special two-factor handling - check both factors
+        if (isTwoFactorAuth) {
+          const isPwVerified = localStorage.getItem("doge_password_verified") === "true";
+          const isPinVerified = localStorage.getItem("doge_pin_verified") === "true";
+          
+          console.log(`DEBUG: Manual event - Two-factor check - Password: ${isPwVerified}, PIN: ${isPinVerified}`);
+          
+          if (isPwVerified && isPinVerified) {
+            console.log("DEBUG: Manual event - Both factors verified in two-factor test mode");
+            localStorage.setItem("doge_security_unlocked", "true");
+            setIsAuthenticated(true);
+          }
+        }
+        
+        return;
+      }
+      
+      // For actual storage events, handle based on key
+      console.log(`DEBUG: Storage event in App.tsx, key: ${e.key}`);
+      
       // Handle logout
       if (e.key === "doge_logged_in" && e.newValue === "false") {
+        console.log("DEBUG: StorageEvent - Logout detected");
         setIsLoggedIn(false);
         setIsAuthenticated(false);
       }
       
       // Handle auth timestamp event for two-factor authentication
       if (e.key === "doge_auth_timestamp") {
-        console.log("DEBUG: Received auth_timestamp event in App component");
+        console.log("DEBUG: StorageEvent - Received auth_timestamp event");
         
         // Check if we have both factors verified
         const isPwVerified = localStorage.getItem("doge_password_verified") === "true";
@@ -365,7 +410,7 @@ function App() {
         const isTwoFactorAuth = localStorage.getItem("doge_test_auth_type") === "two_factor";
         
         if (isTwoFactorAuth && isPwVerified && isPinVerified) {
-          console.log("DEBUG: Both factors verified in two-factor test mode");
+          console.log("DEBUG: StorageEvent - Both factors verified in two-factor test mode");
           
           // Set security unlocked flag
           localStorage.setItem("doge_security_unlocked", "true");
@@ -375,8 +420,38 @@ function App() {
       
       // Handle direct security unlocked updates
       if (e.key === "doge_security_unlocked" && e.newValue === "true") {
-        console.log("DEBUG: Security unlocked event received");
+        console.log("DEBUG: StorageEvent - Security unlocked event received");
         setIsAuthenticated(true);
+      }
+      
+      // Special handling for two-factor verification
+      if (e.key === "doge_two_factor_verified" && e.newValue === "true") {
+        console.log("DEBUG: StorageEvent - Two-factor verification complete flag received");
+        setIsAuthenticated(true);
+      }
+      
+      // Special handling for password verified in two-factor mode
+      if (e.key === "doge_password_verified" && e.newValue === "true") {
+        const isPinVerified = localStorage.getItem("doge_pin_verified") === "true";
+        const isTwoFactorAuth = localStorage.getItem("doge_test_auth_type") === "two_factor";
+        
+        if (isTwoFactorAuth && isPinVerified) {
+          console.log("DEBUG: StorageEvent - Password verification completed two-factor auth");
+          localStorage.setItem("doge_security_unlocked", "true");
+          setIsAuthenticated(true);
+        }
+      }
+      
+      // Special handling for PIN verified in two-factor mode
+      if (e.key === "doge_pin_verified" && e.newValue === "true") {
+        const isPwVerified = localStorage.getItem("doge_password_verified") === "true";
+        const isTwoFactorAuth = localStorage.getItem("doge_test_auth_type") === "two_factor";
+        
+        if (isTwoFactorAuth && isPwVerified) {
+          console.log("DEBUG: StorageEvent - PIN verification completed two-factor auth");
+          localStorage.setItem("doge_security_unlocked", "true");
+          setIsAuthenticated(true);
+        }
       }
     };
     
