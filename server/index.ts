@@ -98,17 +98,15 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Use port 5000 which is specifically handled by Replit's webview
+  // Use port 5000 as a fallback for Replit
   const PORT = 5000;
 
   // Simple server startup function
   async function startServer() {
-    // Listen on all interfaces (0.0.0.0) to ensure Replit's webview can access it
-    server.listen(PORT, "0.0.0.0", () => {
-      log(`serving on port ${PORT}`);
-      console.log(`Server running at http://0.0.0.0:${PORT}/`);
-      console.log(`REPLIT_DOMAINS: ${process.env.REPLIT_DOMAINS || 'not defined'}`);
-      console.log(`✅ Server startup completed, listening on port ${PORT}`);
+    // Standard Node.js server listening setup
+    server.listen(PORT, () => {
+      log(`Server running on port ${PORT}`);
+      console.log(`✅ Server started at http://localhost:${PORT}`);
     });
 
     server.on('error', (error: any) => {
