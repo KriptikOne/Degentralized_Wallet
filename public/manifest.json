@@ -1,22 +1,16 @@
 {
-  "name": "Doge Wallet",
+  "name": "DogeWallet",
   "short_name": "DogeWallet",
-  "description": "A cutting-edge Dogecoin wallet application",
+  "description": "Your Dogecoin companion wallet",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f2a900",
-  "theme_color": "#f2a900",
+  "background_color": "#ffffff",
+  "theme_color": "#f7931a",
   "icons": [
     {
-      "src": "/icon.png",
+      "src": "/DogeWallet_icon.png",
       "sizes": "512x512",
       "type": "image/png"
-    },
-    {
-      "src": "/apple-touch-icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }
