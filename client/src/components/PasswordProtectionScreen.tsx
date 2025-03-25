@@ -27,7 +27,7 @@ export function PasswordProtectionScreen({
   onUnlock, 
   onCancel,
   reason = "startup",
-  initialTab
+  initialTab = "password"
 }: PasswordProtectionScreenProps) {
   const [settings, setSettings] = useState<SecuritySettings | null>(null);
   const [password, setPassword] = useState("");
@@ -279,10 +279,26 @@ export function PasswordProtectionScreen({
         description: `Unlocked with test credentials (${credentialDesc}) in ${isTestMode ? 'test' : 'demo'} mode.`,
       });
       
-      // Set all required flags for complete authentication
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_password_verified", "true");
-      localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
+      // Check if this is a two-factor test
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      
+      if (testAuthType === "two_factor") {
+        // For two-factor test, only verify password but don't bypass PIN
+        localStorage.setItem("doge_password_verified", "true");
+        console.log("DEBUG: Two-factor test - verified password only");
+        
+        // Check if PIN is also verified
+        if (localStorage.getItem("doge_pin_verified") === "true") {
+          // Both factors are verified, set security unlocked
+          localStorage.setItem("doge_security_unlocked", "true");
+          console.log("DEBUG: Two-factor test - both factors verified, unlocking");
+        }
+      } else {
+        // For other tests, set all auth flags
+        localStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_password_verified", "true");
+        localStorage.setItem("doge_pin_verified", "true"); // Also verify PIN to bypass dual-auth
+      }
       localStorage.setItem("doge_logged_in", "true");
       
       // Update verification state
@@ -397,10 +413,26 @@ export function PasswordProtectionScreen({
         description: `Unlocked with test PIN (${credentialDesc}) in ${isTestMode ? 'test' : 'demo'} mode.`,
       });
       
-      // Set all required flags for complete authentication
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_pin_verified", "true");
-      localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
+      // Check if this is a two-factor test
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      
+      if (testAuthType === "two_factor") {
+        // For two-factor test, only verify PIN but don't bypass password
+        localStorage.setItem("doge_pin_verified", "true");
+        console.log("DEBUG: Two-factor test - verified PIN only");
+        
+        // Check if password is also verified
+        if (localStorage.getItem("doge_password_verified") === "true") {
+          // Both factors are verified, set security unlocked
+          localStorage.setItem("doge_security_unlocked", "true");
+          console.log("DEBUG: Two-factor test - both factors verified, unlocking");
+        }
+      } else {
+        // For other tests, set all auth flags
+        localStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_pin_verified", "true");
+        localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
+      }
       localStorage.setItem("doge_logged_in", "true");
       
       // Update verification state

@@ -486,9 +486,24 @@ function App() {
                   if (testAuthType === "two_factor") {
                     console.log("Auth Debug - Rendering: Password Protection Screen (Two-Factor Test)");
                     
+                    // Update security settings in localStorage for two-factor test
+                    const twoFactorTestSettings = {
+                      passwordProtection: true,
+                      password: "DOGECOIN", // Test password
+                      pinProtection: true,
+                      pin: "4269", // Test PIN
+                      requireOnStartup: true,
+                      inactivityTimeout: 15
+                    };
+                    localStorage.setItem('doge_security_settings', JSON.stringify(twoFactorTestSettings));
+                    
                     // Makes sure both password and PIN protection are enabled for the test
                     localStorage.setItem('doge_password_protection_enabled', 'true');
                     localStorage.setItem('doge_pin_protection_enabled', 'true');
+                    
+                    // Clear verification flags for fresh two-factor test
+                    localStorage.removeItem('doge_password_verified');
+                    localStorage.removeItem('doge_pin_verified');
                     
                     // Directly render the password protection screen for two-factor test
                     return (
@@ -500,6 +515,16 @@ function App() {
                   } 
                   else if (testAuthType === "pin") {
                     console.log("Auth Debug - Rendering: PIN Protection Screen (PIN Test)");
+                    
+                    // Update security settings in localStorage for PIN test
+                    const pinTestSettings = {
+                      passwordProtection: false,
+                      pinProtection: true,
+                      pin: "4269", // Test PIN
+                      requireOnStartup: true,
+                      inactivityTimeout: 15
+                    };
+                    localStorage.setItem('doge_security_settings', JSON.stringify(pinTestSettings));
                     
                     // Makes sure only PIN protection is enabled for the test
                     localStorage.setItem('doge_password_protection_enabled', 'false');
@@ -518,7 +543,17 @@ function App() {
                     );
                   }
                   else if (testAuthType === "password") {
-                    console.log("Auth Debug - Rendering: Password Protection Screen (Password Test)");
+                    console.log("Auth Debug - Rendering: LoginScreen (Password Test)");
+                    
+                    // Update security settings in localStorage for password test
+                    const passwordTestSettings = {
+                      passwordProtection: true,
+                      password: "DOGECOIN", // Test password
+                      pinProtection: false,
+                      requireOnStartup: true,
+                      inactivityTimeout: 15
+                    };
+                    localStorage.setItem('doge_security_settings', JSON.stringify(passwordTestSettings));
                     
                     // Makes sure only password protection is enabled for the test
                     localStorage.setItem('doge_password_protection_enabled', 'true');
@@ -527,12 +562,11 @@ function App() {
                     // Set PIN as verified since we're testing password only
                     localStorage.setItem('doge_pin_verified', 'true');
                     
-                    // Directly render the password protection screen
+                    // Use LoginScreen component instead of PasswordProtectionScreen for password test
                     return (
-                      <PasswordProtectionScreen 
-                        onUnlock={handleUnlock}
-                        reason="password_test"
-                        initialTab="password"
+                      <LoginScreen 
+                        onLogin={handleUnlock}
+                        testMode={true}
                       />
                     );
                   }
