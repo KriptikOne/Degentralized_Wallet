@@ -115,7 +115,7 @@ export function PasswordProtectionScreen({
     if (testAuthType === "two_factor" && passwordVerified && pinVerified) {
       console.log("🔐 UNLOCK CONDITION MET: Both factors verified, unlocking wallet immediately");
       
-      // Set all security flags
+      // Set all security flags - CRITICAL: These must be set before calling onUnlock
       localStorage.setItem("doge_security_unlocked", "true");
       localStorage.setItem("doge_logged_in", "true");
       
@@ -125,18 +125,19 @@ export function PasswordProtectionScreen({
         description: "Both password and PIN verified successfully.",
       });
       
-      // Use small delay to ensure toast is visible before navigation
-      setTimeout(() => {
-        try {
-          // Call onUnlock to complete authentication and navigate
-          onUnlock();
-          console.log("🔓 Auto-unlock executed successfully");
-        } catch (error) {
-          console.error("❌ ERROR: Failed during auto-unlock:", error);
-        }
-      }, 100);
-      
-      return true;
+      // Use SYNCHRONOUS execution to ensure flags are properly set
+      // before any potential component refresh or remount
+      try {
+        // Call onUnlock to complete authentication and navigate
+        console.log("🔓 Direct execution of onUnlock");
+        onUnlock();
+        console.log("🔓 Auto-unlock executed successfully");
+        return true;
+      } catch (error) {
+        console.error("❌ ERROR: Failed during auto-unlock:", error);
+        // Even if there's an error, we've already set the security flags
+        return true;
+      }
     }
     
     return false;
