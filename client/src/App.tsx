@@ -347,21 +347,46 @@ function App() {
     
     const autoLockCleanup = startAutoLockTimer();
     
-    // Listen for logout events
-    const handleLogout = (e: StorageEvent) => {
+    // Listen for logout and authentication events
+    const handleStorageEvents = (e: StorageEvent) => {
+      // Handle logout
       if (e.key === "doge_logged_in" && e.newValue === "false") {
         setIsLoggedIn(false);
         setIsAuthenticated(false);
       }
+      
+      // Handle auth timestamp event for two-factor authentication
+      if (e.key === "doge_auth_timestamp") {
+        console.log("DEBUG: Received auth_timestamp event in App component");
+        
+        // Check if we have both factors verified
+        const isPwVerified = localStorage.getItem("doge_password_verified") === "true";
+        const isPinVerified = localStorage.getItem("doge_pin_verified") === "true";
+        const isTwoFactorAuth = localStorage.getItem("doge_test_auth_type") === "two_factor";
+        
+        if (isTwoFactorAuth && isPwVerified && isPinVerified) {
+          console.log("DEBUG: Both factors verified in two-factor test mode");
+          
+          // Set security unlocked flag
+          localStorage.setItem("doge_security_unlocked", "true");
+          setIsAuthenticated(true);
+        }
+      }
+      
+      // Handle direct security unlocked updates
+      if (e.key === "doge_security_unlocked" && e.newValue === "true") {
+        console.log("DEBUG: Security unlocked event received");
+        setIsAuthenticated(true);
+      }
     };
     
-    window.addEventListener("storage", handleLogout);
+    window.addEventListener("storage", handleStorageEvents);
     
     // Clean up on unmount
     return () => {
       rateService.cleanup();
       if (autoLockCleanup) autoLockCleanup();
-      window.removeEventListener("storage", handleLogout);
+      window.removeEventListener("storage", handleStorageEvents);
     };
   }, [isLoggedIn, isAuthenticated, requiresAuth]);
   

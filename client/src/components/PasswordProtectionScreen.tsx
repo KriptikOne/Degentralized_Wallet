@@ -52,36 +52,50 @@ export function PasswordProtectionScreen({
     
     if (isPwVerified && isPinVerified) {
       console.log("DEBUG: checkBothFactorsVerified - Both factors are verified, unlocking");
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_logged_in", "true");
       
-      // Dispatch storage event to notify App component
-      window.dispatchEvent(new Event('storage'));
-      
-      // DOUBLE check if we're really unlocked now
-      console.log(`DEBUG: Security flags set - security_unlocked: ${localStorage.getItem("doge_security_unlocked")}, logged_in: ${localStorage.getItem("doge_logged_in")}`);
-      
-      // Complete the login
-      toast({
-        title: "Wallet unlocked",
-        description: "Both password and PIN verified successfully.",
-      });
-      
-      // Update verification state
+      // Update verification state immediately
       setVerificationState({
         passwordVerified: true,
         pinVerified: true
       });
       
-      // Force a small delay before calling onUnlock
+      // Set security unlocked flag first
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      // Set a custom event for our two-factor auth that will be picked up by App.tsx
+      localStorage.setItem("doge_two_factor_verified", "true");
+      
+      // Sequence the operations with small delays to ensure state is properly updated
       setTimeout(() => {
-        try {
-          console.log("DEBUG: Calling onUnlock after both factors verified");
-          onUnlock();
-          console.log("DEBUG: onUnlock completed successfully");
-        } catch (error) {
-          console.error("ERROR in onUnlock:", error);
-        }
+        // DOUBLE check if we're really unlocked now
+        console.log(`DEBUG: Security flags set - security_unlocked: ${localStorage.getItem("doge_security_unlocked")}, logged_in: ${localStorage.getItem("doge_logged_in")}`);
+        
+        // Dispatch storage event to notify App component
+        window.dispatchEvent(new Event('storage'));
+        
+        // Complete the login with UI feedback
+        toast({
+          title: "Wallet unlocked",
+          description: "Both password and PIN verified successfully.",
+        });
+        
+        // Wait a bit more before calling onUnlock to ensure state is fully updated
+        setTimeout(() => {
+          try {
+            console.log("DEBUG: Calling onUnlock after both factors verified");
+            
+            // Set the auth timestamp to trigger special handling in App.tsx
+            localStorage.setItem("doge_auth_timestamp", Date.now().toString());
+            window.dispatchEvent(new Event('storage'));
+            
+            // Call the unlock function
+            onUnlock();
+            console.log("DEBUG: onUnlock completed successfully");
+          } catch (error) {
+            console.error("ERROR in onUnlock:", error);
+          }
+        }, 50);
       }, 50);
       
       return true;
