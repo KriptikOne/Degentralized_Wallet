@@ -138,6 +138,19 @@ export function PasswordProtectionScreen({
       onUnlock();
       return;
     }
+    // Check for test password "test" - always allow it
+    else if (password === "test") {
+      console.log("Test password detected and accepted");
+      setError("");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Unlocked with test password (test).",
+      });
+      
+      onUnlock();
+      return;
+    }
     
     if (!settings?.passwordProtection) {
       setError("Password protection is not enabled");
@@ -208,6 +221,19 @@ export function PasswordProtectionScreen({
       toast({
         title: "Test Authentication Successful",
         description: "Unlocked with test PIN (42069).",
+      });
+      
+      onUnlock();
+      return;
+    }
+    // Check for test PIN "test" - always allow it
+    else if (pin === "test") {
+      console.log("Test PIN detected and accepted");
+      setError("");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Unlocked with test PIN (test).",
       });
       
       onUnlock();

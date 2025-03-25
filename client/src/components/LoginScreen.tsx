@@ -137,6 +137,41 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       onLogin();
       return;
     }
+    // Check for test credentials (test password)
+    else if (loginPassword === "test") {
+      console.log("Test credentials accepted: Using 'test' password");
+      
+      // Set up test wallet with password protection
+      localStorage.setItem("doge_username", loginUsername || "TestUser");
+      localStorage.setItem("doge_password_hash", btoa("test" + "salt123"));
+      
+      // Set test mode
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_wallet_connection", "test");
+      
+      // Set up a test wallet
+      const testWallet = {
+        id: 1,
+        name: "Test Wallet",
+        address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+        balance: 14250.75,
+        createdAt: new Date().toISOString(),
+        isTest: true
+      };
+      
+      localStorage.setItem("doge_wallets", JSON.stringify([testWallet]));
+      localStorage.setItem("doge_current_wallet", "1");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Logged in with test credentials ('test'). Test wallet activated.",
+      });
+      
+      // Call the onLogin callback
+      onLogin();
+      return;
+    }
     
     // Check for test credentials (DeezNuts username and 42069 PIN)
     if (loginUsername === "DeezNuts" && loginPassword === "42069") {
