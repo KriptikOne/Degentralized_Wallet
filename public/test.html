@@ -1,17 +1,337 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>DogeWallet Test Page</title>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Replit Mobile Diagnostics</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', 'Roboto', sans-serif;
+      line-height: 1.6;
+      margin: 0;
+      padding: 20px;
+      background-color: #f5f5f5;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #ba9f33;
+      margin-top: 0;
+    }
+    .card {
+      border: 1px solid #eee;
+      border-radius: 4px;
+      padding: 15px;
+      margin-bottom: 15px;
+      background-color: #f9f9f9;
+    }
+    .test-item {
+      margin-bottom: 10px;
+      padding: 10px;
+      border-radius: 4px;
+    }
+    .success {
+      background-color: #e6f7e6;
+      border-left: 4px solid #28a745;
+    }
+    .warning {
+      background-color: #fff3cd;
+      border-left: 4px solid #ffc107;
+    }
+    .error {
+      background-color: #f8d7da;
+      border-left: 4px solid #dc3545;
+    }
+    button {
+      background-color: #ba9f33;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      cursor: pointer;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #a28c2d;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 15px;
+    }
+    table, th, td {
+      border: 1px solid #ddd;
+    }
+    th, td {
+      padding: 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    pre {
+      background-color: #f6f8fa;
+      padding: 10px;
+      border-radius: 5px;
+      overflow-x: auto;
+      font-size: 14px;
+    }
+    .loader {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #ba9f33;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      animation: spin 2s linear infinite;
+      display: inline-block;
+      margin-left: 10px;
+      vertical-align: middle;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 <body>
-  <h1>DogeWallet Test Page</h1>
-  <p>If you can see this, the server is working properly!</p>
-  <p>Time: <span id="current-time"></span></p>
-  
+  <div class="container">
+    <h1>Replit Mobile Diagnostics</h1>
+    <p>This page runs tests to detect issues with the Replit Mobile environment</p>
+    
+    <div class="card">
+      <h2>Browser Information</h2>
+      <div id="browser-info"></div>
+    </div>
+
+    <div class="card">
+      <h2>Headers & Protocol</h2>
+      <div id="headers-info"></div>
+    </div>
+
+    <div class="card">
+      <h2>Connection Tests</h2>
+      <button id="run-tests">Run Tests</button>
+      <div id="test-results"></div>
+    </div>
+
+    <div class="card">
+      <h2>Recommendations</h2>
+      <div id="recommendations"></div>
+    </div>
+
+    <p>
+      <a href="/mobile-entry.html">Back to Mobile Entry</a> | 
+      <a href="/">Back to Main App</a> | 
+      <a href="/text/">Text Mode</a>
+    </p>
+  </div>
+
   <script>
-    document.getElementById('current-time').textContent = new Date().toISOString();
+    function updateResult(text) {
+      const resultElement = document.getElementById('result');
+      if (resultElement) {
+        resultElement.textContent = text;
+      }
+    }
+
+    async function testHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        updateResult(JSON.stringify(data, null, 2));
+      } catch (err) {
+        updateResult('Error: ' + err.message);
+      }
+    }
+
+    async function testSSLCheck() {
+      try {
+        const res = await fetch('/api/ssl-check');
+        const data = await res.json();
+        updateResult(JSON.stringify(data, null, 2));
+      } catch (err) {
+        updateResult('Error: ' + err.message);
+      }
+    }
+
+    async function testReplitCheck() {
+      try {
+        const res = await fetch('/replit-check?format=json');
+        const data = await res.json();
+        updateResult(JSON.stringify(data, null, 2));
+      } catch (err) {
+        updateResult('Error: ' + err.message);
+      }
+    }
+
+    async function testReactApp() {
+      try {
+        const res = await fetch('/');
+        const html = await res.text();
+        const isReact = html.includes('react') || html.includes('React');
+        updateResult(
+          'React App Test: ' + (isReact ? 'Detected React' : 'No React detected') + 
+          '\n\nStatus: ' + res.status + ' ' + res.statusText +
+          '\n\nFirst 500 chars of response:\n' + html.substring(0, 500)
+        );
+      } catch (err) {
+        updateResult('Error: ' + err.message);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      // Display browser information
+      const browserInfoDiv = document.getElementById('browser-info');
+      browserInfoDiv.innerHTML = `
+        <table>
+          <tr>
+            <th>User Agent</th>
+            <td>${navigator.userAgent}</td>
+          </tr>
+          <tr>
+            <th>Platform</th>
+            <td>${navigator.platform}</td>
+          </tr>
+          <tr>
+            <th>Language</th>
+            <td>${navigator.language}</td>
+          </tr>
+          <tr>
+            <th>Window Size</th>
+            <td>${window.innerWidth} x ${window.innerHeight}</td>
+          </tr>
+          <tr>
+            <th>Replit Webview</th>
+            <td>${navigator.userAgent.includes('Replit') ? 'Yes' : 'No'}</td>
+          </tr>
+        </table>
+      `;
+
+      // Get headers and protocol information
+      fetch('/api/debug')
+        .then(response => response.json())
+        .then(data => {
+          const headersInfoDiv = document.getElementById('headers-info');
+          headersInfoDiv.innerHTML = `
+            <table>
+              <tr>
+                <th>Protocol</th>
+                <td>${data.protocol || 'Unknown'}</td>
+              </tr>
+              <tr>
+                <th>Host</th>
+                <td>${data.host || 'Unknown'}</td>
+              </tr>
+              <tr>
+                <th>Is Replit Domain</th>
+                <td>${data.isReplitDomain ? 'Yes' : 'No'}</td>
+              </tr>
+              <tr>
+                <th>Is Replit Webview</th>
+                <td>${data.isReplitWebview ? 'Yes' : 'No'}</td>
+              </tr>
+            </table>
+            <h3>Headers</h3>
+            <pre>${JSON.stringify(data.headers, null, 2)}</pre>
+          `;
+        })
+        .catch(error => {
+          const headersInfoDiv = document.getElementById('headers-info');
+          headersInfoDiv.innerHTML = `<div class="error">Error fetching headers: ${error.message}</div>`;
+        });
+
+      // Run tests button
+      document.getElementById('run-tests').addEventListener('click', function() {
+        const testResultsDiv = document.getElementById('test-results');
+        const recommendationsDiv = document.getElementById('recommendations');
+        
+        testResultsDiv.innerHTML = '<div class="loader"></div> Running tests...';
+        recommendationsDiv.innerHTML = '';
+        
+        // Array of tests to run
+        const tests = [
+          { name: 'API Access', url: '/api/health', success: (data) => data.status === 'ok' },
+          { name: 'HTTPS Redirect Test', url: '/api/ssl-check', success: (data) => true },
+          { name: 'Static Asset Loading', url: '/doge-logo.svg', success: () => true, isImage: true },
+          { name: 'Cookie Test', url: '/api/cookie-test', success: (data) => data.cookiesEnabled }
+        ];
+        
+        // Run all tests
+        Promise.all(tests.map(test => {
+          return fetch(test.url)
+            .then(response => {
+              if (!response.ok) {
+                throw new Error(`Status: ${response.status}`);
+              }
+              return test.isImage ? { success: true } : response.json();
+            })
+            .then(data => ({
+              name: test.name,
+              status: test.success(data) ? 'success' : 'warning',
+              message: data.message || 'Test completed successfully'
+            }))
+            .catch(error => ({
+              name: test.name,
+              status: 'error',
+              message: error.message
+            }));
+        }))
+        .then(results => {
+          // Display test results
+          testResultsDiv.innerHTML = '';
+          results.forEach(result => {
+            const resultElement = document.createElement('div');
+            resultElement.className = `test-item ${result.status}`;
+            resultElement.innerHTML = `
+              <strong>${result.name}:</strong> ${result.message}
+            `;
+            testResultsDiv.appendChild(resultElement);
+          });
+          
+          // Generate recommendations based on test results
+          const errors = results.filter(r => r.status === 'error').length;
+          const warnings = results.filter(r => r.status === 'warning').length;
+          
+          if (errors > 0) {
+            recommendationsDiv.innerHTML = `
+              <div class="error">
+                <p><strong>There are ${errors} errors:</strong></p>
+                <p>The Replit mobile webview has known SSL certificate issues. We recommend using one of these options:</p>
+                <ol>
+                  <li>Use <a href="/text/">Text Mode</a> for the most compatible experience</li>
+                  <li>Try <a href="/?mode=http">HTTP Mode</a> which may bypass SSL issues</li>
+                  <li>Use <a href="/?bypass=true">Bypass Mode</a> which attempts to work around certificate validation</li>
+                </ol>
+              </div>
+            `;
+          } else if (warnings > 0) {
+            recommendationsDiv.innerHTML = `
+              <div class="warning">
+                <p><strong>There are ${warnings} warnings.</strong></p>
+                <p>Some features may not work correctly. Try <a href="/text/">Text Mode</a> if you encounter problems.</p>
+              </div>
+            `;
+          } else {
+            recommendationsDiv.innerHTML = `
+              <div class="success">
+                <p><strong>All tests passed!</strong></p>
+                <p>You can safely use <a href="/">the full application</a>.</p>
+              </div>
+            `;
+          }
+        })
+        .catch(error => {
+          testResultsDiv.innerHTML = `<div class="error">Error running tests: ${error.message}</div>`;
+        });
+      });
+    });
   </script>
 </body>
 </html>

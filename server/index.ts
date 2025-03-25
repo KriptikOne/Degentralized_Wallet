@@ -98,22 +98,19 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Use port 5000 as a fallback for Replit
-  const PORT = 5000;
+  // Use port 3000 - standard for most Node applications
+  const PORT = 3000;
 
   // Simple server startup function
   async function startServer() {
-    // Standard Node.js server listening setup
     server.listen(PORT, () => {
-      log(`Server running on port ${PORT}`);
-      console.log(`✅ Server started at http://localhost:${PORT}`);
+      log(`serving on port ${PORT}`);
+      console.log(`Server running at http://localhost:${PORT}/`);
+      console.log(`✅ Server startup completed, listening on port ${PORT}`);
     });
 
     server.on('error', (error: any) => {
       console.error(`❌ Server error: ${error.message}`);
-      if (error.code === 'EADDRINUSE') {
-        console.error(`Port ${PORT} is already in use. Please stop any other servers or try changing PORT environment variable.`);
-      }
       process.exit(1);
     });
   }
