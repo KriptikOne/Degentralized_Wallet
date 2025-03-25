@@ -98,19 +98,24 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Use port 3000 - standard for most Node applications
-  const PORT = 3000;
+  // Use port 5000 which is specifically handled by Replit's webview
+  const PORT = 5000;
 
   // Simple server startup function
   async function startServer() {
-    server.listen(PORT, () => {
+    // Listen on all interfaces (0.0.0.0) to ensure Replit's webview can access it
+    server.listen(PORT, "0.0.0.0", () => {
       log(`serving on port ${PORT}`);
-      console.log(`Server running at http://localhost:${PORT}/`);
+      console.log(`Server running at http://0.0.0.0:${PORT}/`);
+      console.log(`REPLIT_DOMAINS: ${process.env.REPLIT_DOMAINS || 'not defined'}`);
       console.log(`✅ Server startup completed, listening on port ${PORT}`);
     });
 
     server.on('error', (error: any) => {
       console.error(`❌ Server error: ${error.message}`);
+      if (error.code === 'EADDRINUSE') {
+        console.error(`Port ${PORT} is already in use. Please stop any other servers or try changing PORT environment variable.`);
+      }
       process.exit(1);
     });
   }
