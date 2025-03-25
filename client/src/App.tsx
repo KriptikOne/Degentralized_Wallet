@@ -472,26 +472,69 @@ function App() {
                 const isTestMode = localStorage.getItem("doge_test_mode") === "true";
                 const testAuthType = localStorage.getItem("doge_test_auth_type");
                 
-                // Special handling for two-factor authentication test
-                if (isTestMode && testAuthType === "two_factor") {
-                  console.log("Auth Debug - Rendering: Password Protection Screen (Two-Factor Test)");
-                  
-                  // Makes sure both password and PIN protection are enabled for the test
-                  localStorage.setItem('doge_password_protection_enabled', 'true');
-                  localStorage.setItem('doge_pin_protection_enabled', 'true');
-                  
-                  // Important: Clear any existing verification state for a fresh test
-                  localStorage.removeItem('doge_password_verified');
-                  localStorage.removeItem('doge_pin_verified');
-                  localStorage.removeItem('doge_security_unlocked');
-                  
-                  // Directly render the password protection screen for two-factor test
-                  return (
-                    <PasswordProtectionScreen 
-                      onUnlock={handleUnlock}
-                      reason="two_factor_test"
-                    />
-                  );
+                // Special handling for test authentication modes
+                if (isTestMode) {
+                  // Handle different test auth types
+                  if (testAuthType === "two_factor") {
+                    console.log("Auth Debug - Rendering: Password Protection Screen (Two-Factor Test)");
+                    
+                    // Makes sure both password and PIN protection are enabled for the test
+                    localStorage.setItem('doge_password_protection_enabled', 'true');
+                    localStorage.setItem('doge_pin_protection_enabled', 'true');
+                    
+                    // Important: Clear any existing verification state for a fresh test
+                    localStorage.removeItem('doge_password_verified');
+                    localStorage.removeItem('doge_pin_verified');
+                    localStorage.removeItem('doge_security_unlocked');
+                    
+                    // Directly render the password protection screen for two-factor test
+                    return (
+                      <PasswordProtectionScreen 
+                        onUnlock={handleUnlock}
+                        reason="two_factor_test"
+                      />
+                    );
+                  } 
+                  else if (testAuthType === "pin") {
+                    console.log("Auth Debug - Rendering: Password Protection Screen (PIN Test)");
+                    
+                    // Makes sure only PIN protection is enabled for the test
+                    localStorage.setItem('doge_password_protection_enabled', 'false');
+                    localStorage.setItem('doge_pin_protection_enabled', 'true');
+                    
+                    // Clear any existing verification state for a fresh test
+                    localStorage.removeItem('doge_password_verified');
+                    localStorage.removeItem('doge_pin_verified');
+                    localStorage.removeItem('doge_security_unlocked');
+                    
+                    // Directly render the password protection screen for PIN test
+                    return (
+                      <PasswordProtectionScreen 
+                        onUnlock={handleUnlock}
+                        reason="pin_test"
+                      />
+                    );
+                  }
+                  else if (testAuthType === "password") {
+                    console.log("Auth Debug - Rendering: Password Protection Screen (Password Test)");
+                    
+                    // Makes sure only password protection is enabled for the test
+                    localStorage.setItem('doge_password_protection_enabled', 'true');
+                    localStorage.setItem('doge_pin_protection_enabled', 'false');
+                    
+                    // Clear any existing verification state for a fresh test
+                    localStorage.removeItem('doge_password_verified');
+                    localStorage.removeItem('doge_pin_verified');
+                    localStorage.removeItem('doge_security_unlocked');
+                    
+                    // Directly render the password protection screen for password test
+                    return (
+                      <PasswordProtectionScreen 
+                        onUnlock={handleUnlock}
+                        reason="password_test"
+                      />
+                    );
+                  }
                 }
                 
                 console.log("Auth Debug - Rendering: Password Protection Screen");

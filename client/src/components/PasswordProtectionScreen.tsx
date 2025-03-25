@@ -9,7 +9,7 @@ import { Shield, Eye, EyeOff, Clock, Lock } from "lucide-react";
 interface PasswordProtectionScreenProps {
   onUnlock: () => void;
   onCancel?: () => void;
-  reason?: "startup" | "timeout" | "transaction" | "sensitive" | "two_factor_test";
+  reason?: "startup" | "timeout" | "transaction" | "sensitive" | "two_factor_test" | "pin_test" | "password_test";
 }
 
 interface SecuritySettings {
@@ -52,7 +52,7 @@ export function PasswordProtectionScreen({
       console.log(`DEBUG: PasswordProtectionScreen loaded in test mode: ${testAuthType}`);
     }
     
-    // Special handling for two_factor_test reason
+    // Special handling for test reasons
     if (reason === "two_factor_test") {
       console.log("DEBUG: Two-factor test reason detected, enabling special handling");
       localStorage.setItem("doge_test_mode", "true");
@@ -76,6 +76,62 @@ export function PasswordProtectionScreen({
       localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
       
       console.log("DEBUG: Updated security settings for two-factor test");
+    }
+    // Special handling for PIN-only test
+    else if (reason === "pin_test") {
+      console.log("DEBUG: PIN-only test reason detected, enabling special handling");
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_test_auth_type", "pin");
+      
+      // Clear any previous auth states to ensure a fresh test
+      localStorage.removeItem("doge_security_unlocked");
+      localStorage.removeItem("doge_password_verified");
+      localStorage.removeItem("doge_pin_verified");
+      
+      // Make sure we have only PIN protection enabled
+      const securitySettings = {
+        passwordProtection: false,
+        pinProtection: true,
+        password: "",
+        pin: "4269",
+        requireOnStartup: true,
+        autoLock: true,
+        inactivityTimeout: 15
+      };
+      localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      
+      // Set active tab to PIN for this test
+      setActiveTab("pin");
+      
+      console.log("DEBUG: Updated security settings for PIN-only test");
+    }
+    // Special handling for password-only test
+    else if (reason === "password_test") {
+      console.log("DEBUG: Password-only test reason detected, enabling special handling");
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_test_auth_type", "password");
+      
+      // Clear any previous auth states to ensure a fresh test
+      localStorage.removeItem("doge_security_unlocked");
+      localStorage.removeItem("doge_password_verified");
+      localStorage.removeItem("doge_pin_verified");
+      
+      // Make sure we have only password protection enabled
+      const securitySettings = {
+        passwordProtection: true,
+        pinProtection: false,
+        password: "DOGECOIN",
+        pin: "",
+        requireOnStartup: true,
+        autoLock: true,
+        inactivityTimeout: 15
+      };
+      localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      
+      // Set active tab to password for this test
+      setActiveTab("password");
+      
+      console.log("DEBUG: Updated security settings for password-only test");
     }
     
     // Get updated test mode values (may have been set above)
