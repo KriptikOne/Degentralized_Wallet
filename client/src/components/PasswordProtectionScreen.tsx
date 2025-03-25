@@ -10,6 +10,7 @@ interface PasswordProtectionScreenProps {
   onUnlock: () => void;
   onCancel?: () => void;
   reason?: "startup" | "timeout" | "transaction" | "sensitive" | "two_factor_test" | "pin_test" | "password_test";
+  initialTab?: "password" | "pin"; // New prop to control which tab is initially active
 }
 
 interface SecuritySettings {
@@ -25,7 +26,8 @@ interface SecuritySettings {
 export function PasswordProtectionScreen({ 
   onUnlock, 
   onCancel,
-  reason = "startup" 
+  reason = "startup",
+  initialTab
 }: PasswordProtectionScreenProps) {
   const [settings, setSettings] = useState<SecuritySettings | null>(null);
   const [password, setPassword] = useState("");

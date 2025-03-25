@@ -472,8 +472,16 @@ function App() {
                 const isTestMode = localStorage.getItem("doge_test_mode") === "true";
                 const testAuthType = localStorage.getItem("doge_test_auth_type");
                 
-                // Special handling for test authentication modes
+                // Simplified handling for test authentication modes
                 if (isTestMode) {
+                  // Clear any existing verification state for a fresh test for all test types
+                  localStorage.removeItem('doge_password_verified');
+                  localStorage.removeItem('doge_pin_verified');
+                  localStorage.removeItem('doge_security_unlocked');
+                  
+                  // Set the logged in flag for all test types to ensure we don't show login screen
+                  localStorage.setItem('doge_logged_in', 'true');
+                  
                   // Handle different test auth types
                   if (testAuthType === "two_factor") {
                     console.log("Auth Debug - Rendering: Password Protection Screen (Two-Factor Test)");
@@ -481,11 +489,6 @@ function App() {
                     // Makes sure both password and PIN protection are enabled for the test
                     localStorage.setItem('doge_password_protection_enabled', 'true');
                     localStorage.setItem('doge_pin_protection_enabled', 'true');
-                    
-                    // Important: Clear any existing verification state for a fresh test
-                    localStorage.removeItem('doge_password_verified');
-                    localStorage.removeItem('doge_pin_verified');
-                    localStorage.removeItem('doge_security_unlocked');
                     
                     // Directly render the password protection screen for two-factor test
                     return (
@@ -496,22 +499,21 @@ function App() {
                     );
                   } 
                   else if (testAuthType === "pin") {
-                    console.log("Auth Debug - Rendering: Password Protection Screen (PIN Test)");
+                    console.log("Auth Debug - Rendering: PIN Protection Screen (PIN Test)");
                     
                     // Makes sure only PIN protection is enabled for the test
                     localStorage.setItem('doge_password_protection_enabled', 'false');
                     localStorage.setItem('doge_pin_protection_enabled', 'true');
                     
-                    // Clear any existing verification state for a fresh test
-                    localStorage.removeItem('doge_password_verified');
-                    localStorage.removeItem('doge_pin_verified');
-                    localStorage.removeItem('doge_security_unlocked');
+                    // Set password as verified since we're testing PIN only
+                    localStorage.setItem('doge_password_verified', 'true');
                     
-                    // Directly render the password protection screen for PIN test
+                    // Directly render the password protection screen in PIN mode
                     return (
                       <PasswordProtectionScreen 
                         onUnlock={handleUnlock}
                         reason="pin_test"
+                        initialTab="pin"
                       />
                     );
                   }
@@ -522,16 +524,15 @@ function App() {
                     localStorage.setItem('doge_password_protection_enabled', 'true');
                     localStorage.setItem('doge_pin_protection_enabled', 'false');
                     
-                    // Clear any existing verification state for a fresh test
-                    localStorage.removeItem('doge_password_verified');
-                    localStorage.removeItem('doge_pin_verified');
-                    localStorage.removeItem('doge_security_unlocked');
+                    // Set PIN as verified since we're testing password only
+                    localStorage.setItem('doge_pin_verified', 'true');
                     
-                    // Directly render the password protection screen for password test
+                    // Directly render the password protection screen
                     return (
                       <PasswordProtectionScreen 
                         onUnlock={handleUnlock}
                         reason="password_test"
+                        initialTab="password"
                       />
                     );
                   }
