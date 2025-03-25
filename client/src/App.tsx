@@ -121,6 +121,26 @@ function App() {
       // First check if user has already been authenticated this session
       const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
       
+      // Also check if both factors are verified for two-factor auth
+      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+      const isTwoFactorAuth = localStorage.getItem("doge_test_auth_type") === "two_factor";
+      
+      // Special handling for two-factor auth - both factors must be verified
+      if (isTwoFactorAuth && passwordVerified && pinVerified) {
+        // Ensure security_unlocked is also set when both factors are verified
+        if (!securityUnlocked) {
+          console.log("DEBUG: App detected both factors verified but security_unlocked not set - fixing");
+          localStorage.setItem("doge_security_unlocked", "true");
+          // Force a refresh with the new security_unlocked state
+          setIsAuthenticated(true);
+        }
+        console.log("DEBUG: Both factors verified for two-factor test, setting authenticated to true");
+        localStorage.setItem("doge_security_unlocked", "true");
+        setIsAuthenticated(true);
+        return;
+      }
+      
       if (securityUnlocked) {
         console.log("DEBUG: Found doge_security_unlocked flag, setting authenticated to true");
         setIsAuthenticated(true);
@@ -129,21 +149,21 @@ function App() {
       
       // Check if we're in test mode
       const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-      const testAuthType = localStorage.getItem("doge_test_auth_type");
       
       // Clear verification state for fresh tests
       if (isTestMode) {
         // When starting a fresh test, clear any previous verification flags
         // except when explicitly testing two-factor authentication
-        if (testAuthType !== "two_factor") {
+        const currentAuthType = localStorage.getItem("doge_test_auth_type");
+        if (currentAuthType !== "two_factor") {
           localStorage.removeItem("doge_password_verified");
           localStorage.removeItem("doge_pin_verified");
         }
         
-        console.log(`DEBUG: In test mode with auth type: ${testAuthType}`);
+        console.log(`DEBUG: In test mode with auth type: ${currentAuthType}`);
         
         // Set explicit flag for two-factor tests if needed
-        if (testAuthType === "two_factor" || testAuthType === "2fa") {
+        if (currentAuthType === "two_factor" || currentAuthType === "2fa") {
           localStorage.setItem("doge_test_auth_type", "two_factor");
         }
         
