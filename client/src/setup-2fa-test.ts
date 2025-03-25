@@ -87,12 +87,6 @@ export function setupTwoFactorTest() {
   // This ensures we go directly to the protection screen instead of login first
   localStorage.setItem('doge_logged_in', 'true');
   
-  // IMPORTANT: Also set wallets flag to indicate we have wallets
-  // This prevents the landing page from showing
-  localStorage.setItem('doge_has_wallets', 'true');
-  
-  console.log("DEBUG: Two-factor test - Wallet and login flags set");
-  
   console.log(`
 ✅ Two-factor authentication test setup complete!
 - Test username: ${testUsername}
@@ -193,12 +187,6 @@ export function setupPinTest() {
   // This ensures we go directly to the protection screen instead of login first
   localStorage.setItem('doge_logged_in', 'true');
   
-  // IMPORTANT: Also set wallets flag to indicate we have wallets
-  // This prevents the landing page from showing
-  localStorage.setItem('doge_has_wallets', 'true');
-  
-  console.log("DEBUG: PIN-only test - Wallet and login flags set");
-  
   console.log(`
 ✅ PIN-only authentication test setup complete!
 - Test username: ${testUsername}
@@ -297,12 +285,6 @@ export function setupPasswordTest() {
   // CRITICAL: Set logged in state but not authenticated
   // This ensures we go directly to the protection screen instead of login first
   localStorage.setItem('doge_logged_in', 'true');
-  
-  // IMPORTANT: Also set wallets flag to indicate we have wallets
-  // This prevents the landing page from showing
-  localStorage.setItem('doge_has_wallets', 'true');
-  
-  console.log("DEBUG: Password-only test - Wallet and login flags set");
   
   console.log(`
 ✅ Password-only authentication test setup complete!

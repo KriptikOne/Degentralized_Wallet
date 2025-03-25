@@ -147,13 +147,6 @@ function App() {
           localStorage.setItem("doge_test_auth_type", "two_factor");
         }
         
-        // Also make sure logged in flag is set for test modes to avoid showing login screen
-        if (!localStorage.getItem("doge_logged_in")) {
-          console.log("DEBUG: Setting logged in flag for test mode");
-          localStorage.setItem("doge_logged_in", "true");
-          setIsLoggedIn(true);
-        }
-        
         // For test mode, we always require authentication but respect the test type
         setRequiresAuth(true);
         return; // Further authentication logic will be handled in the PasswordProtectionScreen component
@@ -379,17 +372,8 @@ function App() {
   // Check if any wallets exist in local storage
   const hasWallets = () => {
     try {
-      // First check the explicit "doge_has_wallets" flag which is set during test setup
-      if (localStorage.getItem("doge_has_wallets") === "true") {
-        console.log("DEBUG: Using explicit doge_has_wallets flag");
-        return true;
-      }
-      
-      // Otherwise check the actual wallets array
       const wallets = localStorage.getItem("doge_wallets");
-      const hasActualWallets = wallets && JSON.parse(wallets).length > 0;
-      console.log("DEBUG: Using wallets array check, result:", hasActualWallets);
-      return hasActualWallets;
+      return wallets && JSON.parse(wallets).length > 0;
     } catch (error) {
       console.error("Error checking wallets:", error);
       return false;
@@ -474,9 +458,9 @@ function App() {
                     onEnableDemo={handleEnableDemo}
                   />
                 );
-              } else if (hasWallets() && !isLoggedIn && !localStorage.getItem("doge_test_mode")) {
+              } else if (hasWallets() && !isLoggedIn) {
                 console.log("Auth Debug - Rendering: Login Screen");
-                // Has wallets but not logged in and NOT in test mode - show login screen
+                // Has wallets but not logged in - show login screen
                 return (
                   <LoginScreen 
                     onLogin={handleLogin}
