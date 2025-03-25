@@ -35,6 +35,7 @@ export function PasswordProtectionScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState<string>("password");
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const { toast } = useToast();
 
   // State to track if both password and PIN have been verified
@@ -43,36 +44,97 @@ export function PasswordProtectionScreen({
     pinVerified: false
   });
   
+  useEffect(() => {
+    // This effect runs once on component mount to immediately check for verified state
+    const checkForExistingVerified = () => {
+      // ALWAYS read directly from localStorage for verification state
+      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      
+      console.log(`🔔 MOUNT CHECK: Password: ${passwordVerified}, PIN: ${pinVerified}, Auth Type: ${testAuthType}`);
+      
+      // Update our component state to match localStorage
+      setVerificationState({
+        passwordVerified,
+        pinVerified
+      });
+      
+      // If both password and PIN are already verified, unlock immediately
+      if (testAuthType === "two_factor" && passwordVerified && pinVerified) {
+        console.log("🔑 INITIAL CHECK: Both factors already verified - unlocking immediately");
+        
+        // Set security flags
+        localStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_logged_in", "true");
+        
+        // Small delay to ensure component is fully mounted before navigation
+        setTimeout(() => {
+          try {
+            // Call onUnlock right away
+            onUnlock();
+            console.log("🔓 Auto-unlock on mount successful");
+          } catch (error) {
+            console.error("ERROR: Failed to auto-unlock on mount:", error);
+          }
+        }, 50);
+      }
+      
+      // If one factor is verified, ensure we show the correct tab
+      else if (passwordVerified && !pinVerified && testAuthType === "two_factor") {
+        console.log("🔑 INITIAL CHECK: Password verified - showing PIN tab");
+        setActiveTab("pin");
+      }
+      else if (!passwordVerified && pinVerified && testAuthType === "two_factor") {
+        console.log("🔑 INITIAL CHECK: PIN verified - showing password tab");
+        setActiveTab("password");
+      }
+    };
+    
+    // Run the check on mount
+    checkForExistingVerified();
+  }, [onUnlock]); // onUnlock in dependency array to avoid warnings
+  
   // Helper function to check and complete authentication if both factors are verified
   const checkAndCompleteAuthentication = () => {
+    // Always read directly from localStorage to avoid any state synchronization issues
     const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
     const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    console.log(`DEBUG: Authentication status check - Password: ${passwordVerified}, PIN: ${pinVerified}, Auth Type: ${testAuthType}`);
+    console.log(`⚠️ AUTH CHECK: Password: ${passwordVerified}, PIN: ${pinVerified}, Auth Type: ${testAuthType}`);
     
     // Update local verification state to match localStorage values
+    // This ensures UI shows the correct verification state
     setVerificationState({
       passwordVerified: passwordVerified,
       pinVerified: pinVerified
     });
     
+    // Critical unlock condition - if both factors are verified in two-factor mode
     if (testAuthType === "two_factor" && passwordVerified && pinVerified) {
-      // Both factors are verified in two-factor mode, complete authentication
-      localStorage.setItem("doge_security_unlocked", "true");
-      console.log("DEBUG: Two-factor test - BOTH factors verified, authentication complete");
+      console.log("🔐 UNLOCK CONDITION MET: Both factors verified, unlocking wallet immediately");
       
+      // Set all security flags
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      // Show success message
       toast({
         title: "Two-Factor Authentication Complete",
         description: "Both password and PIN verified successfully.",
       });
       
-      try {
-        onUnlock();
-        console.log("DEBUG: onUnlock called successfully after two-factor verification");
-      } catch (error) {
-        console.error("ERROR calling onUnlock:", error);
-      }
+      // Use small delay to ensure toast is visible before navigation
+      setTimeout(() => {
+        try {
+          // Call onUnlock to complete authentication and navigate
+          onUnlock();
+          console.log("🔓 Auto-unlock executed successfully");
+        } catch (error) {
+          console.error("❌ ERROR: Failed during auto-unlock:", error);
+        }
+      }, 100);
       
       return true;
     }
@@ -477,12 +539,34 @@ export function PasswordProtectionScreen({
         localStorage.setItem("doge_pin_verified", "true");
         console.log("DEBUG: Two-factor test - verified PIN only");
         
-        // Check if both password and PIN are verified
-        if (checkAndCompleteAuthentication()) {
-          // Authentication completed in the helper function
-          console.log("DEBUG: Authentication completed via helper function after PIN verification");
+        // Get the current password verification state
+        const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+        
+        // If both password and PIN are now verified, unlock immediately
+        if (passwordVerified) {
+          console.log("🔑 BOTH FACTORS VERIFIED - Password was already verified, PIN just verified now");
+          localStorage.setItem("doge_security_unlocked", "true");
+          localStorage.setItem("doge_logged_in", "true");
+          
+          toast({
+            title: "Two-Factor Authentication Complete",
+            description: "Both password and PIN verified. Unlocking your wallet!",
+          });
+          
+          // Add small delay before redirecting
+          setTimeout(() => {
+            try {
+              onUnlock();
+              console.log("🔓 Auto-unlock successful after PIN verification completed second factor");
+            } catch (error) {
+              console.error("ERROR: Failed to auto-unlock:", error);
+            }
+          }, 100);
+          
           return;
-        } else {
+        } 
+        // Otherwise, just the PIN is verified, need password still
+        else {
           // Password not verified yet, switch to password tab
           setActiveTab("password");
           
@@ -615,9 +699,39 @@ export function PasswordProtectionScreen({
 
   // Handle tab changes - always check verification state when switching tabs
   const handleTabChange = (newTab: string) => {
-    // Always check our verification state from localStorage before switching tabs
-    checkAndCompleteAuthentication();
-    setActiveTab(newTab);
+    // Always read directly from localStorage to get the freshest state
+    const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+    const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    
+    console.log(`🔄 TAB CHANGE: From ${activeTab} to ${newTab} - Password: ${passwordVerified}, PIN: ${pinVerified}`);
+    
+    // If both are already verified, don't switch tabs, just unlock
+    if (testAuthType === "two_factor" && passwordVerified && pinVerified) {
+      console.log("⚡ DETECTED: Both factors already verified during tab switch - unlocking instead");
+      checkAndCompleteAuthentication();
+      return; // Don't switch tabs if auto-unlocking
+    }
+    
+    // Update verification state properly before switching
+    setVerificationState({
+      passwordVerified,
+      pinVerified
+    });
+    
+    // Start transition effect
+    setIsTransitioning(true);
+    
+    // Wait for transition to complete before switching tabs
+    setTimeout(() => {
+      // Change tab after fade out effect
+      setActiveTab(newTab);
+      
+      // Add slight delay before removing the transition class
+      setTimeout(() => {
+        setIsTransitioning(false);
+      }, 50);
+    }, 150);
   };
 
   return (
@@ -636,18 +750,27 @@ export function PasswordProtectionScreen({
         <CardContent>
           <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
             {settings.passwordProtection && settings.pinProtection && (
-              <TabsList className="grid grid-cols-2 mb-4">
-                <TabsTrigger value="password" className={verificationState.passwordVerified ? "bg-green-100 dark:bg-green-900/30" : ""}>
+              <TabsList className="grid grid-cols-2 mb-4 transition-all duration-300 shadow-md hover:shadow-lg rounded-xl overflow-hidden">
+                <TabsTrigger 
+                  value="password" 
+                  className={`transition-all duration-300 ${verificationState.passwordVerified ? "bg-green-100 dark:bg-green-900/30 font-medium" : ""}`}
+                >
                   Password {verificationState.passwordVerified && "✓"}
                 </TabsTrigger>
-                <TabsTrigger value="pin" className={verificationState.pinVerified ? "bg-green-100 dark:bg-green-900/30" : ""}>
+                <TabsTrigger 
+                  value="pin" 
+                  className={`transition-all duration-300 ${verificationState.pinVerified ? "bg-green-100 dark:bg-green-900/30 font-medium" : ""}`}
+                >
                   PIN {verificationState.pinVerified && "✓"}
                 </TabsTrigger>
               </TabsList>
             )}
             
             {settings.passwordProtection && (
-              <TabsContent value="password" className="space-y-4">
+              <TabsContent 
+                value="password" 
+                className={`space-y-4 transition-all duration-200 transform ease-in-out ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}
+              >
                 <form onSubmit={handlePasswordSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <div className="relative">
@@ -693,7 +816,10 @@ export function PasswordProtectionScreen({
             )}
             
             {settings.pinProtection && (
-              <TabsContent value="pin" className="space-y-4">
+              <TabsContent 
+                value="pin" 
+                className={`space-y-4 transition-all duration-200 transform ease-in-out ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}
+              >
                 <form onSubmit={handlePinSubmit} className="space-y-4">
                   <div className="space-y-2">
                     <Input
