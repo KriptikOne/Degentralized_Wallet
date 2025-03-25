@@ -28,7 +28,7 @@ export function PasswordProtectionScreen({
   onCancel,
   reason = "startup",
   initialTab = "password"
-}: PasswordProtectionScreenProps) {
+}: PasswordProtectionScreenProps): JSX.Element {
   const [settings, setSettings] = useState<SecuritySettings | null>(null);
   const [password, setPassword] = useState("");
   const [pin, setPin] = useState("");
@@ -43,7 +43,58 @@ export function PasswordProtectionScreen({
     pinVerified: false
   });
   
-  // Helper function to check if both factors are verified and unlock if they are
+  // Critical helper function for two-factor authentication state tracking
+  // This function is specifically for the two-factor test scenario
+  const check2FAState = () => {
+    // IMPORTANT: Get verification state directly from localStorage (not component state)
+    const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+    const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+    
+    console.log(`DEBUG: [2FA STATE CHECK] Password verified: ${passwordVerified}, PIN verified: ${pinVerified}`);
+    
+    // If both factors are verified, complete the authentication
+    if (passwordVerified && pinVerified) {
+      console.log("DEBUG: [2FA STATE CHECK] Both factors are now verified - unlocking wallet");
+      
+      // Set the security unlocked flag for complete authentication
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_two_factor_verified", "true");
+      
+      // Update our component state
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      // Broadcast the authentication completion
+      window.dispatchEvent(new StorageEvent('storage', { 
+        key: 'doge_security_unlocked',
+        newValue: 'true'
+      }));
+      
+      // Show success toast
+      toast({
+        title: "Wallet unlocked",
+        description: "Your wallet has been unlocked successfully.",
+      });
+      
+      // Call onUnlock with a delay to let events propagate
+      setTimeout(() => {
+        try {
+          console.log("DEBUG: Calling onUnlock after both factors verified");
+          onUnlock();
+          console.log("DEBUG: onUnlock completed successfully");
+        } catch (error) {
+          console.error("ERROR in onUnlock (2FA check):", error);
+        }
+      }, 100);
+      
+      return true;
+    }
+    return false;
+  };
+  
+  // Original helper function to check if both factors are verified and unlock if they are
   const checkBothFactorsVerified = () => {
     // We need to make sure we're getting the latest values from localStorage
     // and not relying on potentially stale state in our component
@@ -56,9 +107,9 @@ export function PasswordProtectionScreen({
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     const isTwoFactorTest = testAuthType === "two_factor";
     
-    // Only proceed if both factors are verified or if this isn't a two-factor test
+    // CRITICAL FIX: Only proceed if both factors are verified
     if (isPwVerified && isPinVerified) {
-      console.log("DEBUG: checkBothFactorsVerified - Both factors are verified, unlocking");
+      console.log("DEBUG: BOTH FACTORS ARE NOW VERIFIED - Completing authentication!");
       
       // Update verification state immediately
       setVerificationState({
@@ -129,41 +180,66 @@ export function PasswordProtectionScreen({
     return false;
   };
   
+  // Create special method to check and update two-factor authentication state
+  const checkTwoFactorAuthState = () => {
+    // CRITICAL FIX: Always read directly from localStorage to get latest state
+    const isPwVerified = localStorage.getItem("doge_password_verified") === "true";
+    const isPinVerified = localStorage.getItem("doge_pin_verified") === "true";
+    
+    console.log(`DEBUG: [2FA STATE CHECK] Password verified: ${isPwVerified}, PIN verified: ${isPinVerified}`);
+    
+    // If both are verified, complete authentication
+    if (isPwVerified && isPinVerified) {
+      console.log("DEBUG: [2FA STATE CHECK] BOTH FACTORS ARE NOW VERIFIED!");
+      
+      // Set all security flags
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      localStorage.setItem("doge_two_factor_verified", "true");
+      
+      // Dispatch notification events
+      window.dispatchEvent(new StorageEvent('storage', { 
+        key: 'doge_security_unlocked',
+        newValue: 'true'
+      }));
+      
+      // Update component state
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      // Call onUnlock with slight delay to ensure events are processed
+      setTimeout(() => {
+        onUnlock();
+      }, 150);
+      
+      return true;
+    }
+    
+    // Update component verification state
+    setVerificationState({
+      passwordVerified: isPwVerified,
+      pinVerified: isPinVerified
+    });
+    
+    // Update tabs based on verification state
+    if (isPwVerified && !isPinVerified) {
+      console.log("DEBUG: [2FA STATE CHECK] Password verified but PIN not yet verified - switching to PIN tab");
+      setActiveTab("pin");
+    } else if (!isPwVerified && isPinVerified) {
+      console.log("DEBUG: [2FA STATE CHECK] PIN verified but password not yet verified - switching to password tab");
+      setActiveTab("password");
+    }
+    
+    return false;
+  };
+
   // Add listener for storage events to track changes in authentication state
   useEffect(() => {
     const handleStorageChange = (event: StorageEvent | Event) => {
-      // Always check localStorage directly to get the latest state
-      const isPwVerified = localStorage.getItem("doge_password_verified") === "true";
-      const isPinVerified = localStorage.getItem("doge_pin_verified") === "true";
-      
-      // Only log if we have an actual change
-      if (isPwVerified !== verificationState.passwordVerified || 
-          isPinVerified !== verificationState.pinVerified) {
-        console.log(`DEBUG: Storage event detected - Password: ${isPwVerified}, PIN: ${isPinVerified}`);
-      
-        // Update our component state to match the latest localStorage state
-        setVerificationState({
-          passwordVerified: isPwVerified,
-          pinVerified: isPinVerified
-        });
-        
-        // If both are verified, check and handle complete verification
-        if (isPwVerified && isPinVerified) {
-          console.log("DEBUG: Both factors verified via storage event - running checkBothFactorsVerified");
-          checkBothFactorsVerified();
-        }
-        
-        // Update active tab if needed based on which factor is verified
-        if (isPwVerified && !isPinVerified) {
-          // Password verified but PIN not yet verified
-          console.log("DEBUG: Storage event - Password verified but PIN not verified, switching to PIN tab");
-          setActiveTab("pin");
-        } else if (!isPwVerified && isPinVerified) {
-          // PIN verified but password not yet verified
-          console.log("DEBUG: Storage event - PIN verified but password not verified, switching to password tab");
-          setActiveTab("password");
-        }
-      }
+      console.log("DEBUG: Storage event detected - calling checkTwoFactorAuthState");
+      checkTwoFactorAuthState();
     };
     
     // Listen for storage events from other tabs/components
@@ -453,43 +529,26 @@ export function PasswordProtectionScreen({
         // For two-factor test, only verify password but don't bypass PIN
         localStorage.setItem("doge_password_verified", "true");
         
-        // Get PIN verification status directly from localStorage (not component state)
-        const currentPinVerified = localStorage.getItem("doge_pin_verified") === "true";
-        console.log(`DEBUG: Two-factor test - verified password only (PIN already verified: ${currentPinVerified})`);
+        // CRITICAL FIX: First make sure the localStorage value is set correctly
+        localStorage.setItem("doge_password_verified", "true");
+        console.log("DEBUG: Password verification successful in two-factor test - localStorage flag set");
         
-        // If PIN is already verified, complete the authentication
-        if (currentPinVerified) {
-          console.log("DEBUG: Both factors are now verified - unlocking");
-          // Set all required flags
-          localStorage.setItem("doge_security_unlocked", "true");
-          localStorage.setItem("doge_two_factor_verified", "true");
-          
-          // Dispatch detailed storage event
-          window.dispatchEvent(new StorageEvent('storage', { 
-            key: 'doge_security_unlocked',
-            newValue: 'true'
-          }));
-          
-          // Give App.tsx a chance to process the events
-          setTimeout(() => {
-            try {
-              console.log("DEBUG: Calling onUnlock with both factors verified");
-              onUnlock();
-              console.log("DEBUG: onUnlock completed successfully");
-            } catch (error) {
-              console.error("ERROR in onUnlock:", error);
-            }
-          }, 100);
-          return;
-        } else {
-          // Password verified but PIN not yet verified, explicitly switch to PIN tab
-          setVerificationState({
-            passwordVerified: true,
-            pinVerified: false
-          });
-          
-          // Give the state a chance to update before changing tab
-          setTimeout(() => {
+        // Add small delay to ensure the flag is properly set
+        setTimeout(() => {
+          // Call the dedicated two-factor authentication function
+          if (checkTwoFactorAuthState()) {
+            console.log("DEBUG: Both factors are now verified via checkTwoFactorAuthState - wallet unlocked");
+            return;
+          } else {
+            console.log("DEBUG: Password verified, PIN still needed");
+            
+            // Password verified but PIN not yet verified, explicitly switch to PIN tab
+            setVerificationState({
+              passwordVerified: true,
+              pinVerified: false
+            });
+            
+            // Switch to PIN tab
             setActiveTab("pin");
             console.log("DEBUG: Explicitly switching to PIN tab after password verification");
             
@@ -498,13 +557,14 @@ export function PasswordProtectionScreen({
               key: 'doge_password_verified',
               newValue: 'true'
             }));
-          }, 50);
-          
-          toast({
-            title: "Password verified",
-            description: "Please also enter your PIN to unlock the wallet.",
-          });
-        }
+            
+            toast({
+              title: "Password verified",
+              description: "Please also enter your PIN to unlock the wallet.",
+            });
+          }
+        }, 50);
+      }
       } else {
         // For other tests, set all auth flags
         localStorage.setItem("doge_security_unlocked", "true");
@@ -639,33 +699,12 @@ export function PasswordProtectionScreen({
         // For two-factor test, only verify PIN but don't bypass password
         localStorage.setItem("doge_pin_verified", "true");
         
-        // Get password verification status directly from localStorage (not component state)
-        const currentPasswordVerified = localStorage.getItem("doge_password_verified") === "true";
-        console.log(`DEBUG: Two-factor test - verified PIN only (Password already verified: ${currentPasswordVerified})`);
+        // Now use our special function to check and handle two-factor authentication
+        console.log("DEBUG: PIN verification successful in two-factor test");
         
-        // If password is already verified, complete the authentication
-        if (currentPasswordVerified) {
-          console.log("DEBUG: Both factors are now verified - unlocking");
-          // Set all required flags
-          localStorage.setItem("doge_security_unlocked", "true");
-          localStorage.setItem("doge_two_factor_verified", "true");
-          
-          // Dispatch detailed storage event
-          window.dispatchEvent(new StorageEvent('storage', { 
-            key: 'doge_security_unlocked',
-            newValue: 'true'
-          }));
-          
-          // Give App.tsx a chance to process the events
-          setTimeout(() => {
-            try {
-              console.log("DEBUG: Calling onUnlock with both factors verified");
-              onUnlock();
-              console.log("DEBUG: onUnlock completed successfully");
-            } catch (error) {
-              console.error("ERROR in onUnlock:", error);
-            }
-          }, 100);
+        // Call the dedicated two-factor authentication function
+        if (checkTwoFactorAuthState()) {
+          console.log("DEBUG: Both factors are now verified via checkTwoFactorAuthState - wallet unlocked");
           return;
         } else {
           // PIN verified but password not yet verified, switch to password tab
