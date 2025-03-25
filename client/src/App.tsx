@@ -459,6 +459,40 @@ function App() {
                   />
                 );
               } else if (hasWallets() && !isLoggedIn) {
+                // Check if we're in PIN test mode specifically
+                const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                const testAuthType = localStorage.getItem("doge_test_auth_type");
+                
+                if (isTestMode && testAuthType === "pin") {
+                  console.log("Auth Debug - Rendering: PIN Protection Screen (Direct PIN Test)");
+                  
+                  // Update security settings in localStorage for PIN test
+                  const pinTestSettings = {
+                    passwordProtection: false,
+                    pinProtection: true,
+                    pin: "4269", // Test PIN
+                    requireOnStartup: true,
+                    inactivityTimeout: 15
+                  };
+                  localStorage.setItem('doge_security_settings', JSON.stringify(pinTestSettings));
+                  
+                  // Makes sure only PIN protection is enabled for the test
+                  localStorage.setItem('doge_password_protection_enabled', 'false');
+                  localStorage.setItem('doge_pin_protection_enabled', 'true');
+                  
+                  // Set user as logged in so we don't get caught in auth loops
+                  localStorage.setItem('doge_logged_in', 'true');
+                  
+                  // Directly render the password protection screen in PIN mode
+                  return (
+                    <PasswordProtectionScreen 
+                      onUnlock={handleUnlock}
+                      reason="pin_test"
+                      initialTab="pin"
+                    />
+                  );
+                }
+                
                 console.log("Auth Debug - Rendering: Login Screen");
                 // Has wallets but not logged in - show login screen
                 return (
