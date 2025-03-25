@@ -148,7 +148,18 @@ export function PasswordProtectionScreen({
         description: "Unlocked with test password (test).",
       });
       
-      onUnlock();
+      // Set required flags for complete authentication
+      localStorage.setItem("doge_security_unlocked", "true");
+      
+      // Add debug logging
+      console.log("DEBUG: About to call onUnlock in PasswordProtectionScreen for test password");
+      
+      try {
+        onUnlock();
+        console.log("DEBUG: onUnlock completed successfully for test password");
+      } catch (error) {
+        console.error("ERROR in onUnlock:", error);
+      }
       return;
     }
     
@@ -180,7 +191,17 @@ export function PasswordProtectionScreen({
           description: "Your wallet has been unlocked successfully.",
         });
         
-        onUnlock();
+        // Set the security_unlocked flag for complete authentication
+        localStorage.setItem("doge_security_unlocked", "true");
+        
+        // Call onUnlock with debug logging
+        console.log("DEBUG: About to call onUnlock in handlePasswordSubmit for valid password");
+        try {
+          onUnlock();
+          console.log("DEBUG: onUnlock completed in handlePasswordSubmit");
+        } catch (error) {
+          console.error("ERROR in onUnlock (handlePasswordSubmit):", error);
+        }
       } else {
         // If PIN is also required, switch to PIN tab
         setActiveTab("pin");
@@ -210,7 +231,19 @@ export function PasswordProtectionScreen({
         description: "Unlocked with DeezNuts/42069 PIN credentials.",
       });
       
-      onUnlock();
+      // Set required flags for complete authentication
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_pin_verified", "true");
+      
+      // Add debug logging
+      console.log("DEBUG: About to call onUnlock in PasswordProtectionScreen for DeezNuts/42069");
+      
+      try {
+        onUnlock();
+        console.log("DEBUG: onUnlock completed successfully for DeezNuts/42069");
+      } catch (error) {
+        console.error("ERROR in onUnlock:", error);
+      }
       return;
     }
     // Check for test PIN "42069" alone - always allow it
@@ -223,7 +256,19 @@ export function PasswordProtectionScreen({
         description: "Unlocked with test PIN (42069).",
       });
       
-      onUnlock();
+      // Set required flags for complete authentication
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_pin_verified", "true");
+      
+      // Add debug logging
+      console.log("DEBUG: About to call onUnlock in PasswordProtectionScreen for 42069 PIN");
+      
+      try {
+        onUnlock();
+        console.log("DEBUG: onUnlock completed successfully for 42069 PIN");
+      } catch (error) {
+        console.error("ERROR in onUnlock:", error);
+      }
       return;
     }
     // Check for test PIN "test" - always allow it
@@ -236,7 +281,18 @@ export function PasswordProtectionScreen({
         description: "Unlocked with test PIN (test).",
       });
       
-      onUnlock();
+      // Set required flags for complete authentication
+      localStorage.setItem("doge_security_unlocked", "true");
+      
+      // Add debug logging
+      console.log("DEBUG: About to call onUnlock in PasswordProtectionScreen for test PIN");
+      
+      try {
+        onUnlock();
+        console.log("DEBUG: onUnlock completed successfully for test PIN");
+      } catch (error) {
+        console.error("ERROR in onUnlock:", error);
+      }
       return;
     }
     
@@ -268,7 +324,17 @@ export function PasswordProtectionScreen({
           description: "Your wallet has been unlocked successfully.",
         });
         
-        onUnlock();
+        // Set the security_unlocked flag for complete authentication
+        localStorage.setItem("doge_security_unlocked", "true");
+        
+        // Call onUnlock with debug logging
+        console.log("DEBUG: About to call onUnlock in handlePinSubmit for valid PIN");
+        try {
+          onUnlock();
+          console.log("DEBUG: onUnlock completed in handlePinSubmit");
+        } catch (error) {
+          console.error("ERROR in onUnlock (handlePinSubmit):", error);
+        }
       } else {
         // If password is also required, switch to password tab
         setActiveTab("password");

@@ -118,6 +118,15 @@ function App() {
     }
     
     try {
+      // First check if user has already been authenticated this session
+      const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+      
+      if (securityUnlocked) {
+        console.log("DEBUG: Found doge_security_unlocked flag, setting authenticated to true");
+        setIsAuthenticated(true);
+        return; // Already authenticated, no need to check further
+      }
+      
       const securitySettings = localStorage.getItem("doge_security_settings");
       if (securitySettings) {
         const parsedSettings = JSON.parse(securitySettings);
@@ -131,15 +140,18 @@ function App() {
         // If no auth required, mark as authenticated
         if (!needsAuth) {
           setIsAuthenticated(true);
+          localStorage.setItem("doge_security_unlocked", "true");
         }
       } else {
         // No security settings, no auth required
         setIsAuthenticated(true);
+        localStorage.setItem("doge_security_unlocked", "true");
       }
     } catch (error) {
       console.error("Error checking security settings:", error);
       // On error, don't block access
       setIsAuthenticated(true);
+      localStorage.setItem("doge_security_unlocked", "true");
     }
   }, [isLoggedIn]);
 
@@ -315,7 +327,21 @@ function App() {
   
   // Handle successful authentication
   const handleUnlock = () => {
+    console.log("DEBUG: handleUnlock called in App.tsx");
+    
+    // Make sure logged in flag is set
+    localStorage.setItem('doge_logged_in', 'true');
+    
+    // Set authentication flags
+    localStorage.setItem('doge_security_unlocked', 'true');
+    
+    // Update state
     setIsAuthenticated(true);
+    
+    // Reset activity timer
+    localStorage.setItem("doge_last_activity", Date.now().toString());
+    
+    console.log("DEBUG: handleUnlock completed - isAuthenticated should be true now");
   };
   
   // Check if any wallets exist in local storage
@@ -386,36 +412,56 @@ function App() {
           <WalletProvider>
             <Favicon />
             {/* Authentication flow conditional rendering */}
-            {!hasWallets() && !isLoggedIn ? (
-              // Initial app state - show landing page
-              <LandingPage 
-                onLogin={() => {
-                  localStorage.setItem('redirect_after_login', '/');
-                  navigate("/");
-                  handleLogin(); // This will update the state to show the login screen
-                }}
-                onCreateNew={handleCreateNew}
-                onEnableDemo={handleEnableDemo}
-              />
-            ) : hasWallets() && !isLoggedIn ? (
-              // Has wallets but not logged in - show login screen
-              <LoginScreen 
-                onLogin={handleLogin}
-                initialTab="login"
-              />
-            ) : !isAuthenticated && requiresAuth ? (
-              // Logged in but auth required - show password/PIN screen
-              <PasswordProtectionScreen 
-                onUnlock={handleUnlock}
-                reason="startup"
-              />
-            ) : (
-              // Fully authenticated - show main app
-              <>
-                <Router />
-                <TransactionMonitorInitializer />
-              </>
-            )}
+            {(() => {
+              // Add logging to help debug authentication flow
+              console.log("Auth Debug - isLoggedIn:", isLoggedIn);
+              console.log("Auth Debug - isAuthenticated:", isAuthenticated);
+              console.log("Auth Debug - requiresAuth:", requiresAuth);
+              console.log("Auth Debug - hasWallets:", hasWallets());
+              
+              if (!hasWallets() && !isLoggedIn) {
+                console.log("Auth Debug - Rendering: Landing Page");
+                // Initial app state - show landing page
+                return (
+                  <LandingPage 
+                    onLogin={() => {
+                      localStorage.setItem('redirect_after_login', '/');
+                      navigate("/");
+                      handleLogin(); // This will update the state to show the login screen
+                    }}
+                    onCreateNew={handleCreateNew}
+                    onEnableDemo={handleEnableDemo}
+                  />
+                );
+              } else if (hasWallets() && !isLoggedIn) {
+                console.log("Auth Debug - Rendering: Login Screen");
+                // Has wallets but not logged in - show login screen
+                return (
+                  <LoginScreen 
+                    onLogin={handleLogin}
+                    initialTab="login"
+                  />
+                );
+              } else if (!isAuthenticated && requiresAuth) {
+                console.log("Auth Debug - Rendering: Password Protection Screen");
+                // Logged in but auth required - show password/PIN screen
+                return (
+                  <PasswordProtectionScreen 
+                    onUnlock={handleUnlock}
+                    reason="startup"
+                  />
+                );
+              } else {
+                console.log("Auth Debug - Rendering: Main App");
+                // Fully authenticated - show main app
+                return (
+                  <>
+                    <Router />
+                    <TransactionMonitorInitializer />
+                  </>
+                );
+              }
+            })()}
             <Toaster />
           </WalletProvider>
         </NotificationsProvider>

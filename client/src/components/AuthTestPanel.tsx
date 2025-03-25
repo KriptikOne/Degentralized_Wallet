@@ -198,13 +198,13 @@ export function AuthTestPanel() {
                 <Key className="h-4 w-4" />
                 <span className="font-semibold">Password:</span>
               </div>
-              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">DOGECOIN</code>
+              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">DOGECOIN or test</code>
               
               <div className="flex items-center gap-2">
                 <Fingerprint className="h-4 w-4" />
                 <span className="font-semibold">PIN:</span>
               </div>
-              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">42069</code>
+              <code className="bg-purple-100 dark:bg-purple-800/50 px-2 py-1 rounded">42069 or test</code>
             </div>
             <p className="mt-2 text-xs">
               Use these credentials to log back in after setting up the test authentication methods.
