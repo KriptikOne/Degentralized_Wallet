@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DogeWallet Authentication Test</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f7f8fa;
+        }
+        h1 {
+            color: #2563eb;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 10px;
+        }
+        .test-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .test-case {
+            margin: 10px 0;
+            padding: 10px;
+            border-left: 4px solid #e5e7eb;
+        }
+        .test-case h3 {
+            margin-top: 0;
+        }
+        .success {
+            border-left-color: #10b981;
+            background-color: #ecfdf5;
+        }
+        .fail {
+            border-left-color: #ef4444;
+            background-color: #fef2f2;
+        }
+        pre {
+            background-color: #f3f4f6;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        #output {
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>DogeWallet Authentication Test</h1>
+    
+    <div class="test-container">
+        <h2>Test Description</h2>
+        <p>This test checks if our test credentials correctly set all required authentication flags even when both password and PIN protection are enabled.</p>
+        
+        <h3>Test Credentials:</h3>
+        <ul>
+            <li>Password: "DOGECOIN" or "test"</li>
+            <li>PIN: "42069" or "test"</li>
+            <li>Special combo: username "DeezNuts" with password "DOGECOIN" or PIN "42069"</li>
+        </ul>
+        
+        <button id="run-test">Run Test</button>
+    </div>
+    
+    <div class="test-container">
+        <h2>Test Output</h2>
+        <pre id="output">Click "Run Test" to start...</pre>
+    </div>
+    
+    <script src="test-auth.js"></script>
+    <script>
+        document.getElementById('run-test').addEventListener('click', function() {
+            const outputEl = document.getElementById('output');
+            outputEl.textContent = ''; // Clear previous output
+            
+            const originalConsoleLog = console.log;
+            
+            // Override console.log to also write to our output element
+            console.log = function() {
+                // Call original console.log
+                originalConsoleLog.apply(console, arguments);
+                
+                // Add to our output element
+                const message = Array.from(arguments).join(' ');
+                outputEl.textContent += message + '\n';
+            };
+            
+            try {
+                // Execute the test script
+                eval(document.querySelector('script[src="test-auth.js"]').textContent);
+            } catch (error) {
+                console.error('Error executing test:', error);
+            }
+            
+            // Restore original console.log
+            console.log = originalConsoleLog;
+        });
+    </script>
+</body>
+</html>
