@@ -398,6 +398,18 @@ function App() {
     // Reset activity timer
     localStorage.setItem("doge_last_activity", Date.now().toString());
     
+    // Check if we need to navigate to a specific page after login
+    const redirectPath = localStorage.getItem('redirect_after_login') || '/';
+    
+    // Navigate to the home page (or stored redirect) after authentication
+    console.log(`DEBUG: Navigation to ${redirectPath} after successful unlock`);
+    navigate(redirectPath);
+    
+    // Clear the redirect path after use
+    if (redirectPath !== '/') {
+      localStorage.removeItem('redirect_after_login');
+    }
+    
     console.log("DEBUG: handleUnlock completed - isAuthenticated should be true now");
   };
   

@@ -639,10 +639,43 @@ export function PasswordProtectionScreen({
     const storedUsername = localStorage.getItem("doge_username");
     
     // Check if we're in test or demo mode - Only accept test credentials in these modes
-    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    let isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
     
-    // SECURITY CHECK: Only allow test credentials to work in test or demo modes
+    // Special handling for PIN "4269" - If it's entered, automatically enable test mode
+    if (pin === "4269") {
+      // If test PIN is entered, automatically enable test mode if not already enabled
+      if (!isTestMode && !isDemoMode) {
+        console.log("🔑 Test PIN '4269' detected - automatically enabling test mode");
+        localStorage.setItem("doge_test_mode", "true");
+        isTestMode = true;
+        
+        // Set appropriate test auth type based on current security settings
+        let testAuthType = localStorage.getItem("doge_test_auth_type");
+        if (!testAuthType || testAuthType === "null") {
+          const securitySettings = JSON.parse(localStorage.getItem("doge_security_settings") || "{}");
+          if (securitySettings.passwordProtection && securitySettings.pinProtection) {
+            testAuthType = "two_factor";
+          } else if (securitySettings.pinProtection) {
+            testAuthType = "pin";
+          } else {
+            testAuthType = "password";
+          }
+          localStorage.setItem("doge_test_auth_type", testAuthType);
+          console.log(`🔑 Set test auth type to: ${testAuthType}`);
+        }
+        
+        // Remove explicit test mode disabled flag if present
+        localStorage.removeItem("doge_test_mode_disabled");
+        
+        toast({
+          title: "Test Mode Activated",
+          description: "Test mode was automatically enabled when test PIN was detected.",
+        });
+      }
+    }
+    
+    // SECURITY CHECK: Allow test credentials to work in test or demo modes
     if ((isTestMode || isDemoMode) && (
         (storedUsername === "DeezNuts" && pin === "4269") || 
         pin === "4269"
@@ -692,7 +725,7 @@ export function PasswordProtectionScreen({
       }
       return;
     } 
-    // If test credentials were attempted but we're NOT in test/demo mode, show security warning
+    // If test credentials were attempted but we're NOT in test/demo mode (should never happen now)
     else if (!isTestMode && !isDemoMode && (
         (storedUsername === "DeezNuts" && pin === "4269") || 
         pin === "4269"

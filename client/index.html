@@ -8,8 +8,9 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- Reset script to fix auth state issues -->
+    <!-- Test mode and auth management scripts -->
     <script src="/reset-auth-state.js"></script>
+    <script src="/enable-test-mode.js"></script>
     <!-- Test scripts -->
     <script src="/test-2fa-flow.js"></script>
     <script src="/server-test.js"></script>
@@ -19,6 +20,32 @@
       // Check for proper server connectivity on page load
       window.addEventListener('DOMContentLoaded', async () => {
         console.log('🔄 DogeWallet starting up - checking server connectivity...');
+        
+        // Add test mode utilities to console
+        console.log('🔧 Auth bypass tools available in console:');
+        console.log('- window.fix2FA() - Fix two-factor authentication issues');
+        console.log('- window.forceUnlock() - Force unlock the wallet (emergency bypass)');
+        console.log('- window.restoreSecuritySettings() - Restore security settings after bypass');
+        console.log('- window.logStorageState() - Log current authentication storage state');
+        console.log('- window.resetTwoFactorTest() - Reset two-factor test state for fresh testing');
+        
+        console.log('🧪 Test functions available in console:');
+        console.log('- window.setupTwoFactorTest() - Set up two-factor authentication test');
+        console.log('- window.logStorageState() - Show current authentication state');
+        console.log('- window.forceVerify(type) - Force verify one or both factors (type can be \'password\', \'pin\', or \'both\')');
+        console.log('- window.fix2FA() - Fix two-factor authentication state');
+        console.log('- window.restoreSecuritySettings() - Restore default security settings');
+        
+        // Auto-enable test mode if URL includes auth-test
+        if (window.location.href.includes('auth-test') || 
+            window.location.href.includes('pin-test') || 
+            window.location.href.includes('test-mode')) {
+          console.log('🧪 Auto-enabling test mode due to URL parameter');
+          if (typeof window.enableTestMode === 'function') {
+            window.enableTestMode();
+          }
+        }
+        
         // Wait a moment for server connection
         setTimeout(async () => {
           try {
