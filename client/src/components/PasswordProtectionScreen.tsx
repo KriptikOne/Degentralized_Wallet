@@ -84,6 +84,36 @@ export function PasswordProtectionScreen({
       
       console.log(`🔔 MOUNT CHECK: Password: ${passwordVerified}, PIN: ${pinVerified}, Auth Type: ${testAuthType}, Security Unlocked: ${securityUnlocked}`);
       
+      // CRITICAL: Check for possible endless tab switching loop
+      if (testAuthType === "two_factor" && inProgressTest) {
+        const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+        const pinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+        
+        // If test is in progress but we have no manually entered flags, we may be in a loop
+        if (!passwordManuallyEntered && !pinManuallyEntered) {
+          // Get the mount count to see if we've been mounting too frequently
+          const mountCount = parseInt(localStorage.getItem("doge_screen_mount_count") || "0");
+          localStorage.setItem("doge_screen_mount_count", (mountCount + 1).toString());
+          
+          // If we've mounted more than 3 times with no manually entered flags, likely in a loop
+          if (mountCount > 3) {
+            console.log("🚨 LOOP DETECTED: Component has mounted multiple times without manual entry - resetting state");
+            // Reset all verification flags
+            localStorage.removeItem("doge_password_verified");
+            localStorage.removeItem("doge_pin_verified");
+            localStorage.removeItem("doge_security_unlocked");
+            localStorage.removeItem("doge_auth_completion_pending");
+            localStorage.setItem("doge_screen_mount_count", "0");
+            
+            // Force the active tab to stay on password
+            setActiveTab("password");
+          }
+        } else {
+          // Reset mount count if we have manually entered flags
+          localStorage.setItem("doge_screen_mount_count", "0");
+        }
+      }
+      
       // Load any saved credentials
       const savedPassword = localStorage.getItem("doge_test_password_value") || localStorage.getItem("doge_last_password_entry");
       const savedPin = localStorage.getItem("doge_test_pin_value") || localStorage.getItem("doge_last_pin_entry");
@@ -566,6 +596,13 @@ export function PasswordProtectionScreen({
     
     // Mark password as manually entered - this is critical for enforcing two-factor auth
     localStorage.setItem("doge_password_manually_entered", "true");
+    console.log("🔐 Password marked as manually entered");
+    
+    // CRITICAL FIX: Preserve manually entered state especially during tab changes
+    // We need to ensure this flag stays set when we switch tabs
+    window.addEventListener('beforeunload', () => {
+      localStorage.setItem("doge_password_manually_entered", "true");
+    });
     
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
@@ -736,6 +773,14 @@ export function PasswordProtectionScreen({
       console.log(`DEBUG: Ignoring ${factorType} verification - already transitioning`);
       return false;
     }
+    
+    // CRITICAL FIX: Directly set the manually entered flag again here to ensure it persists
+    // This ensures we don't lose the manually entered state during tab switches
+    localStorage.setItem(`doge_${factorType}_manually_entered`, "true");
+    console.log(`CRITICAL: Re-enforcing that ${factorType} was manually entered`);
+    
+    // Also add a timestamp to help with debugging
+    localStorage.setItem(`doge_${factorType}_manually_entered_timestamp`, Date.now().toString());
     
     console.log(`🔄 TAB CHANGE: From ${activeTab} to ${factorType === 'password' ? 'pin' : 'password'} - Password: ${verificationState.passwordVerified}, PIN: ${verificationState.pinVerified}, Security Unlocked: ${localStorage.getItem("doge_security_unlocked") === "true"}, Reason: two_factor_test`);
     
@@ -930,6 +975,13 @@ export function PasswordProtectionScreen({
     
     // Mark PIN as manually entered - this is critical for enforcing two-factor auth
     localStorage.setItem("doge_pin_manually_entered", "true");
+    console.log("🔐 PIN marked as manually entered");
+    
+    // CRITICAL FIX: Preserve manually entered state especially during tab changes
+    // We need to ensure this flag stays set when we switch tabs
+    window.addEventListener('beforeunload', () => {
+      localStorage.setItem("doge_pin_manually_entered", "true");
+    });
     
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
@@ -1157,6 +1209,23 @@ export function PasswordProtectionScreen({
       return;
     }
     
+    // CRITICAL FIX: Preserve the manually entered flags during tab changes
+    // This is crucial to ensure we don't lose verification state
+    const wasPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+    const wasPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+    
+    // If we're changing from password to PIN and password was manually entered, preserve that flag
+    if (activeTab === "password" && newTab === "pin" && wasPasswordManuallyEntered) {
+      console.log("⚠️ PRESERVING: Password was manually entered - ensuring this flag is preserved during tab change");
+      localStorage.setItem("doge_password_manually_entered", "true");
+    }
+    
+    // If we're changing from PIN to password and PIN was manually entered, preserve that flag
+    if (activeTab === "pin" && newTab === "password" && wasPinManuallyEntered) {
+      console.log("⚠️ PRESERVING: PIN was manually entered - ensuring this flag is preserved during tab change");
+      localStorage.setItem("doge_pin_manually_entered", "true");
+    }
+    
     // CRITICAL: ALWAYS read directly from localStorage to get the freshest state first
     const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
     const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
@@ -1167,14 +1236,14 @@ export function PasswordProtectionScreen({
                           testAuthType === "two_factor";
     
     console.log(`🔄 TAB CHANGE: From ${activeTab} to ${newTab} - Password: ${passwordVerified}, PIN: ${pinVerified}, Security Unlocked: ${securityUnlocked}, Reason: ${reason}`);
-    
-    // Get manually entered flags
-    const wasPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
-    const wasPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
       
+    // Re-fetch these values to make sure we're working with latest data
+    const isPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+    const isPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+    
     // CRITICAL FIX: If both are already verified AND manually entered, don't switch tabs, immediately unlock
     if (isTwoFactorTest && passwordVerified && pinVerified && 
-        wasPasswordManuallyEntered && wasPinManuallyEntered && !securityUnlocked) {
+        isPasswordManuallyEntered && isPinManuallyEntered && !securityUnlocked) {
       console.log("⚡ DETECTED: Both factors already verified and manually entered during tab change - unlocking instead");
       
       // First set the transitioning flag to prevent duplicated operations

@@ -10,8 +10,91 @@
  * 3. Fixing the tab change behavior to properly detect when authentication is complete
  * 4. Ensuring credential persistence between tab switches
  */
+// Helper function to detect endless tab switching loop
+function checkForEndlessLoop(): boolean {
+  // Get the required auth type
+  const testAuthType = localStorage.getItem("doge_test_auth_type");
+  
+  // Only check for loops in two-factor mode
+  if (testAuthType !== "two_factor") {
+    return false;
+  }
+  
+  // Check for indicators of a loop:
+  // 1. Both verification flags not set
+  const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+  const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+  
+  // 2. Tab has been changed many times
+  // We don't actually track tab changes, so we'll use other heuristics
+  
+  // 3. Neither manually entered flag is set (likely cause of the loop)
+  const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+  const pinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+  
+  // If we have no manually entered flags and auth is in progress, it's likely a loop
+  const authInProgress = localStorage.getItem("doge_test_in_progress") === "true";
+  const loopDetected = authInProgress && !passwordManuallyEntered && !pinManuallyEntered;
+  
+  if (loopDetected) {
+    console.log("🔄 Loop detected: Auth in progress but no factors manually entered");
+  }
+  
+  return loopDetected;
+}
+
+// Helper function to clear all auth-related flags for a fresh start
+function clearAllVerificationFlags() {
+  console.log("🧹 Clearing all verification flags for a fresh start");
+  
+  // Clear verification flags
+  localStorage.removeItem("doge_password_verified");
+  localStorage.removeItem("doge_pin_verified");
+  localStorage.removeItem("doge_password_manually_entered");
+  localStorage.removeItem("doge_pin_manually_entered");
+  localStorage.removeItem("doge_security_unlocked");
+  
+  // Clear saved entries
+  localStorage.removeItem("doge_test_password_value");
+  localStorage.removeItem("doge_test_pin_value");
+  localStorage.removeItem("doge_last_password_entry");
+  localStorage.removeItem("doge_last_pin_entry");
+  
+  // Clear auth completion flags
+  localStorage.removeItem("doge_auth_completion_pending");
+  localStorage.removeItem("doge_auth_fixed_timestamp");
+  
+  // Ensure we're still in test mode
+  localStorage.setItem("doge_test_mode", "true");
+  localStorage.setItem("doge_test_auth_type", "two_factor");
+  localStorage.setItem("doge_test_in_progress", "true");
+  
+  // Set security settings to ensure both factors are required
+  const securitySettings = {
+    passwordProtection: true,
+    pinProtection: true,
+    password: "DOGECOIN",
+    pin: "4269",
+    requireOnStartup: true,
+    autoLock: true,
+    inactivityTimeout: 15
+  };
+  
+  localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+  console.log("✅ All verification flags cleared - auth flow should now start fresh");
+}
+
 export function fix2FA() {
   console.log("🔧 Running two-factor authentication fix...");
+  
+  // Check for endless tab switching loop
+  const loopDetected = checkForEndlessLoop();
+  if (loopDetected) {
+    console.log("🚨 Detected endless tab switching loop - performing emergency reset");
+    clearAllVerificationFlags();
+    // Return early to prevent other fixes that might interfere
+    return true;
+  }
   
   // First, check current state
   const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
@@ -283,6 +366,7 @@ export function resetTwoFactorTest() {
   localStorage.removeItem("doge_password_manually_entered");
   localStorage.removeItem("doge_pin_manually_entered");
   localStorage.removeItem("doge_security_unlocked");
+  localStorage.removeItem("doge_logged_in");
   
   // Clear all stored test values to prevent persistence issues
   localStorage.removeItem("doge_test_password_value");
@@ -296,6 +380,8 @@ export function resetTwoFactorTest() {
   // Clear any ongoing auth flags
   localStorage.removeItem("doge_auth_fixed_timestamp");
   localStorage.removeItem("doge_auth_reason");
+  localStorage.removeItem("doge_auth_completion_pending");
+  localStorage.removeItem("doge_auth_completion_timestamp");
   
   // Ensure we're in test mode
   localStorage.setItem("doge_test_mode", "true");
