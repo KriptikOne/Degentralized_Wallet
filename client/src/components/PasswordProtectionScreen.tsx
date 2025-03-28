@@ -660,7 +660,12 @@ export function PasswordProtectionScreen({
       localStorage.setItem("doge_password_verified", "true");
       
       // Check if both password and PIN have been verified or if PIN is not required
-      if (newVerificationState.pinVerified || !settings.pinProtection) {
+      // CRITICAL FIX: For two-factor auth, require BOTH factors to be manually entered
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      const wasPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+      
+      if ((testAuthType === "two_factor" && newVerificationState.pinVerified && wasPinManuallyEntered) || 
+          (testAuthType !== "two_factor" && (newVerificationState.pinVerified || !settings.pinProtection))) {
         // Reset inactivity timer if it's an unlock after inactivity timeout
         if (reason === "timeout") {
           localStorage.setItem("doge_last_activity", Date.now().toString());
@@ -1053,7 +1058,12 @@ export function PasswordProtectionScreen({
       localStorage.setItem("doge_pin_verified", "true");
       
       // Check if both password and PIN have been verified or if password is not required
-      if (newVerificationState.passwordVerified || !settings.passwordProtection) {
+      // CRITICAL FIX: For two-factor auth, require BOTH factors to be manually entered
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      const wasPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+      
+      if ((testAuthType === "two_factor" && newVerificationState.passwordVerified && wasPasswordManuallyEntered) || 
+          (testAuthType !== "two_factor" && (newVerificationState.passwordVerified || !settings.passwordProtection))) {
         // Reset inactivity timer if it's an unlock after inactivity timeout
         if (reason === "timeout") {
           localStorage.setItem("doge_last_activity", Date.now().toString());

@@ -16,6 +16,8 @@ export function fix2FA() {
   // First, check current state
   const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
   const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+  const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+  const pinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
   const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
   const testMode = localStorage.getItem("doge_test_mode") === "true";
   const testType = localStorage.getItem("doge_test_auth_type");
@@ -31,6 +33,8 @@ export function fix2FA() {
   console.log("Current auth state:", {
     passwordVerified,
     pinVerified,
+    passwordManuallyEntered,
+    pinManuallyEntered,
     securityUnlocked,
     testMode,
     testType,
@@ -110,14 +114,27 @@ export function fix2FA() {
         const finalCheck = {
           passwordVerified: localStorage.getItem("doge_password_verified") === "true",
           pinVerified: localStorage.getItem("doge_pin_verified") === "true",
+          passwordManuallyEntered: localStorage.getItem("doge_password_manually_entered") === "true",
+          pinManuallyEntered: localStorage.getItem("doge_pin_manually_entered") === "true",
           securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
           loggedIn: localStorage.getItem("doge_logged_in") === "true",
         };
         
         console.log("🔍 Final state check before refreshing:", finalCheck);
         
-        // If all flags are set, we can consider the fix successful
-        if (finalCheck.passwordVerified && finalCheck.pinVerified && 
+        // For two-factor test, we need to check both manually entered flags
+        if (testType === "two_factor") {
+          if (finalCheck.passwordVerified && finalCheck.pinVerified && 
+              finalCheck.passwordManuallyEntered && finalCheck.pinManuallyEntered &&
+              finalCheck.securityUnlocked && finalCheck.loggedIn) {
+            console.log("✅ Two-factor auth state fixed successfully - removing pending flag");
+            localStorage.removeItem("doge_auth_completion_pending");
+          } else {
+            console.warn("⚠️ Two-factor auth still missing manually entered factors - will fix again");
+          }
+        } 
+        // For regular auth, just check the verification flags
+        else if (finalCheck.passwordVerified && finalCheck.pinVerified && 
             finalCheck.securityUnlocked && finalCheck.loggedIn) {
           console.log("✅ Auth state fixed successfully - removing pending flag");
           localStorage.removeItem("doge_auth_completion_pending");
@@ -251,6 +268,8 @@ export function resetTwoFactorTest() {
   // Remove all verification flags
   localStorage.removeItem("doge_password_verified");
   localStorage.removeItem("doge_pin_verified");
+  localStorage.removeItem("doge_password_manually_entered");
+  localStorage.removeItem("doge_pin_manually_entered");
   localStorage.removeItem("doge_security_unlocked");
   
   // Clear all stored test values to prevent persistence issues
