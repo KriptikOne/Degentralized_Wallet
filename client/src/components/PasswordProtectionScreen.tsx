@@ -65,6 +65,11 @@ export function PasswordProtectionScreen({
   });
   
   useEffect(() => {
+    // Reset manually entered flags to ensure we require fresh verification each time
+    // This is critical for enforcing true two-factor auth on each session
+    localStorage.removeItem("doge_password_manually_entered");
+    localStorage.removeItem("doge_pin_manually_entered");
+    
     // This effect runs once on component mount to immediately check for verified state
     const checkForExistingVerified = () => {
       // CRITICAL FIX: Force read all verification flags directly from localStorage
@@ -156,9 +161,14 @@ export function PasswordProtectionScreen({
         return;
       }
       
-      // If both password and PIN are already verified, unlock immediately
-      if (testAuthType === "two_factor" && passwordVerified && pinVerified) {
-        console.log("🔑 INITIAL CHECK: Both factors already verified - unlocking immediately");
+      // Check if both factors were manually entered during this session
+      const wasPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+      const wasPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+      
+      // If both password and PIN are already verified AND manually entered, unlock immediately
+      if (testAuthType === "two_factor" && passwordVerified && pinVerified && 
+          wasPasswordManuallyEntered && wasPinManuallyEntered) {
+        console.log("🔑 INITIAL CHECK: Both factors already verified and manually entered - unlocking immediately");
         
         // Block any duplicate operations 
         setIsTransitioning(true);
@@ -219,6 +229,10 @@ export function PasswordProtectionScreen({
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
     
+    // Check if both factors were manually entered during this session
+    const wasPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+    const wasPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+    
     console.log(`⚠️ AUTH CHECK: Password: ${passwordVerified}, PIN: ${pinVerified}, Auth Type: ${testAuthType}`);
     
     // CRITICAL FIX: If both are verified but security isn't unlocked, fix that first
@@ -235,9 +249,10 @@ export function PasswordProtectionScreen({
       pinVerified: pinVerified
     });
     
-    // Critical unlock condition - if both factors are verified in two-factor mode
-    if (testAuthType === "two_factor" && passwordVerified && pinVerified) {
-      console.log("🔐 UNLOCK CONDITION MET: Both factors verified, unlocking wallet immediately");
+    // Critical unlock condition - if both factors are verified AND manually entered in two-factor mode
+    if (testAuthType === "two_factor" && passwordVerified && pinVerified && 
+        wasPasswordManuallyEntered && wasPinManuallyEntered) {
+      console.log("🔐 UNLOCK CONDITION MET: Both factors verified and manually entered, unlocking wallet immediately");
       
       // Set all security flags - CRITICAL: These must be set before calling onUnlock
       localStorage.setItem("doge_security_unlocked", "true");
@@ -520,6 +535,9 @@ export function PasswordProtectionScreen({
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Mark password as manually entered - this is critical for enforcing two-factor auth
+    localStorage.setItem("doge_password_manually_entered", "true");
+    
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
     
@@ -563,53 +581,24 @@ export function PasswordProtectionScreen({
       localStorage.setItem("doge_password_verified", "true");
       
       if (testAuthType === "two_factor") {
-        // EMERGENCY FIX: Check if PIN is already verified before using helper function
-        if (pinVerified) {
-          console.log("🔐 CRITICAL PATH: Both factors now verified (PIN was already verified) - completing authentication directly");
-          
-          // Set all required flags
-          localStorage.setItem("doge_security_unlocked", "true");
-          localStorage.setItem("doge_logged_in", "true");
-          localStorage.removeItem("doge_requires_auth");
-          
-          // Update component state
-          setVerificationState({
-            passwordVerified: true,
-            pinVerified: true
-          });
-          
-          // Show success message
-          toast({
-            title: "Two-Factor Authentication Complete",
-            description: "Both password and PIN verified successfully.",
-          });
-          
-          // Run fix2FA for good measure
-          try {
-            import('../fix-2fa-auth').then(module => {
-              module.fix2FA();
-              
-              // Call onUnlock directly
-              console.log("🔓 Directly calling onUnlock after both factors verified");
-              onUnlock();
-            }).catch(err => {
-              // Still try onUnlock even if fix2FA fails
-              console.error("Error importing fix2FA:", err);
-              onUnlock();
-            });
-          } catch (error) {
-            console.error("ERROR during direct completion:", error);
-            // Still try onUnlock as a fallback
-            onUnlock();
-          }
-          
-          return;
-        }
+        console.log("🔐 Two-factor test detected: Password verified, switching to PIN tab");
         
         // Use helper function to handle two-factor verification
         const authCompleted = handleTwoFactorVerification('password');
         if (authCompleted) {
           return;
+        }
+        
+        // Switch to PIN tab if PIN is not verified yet
+        if (!pinVerified) {
+          // Show message about needing to verify PIN
+          toast({
+            title: "Password Verified",
+            description: "Please enter your PIN to complete two-factor authentication.",
+          });
+          
+          // Switch to PIN tab
+          setActiveTab("pin");
         }
         
         return;
@@ -801,9 +790,19 @@ export function PasswordProtectionScreen({
       console.log(`DEBUG: Test mode verification - Password: ${enteredPassword === expectedPassword}, PIN: ${enteredPin === expectedPin}`);
     }
     
-    // CRITICAL CHECK: If both factors are verified, complete authentication
-    if (passwordVerified && pinVerified) {
-      console.log(`🔓 AUTHENTICATION COMPLETE: Both factors verified in ${factorType} path, unlocking now`);
+    // CRITICAL CHECK: If both factors are verified AND manually entered by user during this session,
+    // then complete authentication
+    const wasPasswordManuallyEntered = factorType === 'password' || 
+                                      localStorage.getItem("doge_password_manually_entered") === "true";
+    const wasPinManuallyEntered = factorType === 'pin' || 
+                                 localStorage.getItem("doge_pin_manually_entered") === "true";
+    
+    // Mark the current factor as manually entered
+    localStorage.setItem(`doge_${factorType}_manually_entered`, "true");
+    
+    // Only complete authentication if BOTH factors were manually entered during this auth session
+    if (passwordVerified && pinVerified && wasPasswordManuallyEntered && wasPinManuallyEntered) {
+      console.log(`🔓 AUTHENTICATION COMPLETE: Both factors verified AND manually entered in ${factorType} path, unlocking now`);
       
       // Set transitioning flag to prevent duplicate verification attempts
       setIsTransitioning(true);
@@ -895,6 +894,9 @@ export function PasswordProtectionScreen({
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Mark PIN as manually entered - this is critical for enforcing two-factor auth
+    localStorage.setItem("doge_pin_manually_entered", "true");
+    
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
     
@@ -972,54 +974,27 @@ export function PasswordProtectionScreen({
       
       // CRITICAL: For two-factor tests, we need to check if password is also verified
       if (testAuthType === "two_factor") {
-        // If password was already verified earlier, we can directly complete authentication
-        if (passwordVerified) {
-          console.log("🔐 CRITICAL PATH: Both password and PIN now verified - completing authentication directly");
-          
-          // Set all required flags
-          localStorage.setItem("doge_security_unlocked", "true");
-          localStorage.setItem("doge_logged_in", "true");
-          localStorage.removeItem("doge_requires_auth");
-          
-          // Update component state
-          setVerificationState({
-            passwordVerified: true,
-            pinVerified: true
-          });
-          
-          // Show success message
-          toast({
-            title: "Two-Factor Authentication Complete",
-            description: "Both password and PIN verified successfully.",
-          });
-          
-          // Run fix2FA for good measure
-          try {
-            import('../fix-2fa-auth').then(module => {
-              module.fix2FA();
-              
-              // Call onUnlock directly
-              console.log("🔓 Directly calling onUnlock after both factors verified");
-              onUnlock();
-            }).catch(err => {
-              // Still try onUnlock even if fix2FA fails
-              console.error("Error importing fix2FA:", err);
-              onUnlock();
-            });
-          } catch (error) {
-            console.error("ERROR during direct completion:", error);
-            // Still try onUnlock as a fallback
-            onUnlock();
-          }
-          
-          return;
-        }
+        console.log("🔐 Two-factor test detected: PIN verified, checking password status");
         
-        // If password is not verified, use the helper method
+        // Use helper function to handle two-factor verification
         const authCompleted = handleTwoFactorVerification('pin');
         if (authCompleted) {
           return;
         }
+        
+        // Switch to password tab if password is not verified yet
+        if (!passwordVerified) {
+          // Show message about needing to verify password
+          toast({
+            title: "PIN Verified",
+            description: "Please enter your password to complete two-factor authentication.",
+          });
+          
+          // Switch to password tab
+          setActiveTab("password");
+        }
+        
+        return;
       } else {
         // For other tests, set all auth flags
         localStorage.setItem("doge_security_unlocked", "true");
@@ -1154,9 +1129,14 @@ export function PasswordProtectionScreen({
     
     console.log(`🔄 TAB CHANGE: From ${activeTab} to ${newTab} - Password: ${passwordVerified}, PIN: ${pinVerified}, Security Unlocked: ${securityUnlocked}, Reason: ${reason}`);
     
-    // CRITICAL FIX: If both are already verified, don't switch tabs, immediately unlock
-    if (isTwoFactorTest && passwordVerified && pinVerified && !securityUnlocked) {
-      console.log("⚡ DETECTED: Both factors already verified during tab change - unlocking instead");
+    // Get manually entered flags
+    const wasPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+    const wasPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+      
+    // CRITICAL FIX: If both are already verified AND manually entered, don't switch tabs, immediately unlock
+    if (isTwoFactorTest && passwordVerified && pinVerified && 
+        wasPasswordManuallyEntered && wasPinManuallyEntered && !securityUnlocked) {
+      console.log("⚡ DETECTED: Both factors already verified and manually entered during tab change - unlocking instead");
       
       // First set the transitioning flag to prevent duplicated operations
       setIsTransitioning(true);
