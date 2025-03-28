@@ -1,13 +1,33 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from '@/hooks/use-toast';
 import { ResetAppButton } from './ResetAppButton';
-import { Key, Fingerprint, Info, User, Hash } from 'lucide-react';
+import { Key, Fingerprint, Info, User, Hash, Wrench, Sparkles } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+// Import the new radical-auth-fix
+import { radicalAuthFix } from '../radical-auth-fix';
 
 export function AuthTestPanel() {
   const { toast } = useToast();
+  
+  // Initialize radical auth fix on component mount
+  useEffect(() => {
+    // Make the radicalAuthFix available globally
+    (window as any).radicalAuthFix = radicalAuthFix;
+    
+    // Check if we're in a two-factor test
+    const isTwoFactorTest = localStorage.getItem("doge_test_auth_type") === "two_factor";
+    if (isTwoFactorTest) {
+      console.log("Two-factor test detected on auth test panel mount, initializing radical fix");
+      try {
+        // Auto-initialize radical fix for 2FA test
+        radicalAuthFix();
+      } catch (error) {
+        console.error("Error initializing radical auth fix:", error);
+      }
+    }
+  }, []);
   
   // Function to set up password protection
   const setupPasswordProtection = () => {
@@ -309,7 +329,25 @@ export function AuthTestPanel() {
     }
   };
   
-  // We've removed the testPinAuth function as requested
+  // Apply radical auth fix to solve persistent 2FA issues
+  const applyRadicalFix = () => {
+    try {
+      console.log("Applying radical auth fix...");
+      radicalAuthFix();
+      
+      toast({
+        title: "Radical Auth Fix Applied",
+        description: "The radical authentication fix has been applied. This should solve issues with 2FA flow.",
+      });
+    } catch (error) {
+      console.error("Error applying radical fix:", error);
+      toast({
+        title: "Fix Failed",
+        description: "Failed to apply radical authentication fix.",
+        variant: "destructive"
+      });
+    }
+  };
   
   return (
     <Card className="w-full">
@@ -361,6 +399,15 @@ export function AuthTestPanel() {
             <div className="text-xs text-muted-foreground">Password + PIN</div>
           </Button>
           
+          <Button 
+            variant="outline" 
+            onClick={applyRadicalFix}
+            className="flex flex-col items-center justify-center h-28 gap-2"
+          >
+            <Sparkles className="h-8 w-8 text-amber-500" />
+            <div>Apply Radical Auth Fix</div>
+            <div className="text-xs text-muted-foreground">Fixes stuck 2FA flow</div>
+          </Button>
 
         </div>
       </CardContent>

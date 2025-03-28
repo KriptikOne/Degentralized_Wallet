@@ -4,6 +4,8 @@ import "./index.css";
 import { setupTwoFactorTest, logStorageState, forceVerify } from "./setup-2fa-test";
 import { fix2FA, resetTwoFactorTest, restoreSecuritySettings } from "./fix-2fa-auth";
 import { forceUnlock } from "./setup-auth-bypass";
+import { initAuthFixes } from "./auth-auto-fix";
+import { radicalAuthFix } from "./radical-auth-fix";
 
 // Make key functions available globally
 if (typeof window !== 'undefined') {
@@ -20,6 +22,12 @@ if (typeof window !== 'undefined') {
   // Functions from setup-auth-bypass.ts
   (window as any).forceUnlock = forceUnlock;
   
+  // Functions from radical-auth-fix.ts
+  (window as any).radicalAuthFix = radicalAuthFix;
+  
+  // Initialize authentication auto fixes
+  initAuthFixes();
+  
   // Log available test functions to console
   console.log("🧪 Test functions available in console:");
   console.log("- window.setupTwoFactorTest() - Set up two-factor authentication test");
@@ -29,6 +37,8 @@ if (typeof window !== 'undefined') {
   console.log("- window.resetTwoFactorTest() - Reset two-factor test state for fresh testing");
   console.log("- window.restoreSecuritySettings() - Restore default security settings");
   console.log("- window.forceUnlock() - Force unlock the wallet (emergency bypass)");
+  console.log("- window.radicalAuthFix() - Apply radical authentication fix for persistent issues");
+  console.log("- window.emergencyUnlock() - Emergency escape hatch for stuck authentication");
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

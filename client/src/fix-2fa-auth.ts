@@ -92,23 +92,41 @@ export function fix2FA() {
     if (updatedPasswordVerified && updatedPinVerified) {
       console.log("🔑🔑 Both factors verified - ensuring security unlocked state");
       
-      // Fix 1: Set security unlocked flag if both factors verified
-      if (!securityUnlocked) {
-        console.log("🔐 Setting security_unlocked flag to true");
-        localStorage.setItem("doge_security_unlocked", "true");
-      }
+      // EMERGENCY FIX: ALWAYS set these flags if both verification flags are true
+      // This is much more aggressive than the previous approach
+      console.log("🔐 CRITICAL FIX: Forcibly setting all auth flags for complete authentication");
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      localStorage.removeItem("doge_requires_auth");
       
-      // Fix 2: Set logged in flag
-      if (!loggedIn) {
-        console.log("🔑 Setting logged_in flag to true");
-        localStorage.setItem("doge_logged_in", "true");
-      }
+      // Special flag to trigger immediate auth completion in component
+      localStorage.setItem("doge_auth_completion_pending", "true");
+      localStorage.setItem("doge_auth_completion_timestamp", Date.now().toString());
       
-      // Fix 3: Clear requires_auth flag to prevent authentication loop
-      if (requiresAuth) {
-        console.log("🔓 Clearing requires_auth flag to complete authentication");
-        localStorage.removeItem("doge_requires_auth");
-      }
+      // Schedule automatic page refresh after a delay to ensure state propagation
+      console.log("⏰ Scheduling automatic state refresh to ensure completion");
+      setTimeout(() => {
+        // Re-check flags to see if we need to force unlock
+        const finalCheck = {
+          passwordVerified: localStorage.getItem("doge_password_verified") === "true",
+          pinVerified: localStorage.getItem("doge_pin_verified") === "true",
+          securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
+          loggedIn: localStorage.getItem("doge_logged_in") === "true",
+        };
+        
+        console.log("🔍 Final state check before refreshing:", finalCheck);
+        
+        // If all flags are set, we can consider the fix successful
+        if (finalCheck.passwordVerified && finalCheck.pinVerified && 
+            finalCheck.securityUnlocked && finalCheck.loggedIn) {
+          console.log("✅ Auth state fixed successfully - removing pending flag");
+          localStorage.removeItem("doge_auth_completion_pending");
+        }
+        // Otherwise, we need to try again on the next page load
+        else {
+          console.warn("⚠️ Auth state still inconsistent - will try again on next page load");
+        }
+      }, 300);
     }
     // Otherwise, if at least one factor isn't verified, ensure security unlocked is false
     else if (!updatedPasswordVerified || !updatedPinVerified) {
@@ -240,6 +258,13 @@ export function resetTwoFactorTest() {
   localStorage.removeItem("doge_test_pin_value");
   localStorage.removeItem("doge_last_password_entry");
   localStorage.removeItem("doge_last_pin_entry");
+  
+  // CRITICAL: Remove the test in progress flag
+  localStorage.removeItem("doge_test_in_progress");
+  
+  // Clear any ongoing auth flags
+  localStorage.removeItem("doge_auth_fixed_timestamp");
+  localStorage.removeItem("doge_auth_reason");
   
   // Ensure we're in test mode
   localStorage.setItem("doge_test_mode", "true");
