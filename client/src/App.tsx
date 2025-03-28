@@ -398,7 +398,18 @@ function App() {
     // Reset activity timer
     localStorage.setItem("doge_last_activity", Date.now().toString());
     
-    // Check if we need to navigate to a specific page after login
+    // Check if we're in test mode
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    
+    // For all auth tests, redirect to auth-test page
+    if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
+      console.log(`DEBUG: Test auth completed for ${testAuthType}, redirecting to auth-test page`);
+      navigate("/auth-test");
+      return;
+    }
+    
+    // For normal usage, check if we need to navigate to a specific page after login
     const redirectPath = localStorage.getItem('redirect_after_login') || '/';
     
     // Navigate to the home page (or stored redirect) after authentication
