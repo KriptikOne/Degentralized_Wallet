@@ -30,12 +30,14 @@ export function PasswordProtectionScreen({
   reason = "startup",
   initialTab = "password"
 }: PasswordProtectionScreenProps) {
+  console.log(`DEBUG: PasswordProtectionScreen initialized with tab: ${initialTab}`); // Debug initial tab
   const [settings, setSettings] = useState<SecuritySettings | null>(null);
   const [password, setPassword] = useState("");
   const [pin, setPin] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState<string>("password");
+  // Use initialTab prop to set the default tab value immediately instead of always starting with "password"
+  const [activeTab, setActiveTab] = useState<string>(initialTab);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const { toast } = useToast();
 
