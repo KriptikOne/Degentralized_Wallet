@@ -11,6 +11,22 @@ window.fix2FA = function() {
   localStorage.setItem('doge_security_unlocked', 'true');
   localStorage.setItem('doge_logged_in', 'true');
   
+  // CRITICAL: Disable security protection entirely to bypass the screen
+  try {
+    const securitySettings = JSON.parse(localStorage.getItem('doge_security_settings') || '{}');
+    // Save original settings to restore later
+    localStorage.setItem('doge_original_security_settings', JSON.stringify(securitySettings));
+    
+    // Disable both verification methods
+    securitySettings.passwordProtection = false;
+    securitySettings.pinProtection = false;
+    localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
+    
+    console.log('✅ Security protection temporarily disabled for emergency bypass');
+  } catch (e) {
+    console.error('Error updating security settings:', e);
+  }
+  
   console.log('✅ All authentication flags set to TRUE');
   console.log('🔓 Wallet should now be unlocked on next navigation');
   
@@ -113,9 +129,36 @@ window.resetTwoFactorTest = function() {
   window.location.reload();
 };
 
+// Utility to restore security settings after using the emergency bypass
+window.restoreSecuritySettings = function() {
+  // Check if we have original settings saved
+  const originalSettings = localStorage.getItem('doge_original_security_settings');
+  
+  if (originalSettings) {
+    try {
+      // Restore original settings
+      localStorage.setItem('doge_security_settings', originalSettings);
+      console.log('✅ Original security settings restored:');
+      console.log(JSON.parse(originalSettings));
+      
+      // Remove the backup
+      localStorage.removeItem('doge_original_security_settings');
+      
+      // Force reload to apply changes
+      window.location.reload();
+    } catch (e) {
+      console.error('Error restoring security settings:', e);
+    }
+  } else {
+    console.warn('⚠️ No original security settings found to restore');
+    console.log('👉 You may need to manually reconfigure your security settings');
+  }
+};
+
 // Auto-load these functions on script execution 
 console.log('🛠️ Two-factor authentication fix tools loaded:');
 console.log('- window.fix2FA() - Fix by setting all auth flags to true');
 console.log('- window.forceUnlock() - Emergency bypass (temporarily disables security)');
+console.log('- window.restoreSecuritySettings() - Restore original security settings after bypass');
 console.log('- window.logStorageState() - Debug current authentication state');
 console.log('- window.resetTwoFactorTest() - Reset two-factor test for fresh testing');

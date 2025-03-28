@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Shield, Eye, EyeOff, Clock, Lock } from "lucide-react";
+import { AuthDebugPanel } from "./DebugTools";
 
 interface PasswordProtectionScreenProps {
   onUnlock: () => void;
@@ -184,10 +185,21 @@ export function PasswordProtectionScreen({
       localStorage.setItem("doge_test_mode", "true");
       localStorage.setItem("doge_test_auth_type", "two_factor");
       
-      // Clear any previous auth states to ensure a fresh test
-      localStorage.removeItem("doge_security_unlocked");
-      localStorage.removeItem("doge_password_verified");
-      localStorage.removeItem("doge_pin_verified");
+      // Preserve existing verification state if present
+      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+      
+      // Only clear verification flags if this is a fresh test (not during ongoing test)
+      if (!passwordVerified && !pinVerified) {
+        // Clear any previous auth states to ensure a fresh test
+        localStorage.removeItem("doge_security_unlocked");
+        localStorage.removeItem("doge_password_verified");
+        localStorage.removeItem("doge_pin_verified");
+        
+        console.log("DEBUG: This is a fresh test - cleared previous verification flags");
+      } else {
+        console.log(`DEBUG: Preserving existing verification state: Password: ${passwordVerified}, PIN: ${pinVerified}`);
+      }
       
       // Make sure we have both password and PIN protection enabled
       const securitySettings = {
@@ -509,9 +521,15 @@ export function PasswordProtectionScreen({
 
   // Helper function to handle two-factor authentication flow consistently
   const handleTwoFactorVerification = (factorType: 'password' | 'pin') => {
+    // Block any verification if already transitioning to avoid race conditions
+    if (isTransitioning) {
+      console.log(`DEBUG: Ignoring ${factorType} verification - already transitioning`);
+      return false;
+    }
+    
     // Set the verified flag in localStorage
     localStorage.setItem(`doge_${factorType}_verified`, "true");
-    console.log(`DEBUG: Two-factor test - verified ${factorType} only`);
+    console.log(`DEBUG: Two-factor test - verified ${factorType} successfully`);
     
     // Update our local component state to match
     if (factorType === 'password') {
@@ -526,17 +544,21 @@ export function PasswordProtectionScreen({
       }));
     }
     
-    // Check if both factors are now verified by reading directly from localStorage
+    // Always get fresh values from localStorage for accurate state
     const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
     const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    console.log(`DEBUG: Verification state after ${factorType} - Password: ${passwordVerified}, PIN: ${pinVerified}`);
+    console.log(`DEBUG: Verification state after ${factorType} - Password: ${passwordVerified}, PIN: ${pinVerified}, Test Type: ${testAuthType}`);
     
     // If both factors are verified, complete authentication
     if (passwordVerified && pinVerified) {
-      console.log(`DEBUG: Both factors verified in ${factorType} path, unlocking`);
+      console.log(`DEBUG: Both factors verified in ${factorType} path, unlocking now`);
       
-      // Set security flags
+      // Set transitioning flag to prevent duplicate verification attempts
+      setIsTransitioning(true);
+      
+      // CRITICAL: Set ALL security flags before calling onUnlock
       localStorage.setItem("doge_security_unlocked", "true");
       localStorage.setItem("doge_logged_in", "true");
       
@@ -545,15 +567,36 @@ export function PasswordProtectionScreen({
         description: "Both password and PIN verified successfully.",
       });
       
-      // Call unlock function with slight delay to ensure state updates
+      // Give localStorage a moment to update before proceeding
       setTimeout(() => {
         try {
-          onUnlock();
-          console.log(`DEBUG: Unlock successful after both factors verified via ${factorType}`);
+          // Double-check verification before unlocking
+          const finalPasswordVerified = localStorage.getItem("doge_password_verified") === "true";
+          const finalPinVerified = localStorage.getItem("doge_pin_verified") === "true";
+          
+          if (finalPasswordVerified && finalPinVerified) {
+            console.log(`DEBUG: Final verification passed - both factors still verified`);
+            
+            // First update App state through state setter 
+            setVerificationState({
+              passwordVerified: true,
+              pinVerified: true
+            });
+            
+            // Then call the navigation function
+            onUnlock();
+            console.log(`DEBUG: Unlock function called - should redirect now`);
+          } else {
+            console.error(`ERROR: Verification state changed during unlock transition. Was: Password=${passwordVerified}, PIN=${pinVerified}, Now: Password=${finalPasswordVerified}, PIN=${finalPinVerified}`);
+            // Reset transitioning flag if unlock failed
+            setIsTransitioning(false);
+          }
         } catch (error) {
           console.error(`ERROR during unlock after ${factorType} verification:`, error);
+          // Reset transitioning flag if unlock failed
+          setIsTransitioning(false);
         }
-      }, 100);
+      }, 150); // Increased timeout for more reliability
       
       return true;
     } else {
@@ -781,7 +824,7 @@ export function PasswordProtectionScreen({
   };
 
   return (
-    <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
       <Card className="max-w-md w-full">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -907,6 +950,13 @@ export function PasswordProtectionScreen({
           </div>
         </CardContent>
       </Card>
+      
+      {/* Debug Panel - Only shown in test mode */}
+      {localStorage.getItem("doge_test_mode") === "true" && (
+        <div className="mt-6 w-full max-w-lg">
+          <AuthDebugPanel />
+        </div>
+      )}
     </div>
   );
 }
