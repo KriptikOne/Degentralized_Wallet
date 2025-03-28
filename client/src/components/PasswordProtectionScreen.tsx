@@ -1004,9 +1004,8 @@ export function PasswordProtectionScreen({
         </CardContent>
       </Card>
       
-      {/* Debug Panel - Only shown in test mode AND when a debug flag is set */}
-      {localStorage.getItem("doge_test_mode") === "true" && 
-       localStorage.getItem("doge_show_debug_panel") === "true" && (
+      {/* Debug Panel - Only shown in test mode */}
+      {localStorage.getItem("doge_test_mode") === "true" && (
         <div className="mt-6 w-full max-w-lg">
           <AuthDebugPanel />
         </div>
