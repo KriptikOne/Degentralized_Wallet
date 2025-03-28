@@ -5,6 +5,11 @@ import { configureSSL } from "./ssl-config";
 import path from "path";
 import fs from "fs";
 import { nanoid } from "nanoid";
+import { fileURLToPath } from "url";
+
+// Get the directory name
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(express.json());
@@ -62,6 +67,15 @@ app.use((req, res, next) => {
   });
 
   next();
+});
+
+// Serve static HTML files from root
+app.get('/fix-login.html', (req, res) => {
+  res.sendFile(path.join(path.resolve(), 'fix-login.html'));
+});
+
+app.get('/fix-auth-flow.js', (req, res) => {
+  res.sendFile(path.join(path.resolve(), 'fix-auth-flow.js'));
 });
 
 (async () => {
