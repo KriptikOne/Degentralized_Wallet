@@ -263,6 +263,10 @@ export function AuthTestPanel() {
       localStorage.removeItem('doge_security_unlocked');
       localStorage.removeItem('doge_password_verified');
       localStorage.removeItem('doge_pin_verified');
+      localStorage.removeItem('doge_requires_auth');
+      
+      // Force logout first to ensure we get a fresh start
+      localStorage.setItem('doge_logged_in', 'false');
       
       // Set test mode to PIN-only
       localStorage.setItem('doge_test_mode', 'true');
@@ -281,18 +285,32 @@ export function AuthTestPanel() {
       localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
       localStorage.setItem('doge_test_pin', securitySettings.pin);
       
-      // Force authentication screen to show
+      // Set protection flags explicitly
+      localStorage.setItem('doge_password_protection_enabled', 'false');
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
+      
+      // Special flag to force PIN component test
+      localStorage.setItem('doge_pin_test', 'true');
+      
+      // Auto-verify password since we're testing PIN only
+      localStorage.setItem('doge_password_verified', 'true');
+      
+      // Force authentication screen to show - set logged in to true to trigger auth screen
       localStorage.setItem('doge_logged_in', 'true');  
       localStorage.setItem('doge_requires_auth', 'true');
+      
+      // Add a specific query parameter to force PIN test mode
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('pin_test', 'true');
       
       toast({
         title: "PIN Authentication Test",
         description: "PIN-only test has been set up. Enter PIN '4269' to unlock.",
       });
       
-      // Reload page to apply changes
+      // Reload page with PIN test parameter
       setTimeout(() => {
-        window.location.reload();
+        window.location.href = currentUrl.toString();
       }, 1000);
     } catch (error) {
       console.error("Error setting up PIN auth test:", error);

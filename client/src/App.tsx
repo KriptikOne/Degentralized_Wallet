@@ -520,8 +520,15 @@ function App() {
                 const isTestMode = localStorage.getItem("doge_test_mode") === "true";
                 const testAuthType = localStorage.getItem("doge_test_auth_type");
                 
-                if (isTestMode && testAuthType === "pin") {
+                // Check for URL parameter for pin test
+                const urlParams = new URLSearchParams(window.location.search);
+                const isPinTestParam = urlParams.get('pin_test') === 'true';
+                
+                if ((isTestMode && testAuthType === "pin") || isPinTestParam || localStorage.getItem('doge_pin_test') === 'true') {
                   console.log("Auth Debug - Rendering: PIN Protection Screen (Direct PIN Test)");
+                  console.log("PIN TEST TRIGGERED VIA:", 
+                    isPinTestParam ? "URL parameter" : 
+                    (localStorage.getItem('doge_pin_test') === 'true' ? "Storage flag" : "Test mode"));
                   
                   // Update security settings in localStorage for PIN test
                   const pinTestSettings = {
@@ -537,10 +544,19 @@ function App() {
                   localStorage.setItem('doge_password_protection_enabled', 'false');
                   localStorage.setItem('doge_pin_protection_enabled', 'true');
                   
+                  // Enable test mode 
+                  localStorage.setItem('doge_test_mode', 'true');
+                  localStorage.setItem('doge_test_auth_type', 'pin');
+                  localStorage.setItem('doge_pin_test', 'true');
+                  
                   // Set user as logged in so we don't get caught in auth loops
                   localStorage.setItem('doge_logged_in', 'true');
                   
+                  // Mark password as verified since we're only testing PIN
+                  localStorage.setItem('doge_password_verified', 'true');
+                  
                   // Directly render the password protection screen in PIN mode
+                  console.log("⚠️ IMPORTANT: Forcing PIN test component with initialTab='pin'");
                   return (
                     <PasswordProtectionScreen 
                       onUnlock={handleUnlock}

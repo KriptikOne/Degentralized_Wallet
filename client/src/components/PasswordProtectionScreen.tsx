@@ -36,7 +36,7 @@ export function PasswordProtectionScreen({
   const [pin, setPin] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  // Use initialTab prop to set the default tab value immediately instead of always starting with "password"
+  // Directly use the initialTab parameter to set the tab, don't default to "password"
   const [activeTab, setActiveTab] = useState<string>(initialTab);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const { toast } = useToast();
@@ -826,13 +826,21 @@ export function PasswordProtectionScreen({
       return;
     }
     
+    // Special handling for PIN test mode - prevent switching away from PIN tab
+    if (reason === "pin_test" && newTab !== "pin") {
+      console.log("🔒 PIN TEST MODE: Preventing tab change from PIN to", newTab);
+      // Force tab to remain on PIN - this helps fix the initial flash issue
+      setTimeout(() => setActiveTab("pin"), 0);
+      return;
+    }
+    
     // Always read directly from localStorage to get the freshest state
     const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
     const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
     
-    console.log(`🔄 TAB CHANGE: From ${activeTab} to ${newTab} - Password: ${passwordVerified}, PIN: ${pinVerified}, Security Unlocked: ${securityUnlocked}`);
+    console.log(`🔄 TAB CHANGE: From ${activeTab} to ${newTab} - Password: ${passwordVerified}, PIN: ${pinVerified}, Security Unlocked: ${securityUnlocked}, Reason: ${reason}`);
     
     // If both are already verified, don't switch tabs, just unlock
     if (testAuthType === "two_factor" && passwordVerified && pinVerified && !securityUnlocked) {
@@ -911,13 +919,16 @@ export function PasswordProtectionScreen({
     }, 150);
   };
 
+  // Debug log just before rendering to confirm the active tab
+  console.log(`🏗️ RENDER: Rendering with activeTab="${activeTab}" and initialTab="${initialTab}"`);
+  
   return (
     <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
       <Card className="max-w-md w-full">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Lock className="h-5 w-5 text-primary" />
-            Unlock Wallet
+            <span>Unlock Wallet</span>
           </CardTitle>
           <CardDescription>
             {getReasonText()}
@@ -925,18 +936,33 @@ export function PasswordProtectionScreen({
         </CardHeader>
         
         <CardContent>
-          <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+          {/* Key change - log what we're rendering to see if tab state is consistent */}
+          {/* Using a hidden div to contain our logging instead of inline console.log to avoid the ReactNode error */}
+          <div style={{ display: 'none' }}>
+            {(() => {
+              console.log(`🏗️ RENDER: Rendering with activeTab="${activeTab}" and initialTab="${initialTab}"`);
+              return null;
+            })()}
+          </div>
+          <Tabs 
+            value={activeTab} 
+            onValueChange={handleTabChange} 
+            className="w-full" 
+            defaultValue={initialTab} /* Always use initialTab to establish initial state */
+          >
             {settings.passwordProtection && settings.pinProtection && (
               <TabsList className="grid grid-cols-2 mb-4 transition-all duration-300 shadow-md hover:shadow-lg rounded-xl overflow-hidden">
                 <TabsTrigger 
                   value="password" 
                   className={`transition-all duration-300 ${verificationState.passwordVerified ? "bg-green-100 dark:bg-green-900/30 font-medium" : ""}`}
+                  disabled={reason === "pin_test"} /* Disable password tab for pin-only tests */
                 >
                   Password {verificationState.passwordVerified && "✓"}
                 </TabsTrigger>
                 <TabsTrigger 
                   value="pin" 
                   className={`transition-all duration-300 ${verificationState.pinVerified ? "bg-green-100 dark:bg-green-900/30 font-medium" : ""}`}
+                  disabled={reason === "password_test"} /* Disable pin tab for password-only tests */
                 >
                   PIN {verificationState.pinVerified && "✓"}
                 </TabsTrigger>
