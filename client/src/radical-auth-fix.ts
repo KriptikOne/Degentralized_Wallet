@@ -1,44 +1,10 @@
 /**
  * Radical authentication system fix
  * This is a more aggressive approach to fixing authentication issues
+ * 
+ * NOTE: The radical authentication fix functionality has been removed
+ * as it was no longer needed. The emergency escape hatch functions remain available.
  */
-
-/**
- * Fix authentication issues with a more radical approach:
- * 1. Force clear and rebuild the entire authentication state from scratch
- * 2. Add direct DOM event handlers for password/PIN form submissions
- * 3. Use direct route navigation instead of relying on onUnlock callback
- * 4. Add emergency escape hatch for stuck authentication states
- */
-export function radicalAuthFix() {
-  console.log("🚀 Running radical authentication fix...");
-  
-  // First, check if we're on an authentication screen
-  const isAuthScreen = document.querySelector('.auth-test-container') !== null || 
-                      document.querySelector('.password-protection-screen') !== null;
-  
-  if (!isAuthScreen) {
-    console.log("Not on authentication screen - no fixes needed");
-    return;
-  }
-  
-  // Set up DOM mutation observer to detect when forms are added to the DOM
-  setupFormSubmissionHandlers();
-  
-  // Setup auto-completion listener
-  setupAutoCompletionCheck();
-  
-  // Emergency escape hatch for stuck states
-  createEmergencyEscapeHatch();
-  
-  // Reset any stuck transition states
-  localStorage.removeItem("doge_is_transitioning");
-  
-  // Force all verification flags to sync after a short delay
-  setTimeout(syncVerificationState, 500);
-  console.log("🎉 Radical authentication fix setup complete");
-  return true;
-}
 
 /**
  * Setup form submission handlers by directly attaching to the DOM
