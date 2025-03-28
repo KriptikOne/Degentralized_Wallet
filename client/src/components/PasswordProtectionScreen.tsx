@@ -72,14 +72,28 @@ export function PasswordProtectionScreen({
       const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
       const testAuthType = localStorage.getItem("doge_test_auth_type");
       const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+      const inProgressTest = localStorage.getItem("doge_test_in_progress") === "true";
       
       console.log(`🔔 MOUNT CHECK: Password: ${passwordVerified}, PIN: ${pinVerified}, Auth Type: ${testAuthType}, Security Unlocked: ${securityUnlocked}`);
       
-      // Update our component state to match localStorage
-      setVerificationState({
-        passwordVerified,
-        pinVerified
-      });
+      // CRITICAL FIX: Only update component state from localStorage if we don't 
+      // have a test in progress. This prevents resetting the form state during tab switches.
+      // This is the primary cause of the authentication flow issues.
+      if (!inProgressTest) {
+        // Update our component state to match localStorage
+        setVerificationState({
+          passwordVerified,
+          pinVerified
+        });
+      } else {
+        console.log("⚠️ Test in progress - preserving existing verification state");
+        // If a test is in progress, we MUST ensure our component state matches localStorage
+        // to avoid issues like having one verification in localStorage but not in component state
+        setVerificationState(prevState => ({
+          passwordVerified: prevState.passwordVerified || passwordVerified,
+          pinVerified: prevState.pinVerified || pinVerified
+        }));
+      }
       
       // If we're already fully authenticated, skip unlocking
       if (securityUnlocked) {
@@ -225,14 +239,21 @@ export function PasswordProtectionScreen({
       const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
       const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
       
-      // Only clear verification flags if this is a fresh test (not during ongoing test)
-      if (!passwordVerified && !pinVerified) {
+      // Get current test state from localStorage
+      const testPasswordValue = localStorage.getItem("doge_test_password_value");
+      const testPinValue = localStorage.getItem("doge_test_pin_value");
+      const inProgressTest = testPasswordValue || testPinValue;
+      
+      // Only clear verification flags if this is a fresh test AND there are no entries in progress
+      if (!inProgressTest && !passwordVerified && !pinVerified) {
         // Clear any previous auth states to ensure a fresh test
         localStorage.removeItem("doge_security_unlocked");
         localStorage.removeItem("doge_password_verified");
         localStorage.removeItem("doge_pin_verified");
         
         console.log("DEBUG: This is a fresh test - cleared previous verification flags");
+      } else if (inProgressTest) {
+        console.log("DEBUG: Detected in-progress test with saved credentials - preserving verification state");
       } else {
         console.log(`DEBUG: Preserving existing verification state: Password: ${passwordVerified}, PIN: ${pinVerified}`);
       }
@@ -433,9 +454,11 @@ export function PasswordProtectionScreen({
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
     
-    // Save entered password for two-factor auth persistence
+    // Save entered password for two-factor auth persistence - CRITICAL for tab switching
     if (password && password.length > 0) {
       localStorage.setItem("doge_last_password_entry", password);
+      localStorage.setItem("doge_test_password_value", password);
+      localStorage.setItem("doge_test_in_progress", "true"); // Mark test as in progress to prevent resetting state
       console.log("Saved password input for persistence between verification steps");
     }
     
@@ -575,6 +598,20 @@ export function PasswordProtectionScreen({
     localStorage.setItem(`doge_${factorType}_verified`, "true");
     console.log(`DEBUG: Two-factor test - marked ${factorType} as verified in localStorage`);
     
+    // Always retrieve and preserve the current verification state
+    // This is critical for consistency between component state and localStorage
+    const otherFactorType = factorType === 'password' ? 'pin' : 'password';
+    const otherFactorVerified = localStorage.getItem(`doge_${otherFactorType}_verified`) === "true";
+    
+    // Save the current verification state to component state
+    setVerificationState({
+      passwordVerified: factorType === 'password' || otherFactorVerified,
+      pinVerified: factorType === 'pin' || otherFactorVerified
+    });
+    
+    // Log complete verification state
+    console.log(`DEBUG: Updated verification state - Password: ${factorType === 'password' || otherFactorVerified}, PIN: ${factorType === 'pin' || otherFactorVerified}`);
+    
     // Explicitly check for test mode
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
@@ -702,9 +739,11 @@ export function PasswordProtectionScreen({
     let isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
     
-    // Save entered PIN for two-factor auth persistence
+    // Save entered PIN for two-factor auth persistence - CRITICAL for tab switching
     if (pin && pin.length > 0) {
       localStorage.setItem("doge_last_pin_entry", pin);
+      localStorage.setItem("doge_test_pin_value", pin);
+      localStorage.setItem("doge_test_in_progress", "true"); // Mark test as in progress to prevent resetting state
       console.log("Saved PIN input for persistence between verification steps");
     }
     
@@ -890,16 +929,84 @@ export function PasswordProtectionScreen({
       return;
     }
     
-    // Check for PIN test from URL params and local storage for better test detection
+    // CRITICAL: ALWAYS read directly from localStorage to get the freshest state first
+    const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+    const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+    const isTwoFactorTest = reason === "two_factor_test" || 
+                          localStorage.getItem("doge_auth_reason") === "two_factor_test" || 
+                          testAuthType === "two_factor";
+    
+    console.log(`🔄 TAB CHANGE: From ${activeTab} to ${newTab} - Password: ${passwordVerified}, PIN: ${pinVerified}, Security Unlocked: ${securityUnlocked}, Reason: ${reason}`);
+    
+    // CRITICAL FIX: If both are already verified, don't switch tabs, immediately unlock
+    if (isTwoFactorTest && passwordVerified && pinVerified && !securityUnlocked) {
+      console.log("⚡ DETECTED: Both factors already verified during tab change - unlocking instead");
+      
+      // First set the transitioning flag to prevent duplicated operations
+      setIsTransitioning(true);
+      
+      // Set security flags to complete authentication - ORDER MATTERS
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      // Update our local state first before any async operations
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      toast({
+        title: "Two-Factor Authentication Complete",
+        description: "Both password and PIN are verified. Unlocking wallet...",
+      });
+      
+      // FIX: Import the fix2FA function synchronously first to ensure all states are in sync
+      // BEFORE calling onUnlock, which performs navigation
+      import('../fix-2fa-auth').then(module => {
+        // Run fix2FA to ensure all state is properly synchronized
+        module.fix2FA();
+        
+        // Double-check flags are still set before navigation
+        if (localStorage.getItem("doge_password_verified") === "true" && 
+            localStorage.getItem("doge_pin_verified") === "true" && 
+            localStorage.getItem("doge_security_unlocked") === "true") {
+          
+          // CRITICAL: Delay onUnlock call to ensure state updates have propagated
+          setTimeout(() => {
+            try {
+              // Call the onUnlock function to navigate away
+              onUnlock();
+              console.log("🔓 Auto-unlock executed during tab change");
+            } catch (error) {
+              console.error("❌ ERROR: Failed to execute onUnlock:", error);
+              setIsTransitioning(false);
+            }
+          }, 100);
+        } else {
+          console.error("❌ Verification state changed unexpectedly - aborting unlock");
+          setIsTransitioning(false);
+        }
+      }).catch(error => {
+        console.error("Failed to import fix-2fa-auth module:", error);
+        // Still try to call onUnlock even if the import fails, but with a fallback approach
+        if (localStorage.getItem("doge_password_verified") === "true" && 
+            localStorage.getItem("doge_pin_verified") === "true") {
+          onUnlock();
+        } else {
+          setIsTransitioning(false);
+        }
+      });
+      
+      return; // Don't proceed with tab switching if we're unlocking
+    }
+    
+    // Check for PIN test from URL params and local storage - moved down for better flow
     const searchParams = new URLSearchParams(window.location.search);
     const isPinTest = reason === "pin_test" || 
                       localStorage.getItem("doge_auth_reason") === "pin_test" || 
                       searchParams.has("pin_test");
-    
-    // Check for two-factor test similarly 
-    const isTwoFactorTest = reason === "two_factor_test" || 
-                           localStorage.getItem("doge_auth_reason") === "two_factor_test" || 
-                           searchParams.has("two_factor_test");
     
     // Special handling for PIN test mode - prevent switching away from PIN tab
     if (isPinTest && newTab !== "pin") {
@@ -917,87 +1024,30 @@ export function PasswordProtectionScreen({
       return;
     }
     
-    // Special handling for two-factor test mode
+    // FIX: Handle the case where one factor is verified but we're trying to switch away
+    // This is critical for the normal two-factor auth flow
     if (isTwoFactorTest) {
-      console.log(`🔒 TWO-FACTOR TEST MODE: Tab change from ${activeTab} to ${newTab}`);
-      
-      // If password is verified and switching to PIN, that's expected flow
-      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
-      
-      if (passwordVerified && !pinVerified && newTab === "pin") {
+      // Ensure we're going to the right tab based on verification state
+      if (passwordVerified && !pinVerified && newTab !== "pin") {
+        console.log("🔒 TWO-FACTOR TEST: Password verified but PIN not - forcing PIN tab");
+        setActiveTab("pin");
+        return;
+      }
+      else if (!passwordVerified && pinVerified && newTab !== "password") {
+        console.log("🔒 TWO-FACTOR TEST: PIN verified but Password not - forcing Password tab");
+        setActiveTab("password");
+        return;
+      }
+      // Log expected flow
+      else if (passwordVerified && !pinVerified && newTab === "pin") {
         console.log("✅ Two-factor test: Password verified, now showing PIN tab");
       }
-      else if (pinVerified && !passwordVerified && newTab === "password") {
+      else if (!passwordVerified && pinVerified && newTab === "password") {
         console.log("✅ Two-factor test: PIN verified, now showing password tab");
       }
     }
     
-    // Always read directly from localStorage to get the freshest state
-    const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-    const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
-    const testAuthType = localStorage.getItem("doge_test_auth_type");
-    const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
-    
-    console.log(`🔄 TAB CHANGE: From ${activeTab} to ${newTab} - Password: ${passwordVerified}, PIN: ${pinVerified}, Security Unlocked: ${securityUnlocked}, Reason: ${reason}`);
-    
-    // If both are already verified, don't switch tabs, just unlock
-    if (testAuthType === "two_factor" && passwordVerified && pinVerified && !securityUnlocked) {
-      console.log("⚡ DETECTED: Both factors already verified during tab switch - unlocking instead");
-      
-      // First set the transitioning flag to prevent duplicated operations
-      setIsTransitioning(true);
-      
-      // Set security flags to complete authentication
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_logged_in", "true");
-      
-      toast({
-        title: "Two-Factor Authentication Complete",
-        description: "Both password and PIN are verified. Unlocking wallet...",
-      });
-      
-      // Use a timeout to ensure the state is properly updated
-      setTimeout(() => {
-        try {
-          // Double-check flags are still set
-          const finalPasswordVerified = localStorage.getItem("doge_password_verified") === "true";
-          const finalPinVerified = localStorage.getItem("doge_pin_verified") === "true";
-          
-          if (finalPasswordVerified && finalPinVerified) {
-            // Update component state to match localStorage
-            setVerificationState({
-              passwordVerified: true,
-              pinVerified: true
-            });
-            
-            // Import the fix2FA function to ensure all states are in sync
-            import('../fix-2fa-auth').then(module => {
-              // Run fix2FA to ensure all state is properly synchronized
-              module.fix2FA();
-              
-              // Call the onUnlock function to navigate away
-              onUnlock();
-              console.log("🔓 Auto-unlock executed during tab change");
-            }).catch(error => {
-              console.error("Failed to import fix-2fa-auth module:", error);
-              // Still try to call onUnlock even if the import fails
-              onUnlock();
-            });
-          } else {
-            console.error("❌ Verification state changed unexpectedly during tab change");
-            setIsTransitioning(false);
-          }
-        } catch (error) {
-          console.error("❌ ERROR: Failed during tab change unlock:", error);
-          setIsTransitioning(false);
-        }
-      }, 300); // Increased timeout for better reliability
-      
-      return; // Don't switch tabs if auto-unlocking
-    }
-    
-    // Update verification state properly before switching
+    // Update verification state properly before switching - always sync with localStorage
     setVerificationState({
       passwordVerified,
       pinVerified
@@ -1006,7 +1056,7 @@ export function PasswordProtectionScreen({
     // Start transition effect
     setIsTransitioning(true);
     
-    // Wait for transition to complete before switching tabs
+    // FIX: Use a consistent setTimeout for better reliability with the transition effect
     setTimeout(() => {
       // Change tab after fade out effect
       setActiveTab(newTab);
@@ -1014,8 +1064,8 @@ export function PasswordProtectionScreen({
       // Add slight delay before removing the transition class
       setTimeout(() => {
         setIsTransitioning(false);
-      }, 50);
-    }, 150);
+      }, 100);
+    }, 200);
   };
 
   // Debug log just before rendering to confirm the active tab
