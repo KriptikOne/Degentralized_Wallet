@@ -399,6 +399,29 @@ export function PasswordProtectionScreen({
       console.log(`DEBUG: PasswordProtectionScreen loaded in test mode: ${testAuthType}`);
     }
     
+    // CRITICAL FIX: Check for stored active tab first - this has highest priority to prevent tab switching issues
+    const storedActiveTab = localStorage.getItem("doge_active_auth_tab");
+    if (storedActiveTab && (storedActiveTab === "password" || storedActiveTab === "pin")) {
+      console.log(`🔄 SETUP: Using stored active tab ${storedActiveTab} to prevent unwanted tab switches`);
+      setActiveTab(storedActiveTab);
+    } 
+    // For two-factor authentication, determine proper tab based on which factor is verified
+    else if (testAuthType === "two_factor") {
+      // Read verification state directly from localStorage
+      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+      
+      if (passwordVerified && !pinVerified) {
+        console.log("🔄 SMART TAB: Password verified but PIN not - showing PIN tab");
+        setActiveTab("pin");
+        localStorage.setItem("doge_active_auth_tab", "pin");
+      } else if (!passwordVerified && pinVerified) {
+        console.log("🔄 SMART TAB: PIN verified but Password not - showing Password tab");
+        setActiveTab("password");
+        localStorage.setItem("doge_active_auth_tab", "password");
+      }
+    }
+    
     // Check if both factors are already verified (could happen if component remounts)
     if (testAuthType === "two_factor") {
       checkAndCompleteAuthentication();
@@ -472,6 +495,8 @@ export function PasswordProtectionScreen({
       
       // Set active tab to PIN for this test
       setActiveTab("pin");
+      // Save the active tab in localStorage to prevent it from changing unexpectedly
+      localStorage.setItem("doge_active_auth_tab", "pin");
       
       console.log("DEBUG: Updated security settings for PIN-only test");
     }
@@ -500,6 +525,8 @@ export function PasswordProtectionScreen({
       
       // Set active tab to password for this test
       setActiveTab("password");
+      // Save the active tab in localStorage to prevent it from changing unexpectedly
+      localStorage.setItem("doge_active_auth_tab", "password");
       
       console.log("DEBUG: Updated security settings for password-only test");
     }
@@ -712,6 +739,8 @@ export function PasswordProtectionScreen({
           
           // Switch to PIN tab
           setActiveTab("pin");
+          // Also save in localStorage to ensure tab persistence
+          localStorage.setItem("doge_active_auth_tab", "pin");
         }
         
         return;
@@ -803,6 +832,8 @@ export function PasswordProtectionScreen({
       } else {
         // If PIN is also required, switch to PIN tab
         setActiveTab("pin");
+        // Also save in localStorage to ensure tab persistence
+        localStorage.setItem("doge_active_auth_tab", "pin");
         toast({
           title: "Password verified",
           description: "Please also enter your PIN to unlock the wallet.",
@@ -821,6 +852,9 @@ export function PasswordProtectionScreen({
       return false;
     }
     
+    // CRITICAL FIX: Set a transitioning flag to prevent multiple tab switches
+    setIsTransitioning(true);
+    
     // CRITICAL FIX: Directly set the manually entered flag again here to ensure it persists
     // This ensures we don't lose the manually entered state during tab switches
     localStorage.setItem(`doge_${factorType}_manually_entered`, "true");
@@ -828,6 +862,9 @@ export function PasswordProtectionScreen({
     
     // Also add a timestamp to help with debugging
     localStorage.setItem(`doge_${factorType}_manually_entered_timestamp`, Date.now().toString());
+    
+    // Save the active tab in localStorage to prevent unexpected tab switches
+    localStorage.setItem("doge_active_auth_tab", factorType === 'password' ? 'pin' : 'password');
     
     console.log(`🔄 TAB CHANGE: From ${activeTab} to ${factorType === 'password' ? 'pin' : 'password'} - Password: ${verificationState.passwordVerified}, PIN: ${verificationState.pinVerified}, Security Unlocked: ${localStorage.getItem("doge_security_unlocked") === "true"}, Reason: two_factor_test`);
     
@@ -869,6 +906,11 @@ export function PasswordProtectionScreen({
         pinVerified: true // This factor is now verified
       });
     }
+    
+    // Release the transitioning lock after a short delay to prevent rapid tab changes
+    setTimeout(() => {
+      setIsTransitioning(false);
+    }, 500);
     
     // Log complete verification state after the update
     console.log(`DEBUG: Updated verification state - Password: ${factorType === 'password' || otherFactorVerified}, PIN: ${factorType === 'pin' || otherFactorVerified}`);
@@ -1006,7 +1048,10 @@ export function PasswordProtectionScreen({
       // Only one factor verified, switch to the other tab
       const nextTab = factorType === 'password' ? 'pin' : 'password';
       console.log(`DEBUG: ${factorType} verified, ${nextTab} not verified - switching to ${nextTab} tab`);
+      
+      // Set the active tab both in component state and in localStorage for persistence
       setActiveTab(nextTab);
+      localStorage.setItem("doge_active_auth_tab", nextTab);
       
       toast({
         title: `${factorType === 'password' ? 'Password' : 'PIN'} Verified`,
@@ -1144,6 +1189,8 @@ export function PasswordProtectionScreen({
           
           // Switch to password tab
           setActiveTab("password");
+          // Also save in localStorage to ensure tab persistence
+          localStorage.setItem("doge_active_auth_tab", "password");
         }
         
         return;
@@ -1235,6 +1282,8 @@ export function PasswordProtectionScreen({
       } else {
         // If password is also required, switch to password tab
         setActiveTab("password");
+        // Also save in localStorage to ensure tab persistence
+        localStorage.setItem("doge_active_auth_tab", "password");
         toast({
           title: "PIN verified",
           description: "Please also enter your password to unlock the wallet.",
@@ -1428,6 +1477,8 @@ export function PasswordProtectionScreen({
     setTimeout(() => {
       // Change tab after fade out effect
       setActiveTab(newTab);
+      // Also store tab state in localStorage for persistence across remounts
+      localStorage.setItem("doge_active_auth_tab", newTab);
       
       // Add slight delay before removing the transition class
       setTimeout(() => {
