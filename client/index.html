@@ -15,6 +15,7 @@
     <script src="/test-2fa-flow.js"></script>
     <script src="/server-test.js"></script>
     <script src="/port-check.js"></script>
+    <script src="/emergency-auth-fix.js"></script>
     <!-- Immediate server connection check -->
     <script>
       // Check for proper server connectivity on page load
@@ -35,6 +36,15 @@
         console.log('- window.forceVerify(type) - Force verify one or both factors (type can be \'password\', \'pin\', or \'both\')');
         console.log('- window.fix2FA() - Fix two-factor authentication state');
         console.log('- window.restoreSecuritySettings() - Restore default security settings');
+        console.log('- window.radicalAuthFix() - Apply radical authentication fix for persistent issues');
+        console.log('- window.emergencyUnlock() - Emergency escape hatch for stuck authentication');
+        console.log('- window.superOverride() - Super override to forcibly reset all auth state');
+        
+        console.log('🚨 Emergency tools available:');
+        console.log('- window.forceAuthentication() - Force complete authentication and redirect home');
+        console.log('- window.resetAuthentication() - Reset all authentication state and refresh');
+        console.log('- window.emergencyBypass() - Emergency bypass auth and go to home');
+        console.log('- window.logAuthState() - Log current authentication state');
         
         // Auto-enable test mode if URL includes auth-test
         if (window.location.href.includes('auth-test') || 

@@ -39,6 +39,7 @@ if (typeof window !== 'undefined') {
   console.log("- window.forceUnlock() - Force unlock the wallet (emergency bypass)");
   console.log("- window.radicalAuthFix() - Apply radical authentication fix for persistent issues");
   console.log("- window.emergencyUnlock() - Emergency escape hatch for stuck authentication");
+  console.log("- window.superOverride() - Super override to forcibly reset all auth state and redirect home");
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

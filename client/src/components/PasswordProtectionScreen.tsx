@@ -714,7 +714,11 @@ export function PasswordProtectionScreen({
       return false;
     }
     
-    console.log(`DEBUG: Starting two-factor verification for ${factorType}`);
+    console.log(`🔄 TAB CHANGE: From ${activeTab} to ${factorType === 'password' ? 'pin' : 'password'} - Password: ${verificationState.passwordVerified}, PIN: ${verificationState.pinVerified}, Security Unlocked: ${localStorage.getItem("doge_security_unlocked") === "true"}, Reason: two_factor_test`);
+    
+    // IMPORTANT: Set a pending completion flag to handle potential race conditions
+    // This will be checked on component mount and ensure we always complete the auth flow
+    localStorage.setItem("doge_auth_completion_pending", "true");
     
     // CRITICAL FIX: Save entered values in local storage immediately
     if (factorType === 'password' && password) {
@@ -725,28 +729,36 @@ export function PasswordProtectionScreen({
       localStorage.setItem("doge_test_pin_value", pin);
     }
     
-    // Set test in progress flag
+    // Mark test as in progress to preserve state between page refreshes/remounts
     localStorage.setItem("doge_test_in_progress", "true");
     
-    // Always set the verified flag in localStorage first - this is critical
+    // SUPER CRITICAL: Always set the verified flag in localStorage FIRST
+    // This ensures flags are always set even if the component is remounted
     localStorage.setItem(`doge_${factorType}_verified`, "true");
     console.log(`DEBUG: Two-factor test - marked ${factorType} as verified in localStorage`);
     
     // Always retrieve and preserve the current verification state
-    // This is critical for consistency between component state and localStorage
+    // Check the OTHER factor directly from localStorage for maximum consistency
     const otherFactorType = factorType === 'password' ? 'pin' : 'password';
     const otherFactorVerified = localStorage.getItem(`doge_${otherFactorType}_verified`) === "true";
     
-    // Save the current verification state to component state
-    setVerificationState({
-      passwordVerified: factorType === 'password' || otherFactorVerified,
-      pinVerified: factorType === 'pin' || otherFactorVerified
-    });
+    // CRITICAL: Update both factors atomically to avoid sync issues
+    if (factorType === 'password') {
+      setVerificationState({
+        passwordVerified: true, // This factor is now verified
+        pinVerified: otherFactorVerified // Keep the other factor as-is
+      });
+    } else {
+      setVerificationState({
+        passwordVerified: otherFactorVerified, // Keep the other factor as-is
+        pinVerified: true // This factor is now verified
+      });
+    }
     
-    // Log complete verification state
+    // Log complete verification state after the update
     console.log(`DEBUG: Updated verification state - Password: ${factorType === 'password' || otherFactorVerified}, PIN: ${factorType === 'pin' || otherFactorVerified}`);
     
-    // Explicitly check for test mode
+    // Double-check the test mode flags
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     
@@ -764,88 +776,105 @@ export function PasswordProtectionScreen({
       console.log(`DEBUG: Stored ${factorType} value for test verification`);
     }
     
-    // Update our local component state to match localStorage
-    // Read fresh values directly from localStorage to ensure consistency
+    // TRIPLE-CHECK: Read fresh values directly from localStorage to ensure consistency
+    // We need to be absolutely certain of the state before proceeding
     const passwordVerified = factorType === 'password' ? true : localStorage.getItem("doge_password_verified") === "true";
     const pinVerified = factorType === 'pin' ? true : localStorage.getItem("doge_pin_verified") === "true";
     
-    // Set component state
-    setVerificationState({
-      passwordVerified,
-      pinVerified
-    });
+    // Additional logging for debug
+    console.log(`DEBUG: Triple-checked verification state - Password: ${passwordVerified}, PIN: ${pinVerified}, Test Type: ${testAuthType}`);
     
-    console.log(`DEBUG: Current verification state - Password: ${passwordVerified}, PIN: ${pinVerified}, Test Type: ${testAuthType}`);
-    
-    // Force verified state for test mode
+    // TEST MODE SPECIAL HANDLING: Ensure we're accepting test credentials
     if (isTestMode && testAuthType === "two_factor") {
-      // For test mode, ensure both flags are properly set based on expected values
       const expectedPassword = "DOGECOIN";
       const expectedPin = "4269";
       const enteredPassword = localStorage.getItem("doge_test_password_value") || "";
       const enteredPin = localStorage.getItem("doge_test_pin_value") || "";
       
-      console.log(`DEBUG: Test mode - Checking entered credentials: Password=${enteredPassword ? "Set" : "Not Set"}, PIN=${enteredPin ? "Set" : "Not Set"}`);
-      
-      // If the current factor is the last one needed, check all credentials
-      if ((factorType === "password" && pinVerified) || (factorType === "pin" && passwordVerified)) {
-        // Both factors should be verified now, perform final validation
-        const passwordMatches = enteredPassword === expectedPassword || passwordVerified;
-        const pinMatches = enteredPin === expectedPin || pinVerified;
-        
-        console.log(`DEBUG: Test credential verification: Password=${passwordMatches}, PIN=${pinMatches}`);
-        
-        if (passwordMatches && pinMatches) {
-          // Continue with authentication since both factors pass
-          console.log(`DEBUG: Both test credentials validated, proceeding with authentication`);
-        } else {
-          console.error(`ERROR: Test credentials validation failed: Password match=${passwordMatches}, PIN match=${pinMatches}`);
-        }
+      // Additional checks to enforce test credentials are accepted
+      if (factorType === "password" && password === expectedPassword) {
+        localStorage.setItem("doge_password_verified", "true");
+      } else if (factorType === "pin" && pin === expectedPin) {
+        localStorage.setItem("doge_pin_verified", "true");
       }
+      
+      console.log(`DEBUG: Test mode verification - Password: ${enteredPassword === expectedPassword}, PIN: ${enteredPin === expectedPin}`);
     }
     
-    // Critical check: If both factors are verified, complete authentication
+    // CRITICAL CHECK: If both factors are verified, complete authentication
     if (passwordVerified && pinVerified) {
-      console.log(`DEBUG: 🔑🔑 Both factors verified in ${factorType} path, unlocking now`);
+      console.log(`🔓 AUTHENTICATION COMPLETE: Both factors verified in ${factorType} path, unlocking now`);
       
       // Set transitioning flag to prevent duplicate verification attempts
       setIsTransitioning(true);
       
       // CRITICAL: Set ALL security flags before calling onUnlock
+      // These flags must be set in this exact order for maximum consistency
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true");
       localStorage.setItem("doge_security_unlocked", "true");
       localStorage.setItem("doge_logged_in", "true");
       localStorage.removeItem("doge_requires_auth"); // Clear this flag to prevent auth loops
       
+      // Show success message
       toast({
         title: "Two-Factor Authentication Complete",
         description: "Both password and PIN verified successfully.",
       });
       
-      // Immediately run fix2FA to ensure state is consistent
-      import('../fix-2fa-auth').then(module => {
-        module.fix2FA();
-        console.log("DEBUG: 🛠️ Applied fix2FA to ensure consistent state");
-        
-        // Call onUnlock after ensuring state is consistent
-        try {
-          console.log(`DEBUG: 🔓 Calling onUnlock to complete authentication`);
+      // CRITICAL: Clear the pending completion flag now that we're handling it
+      localStorage.removeItem("doge_auth_completion_pending");
+      
+      // First apply the fix2FA module to ensure state consistency
+      try {
+        // Import and run the fix module
+        import('../fix-2fa-auth').then(module => {
+          module.fix2FA();
+          console.log("DEBUG: Applied fix2FA to ensure consistent state");
+          
+          // Also import and run the radical auth fix for maximum reliability
+          import('../radical-auth-fix').then(radicalModule => {
+            try {
+              radicalModule.radicalAuthFix();
+              console.log("DEBUG: Applied radical auth fix for maximum consistency");
+              
+              // Now it's safe to proceed with the unlock
+              setTimeout(() => {
+                try {
+                  console.log(`🏠 UNLOCK: Calling onUnlock to complete authentication`);
+                  onUnlock();
+                  console.log(`✅ NAVIGATION: onUnlock function executed successfully`);
+                } catch (error) {
+                  console.error(`❌ ERROR during onUnlock: ${error}`);
+                  // If onUnlock fails, we need to clear the transitioning flag
+                  setIsTransitioning(false);
+                }
+              }, 100); // Small delay to ensure state is fully updated
+            } catch (radicalError) {
+              console.error("Error applying radical fix:", radicalError);
+              // Still try onUnlock as a fallback
+              onUnlock();
+            }
+          }).catch(err => {
+            console.warn("Failed to load radical-auth-fix, proceeding anyway:", err);
+            // Still try onUnlock even if radical fix fails
+            onUnlock();
+          });
+        }).catch(err => {
+          console.warn("Failed to load fix-2fa-auth, proceeding with direct unlock:", err);
+          // Still try onUnlock even if fix2FA fails
           onUnlock();
-          console.log(`DEBUG: 🏠 onUnlock function called - navigation should occur now`);
-        } catch (error) {
-          console.error(`ERROR during onUnlock after fix2FA: ${error}`);
-          setIsTransitioning(false); // Reset flag if error occurs
-        }
-      }).catch(error => {
-        console.error("Failed to import fix-2fa-auth module:", error);
-        
-        // Even if fix2FA fails, still try to complete authentication
+        });
+      } catch (error) {
+        console.error("Error in auth completion:", error);
+        // Final fallback - try to call onUnlock directly
         try {
           onUnlock();
         } catch (unlockError) {
           console.error(`ERROR in fallback onUnlock: ${unlockError}`);
           setIsTransitioning(false);
         }
-      });
+      }
       
       return true;
     } else {
