@@ -1,5 +1,6 @@
 import React from 'react';
 import { AuthTestPanel } from '@/components/AuthTestPanel';
+import { AuthDebugPanel } from '@/components/DebugTools';
 import { 
   Card, 
   CardContent, 
@@ -8,6 +9,8 @@ import {
   CardTitle 
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Clock, Key, RefreshCw, ShieldCheck } from 'lucide-react';
 
 export default function AuthTest() {
   // Set page title programmatically
@@ -27,6 +30,16 @@ export default function AuthTest() {
             Test different authentication options and app states
           </p>
         </div>
+        
+        <Alert className="mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950/30">
+          <Clock className="h-4 w-4 text-amber-500" />
+          <AlertTitle className="text-amber-700 dark:text-amber-400">
+            Wallet will lock automatically after 15 minutes of inactivity
+          </AlertTitle>
+        </Alert>
+        
+        {/* Debug Panel - Showing real-time auth status */}
+        <AuthDebugPanel />
         
         <Separator className="my-6" />
         
@@ -66,13 +79,6 @@ export default function AuthTest() {
                 <li><strong>Test PIN Protection</strong> - Sets up test account with PIN security using the PIN "4269"</li>
               </ul>
               
-              <h3>Testing Authentication Features</h3>
-              <p>
-                When testing authentication flows, use the options provided to create different
-                scenarios and verify that the application correctly handles login, logout,
-                and session management according to the configured security settings.
-              </p>
-              
               <h3>Test Credentials</h3>
               <p>For testing purposes, the following credentials are pre-configured:</p>
               <ul>
@@ -84,21 +90,6 @@ export default function AuthTest() {
                 Use these credentials to log back in after setting up the test authentication methods.
                 The system will automatically log you out to test the authentication flow.
               </p>
-              <p>
-                <strong>Note:</strong> The special passwords "test" and "DOGECOIN" and the PIN value 
-                "4269" will only authenticate successfully in test or demo environments,
-                and will be rejected in production mode for security reasons.
-              </p>
-              
-              <h3>Connection States</h3>
-              <p>The app maintains several wallet connection states, indicated by colored dots:</p>
-              <ul>
-                <li><strong>Disconnected</strong> - No indicator, zero balance</li>
-                <li><strong>Connected</strong> - Green indicator, live data</li>
-                <li><strong>Previously Connected</strong> - Blue indicator, cached data</li>
-                <li><strong>Demo/Test Mode</strong> - Purple indicator for both demo and testing modes</li>
-                <li><strong>Pending Transactions</strong> - Yellow indicator, transactions awaiting confirmation</li>
-              </ul>
             </CardContent>
           </Card>
         </div>
