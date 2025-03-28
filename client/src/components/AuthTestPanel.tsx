@@ -144,13 +144,16 @@ export function AuthTestPanel() {
       localStorage.setItem('doge_test_mode', 'true');
       localStorage.setItem('doge_test_auth_type', 'pin');
       
-      // Set logged out state
-      localStorage.setItem('doge_logged_in', 'false');
+      // Set logged in state to ensure we go directly to the PIN screen
+      localStorage.setItem('doge_logged_in', 'true');
       
       // Clear any existing auth flags
       localStorage.removeItem('doge_security_unlocked');
       localStorage.removeItem('doge_password_verified');
       localStorage.removeItem('doge_pin_verified');
+      
+      // Make sure PIN protection is explicitly enabled
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
       
       toast({
         title: "PIN Protection Enabled",
