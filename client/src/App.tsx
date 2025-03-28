@@ -12,6 +12,7 @@ import { rateService } from "@/lib/rate-service";
 import { secureStorage } from "@/lib/secure-storage";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import { LoginScreen } from "@/components/LoginScreen";
+import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
@@ -125,6 +126,37 @@ function App() {
         console.log("DEBUG: Found doge_security_unlocked flag, setting authenticated to true");
         setIsAuthenticated(true);
         return; // Already authenticated, no need to check further
+      }
+      
+      // Check if test mode is explicitly disabled
+      const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
+      if (testModeDisabled) {
+        // Remove all test mode flags
+        localStorage.removeItem("doge_test_mode");
+        localStorage.removeItem("doge_test_auth_type");
+        console.log("DEBUG: Test mode explicitly disabled, skipping test mode checks");
+        
+        // Continue with normal auth flow
+        const securitySettings = localStorage.getItem("doge_security_settings");
+        if (securitySettings) {
+          const parsedSettings = JSON.parse(securitySettings);
+          const needsAuth = 
+            (parsedSettings.passwordProtection || parsedSettings.pinProtection) && 
+            parsedSettings.requireOnStartup === true;
+          
+          setRequiresAuth(needsAuth);
+          
+          // If no auth required, mark as authenticated
+          if (!needsAuth) {
+            setIsAuthenticated(true);
+            localStorage.setItem("doge_security_unlocked", "true");
+          }
+        } else {
+          // No security settings, no auth required
+          setIsAuthenticated(true);
+          localStorage.setItem("doge_security_unlocked", "true");
+        }
+        return;
       }
       
       // Check if we're in test mode
@@ -436,6 +468,7 @@ function App() {
         <NotificationsProvider>
           <WalletProvider>
             <Favicon />
+            <ResetAuthState />
             {/* Authentication flow conditional rendering */}
             {(() => {
               // Add logging to help debug authentication flow
@@ -459,6 +492,18 @@ function App() {
                   />
                 );
               } else if (hasWallets() && !isLoggedIn) {
+                // Check if test mode is explicitly disabled
+                const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
+                if (testModeDisabled) {
+                  console.log("DEBUG: Test mode disabled, showing regular login screen");
+                  return (
+                    <LoginScreen 
+                      onLogin={handleLogin}
+                      initialTab="login"
+                    />
+                  );
+                }
+                
                 // Check if we're in PIN test mode specifically
                 const isTestMode = localStorage.getItem("doge_test_mode") === "true";
                 const testAuthType = localStorage.getItem("doge_test_auth_type");
@@ -502,6 +547,18 @@ function App() {
                   />
                 );
               } else if (!isAuthenticated && requiresAuth) {
+                // Check if test mode is explicitly disabled
+                const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
+                if (testModeDisabled) {
+                  console.log("DEBUG: Test mode disabled, showing regular password protection screen");
+                  return (
+                    <PasswordProtectionScreen 
+                      onUnlock={handleUnlock}
+                      reason="startup"
+                    />
+                  );
+                }
+                
                 // Check if we're specifically in two-factor test mode
                 const isTestMode = localStorage.getItem("doge_test_mode") === "true";
                 const testAuthType = localStorage.getItem("doge_test_auth_type");
