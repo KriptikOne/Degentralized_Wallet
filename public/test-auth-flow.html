@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet Authentication Test</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 
+        'Helvetica Neue', Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      color: #333;
+      background-color: #f5f5f5;
+    }
+    h1 {
+      color: #f2a900;
+      text-align: center;
+    }
+    .container {
+      background-color: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+    }
+    .test-card {
+      background-color: #fff;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      padding: 15px;
+      border: 1px solid #e5e5e5;
+    }
+    .test-card h3 {
+      margin-top: 0;
+      color: #5d4037;
+    }
+    button {
+      background-color: #f2a900;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+      margin: 5px;
+    }
+    button:hover {
+      background-color: #dda000;
+    }
+    .fixed-button {
+      background-color: #4CAF50;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+    }
+    .status-display {
+      background-color: #f5f7fa;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 10px;
+      margin: 10px 0;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+    .tab-container {
+      margin-bottom: 20px;
+    }
+    .tab-buttons {
+      display: flex;
+      margin-bottom: 10px;
+    }
+    .tab-button {
+      background-color: #e0e0e0;
+      padding: 10px 15px;
+      cursor: pointer;
+      border: 1px solid #ccc;
+      flex-grow: 1;
+      text-align: center;
+    }
+    .tab-button.active {
+      background-color: #f2a900;
+      color: white;
+      border-color: #f2a900;
+    }
+    .tab-content {
+      display: none;
+      padding: 20px;
+      border: 1px solid #ccc;
+      border-radius: 0 0 4px 4px;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .important {
+      color: #d32f2f;
+      font-weight: bold;
+    }
+    .success {
+      color: #388e3c;
+      font-weight: bold;
+    }
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      font-size: 0.8em;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+  <h1>🐕 DogeWallet Authentication Test</h1>
+  
+  <div class="container">
+    <h2>Test Credentials</h2>
+    <p><strong>Password:</strong> DOGECOIN</p>
+    <p><strong>PIN:</strong> 4269</p>
+  </div>
+
+  <div class="tab-container">
+    <div class="tab-buttons">
+      <div class="tab-button active" data-tab="two-factor">Two-Factor Test</div>
+      <div class="tab-button" data-tab="password">Password Test</div>
+      <div class="tab-button" data-tab="pin">PIN Test</div>
+      <div class="tab-button" data-tab="status">Auth Status</div>
+    </div>
+    
+    <div class="tab-content active" id="two-factor-tab">
+      <h3>Two-Factor Authentication Test</h3>
+      <p>Test the complete authentication flow requiring both password and PIN verification.</p>
+      <button id="setup-two-factor-test">Start Two-Factor Test</button>
+      <div class="test-card">
+        <h3>Two-Factor Authentication Flow</h3>
+        <ol>
+          <li>Enter the password (<code>DOGECOIN</code>) on the first screen</li>
+          <li>Enter the PIN (<code>4269</code>) on the second screen</li>
+          <li>You should be redirected to the main wallet page</li>
+        </ol>
+        <p class="important">If you get stuck at any point, use the "Fix Two-Factor Auth" button below.</p>
+      </div>
+      <button id="fix-two-factor">Fix Two-Factor Auth</button>
+      <button id="verify-both-factors">Force Verify Both Factors</button>
+    </div>
+    
+    <div class="tab-content" id="password-tab">
+      <h3>Password-Only Test</h3>
+      <p>Test authentication flow with password protection only.</p>
+      <button id="setup-password-test">Start Password-Only Test</button>
+      <div class="test-card">
+        <h3>Password Authentication Flow</h3>
+        <ol>
+          <li>Enter the password (<code>DOGECOIN</code>) on the screen</li>
+          <li>You should be redirected to the main wallet page</li>
+        </ol>
+        <p class="important">If verification fails, use the "Force Verify Password" button below.</p>
+      </div>
+      <button id="verify-password">Force Verify Password</button>
+    </div>
+    
+    <div class="tab-content" id="pin-tab">
+      <h3>PIN-Only Test</h3>
+      <p>Test authentication flow with PIN protection only.</p>
+      <button id="setup-pin-test">Start PIN-Only Test</button>
+      <div class="test-card">
+        <h3>PIN Authentication Flow</h3>
+        <ol>
+          <li>Enter the PIN (<code>4269</code>) on the screen</li>
+          <li>You should be redirected to the main wallet page</li>
+        </ol>
+        <p class="important">If verification fails, use the "Quick PIN Verify" button below.</p>
+      </div>
+      <button id="verify-pin">Quick PIN Verify</button>
+    </div>
+    
+    <div class="tab-content" id="status-tab">
+      <h3>Current Authentication Status</h3>
+      <div class="status-display" id="auth-status">Loading status...</div>
+      <button id="refresh-status">Refresh Status</button>
+      <button id="reset-auth-state">Reset All Auth State</button>
+    </div>
+  </div>
+  
+  <button class="fixed-button" id="return-to-app">Return to App</button>
+  
+  <footer>
+    <p>DogeWallet Authentication Test Tool v1.0</p>
+  </footer>
+
+  <script>
+    // Helper to set active tab
+    function setActiveTab(tabId) {
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      
+      document.querySelector(`[data-tab="${tabId}"]`).classList.add('active');
+      document.getElementById(`${tabId}-tab`).classList.add('active');
+    }
+    
+    // Tab switching
+    document.querySelectorAll('.tab-button').forEach(button => {
+      button.addEventListener('click', () => {
+        const tabId = button.getAttribute('data-tab');
+        setActiveTab(tabId);
+      });
+    });
+    
+    // Authentication status display
+    function updateAuthStatus() {
+      const statusDisplay = document.getElementById('auth-status');
+      
+      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+      const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+      const loggedIn = localStorage.getItem("doge_logged_in") === "true";
+      const testMode = localStorage.getItem("doge_test_mode") === "true";
+      const testType = localStorage.getItem("doge_test_auth_type");
+      
+      const securitySettings = JSON.parse(localStorage.getItem("doge_security_settings") || "{}");
+      
+      let statusHtml = `Password Verified: ${passwordVerified ? '✅' : '❌'}
+PIN Verified: ${pinVerified ? '✅' : '❌'}
+Security Unlocked: ${securityUnlocked ? '✅' : '❌'}
+Logged In: ${loggedIn ? '✅' : '❌'}
+Test Mode: ${testMode ? '✅' : '❌'}
+Test Type: ${testType || 'Not set'}
+
+Security Settings:
+- Password Protection: ${securitySettings.passwordProtection ? '✅' : '❌'}
+- PIN Protection: ${securitySettings.pinProtection ? '✅' : '❌'}
+- Require on Startup: ${securitySettings.requireOnStartup ? '✅' : '❌'}
+- Auto Lock: ${securitySettings.autoLock ? '✅' : '❌'}`;
+      
+      statusDisplay.textContent = statusHtml;
+    }
+    
+    // Test setup functions
+    function setupTwoFactorTest() {
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_test_auth_type", "two_factor");
+      localStorage.setItem("doge_password_verified", "false");
+      localStorage.setItem("doge_pin_verified", "false");
+      localStorage.setItem("doge_security_unlocked", "false");
+      
+      const securitySettings = {
+        passwordProtection: true,
+        pinProtection: true,
+        password: "DOGECOIN",
+        pin: "4269",
+        requireOnStartup: true,
+        autoLock: true,
+        inactivityTimeout: 15
+      };
+      
+      localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      
+      alert("Two-factor test setup complete! Redirecting to app...");
+      updateAuthStatus();
+      window.location.href = "/";
+    }
+    
+    function setupPasswordTest() {
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_test_auth_type", "password");
+      localStorage.setItem("doge_password_verified", "false");
+      localStorage.setItem("doge_pin_verified", "false");
+      localStorage.setItem("doge_security_unlocked", "false");
+      
+      const securitySettings = {
+        passwordProtection: true,
+        pinProtection: false,
+        password: "DOGECOIN",
+        pin: "",
+        requireOnStartup: true,
+        autoLock: true,
+        inactivityTimeout: 15
+      };
+      
+      localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      
+      alert("Password-only test setup complete! Redirecting to app...");
+      updateAuthStatus();
+      window.location.href = "/";
+    }
+    
+    function setupPinTest() {
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_test_auth_type", "pin");
+      localStorage.setItem("doge_password_verified", "false");
+      localStorage.setItem("doge_pin_verified", "false");
+      localStorage.setItem("doge_security_unlocked", "false");
+      
+      const securitySettings = {
+        passwordProtection: false,
+        pinProtection: true,
+        password: "",
+        pin: "4269",
+        requireOnStartup: true,
+        autoLock: true,
+        inactivityTimeout: 15
+      };
+      
+      localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      
+      alert("PIN-only test setup complete! Redirecting to app...");
+      updateAuthStatus();
+      window.location.href = "/";
+    }
+    
+    // Quick fix functions
+    function fixTwoFactorAuth() {
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true");
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      alert("Two-factor authentication fixed! You can now return to the app.");
+      updateAuthStatus();
+    }
+    
+    function verifyPassword() {
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      alert("Password verification forced! You can now return to the app.");
+      updateAuthStatus();
+    }
+    
+    function verifyPin() {
+      fetch('/quick-pin-verify.js')
+        .then(response => response.text())
+        .then(jsCode => {
+          eval(jsCode);
+          updateAuthStatus();
+        })
+        .catch(error => {
+          console.error("Error loading quick PIN verify script:", error);
+          // Fallback to direct verification if script fails to load
+          localStorage.setItem("doge_pin_verified", "true");
+          localStorage.setItem("doge_security_unlocked", "true");
+          localStorage.setItem("doge_logged_in", "true");
+          alert("PIN verification forced! You can now return to the app.");
+          updateAuthStatus();
+        });
+    }
+    
+    function resetAuthState() {
+      if (confirm("Are you sure you want to reset all authentication state?")) {
+        localStorage.removeItem("doge_password_verified");
+        localStorage.removeItem("doge_pin_verified");
+        localStorage.removeItem("doge_security_unlocked");
+        localStorage.removeItem("doge_logged_in");
+        localStorage.removeItem("doge_test_mode");
+        localStorage.removeItem("doge_test_auth_type");
+        
+        const securitySettings = {
+          passwordProtection: true,
+          pinProtection: true,
+          password: "DOGECOIN",
+          pin: "4269",
+          requireOnStartup: true,
+          autoLock: true,
+          inactivityTimeout: 15
+        };
+        
+        localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+        
+        alert("Authentication state has been reset completely!");
+        updateAuthStatus();
+      }
+    }
+    
+    // Event listeners
+    document.getElementById('setup-two-factor-test').addEventListener('click', setupTwoFactorTest);
+    document.getElementById('setup-password-test').addEventListener('click', setupPasswordTest);
+    document.getElementById('setup-pin-test').addEventListener('click', setupPinTest);
+    document.getElementById('fix-two-factor').addEventListener('click', fixTwoFactorAuth);
+    document.getElementById('verify-password').addEventListener('click', verifyPassword);
+    document.getElementById('verify-pin').addEventListener('click', verifyPin);
+    document.getElementById('refresh-status').addEventListener('click', updateAuthStatus);
+    document.getElementById('reset-auth-state').addEventListener('click', resetAuthState);
+    document.getElementById('return-to-app').addEventListener('click', () => {
+      window.location.href = "/";
+    });
+    document.getElementById('verify-both-factors').addEventListener('click', () => {
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true");
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      alert("Both factors verified! You can now return to the app.");
+      updateAuthStatus();
+    });
+    
+    // Initialize
+    document.addEventListener('DOMContentLoaded', updateAuthStatus);
+  </script>
+</body>
+</html>

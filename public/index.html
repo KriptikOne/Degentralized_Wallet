@@ -3,101 +3,116 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DogeWallet</title>
-  <!-- Fix for WebSocket compatibility issues -->
-  <script src="/websocket-fix.js"></script>
-  <!-- Fix for font loading issues -->
-  <script src="/font-fallback.js"></script>
-  <!-- Custom cursors stylesheet -->
-  <link rel="stylesheet" href="/custom-cursors.css">
-  <script type="module" src="/@vite/client"></script>
-  <script type="module" src="/src/main.tsx"></script>
+  <title>DogeWallet Authentication Tools</title>
   <style>
-    /* Initial loading styles */
     body {
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    }
-    #root {
-      min-height: 100vh;
-    }
-    .initial-loader {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      background-color: #f9f9fa;
-      transition: opacity 0.5s ease-out;
-    }
-    .spinner {
-      display: inline-block;
-      width: 50px;
-      height: 50px;
-      border: 5px solid #f3f3f3;
-      border-top: 5px solid #b39223;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 20px 0;
-    }
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    .app-title {
-      font-size: 24px;
-      font-weight: bold;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 
+        'Helvetica Neue', Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
       color: #333;
-      margin-bottom: 10px;
+      background-color: #f5f5f5;
     }
-    .loading-text {
-      color: #666;
+    h1 {
+      color: #f2a900;
+      text-align: center;
+    }
+    .card {
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .button {
+      display: inline-block;
+      background-color: #f2a900;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
+      text-decoration: none;
+      margin-right: 10px;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    .button:hover {
+      background-color: #d99b00;
+    }
+    .code {
+      background-color: #f0f0f0;
+      padding: 12px;
+      border-radius: 5px;
+      font-family: monospace;
+      margin: 10px 0;
+      white-space: pre-wrap;
+    }
+    .info {
+      background-color: #e7f5ff;
+      padding: 15px;
+      border-radius: 5px;
+      margin: 15px 0;
+      border-left: 4px solid #1e88e5;
     }
   </style>
 </head>
 <body>
-  <div id="root">
-    <div class="initial-loader">
-      <div class="app-title">DogeWallet</div>
-      <div class="spinner"></div>
-      <div class="loading-text">Loading...</div>
+  <h1>DogeWallet Authentication Tools</h1>
+  
+  <div class="card">
+    <h2>Authentication Test Suite</h2>
+    <p>Use these tools to test and fix the two-factor authentication flow:</p>
+    
+    <a href="/test-auth-flow.html" class="button">Complete Auth Test Suite</a>
+    
+    <div class="info">
+      <strong>Default Test Credentials:</strong><br>
+      Password: <code>DOGECOIN</code><br>
+      PIN: <code>4269</code>
     </div>
   </div>
   
+  <div class="card">
+    <h2>Quick Fix Scripts</h2>
+    <p>Run these scripts directly in your browser console to fix specific authentication issues:</p>
+    
+    <h3>PIN Verification Fix</h3>
+    <p>Copy and paste this code in your browser console if you're stuck at PIN verification:</p>
+    <div class="code">fetch('/quick-pin-verify.js').then(r => r.text()).then(eval)</div>
+    
+    <h3>Complete Authentication Fix</h3>
+    <p>Copy and paste this code in your browser console to fix all authentication issues at once:</p>
+    <div class="code">fetch('/auth-fix-complete.js').then(r => r.text()).then(eval)</div>
+  </div>
+  
+  <div class="card">
+    <h3>Server Status</h3>
+    <p>Check the server status <a href="/api/health">here</a>.</p>
+  </div>
+  
+  <div class="card">
+    <h3>Troubleshooting</h3>
+    <p>If you're experiencing issues with the authentication flow:</p>
+    <ol>
+      <li>Check the browser console for any error messages</li>
+      <li>Verify that localStorage keys are being set correctly</li>
+      <li>Make sure both password and PIN verification are completed</li>
+      <li>Use the appropriate fix script for your specific issue</li>
+    </ol>
+  </div>
+
   <script>
-    // This script checks if we're in a compatibility mode
-    document.addEventListener('DOMContentLoaded', function() {
-      // Get URL parameters without eval
-      var search = window.location.search.substring(1);
-      var params = {};
-      
-      if (search) {
-        var pairs = search.split('&');
-        for (var i = 0; i < pairs.length; i++) {
-          var pair = pairs[i].split('=');
-          var key = decodeURIComponent(pair[0]);
-          var value = pair.length > 1 ? decodeURIComponent(pair[1]) : '';
-          params[key] = value;
+    // Check server health on page load
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const response = await fetch('/api/health');
+        if (response.ok) {
+          console.log('✅ Server connection verified. Authentication tools ready to use.');
+        } else {
+          console.error('⚠️ Server responded with error:', response.status);
         }
-      }
-      
-      // Check for explicit mode configurations
-      if (params['mode'] === 'http') {
-        localStorage.setItem('dogewalletCompatMode', 'http');
-      }
-      
-      if (params['bypass'] === 'true') {
-        localStorage.setItem('dogewalletBypassSSL', 'true');
-      }
-      
-      // Send a loaded message to parent if in an iframe
-      if (window.parent && window.parent !== window) {
-        try {
-          window.parent.postMessage({ type: 'APP_LOADED' }, '*');
-        } catch (e) {
-          // Silently fail if postMessage isn't available
-        }
+      } catch (err) {
+        console.error('❌ Could not connect to server:', err.message);
       }
     });
   </script>

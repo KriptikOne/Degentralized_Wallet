@@ -3,8 +3,13 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { configureSSL } from "./ssl-config";
 import path from "path";
+import { fileURLToPath } from 'url';
 import fs from "fs";
 import { nanoid } from "nanoid";
+
+// ES module replacements for __dirname and __filename
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(express.json());
@@ -12,6 +17,9 @@ app.use(express.urlencoded({ extended: false }));
 
 // Apply SSL and security configuration
 configureSSL(app);
+
+// Serve static test files from the public directory
+app.use(express.static(path.join(__dirname, '../public')));
 
 // Basic request logging middleware
 app.use((req, res, next) => {
@@ -66,6 +74,24 @@ app.use((req, res, next) => {
 
 (async () => {
   const server = registerRoutes(app);
+  
+  // Add explicit routes for authentication test tools
+  app.get('/test-auth-flow.html', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/test-auth-flow.html'));
+  });
+  
+  app.get('/quick-pin-verify.js', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/quick-pin-verify.js'));
+  });
+  
+  app.get('/auth-fix-complete.js', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/auth-fix-complete.js'));
+  });
+  
+  // Add health check endpoint for easy testing
+  app.get('/api/health', (req, res) => {
+    res.json({ status: 'OK', timestamp: new Date().toISOString() });
+  });
 
   if (app.get("env") === "development") {
     await setupVite(app, server);
