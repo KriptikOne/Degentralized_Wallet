@@ -316,48 +316,6 @@ export function AuthDebugPanel() {
                 <Shield className="mr-2 h-4 w-4" />
                 Restore Security
               </Button>
-              
-              {/* Special PIN verification button for PIN test mode */}
-              {testAuthType === 'pin' && !securityUnlocked && (
-                <Button 
-                  onClick={() => {
-                    // Simple PIN verification for PIN test mode
-                    localStorage.setItem('doge_pin_verified', 'true');
-                    localStorage.setItem('doge_password_verified', 'true');
-                    localStorage.setItem('doge_security_unlocked', 'true');
-                    localStorage.setItem('doge_logged_in', 'true');
-                    
-                    // Force synchronous updates
-                    localStorage.getItem('doge_security_unlocked');
-                    
-                    // Import & run fix2FA
-                    import('../fix-2fa-auth').then(module => {
-                      module.fix2FA();
-                      
-                      // Refresh state
-                      updateStateFromLocalStorage();
-                      
-                      // Show toast
-                      toast({
-                        title: "PIN Verified",
-                        description: "PIN verification and unlock successful!",
-                      });
-                      
-                      // Reload page after a short delay
-                      setTimeout(() => {
-                        window.location.reload();
-                      }, 500);
-                    }).catch(error => {
-                      console.error("Error importing fix-2fa-auth module:", error);
-                    });
-                  }} 
-                  variant="default" 
-                  className="flex items-center col-span-2 bg-green-600 hover:bg-green-700"
-                >
-                  <CheckCircle className="mr-2 h-4 w-4" />
-                  Quick PIN Verify (4269)
-                </Button>
-              )}
             </div>
             
             <div className="mt-4 text-sm text-muted-foreground">
@@ -367,9 +325,6 @@ export function AuthDebugPanel() {
                 <li><strong>Force Unlock</strong>: Emergency bypass that disables security completely</li>
                 <li><strong>Reset Test</strong>: Resets test state for fresh testing of two-factor auth</li>
                 <li><strong>Restore Security</strong>: Restores original security settings after using bypass</li>
-                {testAuthType === 'pin' && !securityUnlocked && (
-                  <li><strong>Quick PIN Verify</strong>: Automatically enters the test PIN code (4269) and unlocks the wallet</li>
-                )}
               </ul>
             </div>
           </TabsContent>

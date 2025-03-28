@@ -18,67 +18,20 @@ export function fix2FA() {
   const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
   const testMode = localStorage.getItem("doge_test_mode") === "true";
   const testType = localStorage.getItem("doge_test_auth_type");
-  const loggedIn = localStorage.getItem("doge_logged_in") === "true";
   
   console.log("Current state:", {
     passwordVerified,
     pinVerified,
     securityUnlocked,
-    loggedIn,
     testMode,
     testType
   });
   
-  // FIXED PIN AUTHENTICATION ISSUE:
-  // If in two-factor test mode and both factors are verified, ensure security is unlocked
-  if (testType === "two_factor" && passwordVerified && pinVerified && !securityUnlocked) {
-    console.log("🔧 CRITICAL FIX: Both factors verified but security not unlocked - fixing now");
+  // If both are verified but security is not unlocked, fix it
+  if (passwordVerified && pinVerified && !securityUnlocked) {
+    console.log("🔧 Both factors verified but security not unlocked - fixing...");
     localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
     console.log("✅ Security unlocked flag set to true");
-    console.log("✅ Logged in flag set to true");
-  }
-  
-  // If in pin-only test mode and PIN is verified, ensure security is unlocked
-  if (testType === "pin" && pinVerified && !securityUnlocked) {
-    console.log("🔧 PIN-only test with PIN verified but security not unlocked - fixing...");
-    localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
-    // In PIN-only mode, we also mark password as verified to handle dual-auth cases
-    localStorage.setItem("doge_password_verified", "true");
-    console.log("✅ Security unlocked flag set to true");
-    console.log("✅ Logged in flag set to true");
-    console.log("✅ Password marked as verified in PIN-only mode");
-  }
-  
-  // ENHANCED PIN VERIFICATION FIX:
-  // Special case for pin verification issues - if PIN appears to be the problem factor
-  // in two-factor authentication, this will forcefully set the PIN as verified
-  // and attempt to complete the authentication
-  if (testType === "two_factor" && passwordVerified && !pinVerified) {
-    console.log("🔧 CRITICAL PIN FIX: Password verified but PIN not verified - forcing PIN verification");
-    localStorage.setItem("doge_pin_verified", "true");
-    localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
-    
-    // Force synchronous update
-    localStorage.getItem("doge_pin_verified");
-    
-    console.log("✅ PIN verification flag forcefully set to true");
-    console.log("✅ Security unlocked flag set to true");
-    console.log("✅ Logged in flag set to true");
-  }
-  
-  // If in password-only test mode and password is verified, ensure security is unlocked
-  if (testType === "password" && passwordVerified && !securityUnlocked) {
-    console.log("🔧 Password-only test with password verified but security not unlocked - fixing...");
-    localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
-    // In password-only mode, we also mark PIN as verified to handle dual-auth cases
-    localStorage.setItem("doge_pin_verified", "true");
-    console.log("✅ Security unlocked flag set to true");
-    console.log("✅ Logged in flag set to true");
-    console.log("✅ PIN marked as verified in password-only mode");
   }
   
   // If security is unlocked but verification flags are missing, fix them
@@ -97,7 +50,7 @@ export function fix2FA() {
   }
   
   // Always ensure logged_in flag is set when security is unlocked
-  if (securityUnlocked && !loggedIn) {
+  if (securityUnlocked) {
     localStorage.setItem("doge_logged_in", "true");
     console.log("✅ Logged in flag set to true");
   }
@@ -108,19 +61,6 @@ export function fix2FA() {
     localStorage.setItem("doge_test_auth_type", "two_factor");
     console.log("✅ Test auth type set to two_factor");
   }
-  
-  // Perform a final verification of state consistency
-  const finalPasswordVerified = localStorage.getItem("doge_password_verified") === "true";
-  const finalPinVerified = localStorage.getItem("doge_pin_verified") === "true";
-  const finalSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
-  const finalLoggedIn = localStorage.getItem("doge_logged_in") === "true";
-  
-  console.log("Final state:", {
-    passwordVerified: finalPasswordVerified,
-    pinVerified: finalPinVerified,
-    securityUnlocked: finalSecurityUnlocked,
-    loggedIn: finalLoggedIn
-  });
   
   console.log("🔧 Two-factor authentication fix complete");
   return true;
