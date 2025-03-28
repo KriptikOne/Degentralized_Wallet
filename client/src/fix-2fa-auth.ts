@@ -96,16 +96,28 @@ export function fix2FA() {
     if (updatedPasswordVerified && updatedPinVerified) {
       console.log("🔑🔑 Both factors verified - ensuring security unlocked state");
       
-      // EMERGENCY FIX: ALWAYS set these flags if both verification flags are true
-      // This is much more aggressive than the previous approach
-      console.log("🔐 CRITICAL FIX: Forcibly setting all auth flags for complete authentication");
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_logged_in", "true");
-      localStorage.removeItem("doge_requires_auth");
+      // Check if both factors were manually entered
+      const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+      const pinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
       
-      // Special flag to trigger immediate auth completion in component
-      localStorage.setItem("doge_auth_completion_pending", "true");
-      localStorage.setItem("doge_auth_completion_timestamp", Date.now().toString());
+      // Log the manual entry status for debugging
+      console.log(`🔍 Manual entry check: Password manually entered: ${passwordManuallyEntered}, PIN manually entered: ${pinManuallyEntered}`);
+      
+      // Only set security flags if both factors are verified AND both were manually entered
+      // This enforces true two-factor authentication
+      if (passwordManuallyEntered && pinManuallyEntered) {
+        console.log("🔐 CRITICAL FIX: Both factors manually entered - setting auth flags for complete authentication");
+        localStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_logged_in", "true");
+        localStorage.removeItem("doge_requires_auth");
+        
+        // Special flag to trigger immediate auth completion in component
+        localStorage.setItem("doge_auth_completion_pending", "true");
+        localStorage.setItem("doge_auth_completion_timestamp", Date.now().toString());
+      } else {
+        console.log("⚠️ Both factors verified but not both manually entered - waiting for manual entry");
+        console.log(`⚠️ Missing manual entry for: ${!passwordManuallyEntered ? 'Password' : ''} ${!pinManuallyEntered ? 'PIN' : ''}`);
+      }
       
       // Schedule automatic page refresh after a delay to ensure state propagation
       console.log("⏰ Scheduling automatic state refresh to ensure completion");

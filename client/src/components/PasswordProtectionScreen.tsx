@@ -116,43 +116,72 @@ export function PasswordProtectionScreen({
         }
       }
       
-      // EMERGENCY FIX: Check for pending auth completion flag
+      // EMERGENCY FIX: Check for pending auth completion flag but only apply if both factors were manually entered
       if (authCompletionPending) {
-        console.log("⚡ EMERGENCY CHECK: Auth completion pending flag detected - forcing completion");
+        // Check if both factors were manually entered
+        const wasPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+        const wasPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+        const testAuthType = localStorage.getItem("doge_test_auth_type");
         
-        // Force all verification flags to be true
-        localStorage.setItem("doge_password_verified", "true");
-        localStorage.setItem("doge_pin_verified", "true");
-        localStorage.setItem("doge_security_unlocked", "true");
-        localStorage.setItem("doge_logged_in", "true");
-        localStorage.removeItem("doge_requires_auth");
+        console.log(`⚡ EMERGENCY CHECK: Auth completion pending flag detected - checking manual entry: Password: ${wasPasswordManuallyEntered}, PIN: ${wasPinManuallyEntered}`);
         
-        // Clear the pending flag
-        localStorage.removeItem("doge_auth_completion_pending");
-        
-        // Update component state
-        setVerificationState({
-          passwordVerified: true,
-          pinVerified: true
-        });
-        
-        // Show success notification
-        toast({
-          title: "Emergency Fix Complete",
-          description: "Authentication was fixed. Unlocking wallet now.",
-        });
-        
-        // Call onUnlock with a short delay to ensure state is updated
-        setTimeout(() => {
-          try {
-            console.log("🚨 EMERGENCY: Executing onUnlock to complete authentication");
-            onUnlock();
-          } catch (error) {
-            console.error("Failed during emergency unlock:", error);
+        // Only proceed with emergency completion if both factors were manually entered in two-factor mode
+        if (testAuthType === "two_factor" && (!wasPasswordManuallyEntered || !wasPinManuallyEntered)) {
+          console.log("⚠️ EMERGENCY ABORTED: Not all factors were manually entered in two-factor mode");
+          console.log(`⚠️ Missing manual entry for: ${!wasPasswordManuallyEntered ? 'Password' : ''} ${!wasPinManuallyEntered ? 'PIN' : ''}`);
+          
+          // Clear the pending flag without taking any action
+          localStorage.removeItem("doge_auth_completion_pending");
+          
+          // If password is manually entered but PIN isn't, ensure we show the PIN tab
+          if (wasPasswordManuallyEntered && !wasPinManuallyEntered) {
+            console.log("🔄 Password manually entered but PIN not - switching to PIN tab");
+            setActiveTab("pin");
           }
-        }, 100);
-        
-        return; // Skip all other checks
+          // If PIN is manually entered but password isn't, ensure we show the password tab
+          else if (!wasPasswordManuallyEntered && wasPinManuallyEntered) {
+            console.log("🔄 PIN manually entered but password not - switching to password tab");
+            setActiveTab("password");
+          }
+        } 
+        // Only complete authentication if both factors were manually entered or it's not a two-factor test
+        else {
+          console.log("⚡ EMERGENCY PROCEEDING: All required factors were manually entered");
+          
+          // Force all verification flags to be true
+          localStorage.setItem("doge_password_verified", "true");
+          localStorage.setItem("doge_pin_verified", "true");
+          localStorage.setItem("doge_security_unlocked", "true");
+          localStorage.setItem("doge_logged_in", "true");
+          localStorage.removeItem("doge_requires_auth");
+          
+          // Clear the pending flag
+          localStorage.removeItem("doge_auth_completion_pending");
+          
+          // Update component state
+          setVerificationState({
+            passwordVerified: true,
+            pinVerified: true
+          });
+          
+          // Show success notification
+          toast({
+            title: "Authentication Complete",
+            description: "Both factors verified successfully. Unlocking wallet now.",
+          });
+          
+          // Call onUnlock with a short delay to ensure state is updated
+          setTimeout(() => {
+            try {
+              console.log("🚨 EMERGENCY: Executing onUnlock to complete authentication");
+              onUnlock();
+            } catch (error) {
+              console.error("Failed during emergency unlock:", error);
+            }
+          }, 100);
+          
+          return; // Skip all other checks
+        }
       }
       
       // If we're already fully authenticated, skip unlocking
