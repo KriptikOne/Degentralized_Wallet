@@ -3,11 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DogeWallet - Two-Factor Protection</title>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- Test script for 2FA authentication -->
+    <!-- Test scripts -->
     <script src="/test-2fa-flow.js"></script>
+    <script src="/server-test.js"></script>
+    <script src="/port-check.js"></script>
+    <!-- Immediate server connection check -->
+    <script>
+      // Check for proper server connectivity on page load
+      window.addEventListener('DOMContentLoaded', async () => {
+        console.log('🔄 DogeWallet starting up - checking server connectivity...');
+        // Wait a moment for server connection
+        setTimeout(async () => {
+          try {
+            const response = await fetch('/api/health');
+            if (response.ok) {
+              console.log('✅ Server connection verified! Ready to use DogeWallet.');
+            } else {
+              console.error('⚠️ Server responded but with error status:', response.status);
+            }
+          } catch (err) {
+            console.error('❌ Could not connect to server:', err.message);
+            console.log('💡 Try using the Dev URL from the Replit networking tab.');
+          }
+        }, 1000);
+      });
+    </script>
   </body>
 </html>
