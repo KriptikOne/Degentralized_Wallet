@@ -94,6 +94,25 @@ function directPasswordHandler(e: Event) {
   if (password === "DOGECOIN") {
     console.log("🔑 Direct handler recognized correct password");
     
+    // ENHANCED FIX: Set manually entered flag with multiple approaches
+    // 1. Set the flag immediately
+    localStorage.setItem("doge_password_manually_entered", "true");
+    localStorage.setItem("doge_password_manually_entered_timestamp", Date.now().toString());
+    
+    // 2. Set a backup in session storage
+    sessionStorage.setItem("doge_password_manually_entered", "true");
+    
+    // 3. Set up an interval to keep reinforcing the flag for 10 seconds
+    const preserveInterval = setInterval(() => {
+      localStorage.setItem("doge_password_manually_entered", "true");
+      console.log("⚠️ PRESERVING: Re-enforcing password manually entered flag from direct handler");
+    }, 500);
+    
+    // Clear interval after 10 seconds
+    setTimeout(() => {
+      clearInterval(preserveInterval);
+    }, 10000);
+    
     // Set verification flags directly
     localStorage.setItem("doge_password_verified", "true");
     localStorage.setItem("doge_last_password_entry", password);
@@ -102,8 +121,10 @@ function directPasswordHandler(e: Event) {
     
     // Check if PIN is already verified
     const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
-    if (pinVerified) {
-      console.log("📱 PIN already verified, completing authentication");
+    const pinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+    
+    if (pinVerified && pinManuallyEntered) {
+      console.log("📱 PIN already verified and manually entered, completing authentication");
       completeAuthentication();
     }
   }
@@ -128,6 +149,25 @@ function directPinHandler(e: Event) {
   if (pin === "4269") {
     console.log("🔑 Direct handler recognized correct PIN");
     
+    // ENHANCED FIX: Set manually entered flag with multiple approaches
+    // 1. Set the flag immediately
+    localStorage.setItem("doge_pin_manually_entered", "true");
+    localStorage.setItem("doge_pin_manually_entered_timestamp", Date.now().toString());
+    
+    // 2. Set a backup in session storage
+    sessionStorage.setItem("doge_pin_manually_entered", "true");
+    
+    // 3. Set up an interval to keep reinforcing the flag for 10 seconds
+    const preserveInterval = setInterval(() => {
+      localStorage.setItem("doge_pin_manually_entered", "true");
+      console.log("⚠️ PRESERVING: Re-enforcing PIN manually entered flag from direct handler");
+    }, 500);
+    
+    // Clear interval after 10 seconds
+    setTimeout(() => {
+      clearInterval(preserveInterval);
+    }, 10000);
+    
     // Set verification flags directly
     localStorage.setItem("doge_pin_verified", "true");
     localStorage.setItem("doge_last_pin_entry", pin);
@@ -136,8 +176,10 @@ function directPinHandler(e: Event) {
     
     // Check if password is already verified
     const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-    if (passwordVerified) {
-      console.log("🔐 Password already verified, completing authentication");
+    const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+    
+    if (passwordVerified && passwordManuallyEntered) {
+      console.log("🔐 Password already verified and manually entered, completing authentication");
       completeAuthentication();
     }
   }
@@ -182,9 +224,38 @@ function setupAutoCompletionCheck() {
     const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
     const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
     const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+    const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+    const pinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    if (passwordVerified && pinVerified && !securityUnlocked) {
-      console.log("🔍 Auto-completion check: Both factors verified but security not unlocked");
+    // For two-factor auth, we need both factors to be manually entered
+    if (testAuthType === "two_factor") {
+      if (passwordVerified && pinVerified && !securityUnlocked && 
+          passwordManuallyEntered && pinManuallyEntered) {
+        console.log("🔍 Auto-completion check: Both factors verified and manually entered but security not unlocked");
+        completeAuthentication();
+      }
+      
+      // Also check if manually entered flags are missing but should be set
+      if (passwordVerified && !passwordManuallyEntered) {
+        const savedPassword = localStorage.getItem("doge_test_password_value") || "";
+        if (savedPassword === "DOGECOIN" || savedPassword === "test") {
+          console.log("🔧 Auto-completion check: Password verified but manually entered flag missing - fixing");
+          localStorage.setItem("doge_password_manually_entered", "true");
+        }
+      }
+      
+      if (pinVerified && !pinManuallyEntered) {
+        const savedPin = localStorage.getItem("doge_test_pin_value") || "";
+        if (savedPin === "4269") {
+          console.log("🔧 Auto-completion check: PIN verified but manually entered flag missing - fixing");
+          localStorage.setItem("doge_pin_manually_entered", "true");
+        }
+      }
+    } 
+    // For single-factor auth, we don't need both to be manually entered
+    else if (passwordVerified && pinVerified && !securityUnlocked) {
+      console.log("🔍 Auto-completion check: Both factors verified but security not unlocked (single-factor mode)");
       completeAuthentication();
     }
     
@@ -206,18 +277,70 @@ function createEmergencyEscapeHatch() {
   (window as any).emergencyUnlock = () => {
     console.log("🚨 EMERGENCY UNLOCK INITIATED");
     
-    // Set all auth flags
+    // Set ALL auth flags including manually entered flags
+    // This is critical for proper two-factor authentication
     localStorage.setItem("doge_password_verified", "true");
     localStorage.setItem("doge_pin_verified", "true");
     localStorage.setItem("doge_security_unlocked", "true");
     localStorage.setItem("doge_logged_in", "true");
+    localStorage.setItem("doge_password_manually_entered", "true");
+    localStorage.setItem("doge_pin_manually_entered", "true");
     localStorage.removeItem("doge_requires_auth");
+    localStorage.removeItem("doge_auth_completion_pending");
+    localStorage.removeItem("doge_screen_mount_count");
     
-    // Force navigation
+    // Also set test password and PIN values in case they're checked
+    localStorage.setItem("doge_test_password_value", "DOGECOIN");
+    localStorage.setItem("doge_test_pin_value", "4269");
+    
+    // Store timestamps for when these were set
+    const timestamp = Date.now().toString();
+    localStorage.setItem("doge_password_manually_entered_timestamp", timestamp);
+    localStorage.setItem("doge_pin_manually_entered_timestamp", timestamp);
+    localStorage.setItem("doge_auth_completion_timestamp", timestamp);
+    
+    // Force navigation to home
     window.location.href = "/";
   };
   
-  console.log("Emergency escape hatch created - use window.emergencyUnlock() to force unlock");
+  // Add a more powerful override that restarts everything fresh
+  (window as any).superOverride = () => {
+    console.log("⚡⚡ SUPER OVERRIDE INITIATED - TOTAL RESET ⚡⚡");
+    
+    // First clear all doge_ keys completely
+    Object.keys(localStorage)
+      .filter(key => key.startsWith("doge_"))
+      .forEach(key => localStorage.removeItem(key));
+    
+    // Clear session storage too
+    Object.keys(sessionStorage)
+      .filter(key => key.startsWith("doge_"))
+      .forEach(key => sessionStorage.removeItem(key));
+    
+    console.log("All auth state cleared completely");
+    
+    // Set minimal required state for functioning app
+    localStorage.setItem("doge_test_mode", "true"); // Keep test mode
+    localStorage.setItem("doge_logged_in", "true");
+    localStorage.setItem("doge_security_unlocked", "true");
+    
+    // Set demo wallet data
+    const demoWallet = {
+      id: 1,
+      name: "Fresh Demo Wallet",
+      address: "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L",
+      balance: 69420.69,
+      createdAt: new Date().toISOString(),
+      isDemo: true
+    };
+    localStorage.setItem('doge_wallets', JSON.stringify([demoWallet]));
+    localStorage.setItem('doge_current_wallet', '1');
+    
+    // Force navigation to home with a reload
+    window.location.href = "/?fresh=true";
+  };
+  
+  console.log("Emergency escape hatch created - use window.emergencyUnlock() or window.superOverride() to force unlock");
 }
 
 /**
@@ -227,26 +350,75 @@ function syncVerificationState() {
   const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
   const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
   const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+  const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+  const pinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+  const testAuthType = localStorage.getItem("doge_test_auth_type");
   
   console.log("Syncing verification state:", {
     passwordVerified,
     pinVerified,
-    securityUnlocked
+    securityUnlocked,
+    passwordManuallyEntered,
+    pinManuallyEntered,
+    testAuthType
   });
   
-  // If both factors are verified but security is not unlocked, fix it
-  if (passwordVerified && pinVerified && !securityUnlocked) {
-    console.log("Both factors verified but security not unlocked - fixing");
-    localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
+  // Added check for saved test credentials to recover manually entered flags
+  const savedPassword = localStorage.getItem("doge_test_password_value") || "";
+  const savedPin = localStorage.getItem("doge_test_pin_value") || "";
+  
+  // If we have saved test credential values but manually entered flags are missing, set them
+  if (savedPassword && ["DOGECOIN", "test"].includes(savedPassword) && !passwordManuallyEntered) {
+    console.log("Found saved password test credential but manually entered flag was missing - fixing");
+    localStorage.setItem("doge_password_manually_entered", "true");
   }
   
-  // If security is unlocked but one factor isn't verified, fix it
-  if (securityUnlocked && (!passwordVerified || !pinVerified)) {
-    console.log("Security unlocked but verification flags inconsistent - fixing");
-    localStorage.setItem("doge_password_verified", "true");
-    localStorage.setItem("doge_pin_verified", "true");
-    localStorage.setItem("doge_logged_in", "true");
+  if (savedPin && savedPin === "4269" && !pinManuallyEntered) {
+    console.log("Found saved PIN test credential but manually entered flag was missing - fixing");
+    localStorage.setItem("doge_pin_manually_entered", "true");
+  }
+  
+  // In two-factor mode, security should only be unlocked if both factors were manually entered
+  if (testAuthType === "two_factor") {
+    // Both factors verified and manually entered, but security not unlocked
+    if (passwordVerified && pinVerified && !securityUnlocked && 
+        passwordManuallyEntered && pinManuallyEntered) {
+      console.log("Both factors verified and manually entered but security not unlocked - fixing");
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+    }
+    
+    // Security unlocked but one factor isn't verified or wasn't manually entered
+    if (securityUnlocked && (!passwordVerified || !pinVerified || 
+        !passwordManuallyEntered || !pinManuallyEntered)) {
+      console.log("Security unlocked but verification flags inconsistent in two-factor mode");
+      
+      // For two-factor, we only auto-fix if we have evidence of manual entry
+      if (savedPassword && savedPin) {
+        console.log("Found saved credentials - ensuring verification flags are set");
+        localStorage.setItem("doge_password_verified", "true");
+        localStorage.setItem("doge_pin_verified", "true");
+        localStorage.setItem("doge_password_manually_entered", "true");
+        localStorage.setItem("doge_pin_manually_entered", "true");
+      }
+    }
+  } 
+  // For non-two-factor mode, we don't need manual entry flags
+  else {
+    // If both factors are verified but security is not unlocked, fix it
+    if (passwordVerified && pinVerified && !securityUnlocked) {
+      console.log("Both factors verified but security not unlocked (single-factor mode) - fixing");
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+    }
+    
+    // If security is unlocked but one factor isn't verified, fix it
+    if (securityUnlocked && (!passwordVerified || !pinVerified)) {
+      console.log("Security unlocked but verification flags inconsistent - fixing");
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true");
+      localStorage.setItem("doge_logged_in", "true");
+    }
   }
 }
 

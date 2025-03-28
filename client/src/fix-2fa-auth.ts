@@ -87,6 +87,9 @@ function clearAllVerificationFlags() {
 export function fix2FA() {
   console.log("🔧 Running two-factor authentication fix...");
   
+  // CRITICAL: Mark test as in progress to preserve state
+  localStorage.setItem("doge_test_in_progress", "true");
+  
   // Check for endless tab switching loop
   const loopDetected = checkForEndlessLoop();
   if (loopDetected) {
@@ -106,6 +109,19 @@ export function fix2FA() {
   const testType = localStorage.getItem("doge_test_auth_type");
   const loggedIn = localStorage.getItem("doge_logged_in") === "true";
   const requiresAuth = localStorage.getItem("doge_requires_auth") === "true";
+  
+  // CRITICAL FIX: Preserve manually entered flags
+  if (passwordManuallyEntered) {
+    console.log("🛠️ Re-enforcing password manually entered flag");
+    localStorage.setItem("doge_password_manually_entered", "true");
+    sessionStorage.setItem("doge_password_manually_entered", "true");
+  }
+  
+  if (pinManuallyEntered) {
+    console.log("🛠️ Re-enforcing PIN manually entered flag");
+    localStorage.setItem("doge_pin_manually_entered", "true");
+    sessionStorage.setItem("doge_pin_manually_entered", "true");
+  }
   
   // Check for persisted credentials
   const testPasswordValue = localStorage.getItem("doge_test_password_value");

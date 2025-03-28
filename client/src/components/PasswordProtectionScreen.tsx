@@ -65,10 +65,17 @@ export function PasswordProtectionScreen({
   });
   
   useEffect(() => {
-    // Reset manually entered flags to ensure we require fresh verification each time
-    // This is critical for enforcing true two-factor auth on each session
-    localStorage.removeItem("doge_password_manually_entered");
-    localStorage.removeItem("doge_pin_manually_entered");
+    // CRITICAL FIX: Only reset manually entered flags if there's no authentication in progress
+    // This prevents losing state when switching between password and PIN tabs
+    if (localStorage.getItem("doge_test_in_progress") !== "true" && 
+        localStorage.getItem("doge_auth_completion_pending") !== "true") {
+      // Reset manually entered flags to ensure we require fresh verification each time
+      localStorage.removeItem("doge_password_manually_entered");
+      localStorage.removeItem("doge_pin_manually_entered");
+      console.log("🔄 Fresh authentication session - cleared manual entry flags");
+    } else {
+      console.log("⚠️ Authentication in progress - preserving manual entry flags");
+    }
     
     // This effect runs once on component mount to immediately check for verified state
     const checkForExistingVerified = () => {
@@ -103,10 +110,31 @@ export function PasswordProtectionScreen({
             localStorage.removeItem("doge_pin_verified");
             localStorage.removeItem("doge_security_unlocked");
             localStorage.removeItem("doge_auth_completion_pending");
+            localStorage.removeItem("doge_test_in_progress");
+            localStorage.removeItem("doge_last_password_entry");
+            localStorage.removeItem("doge_last_pin_entry");
+            localStorage.removeItem("doge_test_password_value");
+            localStorage.removeItem("doge_test_pin_value");
             localStorage.setItem("doge_screen_mount_count", "0");
+            
+            // Reset the actual form fields
+            setPassword("");
+            setPin("");
+            // Update component state
+            setVerificationState({
+              passwordVerified: false,
+              pinVerified: false
+            });
             
             // Force the active tab to stay on password
             setActiveTab("password");
+            
+            // Show toast notifying the user
+            toast({
+              title: "Authentication Reset",
+              description: "Please enter your password and PIN again.",
+              variant: "default"
+            });
           }
         } else {
           // Reset mount count if we have manually entered flags
@@ -594,15 +622,34 @@ export function PasswordProtectionScreen({
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // CRITICAL: Mark test as in progress to preserve state
+    localStorage.setItem("doge_test_in_progress", "true");
+    
     // Mark password as manually entered - this is critical for enforcing two-factor auth
     localStorage.setItem("doge_password_manually_entered", "true");
+    localStorage.setItem("doge_password_manually_entered_timestamp", Date.now().toString());
     console.log("🔐 Password marked as manually entered");
     
-    // CRITICAL FIX: Preserve manually entered state especially during tab changes
-    // We need to ensure this flag stays set when we switch tabs
+    // CRITICAL FIX: Preserve manually entered state using multiple approaches
+    // 1. One-time persistent storage
+    sessionStorage.setItem("doge_password_manually_entered", "true");
+    
+    // 2. Add beforeunload event to persist during page transitions
     window.addEventListener('beforeunload', () => {
       localStorage.setItem("doge_password_manually_entered", "true");
     });
+    
+    // 3. Add interval to repeatedly set flag for 10 seconds to ensure it persists
+    const preserveInterval = setInterval(() => {
+      localStorage.setItem("doge_password_manually_entered", "true");
+      localStorage.setItem("doge_test_in_progress", "true"); // Keep test in progress flag
+      console.log("⚠️ PRESERVING: Re-enforcing password manually entered flag");
+    }, 500);
+    
+    // Clear interval after 10 seconds
+    setTimeout(() => {
+      clearInterval(preserveInterval);
+    }, 10000);
     
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
@@ -973,15 +1020,34 @@ export function PasswordProtectionScreen({
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // CRITICAL: Mark test as in progress to preserve state
+    localStorage.setItem("doge_test_in_progress", "true");
+    
     // Mark PIN as manually entered - this is critical for enforcing two-factor auth
     localStorage.setItem("doge_pin_manually_entered", "true");
+    localStorage.setItem("doge_pin_manually_entered_timestamp", Date.now().toString());
     console.log("🔐 PIN marked as manually entered");
     
-    // CRITICAL FIX: Preserve manually entered state especially during tab changes
-    // We need to ensure this flag stays set when we switch tabs
+    // CRITICAL FIX: Preserve manually entered state using multiple approaches
+    // 1. One-time persistent storage
+    sessionStorage.setItem("doge_pin_manually_entered", "true");
+    
+    // 2. Add beforeunload event to persist during page transitions
     window.addEventListener('beforeunload', () => {
       localStorage.setItem("doge_pin_manually_entered", "true");
     });
+    
+    // 3. Add interval to repeatedly set flag for 10 seconds to ensure it persists
+    const preserveInterval = setInterval(() => {
+      localStorage.setItem("doge_pin_manually_entered", "true");
+      localStorage.setItem("doge_test_in_progress", "true"); // Keep test in progress flag
+      console.log("⚠️ PRESERVING: Re-enforcing PIN manually entered flag");
+    }, 500);
+    
+    // Clear interval after 10 seconds
+    setTimeout(() => {
+      clearInterval(preserveInterval);
+    }, 10000);
     
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");

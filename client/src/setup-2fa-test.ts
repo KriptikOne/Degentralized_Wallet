@@ -15,6 +15,13 @@ export function setupTwoFactorTest() {
   localStorage.removeItem("doge_password_verified");
   localStorage.removeItem("doge_pin_verified");
   localStorage.removeItem("doge_security_unlocked");
+  localStorage.removeItem("doge_password_manually_entered");
+  localStorage.removeItem("doge_pin_manually_entered");
+  localStorage.removeItem("doge_test_in_progress");
+  localStorage.removeItem("doge_test_password_value");
+  localStorage.removeItem("doge_test_pin_value");
+  localStorage.removeItem("doge_last_password_entry");
+  localStorage.removeItem("doge_last_pin_entry");
   
   // Set test mode flags
   localStorage.setItem("doge_test_mode", "true");
