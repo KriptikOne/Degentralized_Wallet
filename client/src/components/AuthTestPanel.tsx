@@ -90,21 +90,17 @@ export function AuthTestPanel() {
     }
   };
   
-  // Function to set up PIN protection
+  // Function to set up PIN protection (enhanced for direct PIN component testing)
   const setupPinProtection = () => {
     try {
-      // Reset application state first
-      const appKeys = [
-        'doge_wallets', 'doge_current_wallet', 'doge_logged_in', 
-        'doge_password', 'doge_password_hash', 'doge_pin', 
-        'doge_security_settings', 'doge_demo_mode', 'doge_test_mode'
-      ];
+      // Reset application state first - important to clear all flags completely
+      const appKeys = Object.keys(localStorage).filter(key => key.startsWith('doge_'));
       
       appKeys.forEach(key => {
-        if (localStorage.getItem(key) !== null) {
-          localStorage.removeItem(key);
-        }
+        localStorage.removeItem(key);
       });
+      
+      console.log("Cleared all existing state for clean PIN test");
       
       // Setup demo wallet
       const demoWallet = {
@@ -123,42 +119,58 @@ export function AuthTestPanel() {
       const testUsername = "DogeDude";
       localStorage.setItem('doge_username', testUsername);
       
-      // Set PIN protection with consistent test PIN "4269"
+      // Set PIN value (used for verification)
       const testPin = "4269";
-      localStorage.setItem('doge_pin', testPin); // Simple PIN storage
-      localStorage.setItem('doge_test_pin', testPin); // Store for reference
+      localStorage.setItem('doge_pin', testPin);
+      localStorage.setItem('doge_test_pin', testPin);
       
-      // Set security settings
-      localStorage.setItem('doge_security_settings', JSON.stringify({
+      // Set security settings - PIN ONLY (no password)
+      const securitySettings = {
         passwordProtection: false,
         pinProtection: true,
-        autoLock: true,
-        lockTimeout: 15, // minutes
+        password: "",
+        pin: "4269",
         requireOnStartup: true,
-        inactivityTimeout: 15 // minutes
-      }));
+        autoLock: true,
+        inactivityTimeout: 15
+      };
+      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
       
-      // Add test mode flag to indicate we're testing PIN authentication
+      // Critical: Set explicit test mode flags
       localStorage.setItem('doge_test_mode', 'true');
       localStorage.setItem('doge_test_auth_type', 'pin');
+      localStorage.setItem('doge_auth_reason', 'pin_test');
       
-      // Set logged out state
-      localStorage.setItem('doge_logged_in', 'false');
+      // Protection flags - PIN only
+      localStorage.setItem('doge_password_protection_enabled', 'false');
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
       
-      // Clear any existing auth flags
+      // Auto-verify password since this is PIN-only
+      localStorage.setItem('doge_password_verified', 'true');
+      
+      // Set authentication state to trigger protection screen
+      localStorage.setItem('doge_logged_in', 'true');
+      localStorage.setItem('doge_requires_auth', 'true');
+      
+      // Clear any existing verification state
       localStorage.removeItem('doge_security_unlocked');
-      localStorage.removeItem('doge_password_verified');
       localStorage.removeItem('doge_pin_verified');
       
       toast({
-        title: "PIN Protection Enabled",
-        description: "App has been configured with PIN protection. Reloading page...",
+        title: "PIN Protection Test Ready",
+        description: "App has been configured for PIN-only protection. You'll be redirected to the PIN screen...",
       });
       
-      // Reload the page after a brief delay
+      // Force PIN test with URL parameters and reload
       setTimeout(() => {
-        window.location.reload();
-      }, 1500);
+        // Build URL with multiple parameters to ensure PIN test mode
+        const url = new URL(window.location.href);
+        url.searchParams.set('pin_test', 'true');
+        url.searchParams.set('tab', 'pin');
+        url.searchParams.set('test_type', 'pin');
+        url.searchParams.set('auth_reason', 'pin_test');
+        window.location.href = url.toString();
+      }, 800);
     } catch (error) {
       console.error("Error setting up PIN protection:", error);
       toast({
@@ -169,21 +181,17 @@ export function AuthTestPanel() {
     }
   };
   
-  // Function to set up two-factor authentication
+  // Function to set up two-factor authentication (enhanced for more reliable validation)
   const setupTwoFactorAuth = () => {
     try {
-      // Reset application state first
-      const appKeys = [
-        'doge_wallets', 'doge_current_wallet', 'doge_logged_in', 
-        'doge_password', 'doge_password_hash', 'doge_pin', 
-        'doge_security_settings', 'doge_demo_mode', 'doge_test_mode'
-      ];
+      // Reset application state first - important to clear ALL doge_ keys for a clean test
+      const appKeys = Object.keys(localStorage).filter(key => key.startsWith('doge_'));
       
       appKeys.forEach(key => {
-        if (localStorage.getItem(key) !== null) {
-          localStorage.removeItem(key);
-        }
+        localStorage.removeItem(key);
       });
+      
+      console.log("Cleared all existing state for clean 2FA test");
       
       // Setup demo wallet
       const demoWallet = {
@@ -202,48 +210,95 @@ export function AuthTestPanel() {
       const testUsername = "SecureShibe";
       localStorage.setItem('doge_username', testUsername);
       
-      // Set password and PIN for two-factor auth
+      // Set password and PIN for two-factor auth with explicit values
       const testPassword = "DOGECOIN";
       const testPin = "4269";
       
-      localStorage.setItem('doge_password_hash', btoa(testPassword + "salt123")); // Simple encoding for testing
+      // Store credentials in multiple formats for robust verification
+      localStorage.setItem('doge_password', testPassword); // Direct storage for reliable testing
+      localStorage.setItem('doge_password_hash', btoa(testPassword + "salt123")); // Encoded for testing
       localStorage.setItem('doge_test_password', testPassword); // Store for reference
-      localStorage.setItem('doge_pin', testPin); // Simple PIN storage
+      
+      localStorage.setItem('doge_pin', testPin); // Direct PIN storage
       localStorage.setItem('doge_test_pin', testPin); // Store for reference
       
-      // Set security settings with two-factor auth enabled
+      // Set security settings with two-factor auth enabled - important for validation logic
       const securitySettings = {
         passwordProtection: true,
         pinProtection: true,
-        password: "DOGECOIN",
-        pin: "4269",
+        password: testPassword, // Store actual password in settings
+        pin: testPin, // Store actual PIN in settings
         requireOnStartup: true,
         autoLock: true,
         inactivityTimeout: 15
       };
       
       localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
+      
+      // Critical test flags
       localStorage.setItem('doge_test_mode', 'true');
       localStorage.setItem('doge_test_auth_type', 'two_factor');
+      localStorage.setItem('doge_auth_reason', 'two_factor_test');
       
-      // Clear any existing verification flags
+      // Protection flags - both password and PIN required
+      localStorage.setItem('doge_password_protection_enabled', 'true');
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
+      
+      // Clear any existing verification flags to ensure we start fresh
       localStorage.removeItem('doge_password_verified');
       localStorage.removeItem('doge_pin_verified');
       localStorage.removeItem('doge_security_unlocked');
       
-      // Force re-authentication
+      // Authentication state - force re-authentication
       localStorage.setItem('doge_logged_in', 'true');
       localStorage.setItem('doge_requires_auth', 'true');
       
+      // Add global test helper function (available in console)
+      (window as any).fix2FA = function() {
+        console.log("🔧 Fixing 2FA state...");
+        localStorage.setItem('doge_password_verified', 'true');
+        localStorage.setItem('doge_pin_verified', 'true');
+        localStorage.setItem('doge_security_unlocked', 'true');
+        console.log("✅ 2FA state fixed - authentication should now complete");
+        return true; // Return boolean for type consistency
+      };
+      
+      // Create helper function to check 2FA state
+      (window as any).checkTwoFactorState = function() {
+        const passwordVerified = localStorage.getItem('doge_password_verified') === 'true';
+        const pinVerified = localStorage.getItem('doge_pin_verified') === 'true';
+        const securityUnlocked = localStorage.getItem('doge_security_unlocked') === 'true';
+        
+        console.log(`2FA State Check:
+- Password Verified: ${passwordVerified}
+- PIN Verified: ${pinVerified}
+- Security Unlocked: ${securityUnlocked}
+- Test Mode: ${localStorage.getItem('doge_test_mode')}
+- Auth Type: ${localStorage.getItem('doge_test_auth_type')}
+- Auth Reason: ${localStorage.getItem('doge_auth_reason')}
+        `);
+        
+        return {
+          passwordVerified,
+          pinVerified,
+          securityUnlocked
+        };
+      };
+      
       toast({
         title: "Two-Factor Authentication Test",
-        description: "Two-factor auth test has been set up. You need both PASSWORD and PIN to unlock.",
+        description: "Two-factor auth test has been set up. You'll need to verify both PASSWORD (DOGECOIN) and PIN (4269) to unlock.",
       });
       
-      // Reload page after short delay to trigger auth flow
+      // Reload the page with test parameters after short delay
       setTimeout(() => {
-        window.location.reload();
-      }, 1000);
+        // Build URL with multiple parameters to ensure test works properly
+        const url = new URL(window.location.href);
+        url.searchParams.set('two_factor_test', 'true');
+        url.searchParams.set('test_type', 'two_factor');
+        url.searchParams.set('auth_reason', 'two_factor_test');
+        window.location.href = url.toString();
+      }, 800);
     } catch (error) {
       console.error("Error setting up 2FA:", error);
       toast({
@@ -254,73 +309,7 @@ export function AuthTestPanel() {
     }
   };
   
-  // Function to test PIN authentication only (to verify fix)
-  const testPinAuth = () => {
-    try {
-      console.log("Setting up PIN-only authentication test");
-      
-      // Clear existing auth state
-      localStorage.removeItem('doge_security_unlocked');
-      localStorage.removeItem('doge_password_verified');
-      localStorage.removeItem('doge_pin_verified');
-      localStorage.removeItem('doge_requires_auth');
-      
-      // Force logout first to ensure we get a fresh start
-      localStorage.setItem('doge_logged_in', 'false');
-      
-      // Set test mode to PIN-only
-      localStorage.setItem('doge_test_mode', 'true');
-      localStorage.setItem('doge_test_auth_type', 'pin');
-      
-      // Set up PIN-only security settings
-      const securitySettings = {
-        passwordProtection: false,
-        pinProtection: true,
-        password: "",
-        pin: "4269",
-        requireOnStartup: true,
-        autoLock: true,
-        inactivityTimeout: 15
-      };
-      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
-      localStorage.setItem('doge_test_pin', securitySettings.pin);
-      
-      // Set protection flags explicitly
-      localStorage.setItem('doge_password_protection_enabled', 'false');
-      localStorage.setItem('doge_pin_protection_enabled', 'true');
-      
-      // Special flag to force PIN component test
-      localStorage.setItem('doge_pin_test', 'true');
-      
-      // Auto-verify password since we're testing PIN only
-      localStorage.setItem('doge_password_verified', 'true');
-      
-      // Force authentication screen to show - set logged in to true to trigger auth screen
-      localStorage.setItem('doge_logged_in', 'true');  
-      localStorage.setItem('doge_requires_auth', 'true');
-      
-      // Add a specific query parameter to force PIN test mode
-      const currentUrl = new URL(window.location.href);
-      currentUrl.searchParams.set('pin_test', 'true');
-      
-      toast({
-        title: "PIN Authentication Test",
-        description: "PIN-only test has been set up. Enter PIN '4269' to unlock.",
-      });
-      
-      // Reload page with PIN test parameter
-      setTimeout(() => {
-        window.location.href = currentUrl.toString();
-      }, 1000);
-    } catch (error) {
-      console.error("Error setting up PIN auth test:", error);
-      toast({
-        title: "Test Setup Failed",
-        description: "There was an error setting up PIN authentication test.",
-        variant: "destructive"
-      });
-    }
-  };
+  // We've removed the testPinAuth function as requested
   
   return (
     <Card className="w-full">
@@ -372,15 +361,7 @@ export function AuthTestPanel() {
             <div className="text-xs text-muted-foreground">Password + PIN</div>
           </Button>
           
-          <Button 
-            variant="outline" 
-            onClick={testPinAuth}
-            className="flex flex-col items-center justify-center h-28 gap-2 bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800"
-          >
-            <Fingerprint className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
-            <div>Test PIN Component</div>
-            <div className="text-xs text-muted-foreground">PIN Tab Fix Test</div>
-          </Button>
+
         </div>
       </CardContent>
       
