@@ -125,9 +125,51 @@ export function restoreSecuritySettings() {
   return true;
 }
 
+/**
+ * Toggle the visibility of the debug panel
+ */
+export function toggleDebugPanel() {
+  const isVisible = localStorage.getItem("doge_show_debug_panel") === "true";
+  if (isVisible) {
+    localStorage.removeItem("doge_show_debug_panel");
+    console.log("🔧 Debug panel hidden");
+  } else {
+    localStorage.setItem("doge_show_debug_panel", "true");
+    console.log("🔧 Debug panel visible");
+  }
+  
+  // Reload to apply changes
+  setTimeout(() => {
+    window.location.reload();
+  }, 100);
+}
+
+/**
+ * Force unlock the wallet by bypassing all security checks
+ * Only for emergency use!
+ */
+export function forceUnlock() {
+  console.log("🚨 EMERGENCY WALLET UNLOCK 🚨");
+  
+  // Set all verification flags
+  localStorage.setItem("doge_password_verified", "true");
+  localStorage.setItem("doge_pin_verified", "true");
+  localStorage.setItem("doge_security_unlocked", "true");
+  localStorage.setItem("doge_logged_in", "true");
+  
+  console.log("✅ Wallet unlocked - security has been bypassed!");
+  
+  // Reload to apply changes
+  setTimeout(() => {
+    window.location.reload();
+  }, 100);
+}
+
 // Expose these functions to the global window object
 if (typeof window !== 'undefined') {
   (window as any).fix2FA = fix2FA;
   (window as any).resetTwoFactorTest = resetTwoFactorTest;
   (window as any).restoreSecuritySettings = restoreSecuritySettings;
+  (window as any).toggleDebugPanel = toggleDebugPanel;
+  (window as any).forceUnlock = forceUnlock;
 }
