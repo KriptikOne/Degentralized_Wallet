@@ -1,253 +1,133 @@
 /**
- * Direct fix for two-factor authentication issues
+ * Fix for two-factor authentication issues
+ * This script can be run in the browser console to fix authentication flow issues
  */
 
-// Add a global utility to fix two-factor authentication
-declare global {
-  interface Window {
-    fix2FA: () => void;
-    resetTwoFactorTest: () => void;
-    forceUnlock: () => void;
-    restoreSecuritySettings: () => void;
-    logStorageState: () => void;
-    setupTwoFactorTest: () => void;
-    forceVerify: (type: 'password' | 'pin' | 'both') => void;
-  }
-}
-
 /**
- * Quick fix for two-factor authentication issues
- * This function manually sets all required flags for two-factor auth to work
+ * Fix all two-factor authentication issues by:
+ * 1. Ensuring correct verification state tracking between component state and localStorage
+ * 2. Ensuring security flags are properly set when both factors are verified
+ * 3. Fixing the tab change behavior to properly detect when authentication is complete
  */
 export function fix2FA() {
-  try {
-    // Force set all authentication flags
-    localStorage.setItem("doge_password_verified", "true");
-    localStorage.setItem("doge_pin_verified", "true");
+  console.log("🔧 Running two-factor authentication fix...");
+  
+  // First, check current state
+  const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+  const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+  const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+  const testMode = localStorage.getItem("doge_test_mode") === "true";
+  const testType = localStorage.getItem("doge_test_auth_type");
+  
+  console.log("Current state:", {
+    passwordVerified,
+    pinVerified,
+    securityUnlocked,
+    testMode,
+    testType
+  });
+  
+  // If both are verified but security is not unlocked, fix it
+  if (passwordVerified && pinVerified && !securityUnlocked) {
+    console.log("🔧 Both factors verified but security not unlocked - fixing...");
     localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
-    localStorage.setItem("doge_test_auth_type", "two_factor");
-    
-    console.log("✅ All security flags set - Authentication should be fixed");
-    console.log("🔑 Current auth state:");
-    logStorageState();
-    
-    // Reload the page to apply changes
-    window.location.reload();
-  } catch (error) {
-    console.error("Error in fix2FA:", error);
+    console.log("✅ Security unlocked flag set to true");
   }
+  
+  // If security is unlocked but verification flags are missing, fix them
+  if (securityUnlocked && (!passwordVerified || !pinVerified)) {
+    console.log("🔧 Security unlocked but verification flags missing - fixing...");
+    
+    if (!passwordVerified) {
+      localStorage.setItem("doge_password_verified", "true");
+      console.log("✅ Password verified flag set to true");
+    }
+    
+    if (!pinVerified) {
+      localStorage.setItem("doge_pin_verified", "true");
+      console.log("✅ PIN verified flag set to true");
+    }
+  }
+  
+  // Always ensure logged_in flag is set when security is unlocked
+  if (securityUnlocked) {
+    localStorage.setItem("doge_logged_in", "true");
+    console.log("✅ Logged in flag set to true");
+  }
+  
+  // If we're in test mode but the auth type is null, set it to two_factor
+  if (testMode && (!testType || testType === "null")) {
+    console.log("🔧 Test mode detected but auth type is null - fixing...");
+    localStorage.setItem("doge_test_auth_type", "two_factor");
+    console.log("✅ Test auth type set to two_factor");
+  }
+  
+  console.log("🔧 Two-factor authentication fix complete");
+  return true;
 }
 
 /**
- * Reset the two-factor test to try again
+ * Reset the two-factor test by clearing all verification flags
  */
 export function resetTwoFactorTest() {
-  try {
-    // Clear all authentication flags
-    localStorage.removeItem("doge_password_verified");
-    localStorage.removeItem("doge_pin_verified");
-    localStorage.removeItem("doge_security_unlocked");
-    
-    // Ensure test mode is active
-    localStorage.setItem("doge_test_mode", "true");
-    localStorage.setItem("doge_test_auth_type", "two_factor");
-    localStorage.setItem("doge_logged_in", "true");
-    
-    // Set up security settings for two-factor test
-    const securitySettings = {
-      passwordProtection: true,
-      pinProtection: true,
-      password: "DOGECOIN",
-      pin: "4269",
-      requireOnStartup: true,
-      autoLock: true,
-      inactivityTimeout: 15
-    };
-    localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
-    
-    console.log("🔄 Two-factor test has been reset - ready for fresh testing");
-    console.log("ℹ️ Test with password: DOGECOIN, PIN: 4269");
-    
-    // Reload the page to apply changes
-    window.location.reload();
-  } catch (error) {
-    console.error("Error in resetTwoFactorTest:", error);
-  }
-}
-
-/**
- * Force unlock the wallet by bypassing security
- */
-export function forceUnlock() {
-  try {
-    // Save original settings for later restoration
-    const originalSettings = localStorage.getItem("doge_security_settings");
-    if (originalSettings) {
-      localStorage.setItem("doge_original_security_settings", originalSettings);
-    }
-    
-    // Disable all security temporarily
-    const bypassSettings = {
-      passwordProtection: false,
-      pinProtection: false,
-      requireOnStartup: false,
-      requireForTransactions: false,
-      inactivityTimeout: 0
-    };
-    localStorage.setItem("doge_security_settings", JSON.stringify(bypassSettings));
-    
-    // Set all unlock flags
-    localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
-    localStorage.setItem("doge_password_verified", "true");
-    localStorage.setItem("doge_pin_verified", "true");
-    localStorage.setItem("doge_security_bypass", "true");
-    
-    console.log("🔓 FORCE UNLOCK APPLIED - Security bypass active");
-    console.log("ℹ️ Use window.restoreSecuritySettings() to restore original security settings");
-    
-    // Reload the page to apply changes
-    window.location.reload();
-  } catch (error) {
-    console.error("Error in forceUnlock:", error);
-  }
-}
-
-/**
- * Restore original security settings after using forceUnlock
- */
-export function restoreSecuritySettings() {
-  try {
-    // Get original settings
-    const originalSettings = localStorage.getItem("doge_original_security_settings");
-    if (originalSettings) {
-      localStorage.setItem("doge_security_settings", originalSettings);
-      localStorage.removeItem("doge_original_security_settings");
-      localStorage.removeItem("doge_security_bypass");
-      
-      console.log("✅ Original security settings restored");
-      
-      // Reload the page to apply changes
-      window.location.reload();
-    } else {
-      console.warn("⚠️ No original security settings found to restore");
-    }
-  } catch (error) {
-    console.error("Error in restoreSecuritySettings:", error);
-  }
-}
-
-/**
- * Log all authentication-related localStorage values for debugging
- */
-export function logStorageState() {
-  const authFlags = {
-    logged_in: localStorage.getItem("doge_logged_in") === "true",
-    password_verified: localStorage.getItem("doge_password_verified") === "true",
-    pin_verified: localStorage.getItem("doge_pin_verified") === "true", 
-    security_unlocked: localStorage.getItem("doge_security_unlocked") === "true",
-    test_mode: localStorage.getItem("doge_test_mode") === "true",
-    test_auth_type: localStorage.getItem("doge_test_auth_type") || null,
-    security_bypass: localStorage.getItem("doge_security_bypass") === "true"
+  console.log("🔄 Resetting two-factor test...");
+  
+  // Remove all verification flags
+  localStorage.removeItem("doge_password_verified");
+  localStorage.removeItem("doge_pin_verified");
+  localStorage.removeItem("doge_security_unlocked");
+  
+  // Ensure we're in test mode
+  localStorage.setItem("doge_test_mode", "true");
+  localStorage.setItem("doge_test_auth_type", "two_factor");
+  
+  // Set the security settings to use both password and PIN
+  const securitySettings = {
+    passwordProtection: true,
+    pinProtection: true,
+    password: "DOGECOIN",
+    pin: "4269",
+    requireOnStartup: true,
+    autoLock: true,
+    inactivityTimeout: 15
   };
   
-  console.log("🔍 Authentication State:", authFlags);
+  localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+  console.log("✅ Two-factor test reset complete");
   
-  // Log security settings if available
-  try {
-    const securitySettingsRaw = localStorage.getItem("doge_security_settings");
-    if (securitySettingsRaw) {
-      const securitySettings = JSON.parse(securitySettingsRaw);
-      console.log("🛡️ Security Settings:", {
-        passwordProtection: securitySettings.passwordProtection,
-        pinProtection: securitySettings.pinProtection,
-        requireOnStartup: securitySettings.requireOnStartup,
-        requireForTransactions: securitySettings.requireForTransactions,
-        inactivityTimeout: securitySettings.inactivityTimeout
-      });
-    } else {
-      console.log("❓ No security settings found");
-    }
-  } catch (error) {
-    console.error("Error parsing security settings:", error);
-  }
-  
-  return authFlags;
+  // Reload the page to ensure a fresh state
+  console.log("🔄 Reloading page...");
+  setTimeout(() => {
+    window.location.reload();
+  }, 500);
 }
 
 /**
- * Set up a clean two-factor authentication test
+ * Make sure all required security settings are properly configured
  */
-export function setupTwoFactorTest() {
-  try {
-    // Clear existing auth state
-    localStorage.removeItem("doge_password_verified");
-    localStorage.removeItem("doge_pin_verified");
-    localStorage.removeItem("doge_security_unlocked");
-    
-    // Set up test environment
-    localStorage.setItem("doge_test_mode", "true");
-    localStorage.setItem("doge_test_auth_type", "two_factor");
-    localStorage.setItem("doge_logged_in", "true");
-    
-    // Set test security settings
-    const securitySettings = {
-      passwordProtection: true,
-      pinProtection: true,
-      password: "DOGECOIN",
-      pin: "4269",
-      requireOnStartup: true,
-      autoLock: true,
-      inactivityTimeout: 15
-    };
-    localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
-    
-    console.log("✅ Two-Factor Authentication Test Setup Complete");
-    console.log("ℹ️ Use password: DOGECOIN, PIN: 4269");
-    
-    // Reload the page to apply changes
-    window.location.reload();
-  } catch (error) {
-    console.error("Error in setupTwoFactorTest:", error);
-  }
+export function restoreSecuritySettings() {
+  console.log("🔧 Restoring default security settings...");
+  
+  // Standard security settings with both password and PIN
+  const securitySettings = {
+    passwordProtection: true,
+    pinProtection: true,
+    password: "DOGECOIN",
+    pin: "4269",
+    requireOnStartup: true,
+    requireForTransactions: true,
+    autoLock: true,
+    inactivityTimeout: 15
+  };
+  
+  localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+  console.log("✅ Security settings restored");
+  return true;
 }
 
-/**
- * Force verify one or both authentication factors
- */
-export function forceVerify(type: 'password' | 'pin' | 'both') {
-  try {
-    if (type === 'password' || type === 'both') {
-      localStorage.setItem("doge_password_verified", "true");
-      console.log("✓ Password verified forcibly");
-    }
-    
-    if (type === 'pin' || type === 'both') {
-      localStorage.setItem("doge_pin_verified", "true");
-      console.log("✓ PIN verified forcibly");
-    }
-    
-    if (type === 'both') {
-      localStorage.setItem("doge_security_unlocked", "true");
-      console.log("✓ Security unlocked forcibly");
-    }
-    
-    // Log the current state
-    logStorageState();
-    
-    // Reload the page to apply changes
-    window.location.reload();
-  } catch (error) {
-    console.error(`Error in forceVerify(${type}):`, error);
-  }
+// Expose these functions to the global window object
+if (typeof window !== 'undefined') {
+  (window as any).fix2FA = fix2FA;
+  (window as any).resetTwoFactorTest = resetTwoFactorTest;
+  (window as any).restoreSecuritySettings = restoreSecuritySettings;
 }
-
-// Attach functions to the global window object
-window.fix2FA = fix2FA;
-window.resetTwoFactorTest = resetTwoFactorTest;
-window.forceUnlock = forceUnlock;
-window.restoreSecuritySettings = restoreSecuritySettings;
-window.logStorageState = logStorageState;
-window.setupTwoFactorTest = setupTwoFactorTest;
-window.forceVerify = forceVerify;

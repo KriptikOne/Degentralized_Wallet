@@ -32,8 +32,7 @@ import Send from "./pages/send";
 import Receive from "./pages/receive";
 import LoadingDemo from "./pages/loading-demo";
 import RateTest from "./pages/rate-test";
-import AuthTestPage from "./pages/auth-test";
-import FixAuthPage from "./pages/fix-auth";
+import AuthTest from "./pages/auth-test";
 import { DogeGuide } from "@/components/DogeGuide";
 import Favicon from "@/components/Favicon";
 
@@ -77,8 +76,7 @@ function Router() {
             <Route path="/receive" component={Receive} />
             <Route path="/loading-demo" component={LoadingDemo} />
             <Route path="/rate-test" component={RateTest} />
-            <Route path="/auth-test" component={AuthTestPage} />
-            <Route path="/fix-auth" component={FixAuthPage} />
+            <Route path="/auth-test" component={AuthTest} />
             <Route component={NotFound} />
           </Switch>
         </Suspense>

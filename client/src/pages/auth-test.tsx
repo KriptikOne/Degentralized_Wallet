@@ -1,230 +1,108 @@
-import React, { useEffect, useState } from 'react';
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PasswordProtectionScreen } from '@/components/PasswordProtectionScreen';
+import React from 'react';
 import { AuthTestPanel } from '@/components/AuthTestPanel';
-import { fix2FA, logStorageState, resetTwoFactorTest, setupTwoFactorTest, forceVerify } from '@/fix-2fa-auth';
+import { 
+  Card, 
+  CardContent, 
+  CardDescription, 
+  CardHeader, 
+  CardTitle 
+} from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 
-const AuthTestPage: React.FC = () => {
-  const [showAuth, setShowAuth] = useState(false);
-  const [authType, setAuthType] = useState<string | null>(null);
-  const [authState, setAuthState] = useState<any>(null);
-  const [testResult, setTestResult] = useState<'success' | 'failure' | null>(null);
-  
-  // Initialize auth state for UI display
-  useEffect(() => {
-    const checkAuthState = () => {
-      const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
-      const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
-      const testMode = localStorage.getItem("doge_test_mode") === "true";
-      const testAuthType = localStorage.getItem("doge_test_auth_type");
-      
-      setAuthState({
-        passwordVerified,
-        pinVerified,
-        securityUnlocked,
-        testMode,
-        testAuthType
-      });
-      
-      // Detect current auth type
-      setAuthType(testAuthType || null);
-      
-      // Check if test passed
-      if (passwordVerified && pinVerified && securityUnlocked) {
-        setTestResult('success');
-      } else if ((testAuthType === "two_factor" && (passwordVerified || pinVerified)) || 
-                 (testAuthType === "password" && passwordVerified) ||
-                 (testAuthType === "pin" && pinVerified)) {
-        // If partial auth completed
-        setTestResult(null);
-      } else {
-        setTestResult(null);
-      }
+export default function AuthTest() {
+  // Set page title programmatically
+  React.useEffect(() => {
+    document.title = 'Auth Test | DogeWallet';
+    return () => {
+      document.title = 'DogeWallet'; // Restore original title on unmount
     };
-    
-    // Check immediately and then set up interval
-    checkAuthState();
-    const interval = setInterval(checkAuthState, 1000);
-    
-    return () => clearInterval(interval);
   }, []);
   
-  // Handle unlock callback
-  const handleUnlock = () => {
-    setShowAuth(false);
-    setTestResult('success');
-  };
-  
-  // Start password-only test
-  const startPasswordTest = () => {
-    // Clear current auth state
-    localStorage.removeItem("doge_password_verified");
-    localStorage.removeItem("doge_pin_verified");
-    localStorage.removeItem("doge_security_unlocked");
-    
-    // Set up test mode
-    localStorage.setItem("doge_test_mode", "true");
-    localStorage.setItem("doge_test_auth_type", "password");
-    
-    // Show auth screen
-    setAuthType("password");
-    setShowAuth(true);
-    setTestResult(null);
-  };
-  
-  // Start PIN-only test
-  const startPINTest = () => {
-    // Clear current auth state
-    localStorage.removeItem("doge_password_verified");
-    localStorage.removeItem("doge_pin_verified");
-    localStorage.removeItem("doge_security_unlocked");
-    
-    // Set up test mode
-    localStorage.setItem("doge_test_mode", "true");
-    localStorage.setItem("doge_test_auth_type", "pin");
-    
-    // Show auth screen
-    setAuthType("pin");
-    setShowAuth(true);
-    setTestResult(null);
-  };
-  
-  // Start two-factor test
-  const startTwoFactorTest = () => {
-    // First reset the test
-    window.resetTwoFactorTest();
-    
-    // Set up test environment
-    localStorage.setItem("doge_test_mode", "true");
-    localStorage.setItem("doge_test_auth_type", "two_factor");
-    
-    // Show auth screen
-    setAuthType("two_factor");
-    setShowAuth(true);
-    setTestResult(null);
-  };
-  
-  // Auto-fix auth issues
-  const autoFixAuth = () => {
-    window.fix2FA();
-  };
-  
-  // Cancel test
-  const cancelTest = () => {
-    setShowAuth(false);
-  };
-  
   return (
-    <div className="container p-4 max-w-4xl mx-auto">
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle>Authentication Testing Panel</CardTitle>
-          <CardDescription>
-            Test different authentication methods for the DogeWallet application
-          </CardDescription>
-        </CardHeader>
+    <>
+      <div className="container mx-auto py-6 max-w-4xl">
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold">Authentication Test Panel</h1>
+          <p className="text-muted-foreground">
+            Test different authentication options and app states
+          </p>
+        </div>
         
-        <CardContent>
-          <Tabs defaultValue="two-factor">
-            <TabsList className="grid grid-cols-3 mb-4">
-              <TabsTrigger value="two-factor">Two-Factor Auth</TabsTrigger>
-              <TabsTrigger value="password">Password-Only</TabsTrigger>
-              <TabsTrigger value="pin">PIN-Only</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="two-factor" className="space-y-4">
-              <Alert>
-                <AlertTitle>Two-Factor Authentication Test</AlertTitle>
-                <AlertDescription>
-                  This test requires both password and PIN verification to unlock the wallet.
-                  <ul className="mt-2 ml-6 list-disc">
-                    <li>Password: <strong>DOGECOIN</strong></li>
-                    <li>PIN: <strong>4269</strong></li>
-                  </ul>
-                </AlertDescription>
-              </Alert>
-              
-              <div className="flex gap-4">
-                <Button onClick={startTwoFactorTest}>Test Two-Factor Protection</Button>
-                <Button variant="outline" onClick={autoFixAuth}>Auto-Fix Auth Issues</Button>
-              </div>
-            </TabsContent>
-            
-            <TabsContent value="password" className="space-y-4">
-              <Alert>
-                <AlertTitle>Password-Only Authentication Test</AlertTitle>
-                <AlertDescription>
-                  This test requires only a password to unlock the wallet.
-                  <ul className="mt-2 ml-6 list-disc">
-                    <li>Password: <strong>DOGECOIN</strong></li>
-                  </ul>
-                </AlertDescription>
-              </Alert>
-              
-              <Button onClick={startPasswordTest}>Test Password Protection</Button>
-            </TabsContent>
-            
-            <TabsContent value="pin" className="space-y-4">
-              <Alert>
-                <AlertTitle>PIN-Only Authentication Test</AlertTitle>
-                <AlertDescription>
-                  This test requires only a PIN to unlock the wallet.
-                  <ul className="mt-2 ml-6 list-disc">
-                    <li>PIN: <strong>4269</strong></li>
-                  </ul>
-                </AlertDescription>
-              </Alert>
-              
-              <Button onClick={startPINTest}>Test PIN Protection</Button>
-            </TabsContent>
-          </Tabs>
-        </CardContent>
+        <Separator className="my-6" />
         
-        <CardFooter>
-          {testResult === 'success' && (
-            <Alert className="bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800 w-full">
-              <AlertTitle>Test Passed ✓</AlertTitle>
-              <AlertDescription>
-                Authentication completed successfully! All verification flags have been set.
-              </AlertDescription>
-            </Alert>
-          )}
-        </CardFooter>
-      </Card>
-      
-      {/* Show authentication screen during tests */}
-      {showAuth && (
-        <PasswordProtectionScreen
-          onUnlock={handleUnlock}
-          onCancel={cancelTest}
-          reason={
-            authType === "two_factor" ? "two_factor_test" :
-            authType === "password" ? "password_test" :
-            authType === "pin" ? "pin_test" : "startup"
-          }
-          initialTab={authType === "password" ? "password" : authType === "pin" ? "pin" : undefined}
-        />
-      )}
-      
-      {/* Authentication state debug panel */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Authentication Debug Tools</CardTitle>
-          <CardDescription>
-            Troubleshoot authentication problems with these utilities
-          </CardDescription>
-        </CardHeader>
-        
-        <CardContent>
-          <AuthTestPanel />
-        </CardContent>
-      </Card>
-    </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Auth Flow Testing</CardTitle>
+              <CardDescription>
+                Tools to test different authentication flows and app reset options
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AuthTestPanel />
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardHeader>
+              <CardTitle>Authentication Flow Guide</CardTitle>
+              <CardDescription>
+                Understanding the auth flow in DogeWallet
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="prose dark:prose-invert">
+              <h3>Expected Authentication Flow</h3>
+              <ol>
+                <li>First load directs to LoginScreen when no authentication exists</li>
+                <li>Authentication with password/PIN when enabled</li>
+                <li>Home page with wallet data after successful login</li>
+              </ol>
+              
+              <h3>Authentication Testing Options</h3>
+              <ul>
+                <li><strong>Reset All Auth (Start Fresh)</strong> - Clears all authentication state</li>
+                <li><strong>Setup Demo Mode</strong> - Creates a demo wallet with sample data</li>
+                <li><strong>Test Password Protection</strong> - Sets up test account with password security using the password "DOGECOIN"</li>
+                <li><strong>Test PIN Protection</strong> - Sets up test account with PIN security using the PIN "4269"</li>
+              </ul>
+              
+              <h3>Testing Authentication Features</h3>
+              <p>
+                When testing authentication flows, use the options provided to create different
+                scenarios and verify that the application correctly handles login, logout,
+                and session management according to the configured security settings.
+              </p>
+              
+              <h3>Test Credentials</h3>
+              <p>For testing purposes, the following credentials are pre-configured:</p>
+              <ul>
+                <li><strong>Username:</strong> DeezNuts</li>
+                <li><strong>Password:</strong> DOGECOIN or "test"</li>
+                <li><strong>PIN:</strong> 4269</li>
+              </ul>
+              <p>
+                Use these credentials to log back in after setting up the test authentication methods.
+                The system will automatically log you out to test the authentication flow.
+              </p>
+              <p>
+                <strong>Note:</strong> The special passwords "test" and "DOGECOIN" and the PIN value 
+                "4269" will only authenticate successfully in test or demo environments,
+                and will be rejected in production mode for security reasons.
+              </p>
+              
+              <h3>Connection States</h3>
+              <p>The app maintains several wallet connection states, indicated by colored dots:</p>
+              <ul>
+                <li><strong>Disconnected</strong> - No indicator, zero balance</li>
+                <li><strong>Connected</strong> - Green indicator, live data</li>
+                <li><strong>Previously Connected</strong> - Blue indicator, cached data</li>
+                <li><strong>Demo/Test Mode</strong> - Purple indicator for both demo and testing modes</li>
+                <li><strong>Pending Transactions</strong> - Yellow indicator, transactions awaiting confirmation</li>
+              </ul>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </>
   );
-};
-
-export default AuthTestPage;
+}
