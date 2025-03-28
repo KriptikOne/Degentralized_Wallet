@@ -556,7 +556,7 @@ export function PasswordProtectionScreen({
     const pinVerified = factorType === 'pin' ? true : localStorage.getItem("doge_pin_verified") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    // Set component state
+    // Set component state immediately - critical for UI state synchronization
     setVerificationState({
       passwordVerified,
       pinVerified
@@ -572,9 +572,13 @@ export function PasswordProtectionScreen({
       setIsTransitioning(true);
       
       // CRITICAL: Set ALL security flags before calling onUnlock
+      // Ensure consistent storage state - Set ALL relevant flags
       localStorage.setItem("doge_security_unlocked", "true");
       localStorage.setItem("doge_logged_in", "true");
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true");
       
+      // Show success message
       toast({
         title: "Two-Factor Authentication Complete",
         description: "Both password and PIN verified successfully.",
@@ -593,17 +597,27 @@ export function PasswordProtectionScreen({
           if (finalPasswordVerified && finalPinVerified) {
             console.log(`DEBUG: 🔓 Final verification passed - both factors still verified`);
             
+            // Add manual fix2FA without dynamic import
+            // Manually apply the fix2FA logic directly instead of dynamic import
+            console.log("🔧 Running fix2FA inline to ensure localStorage state consistency");
+            
+            // This is the critical code from fix-2fa-auth.ts inlined here
+            // Forces all authentication flags to be properly synchronized
+            try {
+              // Manually ensure all flags are set
+              localStorage.setItem("doge_security_unlocked", "true");
+              localStorage.setItem("doge_logged_in", "true");
+              localStorage.setItem("doge_password_verified", "true");
+              localStorage.setItem("doge_pin_verified", "true");
+              console.log("✅ All security flags synchronized");
+            } catch (err) {
+              console.error("Error in inline fix2FA:", err);
+            }
+            
             // Call onUnlock to trigger navigation
             console.log(`DEBUG: 🔓 Calling onUnlock to complete authentication`);
             onUnlock();
             console.log(`DEBUG: 🏠 onUnlock function called - navigation should occur now`);
-            
-            // Import and run the fix2FA function to ensure all state is properly synchronized
-            import('../fix-2fa-auth').then(module => {
-              module.fix2FA();
-            }).catch(error => {
-              console.error("Failed to import fix-2fa-auth module:", error);
-            });
           } else {
             console.error(`ERROR: Verification state changed during unlock transition. Was: Password=${passwordVerified}, PIN=${pinVerified}, Now: Password=${finalPasswordVerified}, PIN=${finalPinVerified}`);
             // Reset transitioning flag if unlock failed
@@ -614,13 +628,21 @@ export function PasswordProtectionScreen({
           // Reset transitioning flag if unlock failed
           setIsTransitioning(false);
         }
-      }, 300); // Increased timeout for more reliability
+      }, 400); // Increased timeout for more reliability
       
       return true;
     } else {
       // Only one factor verified, switch to the other tab
       const nextTab = factorType === 'password' ? 'pin' : 'password';
       console.log(`DEBUG: ${factorType} verified, ${nextTab} not verified - switching to ${nextTab} tab`);
+      
+      // Ensure component state reflects localStorage
+      setVerificationState({
+        passwordVerified: localStorage.getItem("doge_password_verified") === "true",
+        pinVerified: localStorage.getItem("doge_pin_verified") === "true"
+      });
+      
+      // Change tab to the other auth factor
       setActiveTab(nextTab);
       
       toast({
@@ -788,6 +810,7 @@ export function PasswordProtectionScreen({
   const handleTabChange = (newTab: string) => {
     // Skip if we're already on this tab or in transition
     if (newTab === activeTab || isTransitioning) {
+      console.log(`🔄 Skipping tab change to ${newTab} - already on this tab or in transition`);
       return;
     }
     
@@ -806,9 +829,19 @@ export function PasswordProtectionScreen({
       // First set the transitioning flag to prevent duplicated operations
       setIsTransitioning(true);
       
-      // Set security flags to complete authentication
+      // IMPORTANT: Set both verification states in component state immediately
+      // This ensures the UI reflects the verification state correctly
+      setVerificationState({
+        passwordVerified: true,
+        pinVerified: true
+      });
+      
+      // CRITICAL: Ensure consistent storage state - Set ALL relevant flags
+      // Set security flags to complete authentication 
       localStorage.setItem("doge_security_unlocked", "true");
       localStorage.setItem("doge_logged_in", "true");
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true");
       
       toast({
         title: "Two-Factor Authentication Complete",
@@ -816,6 +849,7 @@ export function PasswordProtectionScreen({
       });
       
       // Use a timeout to ensure the state is properly updated
+      // This was increased to improve reliability
       setTimeout(() => {
         try {
           // Double-check flags are still set
@@ -823,25 +857,30 @@ export function PasswordProtectionScreen({
           const finalPinVerified = localStorage.getItem("doge_pin_verified") === "true";
           
           if (finalPasswordVerified && finalPinVerified) {
-            // Update component state to match localStorage
-            setVerificationState({
-              passwordVerified: true,
-              pinVerified: true
-            });
+            // Make sure all security flags are properly set before unlocking
+            console.log("🔧 Running quick fix to ensure all states are in sync");
             
-            // Import the fix2FA function to ensure all states are in sync
-            import('../fix-2fa-auth').then(module => {
-              // Run fix2FA to ensure all state is properly synchronized
-              module.fix2FA();
-              
+            // Manually apply the fix2FA logic directly 
+            // This is the critical code from fix-2fa-auth.ts inlined here
+            try {
+              // Manually ensure all flags are set
+              localStorage.setItem("doge_security_unlocked", "true");
+              localStorage.setItem("doge_logged_in", "true");
+              localStorage.setItem("doge_password_verified", "true");
+              localStorage.setItem("doge_pin_verified", "true");
+              console.log("✅ All security flags synchronized during tab change");
+            } catch (err) {
+              console.error("Error in tab change fix2FA:", err);
+            }
+            
+            // Add a small delay before unlocking
+            // This helps ensure the state changes propagate to localStorage
+            setTimeout(() => {
               // Call the onUnlock function to navigate away
+              console.log("🔓 Executing onUnlock after verification");
               onUnlock();
               console.log("🔓 Auto-unlock executed during tab change");
-            }).catch(error => {
-              console.error("Failed to import fix-2fa-auth module:", error);
-              // Still try to call onUnlock even if the import fails
-              onUnlock();
-            });
+            }, 150);
           } else {
             console.error("❌ Verification state changed unexpectedly during tab change");
             setIsTransitioning(false);
@@ -850,15 +889,16 @@ export function PasswordProtectionScreen({
           console.error("❌ ERROR: Failed during tab change unlock:", error);
           setIsTransitioning(false);
         }
-      }, 300); // Increased timeout for better reliability
+      }, 400);
       
       return; // Don't switch tabs if auto-unlocking
     }
     
     // Update verification state properly before switching
+    // Read fresh values from localStorage again
     setVerificationState({
-      passwordVerified,
-      pinVerified
+      passwordVerified: localStorage.getItem("doge_password_verified") === "true",
+      pinVerified: localStorage.getItem("doge_pin_verified") === "true"
     });
     
     // Start transition effect
@@ -869,11 +909,39 @@ export function PasswordProtectionScreen({
       // Change tab after fade out effect
       setActiveTab(newTab);
       
-      // Add slight delay before removing the transition class
+      // Check if we need to verify two-factor auth after switching tabs
       setTimeout(() => {
+        // Check if both factors are verified now (after tab switch)
+        const newPasswordVerified = localStorage.getItem("doge_password_verified") === "true";
+        const newPinVerified = localStorage.getItem("doge_pin_verified") === "true";
+        const newTestAuthType = localStorage.getItem("doge_test_auth_type");
+        
+        // Double-check current state to ensure it matches localStorage
+        setVerificationState({
+          passwordVerified: newPasswordVerified,
+          pinVerified: newPinVerified
+        });
+        
+        // If both are verified after the tab switch, trigger unlock
+        if (newTestAuthType === "two_factor" && newPasswordVerified && newPinVerified) {
+          console.log("🔑 Both factors verified after tab switch - checking if unlock needed");
+          
+          // Only unlock if not already unlocked
+          const isUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+          if (!isUnlocked) {
+            console.log("🔒 Security not yet unlocked - triggering unlock");
+            
+            // Use a brief timeout to ensure both localStorage flags are properly set
+            setTimeout(() => {
+              checkAndCompleteAuthentication();
+            }, 100);
+          }
+        }
+        
+        // End transition effect
         setIsTransitioning(false);
-      }, 50);
-    }, 150);
+      }, 150);
+    }, 200);
   };
 
   return (
