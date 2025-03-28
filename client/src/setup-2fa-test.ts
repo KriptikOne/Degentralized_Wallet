@@ -1,165 +1,89 @@
 /**
- * This file provides utilities for setting up and testing two-factor authentication
- * Use window.setupTwoFactorTest() from the console to enable the two-factor testing mode
+ * Helper functions for setting up and testing 2FA authentication
+ * To be used alongside fix-2fa-auth.ts to properly test and debug
+ * the two-factor authentication flow
  */
 
-// Add global utility function to window
-declare global {
-  interface Window {
-    setupTwoFactorTest: () => void;
-    setupPinTest: () => void;
-    setupPasswordTest: () => void;
-    resetWalletState: () => void;
-    emergencyBypass: () => void;
-  }
-}
-
 /**
- * Set up the application for two-factor authentication testing
- * This will require both password and PIN verification
+ * Set up a two-factor authentication test
+ * This will configure all the necessary localStorage variables
  */
 export function setupTwoFactorTest() {
-  // Clear existing auth flags
-  localStorage.removeItem('doge_security_unlocked');
-  localStorage.removeItem('doge_password_verified');
-  localStorage.removeItem('doge_pin_verified');
+  console.log("🧪 Setting up two-factor authentication test...");
+  
+  // Clear any existing verification state
+  localStorage.removeItem("doge_password_verified");
+  localStorage.removeItem("doge_pin_verified");
+  localStorage.removeItem("doge_security_unlocked");
   
   // Set test mode flags
-  localStorage.setItem('doge_test_mode', 'true');
-  localStorage.setItem('doge_test_auth_type', 'two_factor');
-  localStorage.setItem('doge_logged_in', 'true');
+  localStorage.setItem("doge_test_mode", "true");
+  localStorage.setItem("doge_test_auth_type", "two_factor");
+  localStorage.setItem("doge_logged_in", "true");
   
-  // Create test security settings
+  // Configure security settings
   const securitySettings = {
     passwordProtection: true,
     pinProtection: true,
-    password: 'DOGECOIN',
-    pin: '4269',
+    password: "DOGECOIN", // Test password
+    pin: "4269", // Test PIN
     requireOnStartup: true,
+    requireForTransactions: true,
     autoLock: true,
     inactivityTimeout: 15
   };
   
-  // Save settings
-  localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
+  localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+  console.log("✅ Two-factor test setup complete");
   
-  // Force reload to apply settings
+  // Reload page for clean test
   window.location.reload();
 }
 
 /**
- * Set up the application for PIN-only authentication testing
+ * Log all authentication-related localStorage flags
+ * Useful for debugging authentication issues
  */
-export function setupPinTest() {
-  // Clear existing auth flags
-  localStorage.removeItem('doge_security_unlocked');
-  localStorage.removeItem('doge_password_verified');
-  localStorage.removeItem('doge_pin_verified');
-  
-  // Set test mode flags
-  localStorage.setItem('doge_test_mode', 'true');
-  localStorage.setItem('doge_test_auth_type', 'pin');
-  localStorage.setItem('doge_logged_in', 'true');
-  
-  // Create test security settings
-  const securitySettings = {
-    passwordProtection: false,
-    pinProtection: true,
-    password: '',
-    pin: '4269',
-    requireOnStartup: true,
-    autoLock: true,
-    inactivityTimeout: 15
+export function logStorageState() {
+  const state = {
+    passwordVerified: localStorage.getItem("doge_password_verified") === "true",
+    pinVerified: localStorage.getItem("doge_pin_verified") === "true",
+    securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
+    loggedIn: localStorage.getItem("doge_logged_in") === "true",
+    testMode: localStorage.getItem("doge_test_mode") === "true",
+    testAuthType: localStorage.getItem("doge_test_auth_type"),
+    securitySettings: JSON.parse(localStorage.getItem("doge_security_settings") || "{}")
   };
   
-  // Save settings
-  localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
-  
-  // Force reload to apply settings
-  window.location.reload();
+  console.log("🔍 Current authentication state:");
+  console.table(state);
+  return state;
 }
 
 /**
- * Set up the application for password-only authentication testing
+ * Force verify one or both factors without going through the UI
  */
-export function setupPasswordTest() {
-  // Clear existing auth flags
-  localStorage.removeItem('doge_security_unlocked');
-  localStorage.removeItem('doge_password_verified');
-  localStorage.removeItem('doge_pin_verified');
+export function forceVerify(type: "password" | "pin" | "both") {
+  if (type === "password" || type === "both") {
+    localStorage.setItem("doge_password_verified", "true");
+  }
   
-  // Set test mode flags
-  localStorage.setItem('doge_test_mode', 'true');
-  localStorage.setItem('doge_test_auth_type', 'password');
-  localStorage.setItem('doge_logged_in', 'true');
+  if (type === "pin" || type === "both") {
+    localStorage.setItem("doge_pin_verified", "true");
+  }
   
-  // Create test security settings
-  const securitySettings = {
-    passwordProtection: true,
-    pinProtection: false,
-    password: 'DOGECOIN',
-    pin: '',
-    requireOnStartup: true,
-    autoLock: true,
-    inactivityTimeout: 15
-  };
+  if (type === "both") {
+    localStorage.setItem("doge_security_unlocked", "true");
+    localStorage.setItem("doge_logged_in", "true");
+  }
   
-  // Save settings
-  localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
-  
-  // Force reload to apply settings
-  window.location.reload();
+  console.log(`✅ Force verified ${type}`);
+  return logStorageState();
 }
 
-/**
- * Reset the wallet state completely
- */
-export function resetWalletState() {
-  // Remove all auth flags
-  localStorage.removeItem('doge_security_unlocked');
-  localStorage.removeItem('doge_password_verified');
-  localStorage.removeItem('doge_pin_verified');
-  localStorage.removeItem('doge_test_mode');
-  localStorage.removeItem('doge_test_auth_type');
-  localStorage.removeItem('doge_logged_in');
-  
-  // Force page reload
-  window.location.reload();
+// Expose to window object for console access
+if (typeof window !== 'undefined') {
+  (window as any).setupTwoFactorTest = setupTwoFactorTest;
+  (window as any).logStorageState = logStorageState;
+  (window as any).forceVerify = forceVerify;
 }
-
-/**
- * EMERGENCY BYPASS - Use this to immediately unlock the wallet
- * This completely bypasses authentication requirements
- */
-export function emergencyBypass() {
-  // Clear all test flags
-  localStorage.removeItem('doge_test_mode');
-  localStorage.removeItem('doge_test_auth_type');
-  
-  // Set all auth flags to unlock
-  localStorage.setItem('doge_password_verified', 'true');
-  localStorage.setItem('doge_pin_verified', 'true');
-  localStorage.setItem('doge_security_unlocked', 'true');
-  localStorage.setItem('doge_logged_in', 'true');
-  
-  console.log('🔓 EMERGENCY BYPASS ACTIVATED');
-  console.log('✅ Authentication flags set - wallet unlocked');
-  
-  // Force refresh to apply changes
-  window.location.reload();
-}
-
-// Add global utility functions to window object
-window.setupTwoFactorTest = setupTwoFactorTest;
-window.setupPinTest = setupPinTest;
-window.setupPasswordTest = setupPasswordTest;
-window.resetWalletState = resetWalletState;
-window.emergencyBypass = emergencyBypass;
-
-// Initialize test functions message
-console.log('🧪 Test functions available in console:');
-console.log('- window.setupTwoFactorTest() - Set up two-factor authentication test');
-console.log('- window.setupPinTest() - Set up PIN-only authentication test');
-console.log('- window.setupPasswordTest() - Set up password-only authentication test');
-console.log('- window.resetWalletState() - Reset wallet state completely');
-console.log('- window.emergencyBypass() - BYPASS ALL AUTHENTICATION (Emergency use)');
