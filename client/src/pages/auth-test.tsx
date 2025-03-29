@@ -73,6 +73,23 @@ export default function AuthTest() {
                 and session management according to the configured security settings.
               </p>
               
+              <h3>Authentication Troubleshooting</h3>
+              <p>
+                If you encounter any issues with the authentication flow during testing,
+                several helper functions are available in the browser console:
+              </p>
+              <ul>
+                <li><strong>window.fix2FA()</strong> - Fix two-factor authentication state</li>
+                <li><strong>window.forceUnlock()</strong> - Force unlock the wallet (bypass security)</li>
+                <li><strong>window.logStorageState()</strong> - Show current authentication state</li>
+                <li><strong>window.emergencyUnlock()</strong> - Emergency escape hatch for stuck authentication</li>
+                <li><strong>window.superOverride()</strong> - Super override to forcibly reset all auth state</li>
+              </ul>
+              <p>
+                The application also includes automated authentication monitoring 
+                that detects and fixes common authentication issues during testing.
+              </p>
+              
               <h3>Test Credentials</h3>
               <p>For testing purposes, the following credentials are pre-configured:</p>
               <ul>
