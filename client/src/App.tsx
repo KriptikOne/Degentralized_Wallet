@@ -426,25 +426,54 @@ function App() {
     
     // Check if we're in test mode
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+    const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    // For all auth tests, redirect to auth-test page
-    if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
+    // Check if we're in live mode with a real user profile
+    const profileCreated = localStorage.getItem("doge_profile_created") === "true";
+    const hasRealProfile = localStorage.getItem("doge_user_profile") !== null;
+    
+    // IMPORTANT FIX: Check if we're in live mode but accidentally have test flags set
+    // This happens when users create real profiles but test mode flags remain
+    if (!isDemoMode && (testModeDisabled || profileCreated || hasRealProfile)) {
+      // If we have a real profile or live mode is explicitly enabled, clear any test flags
+      console.log("DEBUG: Live mode with real profile detected, clearing any test flags");
+      localStorage.removeItem("doge_test_mode");
+      localStorage.removeItem("doge_test_auth_type");
+      localStorage.removeItem("doge_pin_test");
+      
+      // For normal usage, check if we need to navigate to a specific page after login
+      const redirectPath = localStorage.getItem('redirect_after_login') || '/';
+      
+      // Navigate to the home page (or stored redirect) after authentication
+      console.log(`DEBUG: Navigation to ${redirectPath} after successful live mode unlock`);
+      navigate(redirectPath);
+      
+      // Clear the redirect path after use
+      if (redirectPath !== '/') {
+        localStorage.removeItem('redirect_after_login');
+      }
+    }
+    // For all auth tests ONLY in actual test mode, redirect to auth-test page  
+    else if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
       console.log(`DEBUG: Test auth completed for ${testAuthType}, redirecting to auth-test page`);
       navigate("/auth-test");
       return;
     }
-    
-    // For normal usage, check if we need to navigate to a specific page after login
-    const redirectPath = localStorage.getItem('redirect_after_login') || '/';
-    
-    // Navigate to the home page (or stored redirect) after authentication
-    console.log(`DEBUG: Navigation to ${redirectPath} after successful unlock`);
-    navigate(redirectPath);
-    
-    // Clear the redirect path after use
-    if (redirectPath !== '/') {
-      localStorage.removeItem('redirect_after_login');
+    // Default behavior for any other scenario
+    else {
+      // For normal usage, check if we need to navigate to a specific page after login
+      const redirectPath = localStorage.getItem('redirect_after_login') || '/';
+      
+      // Navigate to the home page (or stored redirect) after authentication
+      console.log(`DEBUG: Navigation to ${redirectPath} after successful unlock`);
+      navigate(redirectPath);
+      
+      // Clear the redirect path after use
+      if (redirectPath !== '/') {
+        localStorage.removeItem('redirect_after_login');
+      }
     }
     
     console.log("DEBUG: handleUnlock completed - isAuthenticated should be true now");
