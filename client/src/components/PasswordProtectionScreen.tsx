@@ -629,18 +629,61 @@ export function PasswordProtectionScreen({
           const parsedSettings = JSON.parse(savedSettings);
           setSettings(parsedSettings);
           
-          // Set initial active tab based on available protection methods
-          if (parsedSettings.passwordProtection) {
+          // Set initial active tab based on available protection methods and explicit flags
+          // Prioritize explicit flags over legacy properties
+          const passwordEnabled = parsedSettings.passwordEnabled !== undefined 
+            ? parsedSettings.passwordEnabled 
+            : parsedSettings.passwordProtection;
+            
+          const pinEnabled = parsedSettings.pinEnabled !== undefined 
+            ? parsedSettings.pinEnabled 
+            : parsedSettings.pinProtection;
+          
+          const twoFactorEnabled = parsedSettings.twoFactorEnabled !== undefined
+            ? parsedSettings.twoFactorEnabled
+            : (passwordEnabled && pinEnabled);
+          
+          console.log(`Protection methods: Password ${passwordEnabled ? 'ENABLED' : 'disabled'}, PIN ${pinEnabled ? 'ENABLED' : 'disabled'}, 2FA ${twoFactorEnabled ? 'ENABLED' : 'disabled'}`);
+          
+          // Read verification state directly from localStorage
+          const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+          const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+          
+          // Determine which tab to show based on verification state and enabled methods
+          if (twoFactorEnabled) {
+            if (passwordVerified && !pinVerified) {
+              // Password verified but PIN not - show PIN tab
+              console.log("🔄 2FA Flow: Password verified, showing PIN tab");
+              setActiveTab("pin");
+              localStorage.setItem("doge_active_auth_tab", "pin");
+            } else if (!passwordVerified && pinVerified) {
+              // PIN verified but Password not - show Password tab
+              console.log("🔄 2FA Flow: PIN verified, showing Password tab");
+              setActiveTab("password");
+              localStorage.setItem("doge_active_auth_tab", "password");
+            } else if (!passwordVerified) {
+              // Default to password first if nothing verified
+              console.log("🔄 2FA Flow: Nothing verified yet, starting with Password");
+              setActiveTab("password");
+              localStorage.setItem("doge_active_auth_tab", "password");
+            }
+          } else if (passwordEnabled && !pinEnabled) {
+            // Password-only protection
+            console.log("Password-only protection, showing password tab");
             setActiveTab("password");
-          } else if (parsedSettings.pinProtection) {
+            localStorage.setItem("doge_active_auth_tab", "password");
+          } else if (!passwordEnabled && pinEnabled) {
+            // PIN-only protection
+            console.log("PIN-only protection, showing PIN tab");
             setActiveTab("pin");
+            localStorage.setItem("doge_active_auth_tab", "pin");
           }
           
           // Initialize verification state
           // If only one protection method is enabled, pre-set the other as verified
           setVerificationState({
-            passwordVerified: !parsedSettings.passwordProtection,
-            pinVerified: !parsedSettings.pinProtection
+            passwordVerified: !passwordEnabled || passwordVerified,
+            pinVerified: !pinEnabled || pinVerified
           });
         } catch (e) {
           console.error("Error parsing security settings:", e);

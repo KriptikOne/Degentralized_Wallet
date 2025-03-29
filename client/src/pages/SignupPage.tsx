@@ -103,14 +103,28 @@ export default function SignupPage() {
       localStorage.setItem('doge_users', JSON.stringify(existingUsers));
       
       // Set security settings
-      localStorage.setItem('doge_security_settings', JSON.stringify({
+      const securitySettings = {
         passwordProtection: true,
         pinProtection: false,
         inactivityTimeout: 30, // 30 minutes default
         requireOnStartup: true,
         biometricEnabled: false,
-        password: passwordHash // Store password hash in security settings
-      }));
+        password: passwordHash, // Store password hash in security settings
+        // Add explicit flags for password-only authentication
+        passwordEnabled: true,
+        pinEnabled: false,
+        twoFactorEnabled: false
+      };
+
+      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
+      
+      // Make sure we have auth flags properly set
+      localStorage.setItem('doge_password_protection_enabled', 'true');
+      localStorage.setItem('doge_pin_protection_enabled', 'false');
+      
+      // Save the username to localStorage to ensure it can be checked on login
+      localStorage.setItem('doge_username', values.username);
+      localStorage.setItem('doge_password_hash', passwordHash);
       
       // If backup is enabled, set up backup status
       if (values.enableBackup) {

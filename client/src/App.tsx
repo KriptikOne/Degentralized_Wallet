@@ -187,9 +187,35 @@ function App() {
       const securitySettings = localStorage.getItem("doge_security_settings");
       if (securitySettings) {
         const parsedSettings = JSON.parse(securitySettings);
+        
+        // Get explicit flags if available, or fall back to legacy properties
+        const passwordEnabled = parsedSettings.passwordEnabled !== undefined 
+          ? parsedSettings.passwordEnabled 
+          : parsedSettings.passwordProtection;
+          
+        const pinEnabled = parsedSettings.pinEnabled !== undefined 
+          ? parsedSettings.pinEnabled 
+          : parsedSettings.pinProtection;
+        
+        const twoFactorEnabled = parsedSettings.twoFactorEnabled !== undefined
+          ? parsedSettings.twoFactorEnabled
+          : (passwordEnabled && pinEnabled);
+        
+        // Set the appropriate auth type in live mode
+        if (passwordEnabled && pinEnabled && twoFactorEnabled) {
+          console.log("Live mode: Setting auth type to two_factor");
+          localStorage.setItem("doge_test_auth_type", "two_factor");
+        } else if (passwordEnabled && !pinEnabled) {
+          console.log("Live mode: Setting auth type to password");
+          localStorage.setItem("doge_test_auth_type", "password");
+        } else if (!passwordEnabled && pinEnabled) {
+          console.log("Live mode: Setting auth type to pin");
+          localStorage.setItem("doge_test_auth_type", "pin");
+        }
+        
         // Only require auth if password or PIN protection is enabled and requireOnStartup is true
         const needsAuth = 
-          (parsedSettings.passwordProtection || parsedSettings.pinProtection) && 
+          (passwordEnabled || pinEnabled) && 
           parsedSettings.requireOnStartup === true;
         
         setRequiresAuth(needsAuth);
