@@ -440,7 +440,7 @@ export function UserProfileSettings() {
                       onChange={handleInputChange}
                       disabled={!isEditing}
                       className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
-                      placeholder="@username"
+                      placeholder="username"
                     />
                     <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
                   </div>
@@ -485,15 +485,15 @@ export function UserProfileSettings() {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="social-tiktok" className="flex items-center gap-2">
-                    <Video className="h-4 w-4 text-black" />
-                    TikTok
+                  <Label htmlFor="social-github" className="flex items-center gap-2">
+                    <Github className="h-4 w-4" />
+                    GitHub
                   </Label>
                   <div className="relative">
                     <Input
-                      id="social-tiktok"
-                      name="social-tiktok"
-                      value={profile.socialLinks?.tiktok || ""}
+                      id="social-github"
+                      name="social-github"
+                      value={profile.socialLinks?.github || ""}
                       onChange={handleInputChange}
                       disabled={!isEditing}
                       className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
@@ -504,32 +504,15 @@ export function UserProfileSettings() {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="social-email" className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-red-500" />
-                    Email (Contact)
-                  </Label>
-                  <Input
-                    id="social-email"
-                    name="social-email"
-                    value={profile.socialLinks?.email || ""}
-                    onChange={handleInputChange}
-                    disabled={!isEditing}
-                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
-                    placeholder="contact@example.com"
-                    type="email"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="social-github" className="flex items-center gap-2">
-                    <Github className="h-4 w-4" />
-                    GitHub
+                  <Label htmlFor="social-tiktok" className="flex items-center gap-2">
+                    <Video className="h-4 w-4 text-black" />
+                    TikTok
                   </Label>
                   <div className="relative">
                     <Input
-                      id="social-github"
-                      name="social-github"
-                      value={profile.socialLinks?.github || ""}
+                      id="social-tiktok"
+                      name="social-tiktok"
+                      value={profile.socialLinks?.tiktok || ""}
                       onChange={handleInputChange}
                       disabled={!isEditing}
                       className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
@@ -571,6 +554,23 @@ export function UserProfileSettings() {
                     disabled={!isEditing}
                     className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
                     placeholder="https://example.com"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-email" className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-red-500" />
+                    Email (Contact)
+                  </Label>
+                  <Input
+                    id="social-email"
+                    name="social-email"
+                    value={profile.socialLinks?.email || ""}
+                    onChange={handleInputChange}
+                    disabled={!isEditing}
+                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                    placeholder="contact@example.com"
+                    type="email"
                   />
                 </div>
                 
