@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { secureStorage } from './secure-storage';
-import { TransactionNotification, NotificationStatus } from './notifications-context';
+import { TransactionNotification, NotificationStatus, NotificationType } from './notifications-context';
 
 // Timer for checking transactions
 let transactionCheckInterval: number | null = null;
@@ -12,13 +12,13 @@ let transactionCheckInterval: number | null = null;
 export async function checkForPendingTransactions(
   updateNotification: (txid: string, status: NotificationStatus) => void
 ): Promise<void> {
-  // Only process transactions in test or demo mode, not in live mode
+  // Check operational mode
   const isTestMode = localStorage.getItem('doge_test_mode') === 'true';
   const isDemoMode = localStorage.getItem('doge_demo_mode') === 'true';
   const isLiveMode = localStorage.getItem('doge_test_mode_disabled') === 'true';
   
-  // Exit if we're in live mode (not in test or demo mode)
-  if (!isTestMode && !isDemoMode && isLiveMode) {
+  // Exit if in live mode without demo mode (no simulated transactions in live mode)
+  if (isLiveMode && !isDemoMode && !isTestMode) {
     return;
   }
   
@@ -50,16 +50,116 @@ export async function checkForPendingTransactions(
  * Simulate a transaction confirmation for demo purposes
  * In a real app, this would be replaced with actual blockchain monitoring
  */
+/**
+ * Generate a random notification based on type for demo mode
+ */
+function generateRandomNotification(): Omit<TransactionNotification, 'seen'> {
+  // Generate random type
+  const notificationTypes: NotificationType[] = [
+    'transaction', 'invoice', 'payment-request', 'tip', 'store-payment', 'system'
+  ];
+  
+  // Select random type - transactions more common than others
+  let type: NotificationType;
+  const typeRoll = Math.random();
+  if (typeRoll < 0.4) {
+    type = 'transaction';
+  } else if (typeRoll < 0.6) {
+    type = 'invoice';
+  } else if (typeRoll < 0.75) {
+    type = 'payment-request';
+  } else if (typeRoll < 0.85) {
+    type = 'tip';
+  } else if (typeRoll < 0.95) {
+    type = 'store-payment';
+  } else {
+    type = 'system';
+  }
+
+  // Generate random TXID
+  const txid = 'tx_' + Math.random().toString(36).substring(2, 15);
+  
+  // Random amount between 1 and 420 DOGE
+  const amount = parseFloat((1 + Math.random() * 419).toFixed(2));
+  
+  // Random address
+  const address = 'DRandom' + Math.random().toString(36).substring(2, 10);
+  
+  // Base notification properties
+  const baseNotification = {
+    id: uuidv4(),
+    type,
+    address,
+    amount,
+    status: 'pending' as NotificationStatus,
+    timestamp: Date.now(),
+    txid
+  };
+  
+  // Add type-specific properties
+  switch (type) {
+    case 'invoice':
+      return {
+        ...baseNotification,
+        invoiceId: 'INV' + Math.floor(Math.random() * 10000),
+        title: 'New Invoice',
+        description: `${amount} DOGE invoice received`
+      };
+    case 'payment-request':
+      return {
+        ...baseNotification,
+        title: 'Payment Request',
+        description: `${amount} DOGE requested by a user`
+      };
+    case 'tip':
+      return {
+        ...baseNotification,
+        title: 'Tip Received',
+        description: `${amount} DOGE tip received`
+      };
+    case 'store-payment':
+      const storeNames = ['DogeShop', 'Much Store', 'Very Market', 'Wow Goods', 'Such Deals'];
+      const storeName = storeNames[Math.floor(Math.random() * storeNames.length)];
+      return {
+        ...baseNotification,
+        storeName,
+        title: 'Store Payment Processing',
+        description: `${amount} DOGE payment to ${storeName}`
+      };
+    case 'system':
+      const systemMessages = [
+        'Wallet backup recommended',
+        'New version available',
+        'Network fee rate updated',
+        'Exchange rate updated',
+        'Security check completed'
+      ];
+      const message = systemMessages[Math.floor(Math.random() * systemMessages.length)];
+      return {
+        ...baseNotification,
+        title: 'System Notification',
+        description: message
+      };
+    case 'transaction':
+    default:
+      return {
+        ...baseNotification,
+        title: 'Pending Transaction',
+        description: `${amount} DOGE pending from ${address}`
+      };
+  }
+}
+
 function simulateTransactionConfirmation(
   addNotification: (notification: Omit<TransactionNotification, 'seen'>) => void
 ): void {
-  // Only simulate transactions in test or demo mode, not in live mode
+  // Check operational mode
   const isTestMode = localStorage.getItem('doge_test_mode') === 'true';
   const isDemoMode = localStorage.getItem('doge_demo_mode') === 'true';
   const isLiveMode = localStorage.getItem('doge_test_mode_disabled') === 'true';
   
-  // Exit if we're in live mode (not in test or demo mode)
-  if (!isTestMode && !isDemoMode && isLiveMode) {
+  // Exit if in live mode without demo mode enabled (no simulated transactions in pure live mode)
+  if (isLiveMode && !isDemoMode && !isTestMode) {
     return;
   }
   
@@ -67,25 +167,17 @@ function simulateTransactionConfirmation(
   const currentWalletId = secureStorage.getCurrentWallet();
   if (!currentWalletId) return;
   
-  // Randomly generate a transaction (for demo only)
+  // Randomly generate a notification (for demo only)
   if (Math.random() > 0.8) {
-    // Generate random TXID
-    const txid = 'tx_' + Math.random().toString(36).substring(2, 15);
+    // Generate a random notification
+    const notification = generateRandomNotification();
     
-    // Store in pending transactions for later "confirmation"
-    const pendingTxs = JSON.parse(localStorage.getItem('pendingTransactions') || '[]');
-    pendingTxs.push(txid);
-    localStorage.setItem('pendingTransactions', JSON.stringify(pendingTxs));
-    
-    // Create notification
-    const notification: Omit<TransactionNotification, 'seen'> = {
-      id: uuidv4(),
-      address: 'DRandom' + Math.random().toString(36).substring(2, 10),
-      amount: parseFloat((Math.random() * 100).toFixed(2)),
-      status: 'pending',
-      timestamp: Date.now(),
-      txid
-    };
+    // For transactions, store in pending transactions for later "confirmation"
+    if (notification.type === 'transaction') {
+      const pendingTxs = JSON.parse(localStorage.getItem('pendingTransactions') || '[]');
+      pendingTxs.push(notification.txid);
+      localStorage.setItem('pendingTransactions', JSON.stringify(pendingTxs));
+    }
     
     // Add notification
     addNotification(notification);
@@ -121,12 +213,10 @@ export function startTransactionMonitoring(
   const isDemoMode = localStorage.getItem('doge_demo_mode') === 'true';
   const isLiveMode = localStorage.getItem('doge_test_mode_disabled') === 'true';
   
-  // In live mode, only set up monitoring if we have a connected wallet
-  // This prevents the simulation of transactions in live mode
-  if (!isTestMode && !isDemoMode && isLiveMode) {
-    // For now, we don't do anything in live mode since we need a real connection to the blockchain
-    // We'll add real transaction monitoring here once we have actual blockchain integration
-    console.log("Live mode active - simulated transactions disabled");
+  // Set up transaction checking based on mode
+  if (isLiveMode && !isDemoMode && !isTestMode) {
+    // In live mode, we'll set up real transaction monitoring once we have blockchain integration
+    console.log("Live mode active - simulated notifications disabled");
     return;
   }
   
@@ -134,13 +224,26 @@ export function startTransactionMonitoring(
   checkForPendingTransactions(updateNotification);
   
   // Set up regular checking for test/demo mode
-  const checkInterval = 30000; // 30 seconds
+  // Use different intervals for demo vs test modes
+  const checkInterval = isDemoMode ? 15000 : 30000; // 15 seconds for demo mode, 30 seconds for test mode
+  
+  console.log(`Notification simulation active: ${isDemoMode ? 'Demo' : 'Test'} mode (${checkInterval/1000}s interval)`);
+  
   transactionCheckInterval = window.setInterval(() => {
     // Check for pending transaction confirmations
     checkForPendingTransactions(updateNotification);
     
-    // Simulate new incoming transactions (for demo/test only)
-    simulateTransactionConfirmation(addNotification);
+    // Simulate new incoming notifications (for demo/test only)
+    // More frequent notifications in demo mode
+    if (isDemoMode) {
+      // Higher chance of notifications in demo mode
+      if (Math.random() > 0.5) {
+        simulateTransactionConfirmation(addNotification);
+      }
+    } else {
+      // Regular simulation in test mode
+      simulateTransactionConfirmation(addNotification);
+    }
   }, checkInterval);
 }
 
