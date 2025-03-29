@@ -563,7 +563,20 @@ export default function ContactsPage() {
                                   </a>
                                 )}
                                 
-                                {hasProperty((contact.profileInfo as any).socialLinks, 'twitter') && (
+                                {hasProperty((contact.profileInfo as any).socialLinks, 'x') ? (
+                                  <a 
+                                    href={`https://x.com/${((contact.profileInfo as any).socialLinks.x as string).replace('@', '')}`}
+                                    target="_blank" 
+                                    rel="noreferrer" 
+                                    className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <XIcon className="h-4 w-4 mr-2 text-gray-800" />
+                                    <span className="text-sm truncate">
+                                      @{((contact.profileInfo as any).socialLinks.x as string).replace('@', '')}
+                                    </span>
+                                  </a>
+                                ) : hasProperty((contact.profileInfo as any).socialLinks, 'twitter') && (
                                   <a 
                                     href={`https://x.com/${((contact.profileInfo as any).socialLinks.twitter as string).replace('@', '')}`}
                                     target="_blank" 

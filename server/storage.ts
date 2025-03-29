@@ -56,13 +56,17 @@ export class MemStorage implements IStorage {
       address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH", 
       createdAt: new Date(),
       profileInfo: {
+        username: "GreatApe42069",
+        email: "GreatApe42069@proton.me",
+        profilePicture: "/hero_1.2.jpeg", // Profile picture in public directory
         bio: "DogeWallet Creator & Lead Developer",
+        walletAddress: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
         socialLinks: {
-          twitter: "GreatApe42069",
+          x: "GreatApe42069",
           github: "GreatApe42069",
-          discord: "greatape42069",
+          discord: "greatape42069#0000",
           telegram: "greatape42069",
-          email: "contact@dogewallet.app",
+          email: "GreatApe42069@proton.me",
           website: "https://dogewallet.app",
           tiktok: "greatape42069",
           reddit: "GreatApe42069",
