@@ -32,7 +32,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
-import ImageTest from "@/components/ImageTest";
 
 // Add CSS for fade-in animation
 const animationStyles = `
@@ -424,9 +423,6 @@ export default function ContactsPage() {
           </CardContent>
         </Card>
 
-        {/* Image test for debugging */}
-        <ImageTest />
-                
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -455,11 +451,10 @@ export default function ContactsPage() {
                         <Avatar className="h-10 w-10 border border-primary/20">
                           {hasProperty(contact.profileInfo || {}, 'profilePicture') ? (
                             <AvatarImage 
-                              src={`/api/image?path=${encodeURIComponent((contact.profileInfo as any)?.profilePicture || '/CreatorPic.jpeg')}`}
+                              src={(contact.profileInfo as any)?.profilePicture}
                               alt={contact.name}
                               onError={(e) => {
                                 console.error(`Error loading image: ${(contact.profileInfo as any)?.profilePicture}`);
-                                console.log("Contact profile info:", contact.profileInfo);
                                 e.currentTarget.style.display = 'none';
                               }}
                             />
@@ -523,11 +518,10 @@ export default function ContactsPage() {
                           <Avatar className="h-20 w-20 mb-3 border-2 border-primary/20">
                             {hasProperty(contact.profileInfo || {}, 'profilePicture') ? (
                               <AvatarImage 
-                                src={`/api/image?path=${encodeURIComponent((contact.profileInfo as any)?.profilePicture || '/CreatorPic.jpeg')}`}
+                                src={(contact.profileInfo as any)?.profilePicture}
                                 alt={contact.name}
                                 onError={(e) => {
                                   console.error(`Error loading expanded image: ${(contact.profileInfo as any)?.profilePicture}`);
-                                  console.log("Contact profile info (expanded):", contact.profileInfo);
                                   e.currentTarget.style.display = 'none';
                                 }}
                               />

@@ -10,9 +10,6 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Explicitly serve files from the public directory
-app.use(express.static(path.join(process.cwd(), 'public')));
-
 // Apply SSL and security configuration
 configureSSL(app);
 

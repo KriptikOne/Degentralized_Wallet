@@ -1215,52 +1215,5 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     res.send(html);
   });
 
-  // Image serving API endpoint
-  app.get("/api/image", (req, res) => {
-    try {
-      const imagePath = req.query.path as string;
-      if (!imagePath) {
-        return res.status(400).json({ error: "Image path is required" });
-      }
-
-      // Remove any leading slash
-      const cleanPath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
-      
-      // Check for valid image extensions for security
-      const validExtensions = ['.jpeg', '.jpg', '.png', '.gif', '.svg', '.webp'];
-      const hasValidExtension = validExtensions.some(ext => cleanPath.toLowerCase().endsWith(ext));
-      
-      if (!hasValidExtension) {
-        return res.status(400).json({ error: "Invalid image format" });
-      }
-
-      // Try different locations
-      const possiblePaths = [
-        path.join(process.cwd(), 'public', cleanPath),
-        path.join(process.cwd(), cleanPath),
-        path.join(process.cwd(), 'client', 'public', cleanPath),
-        path.join(process.cwd(), 'attached_assets', cleanPath)
-      ];
-
-      // Find the first path that exists
-      const existingPath = possiblePaths.find(p => fs.existsSync(p));
-      
-      if (existingPath) {
-        console.log(`✅ Found image at: ${existingPath}`);
-        return res.sendFile(existingPath);
-      }
-
-      // Image not found in any location
-      console.error(`❌ Image not found: ${cleanPath}`);
-      return res.status(404).json({ error: "Image not found" });
-    } catch (error) {
-      console.error("Error serving image:", error);
-      return res.status(500).json({ 
-        error: "Failed to serve image",
-        message: error instanceof Error ? error.message : "Unknown error"
-      });
-    }
-  });
-
   return server;
 }
