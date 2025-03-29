@@ -98,7 +98,12 @@ export default function ContactsPage() {
 
   const { data: contacts, isLoading } = useQuery({
     queryKey: ['/api/wallets', currentWalletId, 'contacts'],
-    queryFn: () => fetch(`/api/wallets/${currentWalletId}/contacts`).then(res => res.json()) as Promise<Contact[]>,
+    queryFn: async () => {
+      const response = await fetch(`/api/wallets/${currentWalletId}/contacts`);
+      const data = await response.json() as Contact[];
+      console.log("Contacts data:", data);
+      return data;
+    },
   });
 
   const mutation = useMutation({
@@ -446,8 +451,12 @@ export default function ContactsPage() {
                         <Avatar className="h-10 w-10 border border-primary/20">
                           {hasProperty(contact.profileInfo || {}, 'profilePicture') ? (
                             <AvatarImage 
-                              src={(contact.profileInfo as any)?.profilePicture} 
-                              alt={contact.name} 
+                              src={(contact.profileInfo as any)?.profilePicture}
+                              alt={contact.name}
+                              onError={(e) => {
+                                console.error(`Error loading image: ${(contact.profileInfo as any)?.profilePicture}`);
+                                e.currentTarget.style.display = 'none';
+                              }}
                             />
                           ) : (
                             <AvatarFallback>
@@ -509,8 +518,12 @@ export default function ContactsPage() {
                           <Avatar className="h-20 w-20 mb-3 border-2 border-primary/20">
                             {hasProperty(contact.profileInfo || {}, 'profilePicture') ? (
                               <AvatarImage 
-                                src={(contact.profileInfo as any)?.profilePicture} 
-                                alt={contact.name} 
+                                src={(contact.profileInfo as any)?.profilePicture}
+                                alt={contact.name}
+                                onError={(e) => {
+                                  console.error(`Error loading expanded image: ${(contact.profileInfo as any)?.profilePicture}`);
+                                  e.currentTarget.style.display = 'none';
+                                }}
                               />
                             ) : (
                               <AvatarFallback className="text-xl">
@@ -552,7 +565,11 @@ export default function ContactsPage() {
                               <div className="grid grid-cols-2 gap-3">
                                 {hasProperty((contact.profileInfo as any).socialLinks, 'website') && (
                                   <a 
-                                    href={(contact.profileInfo as any).socialLinks.website} 
+                                    href={
+                                      (contact.profileInfo as any).socialLinks.website.startsWith('http') 
+                                        ? (contact.profileInfo as any).socialLinks.website 
+                                        : `https://${(contact.profileInfo as any).socialLinks.website}`
+                                    } 
                                     target="_blank" 
                                     rel="noreferrer" 
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
@@ -561,6 +578,29 @@ export default function ContactsPage() {
                                     <LinkIcon className="h-4 w-4 mr-2 text-blue-600" />
                                     <span className="text-sm truncate">Website</span>
                                   </a>
+                                )}
+                                
+                                {/* Additional Websites */}
+                                {hasProperty((contact.profileInfo as any).socialLinks, 'additionalWebsites') && 
+                                 Array.isArray((contact.profileInfo as any).socialLinks.additionalWebsites) &&
+                                 (contact.profileInfo as any).socialLinks.additionalWebsites.length > 0 && (
+                                  <>
+                                    {(contact.profileInfo as any).socialLinks.additionalWebsites.map((website: string, index: number) => (
+                                      <a 
+                                        key={`additional-website-${index}`}
+                                        href={website.startsWith('http') ? website : `https://${website}`}
+                                        target="_blank" 
+                                        rel="noreferrer" 
+                                        className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
+                                        onClick={(e) => e.stopPropagation()}
+                                      >
+                                        <LinkIcon className="h-4 w-4 mr-2 text-blue-600" />
+                                        <span className="text-sm truncate">
+                                          {website.length > 30 ? website.substring(0, 27) + '...' : website}
+                                        </span>
+                                      </a>
+                                    ))}
+                                  </>
                                 )}
                                 
                                 {hasProperty((contact.profileInfo as any).socialLinks, 'x') ? (

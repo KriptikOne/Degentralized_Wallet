@@ -58,19 +58,23 @@ export class MemStorage implements IStorage {
       profileInfo: {
         username: "GreatApe42069",
         email: "GreatApe42069@proton.me",
-        profilePicture: "/hero_1.2.jpeg", // Profile picture in public directory
-        bio: "DogeWallet Creator & Lead Developer",
+        profilePicture: "/CreatorPic.jpeg", // Profile picture in public directory
+        bio: "Just a Crazy Ape who loves Đogecoin",
         walletAddress: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
         socialLinks: {
-          x: "GreatApe42069",
+          x: "GreatApe42069E",
           github: "GreatApe42069",
-          discord: "greatape42069#0000",
-          telegram: "greatape42069",
+          discord: "GreatApe42069",
+          telegram: "GreatApe42069",
           email: "GreatApe42069@proton.me",
-          website: "https://dogewallet.app",
-          tiktok: "greatape42069",
-          reddit: "GreatApe42069",
-          linkedin: "dogewallet"
+          website: "x.com/Ape_stract_Art",
+          additionalWebsites: [
+            "t.me/Ape_stract_Art_HODLers_Chat",
+            "doggy.market/nfts/ape-stract-art",
+            "doge-labs.com/#/collectible/ape-stract-art",
+            "doge.ordinalswallet.com/collection/ape-stract-art",
+            "wonky-ord.dogeord.io/content/d2f3a4a2945d3fbaa62664f4eea6634fb9828ec2285fcddcec5d86764f5b433bi0"
+          ]
         }
       }
     } as Contact;

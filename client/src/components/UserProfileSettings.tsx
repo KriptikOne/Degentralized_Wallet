@@ -19,11 +19,13 @@ interface UserProfile {
   bio?: string;
   walletAddress?: string;
   socialLinks?: {
-    twitter?: string;
+    x?: string; // New X/Twitter field name
+    twitter?: string; // Legacy Twitter field
     github?: string;
     instagram?: string;
     website?: string; // Primary website
-    websites?: string[]; // Additional websites
+    websites?: string[]; // Additional websites for profile UI
+    additionalWebsites?: string[]; // Additional websites for backend storage
     discord?: string;
     telegram?: string;
     email?: string;
@@ -41,11 +43,13 @@ export function UserProfileSettings() {
     profilePicture: null,
     bio: "",
     socialLinks: {
+      x: "",
       twitter: "",
       github: "",
       instagram: "",
       website: "",
       websites: [],
+      additionalWebsites: [],
       discord: "",
       telegram: "",
       email: "",
@@ -78,11 +82,13 @@ export function UserProfileSettings() {
           bio: user.bio || "",
           walletAddress: user.walletAddress || "",
           socialLinks: {
+            x: user.socialLinks?.x || user.socialLinks?.twitter || "",
             twitter: user.socialLinks?.twitter || "",
             github: user.socialLinks?.github || "",
             instagram: user.socialLinks?.instagram || "",
             website: user.socialLinks?.website || "",
             websites: user.socialLinks?.websites || [],
+            additionalWebsites: user.socialLinks?.additionalWebsites || [],
             discord: user.socialLinks?.discord || "",
             telegram: user.socialLinks?.telegram || "",
             email: user.socialLinks?.email || "",
@@ -107,11 +113,13 @@ export function UserProfileSettings() {
         bio: "This is a test account for demonstration purposes. Password: DOGECOIN, PIN: 4269",
         walletAddress: "DG2YpkgqXXXXXXXXXXXXXXXXXXXXXXX",
         socialLinks: {
+          x: "dogecoin",
           twitter: "dogecoin",
           github: "dogecoin",
           instagram: "dogecoinfoundation",
           website: "dogecoin.com",
           websites: ["dogeverse.dog", "doge.link"],
+          additionalWebsites: ["doge-labs.com", "doggy.market"],
           discord: "dogecoin",
           telegram: "dogecoinfoundation",
           email: "contact@dogecoin.com",
@@ -132,11 +140,13 @@ export function UserProfileSettings() {
         bio: "",
         walletAddress: "",
         socialLinks: {
+          x: "",
           twitter: "",
           github: "",
           instagram: "",
           website: "",
           websites: [],
+          additionalWebsites: [],
           discord: "",
           telegram: "",
           email: "",
@@ -321,11 +331,15 @@ export function UserProfileSettings() {
       
       // Update profile
       const updatedWebsites = [...(profile.socialLinks?.websites || []), url];
+      // Also update additionalWebsites for backend storage compatibility
+      const updatedAdditionalWebsites = [...(profile.socialLinks?.additionalWebsites || []), url];
+      
       setProfile({
         ...profile,
         socialLinks: {
           ...profile.socialLinks,
-          websites: updatedWebsites
+          websites: updatedWebsites,
+          additionalWebsites: updatedAdditionalWebsites
         }
       });
       
@@ -340,11 +354,18 @@ export function UserProfileSettings() {
       const updatedWebsites = [...(profile.socialLinks?.websites || [])];
       updatedWebsites.splice(index, 1);
       
+      // Also update additionalWebsites for backend storage compatibility
+      const updatedAdditionalWebsites = [...(profile.socialLinks?.additionalWebsites || [])];
+      if (index < updatedAdditionalWebsites.length) {
+        updatedAdditionalWebsites.splice(index, 1);
+      }
+      
       setProfile({
         ...profile,
         socialLinks: {
           ...profile.socialLinks,
-          websites: updatedWebsites
+          websites: updatedWebsites,
+          additionalWebsites: updatedAdditionalWebsites
         }
       });
     }
