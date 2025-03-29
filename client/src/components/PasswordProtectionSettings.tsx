@@ -231,7 +231,9 @@ export function PasswordProtectionSettings() {
               {settings.passwordProtection && (
                 <div className="space-y-4 mt-4 p-4 border rounded-lg">
                   <div className="space-y-2">
-                    <Label htmlFor="password">Set Password</Label>
+                    <Label htmlFor="password">
+                      {settings.password ? "Update Password" : "Set Password"}
+                    </Label>
                     <div className="relative">
                       <Input
                         id="password"
@@ -239,7 +241,7 @@ export function PasswordProtectionSettings() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="pr-10"
-                        placeholder="Enter a secure password"
+                        placeholder={settings.password ? "Enter new password" : "Enter a secure password"}
                       />
                       <button
                         type="button"
@@ -271,7 +273,7 @@ export function PasswordProtectionSettings() {
                   )}
                   
                   <Button onClick={handlePasswordSave} className="w-full">
-                    Save Password
+                    {settings.password ? "Update Password" : "Save Password"}
                   </Button>
                 </div>
               )}
@@ -294,7 +296,9 @@ export function PasswordProtectionSettings() {
               {settings.pinProtection && (
                 <div className="space-y-4 mt-4 p-4 border rounded-lg">
                   <div className="space-y-2">
-                    <Label htmlFor="pin">Set PIN</Label>
+                    <Label htmlFor="pin">
+                      {settings.pin ? "Update PIN" : "Set PIN"}
+                    </Label>
                     <Input
                       id="pin"
                       type="password"
@@ -328,7 +332,7 @@ export function PasswordProtectionSettings() {
                   )}
                   
                   <Button onClick={handlePinSave} className="w-full">
-                    Save PIN
+                    {settings.pin ? "Update PIN" : "Save PIN"}
                   </Button>
                 </div>
               )}

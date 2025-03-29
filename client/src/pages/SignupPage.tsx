@@ -76,8 +76,31 @@ export default function SignupPage() {
       
       // Set up user profile with password protection
       const passwordHash = await hashPassword(values.password);
-      localStorage.setItem('doge_username', values.username);
-      localStorage.setItem('doge_password_hash', passwordHash);
+      
+      // Create a proper user profile object
+      const newUser = {
+        username: values.username,
+        passwordHash: passwordHash,
+        email: '',
+        profilePicture: null,
+        bio: '',
+        walletAddress: newWallet.address,
+        createdAt: new Date().toISOString(),
+        socialLinks: {
+          twitter: '',
+          github: '',
+          instagram: '',
+          website: ''
+        }
+      };
+      
+      // Save the user profile to localStorage
+      localStorage.setItem('doge_current_user', JSON.stringify(newUser));
+      
+      // Add to users list for persistence
+      const existingUsers = JSON.parse(localStorage.getItem('doge_users') || '[]');
+      existingUsers.push(newUser);
+      localStorage.setItem('doge_users', JSON.stringify(existingUsers));
       
       // Set security settings
       localStorage.setItem('doge_security_settings', JSON.stringify({
@@ -85,7 +108,8 @@ export default function SignupPage() {
         pinProtection: false,
         inactivityTimeout: 30, // 30 minutes default
         requireOnStartup: true,
-        biometricEnabled: false
+        biometricEnabled: false,
+        password: passwordHash // Store password hash in security settings
       }));
       
       // If backup is enabled, set up backup status
