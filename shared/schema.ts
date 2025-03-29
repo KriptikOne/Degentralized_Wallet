@@ -36,12 +36,15 @@ export const contacts = pgTable("contacts", {
   name: text("name").notNull(), // Friendly name for the contact
   address: text("address").notNull(), // Dogecoin address of the contact
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  profileInfo: jsonb("profile_info"), // JSON containing profile information and social links
 });
 
 export const insertWalletSchema = createInsertSchema(wallets).omit({ id: true });
 export const insertTransactionSchema = createInsertSchema(transactions).omit({ id: true });
 export const insertInscriptionSchema = createInsertSchema(inscriptions).omit({ id: true });
-export const insertContactSchema = createInsertSchema(contacts).omit({ id: true, createdAt: true });
+export const insertContactSchema = createInsertSchema(contacts, {
+  profileInfo: z.any().optional(),
+}).omit({ id: true, createdAt: true });
 
 export type Wallet = typeof wallets.$inferSelect;
 export type Transaction = typeof transactions.$inferSelect;

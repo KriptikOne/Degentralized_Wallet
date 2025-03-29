@@ -74,4 +74,4 @@ if (document.readyState === 'complete') {
   window.addEventListener('load', () => {
     // createResetButton(); // Commented out - using React component instead
   });
-}
+}window.superOverride()

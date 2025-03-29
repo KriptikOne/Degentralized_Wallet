@@ -12,6 +12,16 @@ let transactionCheckInterval: number | null = null;
 export async function checkForPendingTransactions(
   updateNotification: (txid: string, status: NotificationStatus) => void
 ): Promise<void> {
+  // Only process transactions in test or demo mode, not in live mode
+  const isTestMode = localStorage.getItem('doge_test_mode') === 'true';
+  const isDemoMode = localStorage.getItem('doge_demo_mode') === 'true';
+  const isLiveMode = localStorage.getItem('doge_test_mode_disabled') === 'true';
+  
+  // Exit if we're in live mode (not in test or demo mode)
+  if (!isTestMode && !isDemoMode && isLiveMode) {
+    return;
+  }
+  
   // Get current wallet
   const currentWalletId = secureStorage.getCurrentWallet();
   if (!currentWalletId) return;
@@ -43,6 +53,16 @@ export async function checkForPendingTransactions(
 function simulateTransactionConfirmation(
   addNotification: (notification: Omit<TransactionNotification, 'seen'>) => void
 ): void {
+  // Only simulate transactions in test or demo mode, not in live mode
+  const isTestMode = localStorage.getItem('doge_test_mode') === 'true';
+  const isDemoMode = localStorage.getItem('doge_demo_mode') === 'true';
+  const isLiveMode = localStorage.getItem('doge_test_mode_disabled') === 'true';
+  
+  // Exit if we're in live mode (not in test or demo mode)
+  if (!isTestMode && !isDemoMode && isLiveMode) {
+    return;
+  }
+  
   // Get current wallet
   const currentWalletId = secureStorage.getCurrentWallet();
   if (!currentWalletId) return;
@@ -96,16 +116,30 @@ export function startTransactionMonitoring(
   // Stop any existing monitoring
   stopTransactionMonitoring();
   
-  // Check for pending transactions immediately
+  // Get current mode status
+  const isTestMode = localStorage.getItem('doge_test_mode') === 'true';
+  const isDemoMode = localStorage.getItem('doge_demo_mode') === 'true';
+  const isLiveMode = localStorage.getItem('doge_test_mode_disabled') === 'true';
+  
+  // In live mode, only set up monitoring if we have a connected wallet
+  // This prevents the simulation of transactions in live mode
+  if (!isTestMode && !isDemoMode && isLiveMode) {
+    // For now, we don't do anything in live mode since we need a real connection to the blockchain
+    // We'll add real transaction monitoring here once we have actual blockchain integration
+    console.log("Live mode active - simulated transactions disabled");
+    return;
+  }
+  
+  // In test/demo mode, check for pending transactions immediately
   checkForPendingTransactions(updateNotification);
   
-  // Set up regular checking
+  // Set up regular checking for test/demo mode
   const checkInterval = 30000; // 30 seconds
   transactionCheckInterval = window.setInterval(() => {
     // Check for pending transaction confirmations
     checkForPendingTransactions(updateNotification);
     
-    // Simulate new incoming transactions (for demo only)
+    // Simulate new incoming transactions (for demo/test only)
     simulateTransactionConfirmation(addNotification);
   }, checkInterval);
 }

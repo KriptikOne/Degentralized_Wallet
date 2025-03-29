@@ -48,14 +48,36 @@ export class MemStorage implements IStorage {
       contact: 1 
     };
 
-    // Add permanent creator contact
-    const creatorContact: Contact = {
+    // Add permanent creator contact with full information
+    const creatorContact = {
       id: this.currentIds.contact++,
       walletId: 1, // Default wallet ID
       name: "GreatApe42069",
       address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH", 
-      createdAt: new Date()
-    };
+      createdAt: new Date(),
+      profileInfo: {
+        username: "GreatApe42069",
+        email: "GreatApe42069@proton.me",
+        profilePicture: "/CreatorPic.jpeg", // Using local image from our custom route
+        bio: "Just a Crazy Ape who loves Đogecoin",
+        walletAddress: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+        socialLinks: {
+          x: "GreatApe42069E",
+          github: "GreatApe42069",
+          discord: "GreatApe42069",
+          telegram: "GreatApe42069",
+          email: "GreatApe42069@proton.me",
+          website: "x.com/Ape_stract_Art",
+          additionalWebsites: [
+            "t.me/Ape_stract_Art_HODLers_Chat",
+            "doggy.market/nfts/ape-stract-art",
+            "doge-labs.com/#/collectible/ape-stract-art",
+            "doge.ordinalswallet.com/collection/ape-stract-art",
+            "wonky-ord.dogeord.io/content/d2f3a4a2945d3fbaa62664f4eea6634fb9828ec2285fcddcec5d86764f5b433bi0"
+          ]
+        }
+      }
+    } as Contact;
     this.contacts.set(creatorContact.id, creatorContact);
 
     // Add sample inscriptions
@@ -89,7 +111,12 @@ export class MemStorage implements IStorage {
 
   async createWallet(wallet: InsertWallet): Promise<Wallet> {
     const id = this.currentIds.wallet++;
-    const newWallet: Wallet = { ...wallet, id };
+    const newWallet: Wallet = { 
+      ...wallet, 
+      id,
+      balance: wallet.balance ?? 0,
+      seedPhrase: wallet.seedPhrase ?? null
+    };
     this.wallets.set(id, newWallet);
     return newWallet;
   }
@@ -154,7 +181,8 @@ export class MemStorage implements IStorage {
     const newContact: Contact = {
       ...contact,
       id,
-      createdAt: new Date()
+      createdAt: new Date(),
+      profileInfo: contact.profileInfo || {} // Ensure profileInfo is always defined
     };
     this.contacts.set(id, newContact);
     return newContact;
