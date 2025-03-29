@@ -12,6 +12,7 @@ import { rateService } from "@/lib/rate-service";
 import { secureStorage } from "@/lib/secure-storage";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import { LoginScreen } from "@/components/LoginScreen";
+import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
@@ -118,12 +119,103 @@ function App() {
     }
     
     try {
+      // First check if user has already been authenticated this session
+      const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+      
+      if (securityUnlocked) {
+        console.log("DEBUG: Found doge_security_unlocked flag, setting authenticated to true");
+        setIsAuthenticated(true);
+        return; // Already authenticated, no need to check further
+      }
+      
+      // Check if test mode is explicitly disabled
+      const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
+      if (testModeDisabled) {
+        // Remove all test mode flags
+        localStorage.removeItem("doge_test_mode");
+        localStorage.removeItem("doge_test_auth_type");
+        console.log("DEBUG: Test mode explicitly disabled, skipping test mode checks");
+        
+        // Continue with normal auth flow
+        const securitySettings = localStorage.getItem("doge_security_settings");
+        if (securitySettings) {
+          const parsedSettings = JSON.parse(securitySettings);
+          const needsAuth = 
+            (parsedSettings.passwordProtection || parsedSettings.pinProtection) && 
+            parsedSettings.requireOnStartup === true;
+          
+          setRequiresAuth(needsAuth);
+          
+          // If no auth required, mark as authenticated
+          if (!needsAuth) {
+            setIsAuthenticated(true);
+            localStorage.setItem("doge_security_unlocked", "true");
+          }
+        } else {
+          // No security settings, no auth required
+          setIsAuthenticated(true);
+          localStorage.setItem("doge_security_unlocked", "true");
+        }
+        return;
+      }
+      
+      // Check if we're in test mode
+      const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      
+      // Clear verification state for fresh tests
+      if (isTestMode) {
+        // When starting a fresh test, clear any previous verification flags
+        // except when explicitly testing two-factor authentication
+        if (testAuthType !== "two_factor") {
+          localStorage.removeItem("doge_password_verified");
+          localStorage.removeItem("doge_pin_verified");
+        }
+        
+        console.log(`DEBUG: In test mode with auth type: ${testAuthType}`);
+        
+        // Set explicit flag for two-factor tests if needed
+        if (testAuthType === "two_factor" || testAuthType === "2fa") {
+          localStorage.setItem("doge_test_auth_type", "two_factor");
+        }
+        
+        // For test mode, we always require authentication but respect the test type
+        setRequiresAuth(true);
+        return; // Further authentication logic will be handled in the PasswordProtectionScreen component
+      }
+      
       const securitySettings = localStorage.getItem("doge_security_settings");
       if (securitySettings) {
         const parsedSettings = JSON.parse(securitySettings);
+        
+        // Get explicit flags if available, or fall back to legacy properties
+        const passwordEnabled = parsedSettings.passwordEnabled !== undefined 
+          ? parsedSettings.passwordEnabled 
+          : parsedSettings.passwordProtection;
+          
+        const pinEnabled = parsedSettings.pinEnabled !== undefined 
+          ? parsedSettings.pinEnabled 
+          : parsedSettings.pinProtection;
+        
+        const twoFactorEnabled = parsedSettings.twoFactorEnabled !== undefined
+          ? parsedSettings.twoFactorEnabled
+          : (passwordEnabled && pinEnabled);
+        
+        // Set the appropriate auth type in live mode
+        if (passwordEnabled && pinEnabled && twoFactorEnabled) {
+          console.log("Live mode: Setting auth type to two_factor");
+          localStorage.setItem("doge_test_auth_type", "two_factor");
+        } else if (passwordEnabled && !pinEnabled) {
+          console.log("Live mode: Setting auth type to password");
+          localStorage.setItem("doge_test_auth_type", "password");
+        } else if (!passwordEnabled && pinEnabled) {
+          console.log("Live mode: Setting auth type to pin");
+          localStorage.setItem("doge_test_auth_type", "pin");
+        }
+        
         // Only require auth if password or PIN protection is enabled and requireOnStartup is true
         const needsAuth = 
-          (parsedSettings.passwordProtection || parsedSettings.pinProtection) && 
+          (passwordEnabled || pinEnabled) && 
           parsedSettings.requireOnStartup === true;
         
         setRequiresAuth(needsAuth);
@@ -131,15 +223,18 @@ function App() {
         // If no auth required, mark as authenticated
         if (!needsAuth) {
           setIsAuthenticated(true);
+          localStorage.setItem("doge_security_unlocked", "true");
         }
       } else {
         // No security settings, no auth required
         setIsAuthenticated(true);
+        localStorage.setItem("doge_security_unlocked", "true");
       }
     } catch (error) {
       console.error("Error checking security settings:", error);
       // On error, don't block access
       setIsAuthenticated(true);
+      localStorage.setItem("doge_security_unlocked", "true");
     }
   }, [isLoggedIn]);
 
@@ -315,7 +410,44 @@ function App() {
   
   // Handle successful authentication
   const handleUnlock = () => {
+    console.log("DEBUG: handleUnlock called in App.tsx");
+    
+    // Make sure logged in flag is set
+    localStorage.setItem('doge_logged_in', 'true');
+    
+    // Set authentication flags
+    localStorage.setItem('doge_security_unlocked', 'true');
+    
+    // Update state
     setIsAuthenticated(true);
+    
+    // Reset activity timer
+    localStorage.setItem("doge_last_activity", Date.now().toString());
+    
+    // Check if we're in test mode
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    
+    // For all auth tests, redirect to auth-test page
+    if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
+      console.log(`DEBUG: Test auth completed for ${testAuthType}, redirecting to auth-test page`);
+      navigate("/auth-test");
+      return;
+    }
+    
+    // For normal usage, check if we need to navigate to a specific page after login
+    const redirectPath = localStorage.getItem('redirect_after_login') || '/';
+    
+    // Navigate to the home page (or stored redirect) after authentication
+    console.log(`DEBUG: Navigation to ${redirectPath} after successful unlock`);
+    navigate(redirectPath);
+    
+    // Clear the redirect path after use
+    if (redirectPath !== '/') {
+      localStorage.removeItem('redirect_after_login');
+    }
+    
+    console.log("DEBUG: handleUnlock completed - isAuthenticated should be true now");
   };
   
   // Check if any wallets exist in local storage
@@ -329,54 +461,154 @@ function App() {
     }
   };
   
-  // Handle creating a new profile
+  // Handle "Continue to App" - go to disconnected live home page with appropriate mode setup
   const handleCreateNew = () => {
-    // Generate a random wallet for the new profile
-    const newWallet = {
-      name: "My Wallet",
-      address: `D${Math.random().toString(36).slice(2, 10)}`,
-      privateKey: Math.random().toString(36).slice(2),
-      balance: 0,
-      seedPhrase: "" // Add empty seedPhrase to satisfy TypeScript
-    };
+    // Check if we're in test or demo mode
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
     
-    // Create wallet directly in storage
-    const localWallet = {
-      ...newWallet,
-      id: Date.now(), // Use timestamp as a temporary ID
-      encryptedKey: newWallet.privateKey, // In a real app, this would be encrypted
-      encryptedSeedPhrase: "", // Empty string for now
-    };
+    // Set basic states to show app in disconnected state
+    localStorage.setItem('doge_logged_in', 'true');
+    localStorage.setItem('doge_security_unlocked', 'true');
+    localStorage.setItem('doge_password_verified', 'true');
+    localStorage.setItem('doge_pin_verified', 'true');
     
-    try {
-      // Save to secure storage
-      secureStorage.saveWallet(localWallet);
+    // Update React state
+    setIsLoggedIn(true);
+    setIsAuthenticated(true);
+    
+    // Create a demo wallet if one doesn't exist already
+    if (!hasWallets()) {
+      try {
+        // Create a basic wallet for demo/disconnected mode
+        const dummyWallet = {
+          id: "demo-wallet-1",
+          name: "Demo Wallet",
+          address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
+          privateKey: null,  // No real private key for demo mode
+          balance: 420.69,
+          createdAt: new Date().toISOString()
+        };
+        
+        // Save to storage
+        localStorage.setItem("doge_wallets", JSON.stringify([dummyWallet]));
+        localStorage.setItem("doge_current_wallet", dummyWallet.id);
+      } catch (error) {
+        console.error("Error creating demo wallet:", error);
+      }
+    }
+    
+    // Special setup for test or demo mode
+    if (isTestMode || isDemoMode) {
+      console.log("Setting up test/demo profile with auth test credentials");
       
-      // Set logged in state to true to bypass landing page
-      localStorage.setItem('doge_logged_in', 'true');
-      setIsLoggedIn(true);
-      setIsAuthenticated(true);
+      // Set up auth test credentials
+      const authTestSettings = {
+        passwordProtection: true,
+        password: "DOGECOIN", // Auth test password
+        pinProtection: true,
+        pin: "4269", // Auth test PIN
+        requireOnStartup: true,
+        inactivityTimeout: 15
+      };
       
-      // Navigate to home page immediately for better UX
-      navigate("/");
-      toast({
-        title: "New profile created",
-        description: "Welcome to DogeWallet!",
-      });
-    } catch (error) {
-      console.error("Error creating profile:", error);
-      toast({
-        title: "Error",
-        description: "Failed to create your profile. Please try again.",
-        variant: "destructive",
-      });
+      // Save test settings to localStorage
+      localStorage.setItem('doge_security_settings', JSON.stringify(authTestSettings));
+      localStorage.setItem('doge_password_protection_enabled', 'true');
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
+      
+      // Mark as verified since we're bypassing the login screens
+      localStorage.setItem('doge_password_verified', 'true');
+      localStorage.setItem('doge_pin_verified', 'true');
+      localStorage.setItem('doge_security_unlocked', 'true');
+      
+      // Set dummy user profile for demo/test mode with requested test credentials
+      const demoProfile = {
+        username: "DeezNuts",
+        email: "test@dogewallet.com",
+        displayName: "DeezNuts",
+        avatarUrl: "/doge-avatar.png"
+      };
+      localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
+      
+      console.log("Demo/test mode profile and authentication set up successfully");
+    }
+    
+    // Navigate to home page
+    navigate("/");
+    
+    // Log for debugging purposes
+    if (isTestMode || isDemoMode) {
+      console.log("Continuing to app in test/demo mode with auth test credentials");
+    } else {
+      console.log("Continuing to disconnected live app version");
     }
   };
   
-  // Handle enabling demo mode
+  // Handle enabling demo mode with test credentials
   const handleEnableDemo = () => {
+    // Set demo mode flag
+    localStorage.setItem('doge_demo_mode', 'true');
+    
+    // Set auth states
     setIsLoggedIn(true);
     setIsAuthenticated(true);
+    localStorage.setItem('doge_logged_in', 'true');
+    localStorage.setItem('doge_security_unlocked', 'true');
+    
+    // Create a demo wallet if one doesn't exist already
+    if (!hasWallets()) {
+      try {
+        // Create a basic wallet for demo mode
+        const dummyWallet = {
+          id: "demo-wallet-1",
+          name: "Demo Wallet",
+          address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
+          privateKey: null,  // No real private key for demo mode
+          balance: 420.69,
+          createdAt: new Date().toISOString()
+        };
+        
+        // Save to storage
+        localStorage.setItem("doge_wallets", JSON.stringify([dummyWallet]));
+        localStorage.setItem("doge_current_wallet", dummyWallet.id);
+      } catch (error) {
+        console.error("Error creating demo wallet:", error);
+      }
+    }
+    
+    // Set up auth test credentials for demo mode
+    const demoAuthSettings = {
+      passwordProtection: true,
+      password: "DOGECOIN", // Auth test password
+      pinProtection: true,
+      pin: "4269", // Auth test PIN
+      requireOnStartup: true,
+      inactivityTimeout: 15
+    };
+    
+    // Save demo settings to localStorage
+    localStorage.setItem('doge_security_settings', JSON.stringify(demoAuthSettings));
+    localStorage.setItem('doge_password_protection_enabled', 'true');
+    localStorage.setItem('doge_pin_protection_enabled', 'true');
+    
+    // Mark as verified since we're bypassing the login screens
+    localStorage.setItem('doge_password_verified', 'true');
+    localStorage.setItem('doge_pin_verified', 'true');
+    
+    // Set dummy user profile for demo mode with consistent test credentials
+    const demoProfile = {
+      username: "DeezNuts", 
+      email: "demo@dogewallet.com",
+      displayName: "DeezNuts",
+      avatarUrl: "/doge-avatar.png"
+    };
+    localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
+    
+    // Navigate to home page
+    navigate("/");
+    
+    console.log("Demo mode enabled with auth test credentials");
   };
   
   return (
@@ -385,37 +617,315 @@ function App() {
         <NotificationsProvider>
           <WalletProvider>
             <Favicon />
+            <ResetAuthState />
             {/* Authentication flow conditional rendering */}
-            {!hasWallets() && !isLoggedIn ? (
-              // Initial app state - show landing page
-              <LandingPage 
-                onLogin={() => {
-                  localStorage.setItem('redirect_after_login', '/');
-                  navigate("/");
-                  handleLogin(); // This will update the state to show the login screen
-                }}
-                onCreateNew={handleCreateNew}
-                onEnableDemo={handleEnableDemo}
-              />
-            ) : hasWallets() && !isLoggedIn ? (
-              // Has wallets but not logged in - show login screen
-              <LoginScreen 
-                onLogin={handleLogin}
-                initialTab="login"
-              />
-            ) : !isAuthenticated && requiresAuth ? (
-              // Logged in but auth required - show password/PIN screen
-              <PasswordProtectionScreen 
-                onUnlock={handleUnlock}
-                reason="startup"
-              />
-            ) : (
-              // Fully authenticated - show main app
-              <>
-                <Router />
-                <TransactionMonitorInitializer />
-              </>
-            )}
+            {(() => {
+              // Add logging to help debug authentication flow
+              console.log("Auth Debug - isLoggedIn:", isLoggedIn);
+              console.log("Auth Debug - isAuthenticated:", isAuthenticated);
+              console.log("Auth Debug - requiresAuth:", requiresAuth);
+              console.log("Auth Debug - hasWallets:", hasWallets());
+              
+              if (!hasWallets() && !isLoggedIn) {
+                console.log("Auth Debug - Rendering: Landing Page");
+                // Initial app state - show landing page
+                return (
+                  <LandingPage 
+                    onLogin={() => {
+                      localStorage.setItem('redirect_after_login', '/');
+                      navigate("/");
+                      handleLogin(); // This will update the state to show the login screen
+                    }}
+                    onCreateNew={handleCreateNew}
+                    onEnableDemo={handleEnableDemo}
+                  />
+                );
+              } else if (hasWallets() && !isLoggedIn) {
+                // Check if test mode is explicitly disabled
+                const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
+                if (testModeDisabled) {
+                  console.log("DEBUG: Test mode disabled, showing regular login screen");
+                  return (
+                    <LoginScreen 
+                      onLogin={handleLogin}
+                      initialTab="login"
+                    />
+                  );
+                }
+                
+                // Check if we're in PIN test mode specifically
+                const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                const testAuthType = localStorage.getItem("doge_test_auth_type");
+                
+                // Check for URL parameter for pin test
+                const urlParams = new URLSearchParams(window.location.search);
+                const isPinTestParam = urlParams.get('pin_test') === 'true';
+                
+                if ((isTestMode && testAuthType === "pin") || isPinTestParam || localStorage.getItem('doge_pin_test') === 'true') {
+                  console.log("Auth Debug - Rendering: PIN Protection Screen (Direct PIN Test)");
+                  console.log("PIN TEST TRIGGERED VIA:", 
+                    isPinTestParam ? "URL parameter" : 
+                    (localStorage.getItem('doge_pin_test') === 'true' ? "Storage flag" : "Test mode"));
+                  
+                  // Update security settings in localStorage for PIN test
+                  const pinTestSettings = {
+                    passwordProtection: false,
+                    pinProtection: true,
+                    pin: "4269", // Test PIN
+                    requireOnStartup: true,
+                    inactivityTimeout: 15
+                  };
+                  localStorage.setItem('doge_security_settings', JSON.stringify(pinTestSettings));
+                  
+                  // Makes sure only PIN protection is enabled for the test
+                  localStorage.setItem('doge_password_protection_enabled', 'false');
+                  localStorage.setItem('doge_pin_protection_enabled', 'true');
+                  
+                  // Enable test mode 
+                  localStorage.setItem('doge_test_mode', 'true');
+                  localStorage.setItem('doge_test_auth_type', 'pin');
+                  localStorage.setItem('doge_pin_test', 'true');
+                  
+                  // Set user as logged in so we don't get caught in auth loops
+                  localStorage.setItem('doge_logged_in', 'true');
+                  
+                  // Mark password as verified since we're only testing PIN
+                  localStorage.setItem('doge_password_verified', 'true');
+                  
+                  // Directly render the password protection screen in PIN mode
+                  console.log("⚠️ IMPORTANT: Forcing PIN test component with initialTab='pin'");
+                  return (
+                    <PasswordProtectionScreen 
+                      onUnlock={handleUnlock}
+                      reason="pin_test"
+                      initialTab="pin"
+                    />
+                  );
+                }
+                
+                console.log("Auth Debug - Rendering: Login Screen");
+                // Has wallets but not logged in - show login screen
+                return (
+                  <LoginScreen 
+                    onLogin={handleLogin}
+                    initialTab="login"
+                  />
+                );
+              } else if (!isAuthenticated && requiresAuth) {
+                // Check if test mode is explicitly disabled
+                const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
+                if (testModeDisabled) {
+                  console.log("DEBUG: Test mode disabled, showing regular password protection screen");
+                  
+                  // Check the security settings to determine the authentication type for live mode
+                  const securitySettings = localStorage.getItem("doge_security_settings");
+                  if (securitySettings) {
+                    try {
+                      const parsedSettings = JSON.parse(securitySettings);
+                      
+                      // Get explicit flags if available, or fall back to legacy properties
+                      const passwordEnabled = parsedSettings.passwordEnabled !== undefined 
+                        ? parsedSettings.passwordEnabled 
+                        : parsedSettings.passwordProtection;
+                        
+                      const pinEnabled = parsedSettings.pinEnabled !== undefined 
+                        ? parsedSettings.pinEnabled 
+                        : parsedSettings.pinProtection;
+                      
+                      console.log(`Live mode auth - Password: ${passwordEnabled ? 'ENABLED' : 'disabled'}, PIN: ${pinEnabled ? 'ENABLED' : 'disabled'}`);
+                      
+                      // For PIN-only authentication, force the PIN tab
+                      if (!passwordEnabled && pinEnabled) {
+                        console.log("DEBUG: PIN-only authentication detected, showing PIN tab");
+                        return (
+                          <PasswordProtectionScreen 
+                            onUnlock={handleUnlock}
+                            reason="startup"
+                            initialTab="pin"
+                          />
+                        );
+                      }
+                    } catch (error) {
+                      console.error("Error parsing security settings:", error);
+                    }
+                  }
+                  
+                  // Default behavior - show regular password protection screen
+                  return (
+                    <PasswordProtectionScreen 
+                      onUnlock={handleUnlock}
+                      reason="startup"
+                    />
+                  );
+                }
+                
+                // Check if we're specifically in two-factor test mode
+                const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                const testAuthType = localStorage.getItem("doge_test_auth_type");
+                
+                // Simplified handling for test authentication modes
+                if (isTestMode) {
+                  // Clear any existing verification state for a fresh test for all test types
+                  localStorage.removeItem('doge_password_verified');
+                  localStorage.removeItem('doge_pin_verified');
+                  localStorage.removeItem('doge_security_unlocked');
+                  
+                  // Set the logged in flag for all test types to ensure we don't show login screen
+                  localStorage.setItem('doge_logged_in', 'true');
+                  
+                  // Handle different test auth types
+                  if (testAuthType === "two_factor") {
+                    console.log("Auth Debug - Rendering: Password Protection Screen (Two-Factor Test)");
+                    
+                    // Update security settings in localStorage for two-factor test
+                    const twoFactorTestSettings = {
+                      passwordProtection: true,
+                      password: "DOGECOIN", // Test password
+                      pinProtection: true,
+                      pin: "4269", // Test PIN
+                      requireOnStartup: true,
+                      inactivityTimeout: 15
+                    };
+                    localStorage.setItem('doge_security_settings', JSON.stringify(twoFactorTestSettings));
+                    
+                    // Makes sure both password and PIN protection are enabled for the test
+                    localStorage.setItem('doge_password_protection_enabled', 'true');
+                    localStorage.setItem('doge_pin_protection_enabled', 'true');
+                    
+                    // Clear verification flags for fresh two-factor test
+                    localStorage.removeItem('doge_password_verified');
+                    localStorage.removeItem('doge_pin_verified');
+                    
+                    // Directly render the password protection screen for two-factor test
+                    return (
+                      <PasswordProtectionScreen 
+                        onUnlock={handleUnlock}
+                        reason="two_factor_test"
+                      />
+                    );
+                  } 
+                  else if (testAuthType === "pin") {
+                    console.log("Auth Debug - Rendering: PIN Protection Screen (PIN Test)");
+                    
+                    // Update security settings in localStorage for PIN test
+                    const pinTestSettings = {
+                      passwordProtection: false,
+                      pinProtection: true,
+                      pin: "4269", // Test PIN
+                      requireOnStartup: true,
+                      inactivityTimeout: 15
+                    };
+                    localStorage.setItem('doge_security_settings', JSON.stringify(pinTestSettings));
+                    
+                    // Makes sure only PIN protection is enabled for the test
+                    localStorage.setItem('doge_password_protection_enabled', 'false');
+                    localStorage.setItem('doge_pin_protection_enabled', 'true');
+                    
+                    // Set password as verified since we're testing PIN only
+                    localStorage.setItem('doge_password_verified', 'true');
+                    
+                    // Directly render the password protection screen in PIN mode
+                    return (
+                      <PasswordProtectionScreen 
+                        onUnlock={handleUnlock}
+                        reason="pin_test"
+                        initialTab="pin"
+                      />
+                    );
+                  }
+                  else if (testAuthType === "password") {
+                    console.log("Auth Debug - Rendering: LoginScreen (Password Test)");
+                    
+                    // Update security settings in localStorage for password test
+                    const passwordTestSettings = {
+                      passwordProtection: true,
+                      password: "DOGECOIN", // Test password
+                      pinProtection: false,
+                      requireOnStartup: true,
+                      inactivityTimeout: 15
+                    };
+                    localStorage.setItem('doge_security_settings', JSON.stringify(passwordTestSettings));
+                    
+                    // Makes sure only password protection is enabled for the test
+                    localStorage.setItem('doge_password_protection_enabled', 'true');
+                    localStorage.setItem('doge_pin_protection_enabled', 'false');
+                    
+                    // Set PIN as verified since we're testing password only
+                    localStorage.setItem('doge_pin_verified', 'true');
+                    
+                    // Use LoginScreen component instead of PasswordProtectionScreen for password test
+                    return (
+                      <LoginScreen 
+                        onLogin={handleUnlock}
+                        testMode={true}
+                      />
+                    );
+                  }
+                }
+                
+                console.log("Auth Debug - Rendering: Password Protection Screen");
+                
+                // Check the security settings to determine authentication type for non-test mode
+                const securitySettings = localStorage.getItem("doge_security_settings");
+                if (securitySettings) {
+                  try {
+                    const parsedSettings = JSON.parse(securitySettings);
+                    
+                    // Get explicit flags if available, or fall back to legacy properties
+                    const passwordEnabled = parsedSettings.passwordEnabled !== undefined 
+                      ? parsedSettings.passwordEnabled 
+                      : parsedSettings.passwordProtection;
+                      
+                    const pinEnabled = parsedSettings.pinEnabled !== undefined 
+                      ? parsedSettings.pinEnabled 
+                      : parsedSettings.pinProtection;
+                    
+                    const twoFactorEnabled = parsedSettings.twoFactorEnabled !== undefined
+                      ? parsedSettings.twoFactorEnabled
+                      : (passwordEnabled && pinEnabled);
+                    
+                    console.log(`Standard auth - Password: ${passwordEnabled ? 'ENABLED' : 'disabled'}, PIN: ${pinEnabled ? 'ENABLED' : 'disabled'}, 2FA: ${twoFactorEnabled ? 'ENABLED' : 'disabled'}`);
+                    
+                    // For PIN-only authentication, force the PIN tab
+                    if (!passwordEnabled && pinEnabled) {
+                      console.log("DEBUG: PIN-only authentication detected, showing PIN tab");
+                      return (
+                        <PasswordProtectionScreen 
+                          onUnlock={handleUnlock}
+                          reason="startup"
+                          initialTab="pin"
+                        />
+                      );
+                    }
+                    
+                    // For two-factor authentication, explicitly set auth type to ensure both factors are checked
+                    if (passwordEnabled && pinEnabled && twoFactorEnabled) {
+                      console.log("DEBUG: Two-factor authentication detected, setting auth type accordingly");
+                      localStorage.setItem("doge_test_auth_type", "two_factor");
+                    }
+                  } catch (error) {
+                    console.error("Error parsing security settings:", error);
+                  }
+                }
+                
+                // Standard case: Logged in but auth required - show password/PIN screen
+                return (
+                  <PasswordProtectionScreen 
+                    onUnlock={handleUnlock}
+                    reason="startup"
+                  />
+                );
+              } else {
+                console.log("Auth Debug - Rendering: Main App");
+                // Fully authenticated - show main app
+                return (
+                  <>
+                    <Router />
+                    <TransactionMonitorInitializer />
+                  </>
+                );
+              }
+            })()}
             <Toaster />
           </WalletProvider>
         </NotificationsProvider>

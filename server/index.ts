@@ -98,14 +98,14 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Use port 3000 - standard for most Node applications
-  const PORT = 3000;
+  // Use port 5000 to match workflow configuration
+  const PORT = 5000;
 
   // Simple server startup function
   async function startServer() {
-    server.listen(PORT, () => {
+    server.listen(PORT, '0.0.0.0', () => {
       log(`serving on port ${PORT}`);
-      console.log(`Server running at http://localhost:${PORT}/`);
+      console.log(`Server running at http://0.0.0.0:${PORT}/`);
       console.log(`✅ Server startup completed, listening on port ${PORT}`);
     });
 

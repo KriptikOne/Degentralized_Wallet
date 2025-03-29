@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet Authentication Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    button {
+      background-color: #f0b90b;
+      border: none;
+      color: #222;
+      padding: 10px 15px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+      font-size: 16px;
+      margin: 4px 2px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .action-group {
+      border: 1px solid #ddd;
+      padding: 15px;
+      border-radius: 8px;
+      background-color: #f9f9f9;
+    }
+    h2 {
+      margin-top: 0;
+      color: #333;
+    }
+    #log {
+      background-color: #2b2b2b;
+      color: #f8f8f8;
+      padding: 15px;
+      border-radius: 4px;
+      max-height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>DogeWallet Authentication Testing Tool</h1>
+  <p>This tool helps test the DogeWallet authentication flow, particularly for two-factor authentication issues.</p>
+  
+  <div class="container">
+    <div class="action-group">
+      <h2>Clear State & Setup</h2>
+      <button onclick="resetState()">Reset Authentication State</button>
+      <button onclick="createTestProfile()">Create Test Profile</button>
+      <button onclick="runFullTest()">Run Full Test</button>
+    </div>
+    
+    <div class="action-group">
+      <h2>Authentication Testing</h2>
+      <button onclick="testLoginFlow()">Test Login Flow</button>
+      <button onclick="redirectToApp()">Go to DogeWallet App</button>
+    </div>
+    
+    <div class="action-group">
+      <h2>Status</h2>
+      <div>
+        Logged In: <span id="logged-in-status">Checking...</span><br>
+        Security Unlocked: <span id="security-status">Checking...</span><br>
+        Password Verified: <span id="password-status">Checking...</span><br>
+        PIN Verified: <span id="pin-status">Checking...</span><br>
+        Auth Type: <span id="auth-type">Checking...</span>
+      </div>
+      <button onclick="refreshStatus()">Refresh Status</button>
+    </div>
+    
+    <div class="action-group">
+      <h2>Emergency Fixes</h2>
+      <button onclick="forceUnlock()">Force Unlock</button>
+      <button onclick="resetLocalStorage()">Reset All LocalStorage</button>
+    </div>
+    
+    <div class="action-group">
+      <h2>Log</h2>
+      <div id="log"></div>
+      <button onclick="clearLog()">Clear Log</button>
+    </div>
+  </div>
+
+  <script src="test-auth-flow.js"></script>
+  <script>
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      log('🔄 Authentication Test Tool loaded');
+      refreshStatus();
+    });
+    
+    // Logging function
+    function log(message) {
+      const logElement = document.getElementById('log');
+      const timestamp = new Date().toISOString().split('T')[1].split('.')[0];
+      logElement.innerHTML += `[${timestamp}] ${message}\n`;
+      logElement.scrollTop = logElement.scrollHeight;
+      console.log(message);
+    }
+    
+    function clearLog() {
+      document.getElementById('log').innerHTML = '';
+    }
+    
+    // Redirect to the main app
+    function redirectToApp() {
+      log('🔄 Redirecting to DogeWallet app...');
+      window.location.href = '/';
+    }
+    
+    // Reset all localStorage
+    function resetLocalStorage() {
+      if (confirm('⚠️ WARNING: This will reset ALL application data. Continue?')) {
+        log('🧹 Clearing all localStorage data');
+        localStorage.clear();
+        refreshStatus();
+        log('✅ All application data has been reset');
+      }
+    }
+    
+    // Force unlock the application
+    function forceUnlock() {
+      log('🔓 Force unlocking the application');
+      localStorage.setItem('doge_logged_in', 'true');
+      localStorage.setItem('doge_security_unlocked', 'true');
+      localStorage.setItem('doge_password_verified', 'true');
+      localStorage.setItem('doge_pin_verified', 'true');
+      refreshStatus();
+      log('✅ Application forcibly unlocked');
+    }
+    
+    // Refresh status display
+    function refreshStatus() {
+      const loggedIn = localStorage.getItem('doge_logged_in') === 'true';
+      const securityUnlocked = localStorage.getItem('doge_security_unlocked') === 'true';
+      const passwordVerified = localStorage.getItem('doge_password_verified') === 'true';
+      const pinVerified = localStorage.getItem('doge_pin_verified') === 'true';
+      const authType = localStorage.getItem('doge_test_auth_type') || 'Not set';
+      
+      document.getElementById('logged-in-status').textContent = loggedIn ? '✅ Yes' : '❌ No';
+      document.getElementById('security-status').textContent = securityUnlocked ? '✅ Yes' : '❌ No';
+      document.getElementById('password-status').textContent = passwordVerified ? '✅ Yes' : '❌ No';
+      document.getElementById('pin-status').textContent = pinVerified ? '✅ Yes' : '❌ No';
+      document.getElementById('auth-type').textContent = authType;
+      
+      log('🔄 Status refreshed');
+    }
+    
+    // Run a full test sequence
+    function runFullTest() {
+      log('🧪 Starting complete authentication test sequence');
+      resetState();
+      setTimeout(() => {
+        createTestProfile();
+        setTimeout(() => {
+          testLoginFlow();
+        }, 1000);
+      }, 500);
+    }
+  </script>
+</body>
+</html>

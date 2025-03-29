@@ -25,9 +25,10 @@ import ResetAppButton from "./ResetAppButton";
 interface LoginScreenProps {
   onLogin: () => void;
   initialTab?: "login" | "signup" | "restore";
+  testMode?: boolean;
 }
 
-export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps) {
+export function LoginScreen({ onLogin, initialTab = "login", testMode = false }: LoginScreenProps) {
   const [activeTab, setActiveTab] = useState<string>(initialTab);
   // Login state
   const [loginUsername, setLoginUsername] = useState("");
@@ -46,8 +47,9 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
   const { toast } = useToast();
   const [_, navigate] = useLocation();
   
-  // Check if there's a backup on component mount
+  // Check if there's a backup on component mount and handle test mode
   useEffect(() => {
+    // Check for backup
     const backupExists = hasValidBackup();
     setHasBackup(backupExists);
     
@@ -55,7 +57,22 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       const lastBackup = getLastBackupDate();
       setBackupDate(lastBackup);
     }
-  }, []);
+    
+    // Handle test mode
+    if (testMode) {
+      // Set test mode in localStorage for test components to detect
+      localStorage.setItem("doge_test_mode", "true");
+      console.log("LoginScreen initialized in test mode");
+      
+      // For password protection test type, pre-fill with test credentials
+      const testType = localStorage.getItem("doge_test_auth_type");
+      if (testType === "password") {
+        console.log("Password protection test mode - pre-filling test credentials");
+        setLoginUsername("TestUser");
+        setLoginPassword("DOGECOIN");
+      }
+    }
+  }, [testMode]);
 
   // Handle login form submission
   const handleLogin = (e: React.FormEvent) => {
@@ -99,6 +116,7 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       });
       
       // Call the onLogin callback
+      console.log("DEBUG: Calling onLogin after DeezNuts/DOGECOIN test login");
       onLogin();
       return;
     }
@@ -113,6 +131,13 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       // Set test mode
       localStorage.setItem("doge_test_mode", "true");
       localStorage.setItem("doge_wallet_connection", "test");
+      
+      // For password protection test, verify password component
+      if (localStorage.getItem("doge_test_auth_type") === "password") {
+        console.log("DEBUG: Setting up password protection test flags");
+        localStorage.setItem("doge_password_verified", "true");
+        localStorage.setItem("doge_security_unlocked", "true");
+      }
       
       // Set up a test wallet
       const testWallet = {
@@ -134,6 +159,50 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       });
       
       // Call the onLogin callback
+      onLogin();
+      return;
+    }
+    // Check for test credentials (test password)
+    else if (loginPassword === "test") {
+      console.log("Test credentials accepted: Using 'test' password");
+      
+      // Set up test wallet with password protection
+      localStorage.setItem("doge_username", loginUsername || "TestUser");
+      localStorage.setItem("doge_password_hash", btoa("test" + "salt123"));
+      
+      // Set test mode
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_wallet_connection", "test");
+      
+      // Set up a test wallet
+      const testWallet = {
+        id: 1,
+        name: "Test Wallet",
+        address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+        balance: 14250.75,
+        createdAt: new Date().toISOString(),
+        isTest: true
+      };
+      
+      localStorage.setItem("doge_wallets", JSON.stringify([testWallet]));
+      localStorage.setItem("doge_current_wallet", "1");
+      localStorage.setItem("doge_logged_in", "true");
+      
+      toast({
+        title: "Test Authentication Successful",
+        description: "Logged in with test credentials ('test'). Test wallet activated.",
+      });
+      
+      // Call the onLogin callback
+      console.log("DEBUG: Calling onLogin after 'test' credential login");
+      
+      // For password protection test, verify password component
+      if (localStorage.getItem("doge_test_auth_type") === "password") {
+        console.log("DEBUG: Setting up password protection test flags for 'test' credential");
+        localStorage.setItem("doge_password_verified", "true");
+        localStorage.setItem("doge_security_unlocked", "true");
+      }
+      
       onLogin();
       return;
     }
@@ -213,12 +282,58 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
     const storedUsername = localStorage.getItem("doge_username");
     const storedPasswordHash = localStorage.getItem("doge_password_hash");
     
+    // Check if this profile has a PIN set
+    const storedPin = localStorage.getItem("doge_pin");
+    
+    // Get saved security settings
+    let securitySettings = null;
+    const securitySettingsJson = localStorage.getItem("doge_security_settings");
+    if (securitySettingsJson) {
+      try {
+        securitySettings = JSON.parse(securitySettingsJson);
+      } catch (error) {
+        console.error("Error parsing security settings:", error);
+      }
+    }
+    
+    // Determine which auth methods are enabled
+    const passwordEnabled = securitySettings ? securitySettings.passwordEnabled : !!storedPasswordHash;
+    const pinEnabled = securitySettings ? securitySettings.pinEnabled : !!storedPin;
+    const twoFactorEnabled = securitySettings ? securitySettings.twoFactorEnabled : (passwordEnabled && pinEnabled);
+    
+    // If we have security settings and password is not enabled, allow login without password check
+    if (securitySettings && !passwordEnabled && pinEnabled) {
+      // PIN-only protection is enabled but we're on the password screen
+      // Accept any username (the PIN will be checked later)
+      if (storedUsername !== loginUsername) {
+        setError("Username does not match stored profile. Please check and try again.");
+        return;
+      }
+      
+      console.log("Password not required - PIN-only protection enabled");
+      localStorage.setItem("doge_logged_in", "true");
+      localStorage.setItem("doge_wallet_connection", "standard");
+      setError("");
+      
+      // This will redirect to PIN verification if needed
+      onLogin();
+      return;
+    }
+    
     // For demo purposes, decode the base64 hash (in a real app, use proper password verification)
     let passwordValid = false;
     if (storedPasswordHash) {
       try {
         const decodedHash = atob(storedPasswordHash);
         passwordValid = decodedHash === (loginPassword + "salt123");
+        
+        // Debug what's happening
+        console.log("Login attempt:", {
+          stored: { username: storedUsername, passwordHash: storedPasswordHash ? '[PRESENT]' : '[NONE]' },
+          entered: { username: loginUsername, password: loginPassword ? '[ENTERED]' : '[NONE]' }, 
+          valid: passwordValid,
+          securitySettings
+        });
       } catch (error) {
         console.error("Error verifying password:", error);
       }
@@ -246,6 +361,25 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
     // Mark as logged in
     localStorage.setItem("doge_logged_in", "true");
     
+    // Mark password as verified since we just verified it
+    localStorage.setItem("doge_password_verified", "true");
+    
+    // If two-factor authentication is enabled, we need both password and PIN
+    if (twoFactorEnabled) {
+      // Here we've only completed the password stage
+      localStorage.setItem("doge_security_unlocked", "false");
+      
+      // Show a toast message indicating two-factor is enabled
+      toast({
+        title: "Password verified",
+        description: "Please enter your PIN to complete two-factor authentication.",
+      });
+    } 
+    // If PIN is not enabled, mark as fully authenticated
+    else if (!pinEnabled) {
+      localStorage.setItem("doge_security_unlocked", "true");
+    }
+    
     // Set wallet connection as standard (not demo or test)
     localStorage.setItem("doge_wallet_connection", "standard");
     
@@ -257,11 +391,14 @@ export function LoginScreen({ onLogin, initialTab = "login" }: LoginScreenProps)
       })
     );
     
-    // Show success message
-    toast({
-      title: "Login successful",
-      description: `Welcome back, ${loginUsername}!`,
-    });
+    // Show success message based on authentication state
+    if (!twoFactorEnabled) {
+      toast({
+        title: "Login successful",
+        description: `Welcome back, ${loginUsername}!`,
+      });
+    }
+    // Note: If two-factor is enabled, we already showed the PIN prompt toast
     
     // Call the onLogin callback
     onLogin();

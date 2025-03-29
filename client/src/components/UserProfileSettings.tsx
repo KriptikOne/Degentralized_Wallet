@@ -6,7 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Camera, User, Github, Twitter, Instagram, Link as LinkIcon, Save } from "lucide-react";
+import { 
+  Camera, User, Github, Instagram, Link as LinkIcon, Save, Mail, 
+  MessageSquare, Video, X as XIcon, Send 
+} from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface UserProfile {
@@ -20,6 +23,10 @@ interface UserProfile {
     github?: string;
     instagram?: string;
     website?: string;
+    discord?: string;
+    telegram?: string;
+    email?: string;
+    tiktok?: string;
   };
 }
 
@@ -33,7 +40,11 @@ export function UserProfileSettings() {
       twitter: "",
       github: "",
       instagram: "",
-      website: ""
+      website: "",
+      discord: "",
+      telegram: "",
+      email: "",
+      tiktok: ""
     }
   });
   
@@ -43,7 +54,13 @@ export function UserProfileSettings() {
   
   // Load user profile from localStorage
   useEffect(() => {
+    // Check if we're in test or demo mode
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+    
+    // Get the current user from localStorage
     const userJson = localStorage.getItem("doge_current_user");
+    
     if (userJson) {
       try {
         const user = JSON.parse(userJson);
@@ -57,7 +74,11 @@ export function UserProfileSettings() {
             twitter: user.socialLinks?.twitter || "",
             github: user.socialLinks?.github || "",
             instagram: user.socialLinks?.instagram || "",
-            website: user.socialLinks?.website || ""
+            website: user.socialLinks?.website || "",
+            discord: user.socialLinks?.discord || "",
+            telegram: user.socialLinks?.telegram || "",
+            email: user.socialLinks?.email || "",
+            tiktok: user.socialLinks?.tiktok || ""
           }
         });
         
@@ -67,6 +88,48 @@ export function UserProfileSettings() {
       } catch (e) {
         console.error("Error parsing user profile:", e);
       }
+    } else if (isTestMode || isDemoMode) {
+      // Pre-fill with test user data in test/demo mode only
+      const testProfile = {
+        username: "DeezNuts",
+        email: "deez@dogewallet.com",
+        profilePicture: null,
+        bio: "This is a test account for demonstration purposes. Password: DOGECOIN, PIN: 4269",
+        walletAddress: "DG2YpkgqXXXXXXXXXXXXXXXXXXXXXXX",
+        socialLinks: {
+          twitter: "dogecoin",
+          github: "dogecoin",
+          instagram: "dogecoinfoundation",
+          website: "dogecoin.com",
+          discord: "dogecoin",
+          telegram: "dogecoinfoundation",
+          email: "contact@dogecoin.com",
+          tiktok: "dogecoinfoundation"
+        }
+      };
+      
+      setProfile(testProfile);
+      console.log("Pre-filled with test profile data in demo/test mode");
+    } else {
+      // In live mode with no profile yet, show empty form fields
+      setProfile({
+        username: "",
+        email: "",
+        profilePicture: null,
+        bio: "",
+        walletAddress: "",
+        socialLinks: {
+          twitter: "",
+          github: "",
+          instagram: "",
+          website: "",
+          discord: "",
+          telegram: "",
+          email: "",
+          tiktok: ""
+        }
+      });
+      console.log("Live mode - empty profile fields");
     }
   }, []);
   
@@ -89,63 +152,114 @@ export function UserProfileSettings() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Update user in localStorage
-    const existingUserJson = localStorage.getItem("doge_current_user");
-    if (existingUserJson) {
-      try {
-        const existingUser = JSON.parse(existingUserJson);
-        const updatedUser = {
-          ...existingUser,
-          username: profile.username,
+    try {
+      // Check if creating a new profile or updating existing one
+      const existingUserJson = localStorage.getItem("doge_current_user");
+      const isNewProfile = !existingUserJson || existingUserJson === "null";
+      
+      // Get current username for new profiles too
+      const username = profile.username || localStorage.getItem("doge_username") || "User";
+      
+      // Create the updated user object
+      const updatedUser = {
+        ...(existingUserJson ? JSON.parse(existingUserJson) : {}),
+        username,
+        email: profile.email,
+        profilePicture: profile.profilePicture,
+        bio: profile.bio,
+        walletAddress: profile.walletAddress,
+        socialLinks: profile.socialLinks,
+        createdAt: (existingUserJson && JSON.parse(existingUserJson).createdAt) || new Date().toISOString()
+      };
+      
+      // Save the updated user profile
+      localStorage.setItem("doge_current_user", JSON.stringify(updatedUser));
+      
+      // Ensure username is set in authentication storage
+      localStorage.setItem("doge_username", username);
+      
+      // Get current security settings
+      let securitySettings = null;
+      const securitySettingsJson = localStorage.getItem("doge_security_settings");
+      if (securitySettingsJson) {
+        securitySettings = JSON.parse(securitySettingsJson);
+      } else {
+        // Set default security settings if none exist
+        securitySettings = {
+          passwordEnabled: false,
+          pinEnabled: false,
+          twoFactorEnabled: false
+        };
+        localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      }
+      
+      // Also update in users list to persist across sessions
+      const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
+      const userIndex = users.findIndex((u: any) => u.username === username);
+      
+      if (userIndex !== -1) {
+        users[userIndex] = {
+          ...users[userIndex],
           email: profile.email,
           profilePicture: profile.profilePicture,
           bio: profile.bio,
           walletAddress: profile.walletAddress,
           socialLinks: profile.socialLinks
         };
+      } else {
+        // Add as new user to the users list
+        users.push(updatedUser);
+      }
+      
+      localStorage.setItem("doge_users", JSON.stringify(users));
+      
+      // Set profile creation completed flag
+      localStorage.setItem("doge_profile_created", "true");
+      
+      // Also mark as logged in if it's a new profile
+      if (isNewProfile) {
+        localStorage.setItem("doge_logged_in", "true");
         
-        localStorage.setItem("doge_current_user", JSON.stringify(updatedUser));
-        
-        // Also update in users list to persist across sessions
-        const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
-        const userIndex = users.findIndex((u: any) => u.username === existingUser.username);
-        
-        if (userIndex !== -1) {
-          users[userIndex] = {
-            ...users[userIndex],
-            email: profile.email,
-            profilePicture: profile.profilePicture,
-            bio: profile.bio,
-            walletAddress: profile.walletAddress,
-            socialLinks: profile.socialLinks
-          };
-          
-          localStorage.setItem("doge_users", JSON.stringify(users));
+        // If security settings aren't configured yet, unlock temporarily
+        if (!securitySettings.passwordEnabled && !securitySettings.pinEnabled) {
+          localStorage.setItem("doge_security_unlocked", "true");
         }
         
-        // Dispatch storage event to notify other components
+        // Dispatch login event to notify other components
         window.dispatchEvent(
           new StorageEvent("storage", {
-            key: "doge_current_user",
-            newValue: JSON.stringify(updatedUser),
+            key: "doge_logged_in",
+            newValue: "true",
           })
         );
         
-        toast({
-          title: "Profile updated",
-          description: "Your profile has been updated successfully.",
-        });
-        
-        setIsEditing(false);
-      } catch (e) {
-        console.error("Error updating user profile:", e);
-        
-        toast({
-          title: "Update failed",
-          description: "There was a problem updating your profile.",
-          variant: "destructive",
-        });
+        console.log("New profile created, marked as logged in");
       }
+      
+      // Dispatch storage event to notify other components about profile update
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "doge_current_user",
+          newValue: JSON.stringify(updatedUser),
+        })
+      );
+      
+      toast({
+        title: isNewProfile ? "Profile created" : "Profile updated",
+        description: isNewProfile ? 
+          "Your profile has been created. Next, set up your security settings." : 
+          "Your profile has been updated successfully.",
+      });
+      
+      setIsEditing(false);
+    } catch (e) {
+      console.error("Error updating user profile:", e);
+      
+      toast({
+        title: "Update failed",
+        description: "There was a problem updating your profile.",
+        variant: "destructive",
+      });
     }
   };
   
@@ -315,8 +429,8 @@ export function UserProfileSettings() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="social-twitter" className="flex items-center gap-2">
-                    <Twitter className="h-4 w-4 text-blue-400" />
-                    Twitter
+                    <XIcon className="h-4 w-4 text-gray-800" />
+                    X.com
                   </Label>
                   <div className="relative">
                     <Input
@@ -326,7 +440,45 @@ export function UserProfileSettings() {
                       onChange={handleInputChange}
                       disabled={!isEditing}
                       className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
-                      placeholder="@username"
+                      placeholder="username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-discord" className="flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-indigo-500" />
+                    Discord
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-discord"
+                      name="social-discord"
+                      value={profile.socialLinks?.discord || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username#0000"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-telegram" className="flex items-center gap-2">
+                    <Send className="h-4 w-4 text-blue-500" />
+                    Telegram
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-telegram"
+                      name="social-telegram"
+                      value={profile.socialLinks?.telegram || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username"
                     />
                     <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
                   </div>
@@ -342,6 +494,25 @@ export function UserProfileSettings() {
                       id="social-github"
                       name="social-github"
                       value={profile.socialLinks?.github || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-tiktok" className="flex items-center gap-2">
+                    <Video className="h-4 w-4 text-black" />
+                    TikTok
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-tiktok"
+                      name="social-tiktok"
+                      value={profile.socialLinks?.tiktok || ""}
                       onChange={handleInputChange}
                       disabled={!isEditing}
                       className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
@@ -383,6 +554,23 @@ export function UserProfileSettings() {
                     disabled={!isEditing}
                     className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
                     placeholder="https://example.com"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-email" className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-red-500" />
+                    Email (Contact)
+                  </Label>
+                  <Input
+                    id="social-email"
+                    name="social-email"
+                    value={profile.socialLinks?.email || ""}
+                    onChange={handleInputChange}
+                    disabled={!isEditing}
+                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                    placeholder="contact@example.com"
+                    type="email"
                   />
                 </div>
                 

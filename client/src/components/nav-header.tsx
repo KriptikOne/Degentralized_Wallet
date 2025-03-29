@@ -195,7 +195,11 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
               className="flex items-center gap-1 sm:gap-2 text-base sm:text-xl font-bold text-primary p-0 hover:bg-transparent"
               onClick={() => navigate("/")}
             >
-              <img src="/doge-logo.svg" alt="DogeWallet Logo" className="h-7 w-7 sm:h-8 sm:w-8" />
+              <img 
+                src="/DogeWallet_icon.png" 
+                alt="DogeWallet Logo" 
+                className="h-7 w-7 sm:h-8 sm:w-8" 
+              />
               <span className="hidden sm:inline">DogeWallet</span>
               <span className="sm:hidden">DogeWallet</span>
             </Button>
@@ -351,7 +355,13 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   title="User Profile" 
                   className="h-8 w-8 sm:h-9 sm:w-9 relative"
                 >
-                  {localStorage.getItem("doge_logged_in") === "true" && (
+                  {/* Only show green indicator if user actually has a profile and is logged in,
+                      not just when clicking "Continue to App" in live mode */}
+                  {localStorage.getItem("doge_logged_in") === "true" && 
+                   (localStorage.getItem("doge_test_mode") === "true" || 
+                    localStorage.getItem("doge_demo_mode") === "true" || 
+                    (localStorage.getItem("doge_current_user") !== null && 
+                     localStorage.getItem("doge_current_user") !== "null")) && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
                   )}
                   <User className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -362,17 +372,56 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   <>
                     <DropdownMenuLabel>User Account</DropdownMenuLabel>
                     <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
+                      <Edit2 className="mr-2 h-4 w-4" />
+                      Edit Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate("/signup")}>
                       <User className="mr-2 h-4 w-4" />
-                      Profile Settings
+                      Create New Profile
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem 
                       onClick={() => {
-                        // Log the user out
+                        // Check if we're in test or demo mode
+                        const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                        const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+
+                        // Capture the current user data and credentials before logout
+                        const currentUser = localStorage.getItem("doge_current_user");
+                        const username = localStorage.getItem("doge_username");
+                        const passwordHash = localStorage.getItem("doge_password_hash");
+                        const pin = localStorage.getItem("doge_pin");
+                        const securitySettings = localStorage.getItem("doge_security_settings");
+
+                        // Log the user out regardless of mode
                         localStorage.setItem("doge_logged_in", "false");
+                        localStorage.setItem("doge_security_unlocked", "false");
                         
-                        // Clear authentication state if needed
-                        // This will trigger the App component to show the login screen
+                        // Reset verification status but preserve all credentials
+                        localStorage.removeItem("doge_password_verified");
+                        localStorage.removeItem("doge_pin_verified");
+                        
+                        // Always preserve all user credentials and security settings
+                        // This ensures users can log back in with these credentials in any mode
+                        if (username) localStorage.setItem("doge_username", username);
+                        if (passwordHash) localStorage.setItem("doge_password_hash", passwordHash);
+                        if (pin) localStorage.setItem("doge_pin", pin);
+                        if (securitySettings) localStorage.setItem("doge_security_settings", securitySettings);
+                        
+                        // Additional handling for test/demo mode
+                        if (isTestMode || isDemoMode) {
+                          // Save the current test/demo specific settings
+                          const testAuthType = localStorage.getItem("doge_test_auth_type");
+                          const activeAuthTab = localStorage.getItem("doge_active_auth_tab");
+                          
+                          // Make sure we have consistent test user credentials
+                          localStorage.setItem("doge_username", "DeezNuts");
+                          
+                          // In test/demo mode, log that we're preserving special settings
+                          console.log(`Preserving test/demo mode settings during logout - Auth type: ${testAuthType}`);
+                        } else {
+                          console.log("Preserving user credentials during logout for later login");
+                        }
                         
                         // Dispatch storage event to notify other components
                         window.dispatchEvent(
@@ -396,20 +445,41 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                     </DropdownMenuItem>
                   </>
                 ) : (
-                  <DropdownMenuItem onClick={() => {
-                    // Trigger login by setting doge_logged_in to false which will
-                    // cause the App component to show the login screen
-                    localStorage.setItem("doge_logged_in", "false");
-                    window.dispatchEvent(
-                      new StorageEvent("storage", {
-                        key: "doge_logged_in",
-                        newValue: "false",
-                      })
-                    );
-                  }}>
-                    <User className="mr-2 h-4 w-4" />
-                    Log In
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem onClick={() => {
+                      // Check if we're in test or demo mode before logging in
+                      const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                      const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+                      
+                      // Trigger login by setting doge_logged_in to false which will
+                      // cause the App component to show the login screen with proper auth flow
+                      localStorage.setItem("doge_logged_in", "false");
+                      
+                      // If in test/demo mode, ensure we have proper security settings ready for login
+                      if (isTestMode || isDemoMode) {
+                        console.log(`Preparing login with test/demo mode - Test: ${isTestMode}, Demo: ${isDemoMode}`);
+                        
+                        // Ensure verification states are reset for proper auth flow
+                        localStorage.removeItem("doge_password_verified");
+                        localStorage.removeItem("doge_pin_verified");
+                        localStorage.removeItem("doge_security_unlocked");
+                      }
+                      
+                      window.dispatchEvent(
+                        new StorageEvent("storage", {
+                          key: "doge_logged_in",
+                          newValue: "false",
+                        })
+                      );
+                    }}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Log In
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate("/signup")}>
+                      <User className="mr-2 h-4 w-4" />
+                      Create New Profile
+                    </DropdownMenuItem>
+                  </>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>

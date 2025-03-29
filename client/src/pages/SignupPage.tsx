@@ -76,17 +76,55 @@ export default function SignupPage() {
       
       // Set up user profile with password protection
       const passwordHash = await hashPassword(values.password);
-      localStorage.setItem('doge_username', values.username);
-      localStorage.setItem('doge_password_hash', passwordHash);
+      
+      // Create a proper user profile object
+      const newUser = {
+        username: values.username,
+        passwordHash: passwordHash,
+        email: '',
+        profilePicture: null,
+        bio: '',
+        walletAddress: newWallet.address,
+        createdAt: new Date().toISOString(),
+        socialLinks: {
+          twitter: '',
+          github: '',
+          instagram: '',
+          website: ''
+        }
+      };
+      
+      // Save the user profile to localStorage
+      localStorage.setItem('doge_current_user', JSON.stringify(newUser));
+      
+      // Add to users list for persistence
+      const existingUsers = JSON.parse(localStorage.getItem('doge_users') || '[]');
+      existingUsers.push(newUser);
+      localStorage.setItem('doge_users', JSON.stringify(existingUsers));
       
       // Set security settings
-      localStorage.setItem('doge_security_settings', JSON.stringify({
+      const securitySettings = {
         passwordProtection: true,
         pinProtection: false,
         inactivityTimeout: 30, // 30 minutes default
         requireOnStartup: true,
-        biometricEnabled: false
-      }));
+        biometricEnabled: false,
+        password: passwordHash, // Store password hash in security settings
+        // Add explicit flags for password-only authentication
+        passwordEnabled: true,
+        pinEnabled: false,
+        twoFactorEnabled: false
+      };
+
+      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
+      
+      // Make sure we have auth flags properly set
+      localStorage.setItem('doge_password_protection_enabled', 'true');
+      localStorage.setItem('doge_pin_protection_enabled', 'false');
+      
+      // Save the username to localStorage to ensure it can be checked on login
+      localStorage.setItem('doge_username', values.username);
+      localStorage.setItem('doge_password_hash', passwordHash);
       
       // If backup is enabled, set up backup status
       if (values.enableBackup) {
