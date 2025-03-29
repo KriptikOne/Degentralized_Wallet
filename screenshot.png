@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <style data-vite-theme="" data-inject-first="">:root {
+    --background: 41 60% 65%;
+--foreground: 38 100% 5%;
+--muted: 46 100% 37%;
+--muted-foreground: 38 100% 5%;
+--popover: 40 100% 93%;
+--popover-foreground: 38 100% 5%;
+--card: 40 100% 93%;
+--card-foreground: 38 100% 5%;
+--border: 46 100% 37%;
+--input: 46 100% 37%;
+--primary: 46 100% 37%;
+--primary-foreground: 41 74% 98%;
+--secondary: 41 73% 71%;
+--secondary-foreground: 38 100% 5%;
+--accent: 41 73% 71%;
+--accent-foreground: 38 100% 5%;
+--destructive: 0 84.2% 60.2%;
+--destructive-foreground: 60 9.1% 97.8%;
+--ring: 46 100% 37%;
+--radius: 1rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+      --background: 15 100% 0%;
+--foreground: 41 100% 86%;
+--muted: 45 100% 17%;
+--muted-foreground: 41 100% 86%;
+--popover: 38 100% 5%;
+--popover-foreground: 41 100% 86%;
+--card: 38 100% 5%;
+--card-foreground: 41 100% 86%;
+--border: 45 100% 17%;
+--input: 45 100% 17%;
+--primary: 46 100% 30%;
+--primary-foreground: 41 60% 98%;
+--secondary: 45 100% 17%;
+--secondary-foreground: 41 100% 86%;
+--accent: 45 100% 17%;
+--accent-foreground: 41 100% 86%;
+--destructive: 0 62.8% 30.6%;
+--destructive-foreground: 0 0% 98%;
+--ring: 46 100% 30%;
+--radius: 1rem;
+  }
+}
+.light {
+    --background: 41 60% 65%;
+--foreground: 38 100% 5%;
+--muted: 46 100% 37%;
+--muted-foreground: 38 100% 5%;
+--popover: 40 100% 93%;
+--popover-foreground: 38 100% 5%;
+--card: 40 100% 93%;
+--card-foreground: 38 100% 5%;
+--border: 46 100% 37%;
+--input: 46 100% 37%;
+--primary: 46 100% 37%;
+--primary-foreground: 41 74% 98%;
+--secondary: 41 73% 71%;
+--secondary-foreground: 38 100% 5%;
+--accent: 41 73% 71%;
+--accent-foreground: 38 100% 5%;
+--destructive: 0 84.2% 60.2%;
+--destructive-foreground: 60 9.1% 97.8%;
+--ring: 46 100% 37%;
+--radius: 1rem;
+}
+.dark {
+    --background: 15 100% 0%;
+--foreground: 41 100% 86%;
+--muted: 45 100% 17%;
+--muted-foreground: 41 100% 86%;
+--popover: 38 100% 5%;
+--popover-foreground: 41 100% 86%;
+--card: 38 100% 5%;
+--card-foreground: 41 100% 86%;
+--border: 45 100% 17%;
+--input: 45 100% 17%;
+--primary: 46 100% 30%;
+--primary-foreground: 41 60% 98%;
+--secondary: 45 100% 17%;
+--secondary-foreground: 41 100% 86%;
+--accent: 45 100% 17%;
+--accent-foreground: 41 100% 86%;
+--destructive: 0 62.8% 30.6%;
+--destructive-foreground: 0 0% 98%;
+--ring: 46 100% 30%;
+--radius: 1rem;
+}</style>
+
+    <script type="module">
+import { createHotContext } from "/@vite/client";
+const hot = createHotContext("/__dummy__runtime-error-plugin");
+
+function sendError(error) {
+  if (!(error instanceof Error)) {
+    error = new Error("(unknown runtime error)");
+  }
+  const serialized = {
+    message: error.message,
+    stack: error.stack,
+  };
+  hot.send("runtime-error-plugin:error", serialized);
+}
+
+window.addEventListener("error", (evt) => {
+  sendError(evt.error);
+});
+
+window.addEventListener("unhandledrejection", (evt) => {
+  sendError(evt.reason);
+});
+</script>
+
+    <script type="module">
+import RefreshRuntime from "/@react-refresh"
+RefreshRuntime.injectIntoGlobalHook(window)
+window.$RefreshReg$ = () => {}
+window.$RefreshSig$ = () => (type) => type
+window.__vite_plugin_react_preamble_installed__ = true
+</script>
+
+    <script type="module" src="/@vite/client"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DogeWallet - Two-Factor Protection</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx?v=gI_r678AFRrA32wyplDqP"></script>
+    <!-- Test mode and auth management scripts -->
+    <script src="/reset-auth-state.js"></script>
+    <script src="/enable-test-mode.js"></script>
+    <!-- Test scripts -->
+    <script src="/test-2fa-flow.js"></script>
+    <script src="/server-test.js"></script>
+    <script src="/port-check.js"></script>
+
+    <!-- Immediate server connection check -->
+    <script>
+      // Check for proper server connectivity on page load
+      window.addEventListener('DOMContentLoaded', async () => {
+        console.log('🔄 DogeWallet starting up - checking server connectivity...');
+        
+        // Add test mode utilities to console
+        console.log('🔧 Auth bypass tools available in console:');
+        console.log('- window.fix2FA() - Fix two-factor authentication issues');
+        console.log('- window.forceUnlock() - Force unlock the wallet (emergency bypass)');
+        console.log('- window.restoreSecuritySettings() - Restore security settings after bypass');
+        console.log('- window.logStorageState() - Log current authentication storage state');
+        console.log('- window.resetTwoFactorTest() - Reset two-factor test state for fresh testing');
+        
+        console.log('🧪 Test functions available in console:');
+        console.log('- window.setupTwoFactorTest() - Set up two-factor authentication test');
+        console.log('- window.logStorageState() - Show current authentication state');
+        console.log('- window.forceVerify(type) - Force verify one or both factors (type can be \'password\', \'pin\', or \'both\')');
+        console.log('- window.fix2FA() - Fix two-factor authentication state');
+        console.log('- window.restoreSecuritySettings() - Restore default security settings');
+        console.log('- window.emergencyUnlock() - Emergency escape hatch for stuck authentication');
+        console.log('- window.superOverride() - Super override to forcibly reset all auth state');
+        
+        // Auto-enable test mode if URL includes auth-test
+        if (window.location.href.includes('auth-test') || 
+            window.location.href.includes('pin-test') || 
+            window.location.href.includes('test-mode')) {
+          console.log('🧪 Auto-enabling test mode due to URL parameter');
+          if (typeof window.enableTestMode === 'function') {
+            window.enableTestMode();
+          }
+        }
+        
+        // Wait a moment for server connection
+        setTimeout(async () => {
+          try {
+            const response = await fetch('/api/health');
+            if (response.ok) {
+              console.log('✅ Server connection verified! Ready to use DogeWallet.');
+            } else {
+              console.error('⚠️ Server responded but with error status:', response.status);
+            }
+          } catch (err) {
+            console.error('❌ Could not connect to server:', err.message);
+            console.log('💡 Try using the Dev URL from the Replit networking tab.');
+          }
+        }, 1000);
+      });
+    </script>
+  </body>
+</html>
