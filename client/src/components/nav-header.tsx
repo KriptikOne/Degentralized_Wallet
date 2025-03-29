@@ -362,8 +362,12 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   <>
                     <DropdownMenuLabel>User Account</DropdownMenuLabel>
                     <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
+                      <Settings className="mr-2 h-4 w-4" />
+                      Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate("/signup")}>
                       <User className="mr-2 h-4 w-4" />
-                      Profile Settings
+                      Create/Edit Profile
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem 
@@ -417,35 +421,41 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                     </DropdownMenuItem>
                   </>
                 ) : (
-                  <DropdownMenuItem onClick={() => {
-                    // Check if we're in test or demo mode before logging in
-                    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-                    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
-                    
-                    // Trigger login by setting doge_logged_in to false which will
-                    // cause the App component to show the login screen with proper auth flow
-                    localStorage.setItem("doge_logged_in", "false");
-                    
-                    // If in test/demo mode, ensure we have proper security settings ready for login
-                    if (isTestMode || isDemoMode) {
-                      console.log(`Preparing login with test/demo mode - Test: ${isTestMode}, Demo: ${isDemoMode}`);
+                  <>
+                    <DropdownMenuItem onClick={() => {
+                      // Check if we're in test or demo mode before logging in
+                      const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                      const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
                       
-                      // Ensure verification states are reset for proper auth flow
-                      localStorage.removeItem("doge_password_verified");
-                      localStorage.removeItem("doge_pin_verified");
-                      localStorage.removeItem("doge_security_unlocked");
-                    }
-                    
-                    window.dispatchEvent(
-                      new StorageEvent("storage", {
-                        key: "doge_logged_in",
-                        newValue: "false",
-                      })
-                    );
-                  }}>
-                    <User className="mr-2 h-4 w-4" />
-                    Log In
-                  </DropdownMenuItem>
+                      // Trigger login by setting doge_logged_in to false which will
+                      // cause the App component to show the login screen with proper auth flow
+                      localStorage.setItem("doge_logged_in", "false");
+                      
+                      // If in test/demo mode, ensure we have proper security settings ready for login
+                      if (isTestMode || isDemoMode) {
+                        console.log(`Preparing login with test/demo mode - Test: ${isTestMode}, Demo: ${isDemoMode}`);
+                        
+                        // Ensure verification states are reset for proper auth flow
+                        localStorage.removeItem("doge_password_verified");
+                        localStorage.removeItem("doge_pin_verified");
+                        localStorage.removeItem("doge_security_unlocked");
+                      }
+                      
+                      window.dispatchEvent(
+                        new StorageEvent("storage", {
+                          key: "doge_logged_in",
+                          newValue: "false",
+                        })
+                      );
+                    }}>
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Log In
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => navigate("/signup")}>
+                      <User className="mr-2 h-4 w-4" />
+                      Create/Edit Profile
+                    </DropdownMenuItem>
+                  </>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>

@@ -435,48 +435,18 @@ function App() {
     }
   };
   
-  // Handle creating a new profile
+  // Handle "Continue to App" - go to disconnected live home page
   const handleCreateNew = () => {
-    // Generate a random wallet for the new profile
-    const newWallet = {
-      name: "My Wallet",
-      address: `D${Math.random().toString(36).slice(2, 10)}`,
-      privateKey: Math.random().toString(36).slice(2),
-      balance: 0,
-      seedPhrase: "" // Add empty seedPhrase to satisfy TypeScript
-    };
+    // Set basic states to show app in disconnected state
+    localStorage.setItem('doge_logged_in', 'true');
+    setIsLoggedIn(true);
+    setIsAuthenticated(true);
     
-    // Create wallet directly in storage
-    const localWallet = {
-      ...newWallet,
-      id: Date.now(), // Use timestamp as a temporary ID
-      encryptedKey: newWallet.privateKey, // In a real app, this would be encrypted
-      encryptedSeedPhrase: "", // Empty string for now
-    };
+    // Navigate to home page directly in disconnected live version
+    navigate("/");
     
-    try {
-      // Save to secure storage
-      secureStorage.saveWallet(localWallet);
-      
-      // Set logged in state to true to bypass landing page
-      localStorage.setItem('doge_logged_in', 'true');
-      setIsLoggedIn(true);
-      setIsAuthenticated(true);
-      
-      // Navigate to home page immediately for better UX
-      navigate("/");
-      toast({
-        title: "New profile created",
-        description: "Welcome to DogeWallet!",
-      });
-    } catch (error) {
-      console.error("Error creating profile:", error);
-      toast({
-        title: "Error",
-        description: "Failed to create your profile. Please try again.",
-        variant: "destructive",
-      });
-    }
+    // Log for debugging purposes
+    console.log("Continuing to disconnected live app version");
   };
   
   // Handle enabling demo mode

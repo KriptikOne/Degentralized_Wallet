@@ -148,7 +148,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                 onClick={onCreateNew}
                 className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6"
               >
-                Create New Profile
+                Continue to App
               </Button>
               
               <Button 
