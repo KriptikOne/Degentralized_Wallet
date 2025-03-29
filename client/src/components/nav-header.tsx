@@ -368,11 +368,32 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem 
                       onClick={() => {
-                        // Log the user out
-                        localStorage.setItem("doge_logged_in", "false");
-                        
-                        // Clear authentication state if needed
-                        // This will trigger the App component to show the login screen
+                        // Check if we're in test or demo mode
+                        const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                        const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+
+                        // Save security settings before logout if in test or demo mode
+                        if (isTestMode || isDemoMode) {
+                          // Save the current security settings to preserve them after logout
+                          const testAuthType = localStorage.getItem("doge_test_auth_type");
+                          const securitySettings = localStorage.getItem("doge_security_settings");
+                          const activeAuthTab = localStorage.getItem("doge_active_auth_tab");
+
+                          // Log the user out
+                          localStorage.setItem("doge_logged_in", "false");
+                          localStorage.setItem("doge_security_unlocked", "false");
+                          
+                          // Reset verification but preserve the test/demo mode and security settings
+                          localStorage.removeItem("doge_password_verified");
+                          localStorage.removeItem("doge_pin_verified");
+                          
+                          // Preserve test mode settings for when user logs back in
+                          console.log(`Preserving test/demo mode settings during logout - Auth type: ${testAuthType}`);
+                        } else {
+                          // Standard logout for regular mode
+                          localStorage.setItem("doge_logged_in", "false");
+                          localStorage.removeItem("doge_security_unlocked");
+                        }
                         
                         // Dispatch storage event to notify other components
                         window.dispatchEvent(
@@ -397,9 +418,24 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   </>
                 ) : (
                   <DropdownMenuItem onClick={() => {
+                    // Check if we're in test or demo mode before logging in
+                    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+                    
                     // Trigger login by setting doge_logged_in to false which will
-                    // cause the App component to show the login screen
+                    // cause the App component to show the login screen with proper auth flow
                     localStorage.setItem("doge_logged_in", "false");
+                    
+                    // If in test/demo mode, ensure we have proper security settings ready for login
+                    if (isTestMode || isDemoMode) {
+                      console.log(`Preparing login with test/demo mode - Test: ${isTestMode}, Demo: ${isDemoMode}`);
+                      
+                      // Ensure verification states are reset for proper auth flow
+                      localStorage.removeItem("doge_password_verified");
+                      localStorage.removeItem("doge_pin_verified");
+                      localStorage.removeItem("doge_security_unlocked");
+                    }
+                    
                     window.dispatchEvent(
                       new StorageEvent("storage", {
                         key: "doge_logged_in",
