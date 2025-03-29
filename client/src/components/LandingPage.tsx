@@ -168,14 +168,9 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       <div className="flex flex-col items-center mb-8">
         <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center mb-4 animate-pulse">
           <img 
-            src="/doge-logo.svg" 
+            src="/DogeWallet_icon.png" 
             alt="DogeWallet Logo" 
             className="w-20 h-20 object-contain" 
-            onError={(e) => {
-              // Fallback to the PNG if SVG fails to load
-              const target = e.target as HTMLImageElement;
-              target.src = "/DogeWallet_icon.png";
-            }}
           />
         </div>
         <h1 className="text-4xl font-bold text-center bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">

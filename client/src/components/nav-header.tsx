@@ -196,14 +196,9 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
               onClick={() => navigate("/")}
             >
               <img 
-                src="/doge-logo.svg" 
+                src="/DogeWallet_icon.png" 
                 alt="DogeWallet Logo" 
                 className="h-7 w-7 sm:h-8 sm:w-8" 
-                onError={(e) => {
-                  // Fallback to PNG if SVG fails to load
-                  const target = e.target as HTMLImageElement;
-                  target.src = "/DogeWallet_icon.png";
-                }}
               />
               <span className="hidden sm:inline">DogeWallet</span>
               <span className="sm:hidden">DogeWallet</span>
