@@ -8,6 +8,18 @@ export function registerRoutes(app: Express): Server {
   // Create HTTP server
   const server = createServer(app);
 
+  // Serve the creator's profile picture
+  app.get("/CreatorPic.jpeg", (req, res) => {
+    const imagePath = path.resolve(process.cwd(), "attached_assets", "CreatorPic.jpeg");
+    
+    if (fs.existsSync(imagePath)) {
+      res.setHeader('Content-Type', 'image/jpeg');
+      fs.createReadStream(imagePath).pipe(res);
+    } else {
+      res.status(404).send('Image not found');
+    }
+  });
+
   // Enhanced health check endpoint with detailed diagnostic information
   app.get("/api/health", (req, res) => {
     // Get environment information
