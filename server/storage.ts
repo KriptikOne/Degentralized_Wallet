@@ -48,14 +48,28 @@ export class MemStorage implements IStorage {
       contact: 1 
     };
 
-    // Add permanent creator contact
-    const creatorContact: Contact = {
+    // Add permanent creator contact with full information
+    const creatorContact = {
       id: this.currentIds.contact++,
       walletId: 1, // Default wallet ID
       name: "GreatApe42069",
       address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH", 
-      createdAt: new Date()
-    };
+      createdAt: new Date(),
+      profileInfo: {
+        bio: "DogeWallet Creator & Lead Developer",
+        socialLinks: {
+          twitter: "GreatApe42069",
+          github: "GreatApe42069",
+          discord: "greatape42069",
+          telegram: "greatape42069",
+          email: "contact@dogewallet.app",
+          website: "https://dogewallet.app",
+          tiktok: "greatape42069",
+          reddit: "GreatApe42069",
+          linkedin: "dogewallet"
+        }
+      }
+    } as Contact;
     this.contacts.set(creatorContact.id, creatorContact);
 
     // Add sample inscriptions
@@ -89,7 +103,12 @@ export class MemStorage implements IStorage {
 
   async createWallet(wallet: InsertWallet): Promise<Wallet> {
     const id = this.currentIds.wallet++;
-    const newWallet: Wallet = { ...wallet, id };
+    const newWallet: Wallet = { 
+      ...wallet, 
+      id,
+      balance: wallet.balance ?? 0,
+      seedPhrase: wallet.seedPhrase ?? null
+    };
     this.wallets.set(id, newWallet);
     return newWallet;
   }

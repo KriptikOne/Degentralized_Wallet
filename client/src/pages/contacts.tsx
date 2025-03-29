@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
@@ -9,7 +9,7 @@ import { insertContactSchema, type Contact } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, UserPlus, Users, X } from "lucide-react";
+import { Loader2, UserPlus, Users, X, QrCode, Camera, Scan } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
@@ -22,15 +22,51 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Copy, CheckCircle2 } from "lucide-react";
+import { useLocation } from "wouter";
+
+// Mock QR scanner functionality - in a real app, this would use an actual camera and scanner library
+function useQRScanner() {
+  const [scanning, setScanning] = useState(false);
+  const [scannedText, setScannedText] = useState<string | null>(null);
+  
+  const startScanning = () => {
+    setScanning(true);
+    // Simulate scanning delay
+    setTimeout(() => {
+      // For demo purposes, we'll simulate scanning a QR code with contact info
+      const mockContactData = JSON.stringify({
+        name: "Shibu Inu",
+        address: "DDogepartyxxxxxxxxxxxxxxxxxxxxxy2uyh5",
+        type: "contact"
+      });
+      
+      setScannedText(mockContactData);
+      setScanning(false);
+    }, 2000);
+  };
+  
+  const stopScanning = () => {
+    setScanning(false);
+  };
+  
+  const resetScanner = () => {
+    setScannedText(null);
+  };
+  
+  return { scanning, scannedText, startScanning, stopScanning, resetScanner };
+}
 
 export default function ContactsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const currentWalletId = 1; // TODO: Get this from wallet context
   const [deleteStageContact, setDeleteStageContact] = useState<number | null>(null);
   const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
+  const cameraRef = useRef<HTMLDivElement>(null);
+  const { scanning, scannedText, startScanning, stopScanning, resetScanner } = useQRScanner();
 
   const form = useForm({
     resolver: zodResolver(insertContactSchema),
@@ -148,6 +184,44 @@ export default function ContactsPage() {
     // Reset the copied state after 2 seconds
     setTimeout(() => setCopiedAddress(null), 2000);
   };
+  
+  // Handle scanned QR code data
+  useEffect(() => {
+    if (scannedText) {
+      try {
+        // Parse the scanned data
+        const contactData = JSON.parse(scannedText);
+        
+        if (contactData.type === 'contact' && contactData.name && contactData.address) {
+          // Populate the form with scanned data
+          form.setValue('name', contactData.name);
+          form.setValue('address', contactData.address);
+          
+          toast({
+            title: "QR Code Scanned",
+            description: `Contact information for ${contactData.name} detected. Review and add to your contacts.`,
+          });
+        } else {
+          toast({
+            title: "Invalid QR Code",
+            description: "This QR code doesn't contain valid contact information.",
+            variant: "destructive"
+          });
+        }
+        
+        // Reset scanner after processing
+        resetScanner();
+      } catch (error) {
+        console.error("Error parsing QR code data:", error);
+        toast({
+          title: "Invalid QR Code Format",
+          description: "The scanned QR code couldn't be recognized as a contact.",
+          variant: "destructive"
+        });
+        resetScanner();
+      }
+    }
+  }, [scannedText, resetScanner, form, toast]);
 
   return (
     <div className="container mx-auto max-w-4xl py-8 space-y-8">
@@ -203,6 +277,93 @@ export default function ContactsPage() {
               </Button>
             </form>
           </Form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <QrCode className="h-6 w-6" />
+            Scan QR Code
+          </CardTitle>
+          <CardDescription>
+            Scan a profile QR code to quickly add a contact
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div 
+            ref={cameraRef}
+            className={`relative aspect-square border-2 border-dashed rounded-lg flex items-center justify-center bg-muted/20 overflow-hidden ${
+              scanning ? "border-amber-500" : "border-muted-foreground"
+            }`}
+          >
+            {scanning ? (
+              <>
+                <div className="absolute inset-0 bg-black/5"></div>
+                <div className="relative z-10 flex flex-col items-center gap-2">
+                  <div className="animate-pulse bg-amber-500/20 w-40 h-40 flex items-center justify-center rounded-lg">
+                    <QrCode className="h-20 w-20 text-amber-500 animate-pulse" />
+                  </div>
+                  <p className="text-sm font-medium">Scanning QR Code...</p>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={stopScanning}
+                    className="mt-2"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Cancel
+                  </Button>
+                </div>
+                
+                {/* Scan animation */}
+                <div className="absolute top-0 left-0 right-0 h-0.5 bg-amber-500 animate-scan"></div>
+              </>
+            ) : scannedText ? (
+              <div className="flex flex-col items-center gap-4 p-6">
+                <div className="bg-green-100 dark:bg-green-900/20 p-3 rounded-full">
+                  <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
+                </div>
+                <h3 className="font-medium">QR Code Scanned Successfully</h3>
+                <p className="text-sm text-center text-muted-foreground">
+                  Contact information has been added to the form above. Review and click "Add Contact" to save.
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={resetScanner}
+                  className="mt-2"
+                >
+                  Scan Another QR Code
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2 px-4 text-center">
+                <QrCode className="h-16 w-16 text-muted-foreground mb-2" />
+                <h3 className="font-medium">No QR Code Detected</h3>
+                <p className="text-sm text-muted-foreground mb-2">
+                  Scan a profile QR code to automatically add contact information
+                </p>
+                <Button 
+                  onClick={startScanning}
+                  className="bg-gradient-to-r from-amber-500 to-orange-500"
+                >
+                  <Camera className="h-4 w-4 mr-2" />
+                  Start Scanning
+                </Button>
+              </div>
+            )}
+          </div>
+          
+          {/* Help text */}
+          <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg text-sm mt-4">
+            <h3 className="font-medium flex items-center text-amber-800 dark:text-amber-400">
+              <Scan className="h-4 w-4 mr-2" />
+              How to Use the QR Scanner
+            </h3>
+            <p className="mt-1 text-amber-700 dark:text-amber-300">
+              Position a DogeWallet profile QR code in view of your camera. The scanner will automatically detect and process the contact information.
+            </p>
+          </div>
         </CardContent>
       </Card>
 

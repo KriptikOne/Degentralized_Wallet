@@ -541,100 +541,6 @@ export function UserProfileSettings() {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="social-github" className="flex items-center gap-2">
-                    <Github className="h-4 w-4" />
-                    GitHub
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="social-github"
-                      name="social-github"
-                      value={profile.socialLinks?.github || ""}
-                      onChange={handleInputChange}
-                      disabled={!isEditing}
-                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
-                      placeholder="username"
-                    />
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="social-tiktok" className="flex items-center gap-2">
-                    <Video className="h-4 w-4 text-black" />
-                    TikTok
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="social-tiktok"
-                      name="social-tiktok"
-                      value={profile.socialLinks?.tiktok || ""}
-                      onChange={handleInputChange}
-                      disabled={!isEditing}
-                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
-                      placeholder="username"
-                    />
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="social-instagram" className="flex items-center gap-2">
-                    <Instagram className="h-4 w-4 text-pink-500" />
-                    Instagram
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="social-instagram"
-                      name="social-instagram"
-                      value={profile.socialLinks?.instagram || ""}
-                      onChange={handleInputChange}
-                      disabled={!isEditing}
-                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
-                      placeholder="username"
-                    />
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="social-reddit" className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-orange-500" />
-                    Reddit
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="social-reddit"
-                      name="social-reddit"
-                      value={profile.socialLinks?.reddit || ""}
-                      onChange={handleInputChange}
-                      disabled={!isEditing}
-                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
-                      placeholder="username"
-                    />
-                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">u/</span>
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="social-linkedin" className="flex items-center gap-2">
-                    <Linkedin className="h-4 w-4 text-blue-600" />
-                    LinkedIn
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="social-linkedin"
-                      name="social-linkedin"
-                      value={profile.socialLinks?.linkedin || ""}
-                      onChange={handleInputChange}
-                      disabled={!isEditing}
-                      className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
-                      placeholder="username or full LinkedIn URL"
-                    />
-                  </div>
-                </div>
-                
-                <div className="space-y-2">
                   <Label htmlFor="social-email" className="flex items-center gap-2">
                     <Mail className="h-4 w-4 text-red-500" />
                     Email (Contact)
@@ -695,6 +601,81 @@ export function UserProfileSettings() {
                       ))}
                     </div>
                   )}
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="social-tiktok" className="flex items-center gap-2">
+                      <Video className="h-4 w-4 text-black" />
+                      TikTok
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="social-tiktok"
+                        name="social-tiktok"
+                        value={profile.socialLinks?.tiktok || ""}
+                        onChange={handleInputChange}
+                        disabled={!isEditing}
+                        className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                        placeholder="username"
+                      />
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="social-instagram" className="flex items-center gap-2">
+                      <Instagram className="h-4 w-4 text-pink-500" />
+                      Instagram
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="social-instagram"
+                        name="social-instagram"
+                        value={profile.socialLinks?.instagram || ""}
+                        onChange={handleInputChange}
+                        disabled={!isEditing}
+                        className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                        placeholder="username"
+                      />
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="social-reddit" className="flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-orange-500" />
+                      Reddit
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="social-reddit"
+                        name="social-reddit"
+                        value={profile.socialLinks?.reddit || ""}
+                        onChange={handleInputChange}
+                        disabled={!isEditing}
+                        className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                        placeholder="username"
+                      />
+                      <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">u/</span>
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="social-linkedin" className="flex items-center gap-2">
+                      <Linkedin className="h-4 w-4 text-blue-600" />
+                      LinkedIn
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="social-linkedin"
+                        name="social-linkedin"
+                        value={profile.socialLinks?.linkedin || ""}
+                        onChange={handleInputChange}
+                        disabled={!isEditing}
+                        className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                        placeholder="username or full LinkedIn URL"
+                      />
+                    </div>
+                  </div>
                   
                   {isEditing && (
                     <div className="flex gap-2">

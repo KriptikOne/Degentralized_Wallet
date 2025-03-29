@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import { Separator } from "@/components/ui/separator";
 import { Share2, Copy, QrCode, ArrowLeft, ExternalLink, User } from "lucide-react";
 import { 
@@ -282,14 +282,11 @@ export default function ViewProfile() {
         </CardHeader>
         
         <CardContent>
-          <Tabs defaultValue="info" className="w-full">
-            <TabsList className="grid grid-cols-3 mb-4">
-              <TabsTrigger value="info">Info</TabsTrigger>
-              <TabsTrigger value="social">Social</TabsTrigger>
-              <TabsTrigger value="qr">QR Code</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="info" className="space-y-4">
+          <div className="space-y-6">
+            {/* Contact Information Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Contact Information</h3>
+              
               {profile.email && (
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-muted-foreground">Email</label>
@@ -331,9 +328,12 @@ export default function ViewProfile() {
                   </div>
                 </div>
               )}
-            </TabsContent>
+            </div>
             
-            <TabsContent value="social" className="space-y-4">
+            {/* Social Links Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">Social Links</h3>
+              
               <div className="grid grid-cols-2 gap-3">
                 {profile.socialLinks?.twitter && (
                   <div 
@@ -414,35 +414,24 @@ export default function ViewProfile() {
                     <span className="text-sm truncate">{profile.socialLinks.linkedin}</span>
                   </div>
                 )}
-                
-                {profile.socialLinks?.email && (
-                  <div 
-                    className="flex items-center p-3 rounded-md bg-muted/50 hover:bg-muted cursor-pointer"
-                    onClick={() => openSocialLink('email', profile.socialLinks?.email || "")}
-                  >
-                    <Mail className="h-4 w-4 mr-3 text-red-500" />
-                    <span className="text-sm truncate">{profile.socialLinks.email}</span>
-                  </div>
-                )}
               </div>
-            </TabsContent>
+            </div>
             
-            <TabsContent value="qr" className="space-y-4">
+            {/* QR Code Section */}
+            <div className="pt-4 border-t border-border">
+              <h3 className="text-lg font-medium mb-4 text-center">QR Code</h3>
+              
               <div className="flex flex-col items-center text-center space-y-3">
-                <p className="text-sm text-muted-foreground mb-2">
-                  Scan this QR code to add {profile.username} to your contacts and view their complete profile.
-                </p>
-                
-                <div className="w-full max-w-[240px] mx-auto relative">
+                <div className="w-full max-w-[200px] mx-auto relative">
                   <QRCode value={qrValue} />
                 </div>
                 
-                <p className="text-xs text-muted-foreground mt-2">
-                  The QR code contains your wallet address and profile information.
+                <p className="text-sm text-muted-foreground">
+                  Scan to add {profile.username} to your contacts
                 </p>
               </div>
-            </TabsContent>
-          </Tabs>
+            </div>
+          </div>
         </CardContent>
         
         <CardFooter className="flex justify-between">
