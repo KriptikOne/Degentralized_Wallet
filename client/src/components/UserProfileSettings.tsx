@@ -6,7 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Camera, User, Github, Twitter, Instagram, Link as LinkIcon, Save } from "lucide-react";
+import { 
+  Camera, User, Github, Instagram, Link as LinkIcon, Save, Mail, 
+  MessageSquare, Video, X as XIcon, Send 
+} from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface UserProfile {
@@ -20,6 +23,10 @@ interface UserProfile {
     github?: string;
     instagram?: string;
     website?: string;
+    discord?: string;
+    telegram?: string;
+    email?: string;
+    tiktok?: string;
   };
 }
 
@@ -33,7 +40,11 @@ export function UserProfileSettings() {
       twitter: "",
       github: "",
       instagram: "",
-      website: ""
+      website: "",
+      discord: "",
+      telegram: "",
+      email: "",
+      tiktok: ""
     }
   });
   
@@ -63,7 +74,11 @@ export function UserProfileSettings() {
             twitter: user.socialLinks?.twitter || "",
             github: user.socialLinks?.github || "",
             instagram: user.socialLinks?.instagram || "",
-            website: user.socialLinks?.website || ""
+            website: user.socialLinks?.website || "",
+            discord: user.socialLinks?.discord || "",
+            telegram: user.socialLinks?.telegram || "",
+            email: user.socialLinks?.email || "",
+            tiktok: user.socialLinks?.tiktok || ""
           }
         });
         
@@ -85,7 +100,11 @@ export function UserProfileSettings() {
           twitter: "dogecoin",
           github: "dogecoin",
           instagram: "dogecoinfoundation",
-          website: "dogecoin.com"
+          website: "dogecoin.com",
+          discord: "dogecoin",
+          telegram: "dogecoinfoundation",
+          email: "contact@dogecoin.com",
+          tiktok: "dogecoinfoundation"
         }
       };
       
@@ -103,7 +122,11 @@ export function UserProfileSettings() {
           twitter: "",
           github: "",
           instagram: "",
-          website: ""
+          website: "",
+          discord: "",
+          telegram: "",
+          email: "",
+          tiktok: ""
         }
       });
       console.log("Live mode - empty profile fields");
@@ -406,8 +429,8 @@ export function UserProfileSettings() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="social-twitter" className="flex items-center gap-2">
-                    <Twitter className="h-4 w-4 text-blue-400" />
-                    Twitter
+                    <XIcon className="h-4 w-4 text-gray-800" />
+                    X.com
                   </Label>
                   <div className="relative">
                     <Input
@@ -421,6 +444,80 @@ export function UserProfileSettings() {
                     />
                     <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
                   </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-discord" className="flex items-center gap-2">
+                    <MessageSquare className="h-4 w-4 text-indigo-500" />
+                    Discord
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-discord"
+                      name="social-discord"
+                      value={profile.socialLinks?.discord || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username#0000"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-telegram" className="flex items-center gap-2">
+                    <Send className="h-4 w-4 text-blue-500" />
+                    Telegram
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-telegram"
+                      name="social-telegram"
+                      value={profile.socialLinks?.telegram || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-tiktok" className="flex items-center gap-2">
+                    <Video className="h-4 w-4 text-black" />
+                    TikTok
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-tiktok"
+                      name="social-tiktok"
+                      value={profile.socialLinks?.tiktok || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-email" className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-red-500" />
+                    Email (Contact)
+                  </Label>
+                  <Input
+                    id="social-email"
+                    name="social-email"
+                    value={profile.socialLinks?.email || ""}
+                    onChange={handleInputChange}
+                    disabled={!isEditing}
+                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                    placeholder="contact@example.com"
+                    type="email"
+                  />
                 </div>
                 
                 <div className="space-y-2">
