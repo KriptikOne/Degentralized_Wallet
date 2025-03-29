@@ -435,24 +435,149 @@ function App() {
     }
   };
   
-  // Handle "Continue to App" - go to disconnected live home page
+  // Handle "Continue to App" - go to disconnected live home page with appropriate mode setup
   const handleCreateNew = () => {
+    // Check if we're in test or demo mode
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+    
     // Set basic states to show app in disconnected state
     localStorage.setItem('doge_logged_in', 'true');
     setIsLoggedIn(true);
     setIsAuthenticated(true);
     
-    // Navigate to home page directly in disconnected live version
+    // Create a demo wallet if one doesn't exist already
+    if (!hasWallets()) {
+      try {
+        // Create a basic wallet for demo/disconnected mode
+        const dummyWallet = {
+          id: "demo-wallet-1",
+          name: "Demo Wallet",
+          address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
+          privateKey: null,  // No real private key for demo mode
+          balance: 420.69,
+          createdAt: new Date().toISOString()
+        };
+        
+        // Save to storage
+        localStorage.setItem("doge_wallets", JSON.stringify([dummyWallet]));
+        localStorage.setItem("doge_current_wallet", dummyWallet.id);
+      } catch (error) {
+        console.error("Error creating demo wallet:", error);
+      }
+    }
+    
+    // Special setup for test or demo mode
+    if (isTestMode || isDemoMode) {
+      console.log("Setting up test/demo profile with auth test credentials");
+      
+      // Set up auth test credentials
+      const authTestSettings = {
+        passwordProtection: true,
+        password: "DOGECOIN", // Auth test password
+        pinProtection: true,
+        pin: "4269", // Auth test PIN
+        requireOnStartup: true,
+        inactivityTimeout: 15
+      };
+      
+      // Save test settings to localStorage
+      localStorage.setItem('doge_security_settings', JSON.stringify(authTestSettings));
+      localStorage.setItem('doge_password_protection_enabled', 'true');
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
+      
+      // Mark as verified since we're bypassing the login screens
+      localStorage.setItem('doge_password_verified', 'true');
+      localStorage.setItem('doge_pin_verified', 'true');
+      localStorage.setItem('doge_security_unlocked', 'true');
+      
+      // Set dummy user profile for demo/test mode
+      const demoProfile = {
+        username: "DogeTestUser",
+        email: "test@dogewallet.com",
+        displayName: "Doge Test",
+        avatarUrl: "/doge-avatar.png"
+      };
+      localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
+      
+      console.log("Demo/test mode profile and authentication set up successfully");
+    }
+    
+    // Navigate to home page
     navigate("/");
     
     // Log for debugging purposes
-    console.log("Continuing to disconnected live app version");
+    if (isTestMode || isDemoMode) {
+      console.log("Continuing to app in test/demo mode with auth test credentials");
+    } else {
+      console.log("Continuing to disconnected live app version");
+    }
   };
   
-  // Handle enabling demo mode
+  // Handle enabling demo mode with test credentials
   const handleEnableDemo = () => {
+    // Set demo mode flag
+    localStorage.setItem('doge_demo_mode', 'true');
+    
+    // Set auth states
     setIsLoggedIn(true);
     setIsAuthenticated(true);
+    localStorage.setItem('doge_logged_in', 'true');
+    localStorage.setItem('doge_security_unlocked', 'true');
+    
+    // Create a demo wallet if one doesn't exist already
+    if (!hasWallets()) {
+      try {
+        // Create a basic wallet for demo mode
+        const dummyWallet = {
+          id: "demo-wallet-1",
+          name: "Demo Wallet",
+          address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
+          privateKey: null,  // No real private key for demo mode
+          balance: 420.69,
+          createdAt: new Date().toISOString()
+        };
+        
+        // Save to storage
+        localStorage.setItem("doge_wallets", JSON.stringify([dummyWallet]));
+        localStorage.setItem("doge_current_wallet", dummyWallet.id);
+      } catch (error) {
+        console.error("Error creating demo wallet:", error);
+      }
+    }
+    
+    // Set up auth test credentials for demo mode
+    const demoAuthSettings = {
+      passwordProtection: true,
+      password: "DOGECOIN", // Auth test password
+      pinProtection: true,
+      pin: "4269", // Auth test PIN
+      requireOnStartup: true,
+      inactivityTimeout: 15
+    };
+    
+    // Save demo settings to localStorage
+    localStorage.setItem('doge_security_settings', JSON.stringify(demoAuthSettings));
+    localStorage.setItem('doge_password_protection_enabled', 'true');
+    localStorage.setItem('doge_pin_protection_enabled', 'true');
+    
+    // Mark as verified since we're bypassing the login screens
+    localStorage.setItem('doge_password_verified', 'true');
+    localStorage.setItem('doge_pin_verified', 'true');
+    
+    // Set dummy user profile for demo mode
+    const demoProfile = {
+      username: "DogeDemoUser",
+      email: "demo@dogewallet.com",
+      displayName: "Doge Demo",
+      avatarUrl: "/doge-avatar.png"
+    };
+    localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
+    
+    // Navigate to home page
+    navigate("/");
+    
+    console.log("Demo mode enabled with auth test credentials");
   };
   
   return (
