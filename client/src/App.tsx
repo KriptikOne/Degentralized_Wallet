@@ -443,6 +443,11 @@ function App() {
     
     // Set basic states to show app in disconnected state
     localStorage.setItem('doge_logged_in', 'true');
+    localStorage.setItem('doge_security_unlocked', 'true');
+    localStorage.setItem('doge_password_verified', 'true');
+    localStorage.setItem('doge_pin_verified', 'true');
+    
+    // Update React state
     setIsLoggedIn(true);
     setIsAuthenticated(true);
     
