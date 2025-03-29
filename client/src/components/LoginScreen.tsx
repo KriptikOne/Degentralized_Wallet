@@ -282,12 +282,58 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
     const storedUsername = localStorage.getItem("doge_username");
     const storedPasswordHash = localStorage.getItem("doge_password_hash");
     
+    // Check if this profile has a PIN set
+    const storedPin = localStorage.getItem("doge_pin");
+    
+    // Get saved security settings
+    let securitySettings = null;
+    const securitySettingsJson = localStorage.getItem("doge_security_settings");
+    if (securitySettingsJson) {
+      try {
+        securitySettings = JSON.parse(securitySettingsJson);
+      } catch (error) {
+        console.error("Error parsing security settings:", error);
+      }
+    }
+    
+    // Determine which auth methods are enabled
+    const passwordEnabled = securitySettings ? securitySettings.passwordEnabled : !!storedPasswordHash;
+    const pinEnabled = securitySettings ? securitySettings.pinEnabled : !!storedPin;
+    const twoFactorEnabled = securitySettings ? securitySettings.twoFactorEnabled : (passwordEnabled && pinEnabled);
+    
+    // If we have security settings and password is not enabled, allow login without password check
+    if (securitySettings && !passwordEnabled && pinEnabled) {
+      // PIN-only protection is enabled but we're on the password screen
+      // Accept any username (the PIN will be checked later)
+      if (storedUsername !== loginUsername) {
+        setError("Username does not match stored profile. Please check and try again.");
+        return;
+      }
+      
+      console.log("Password not required - PIN-only protection enabled");
+      localStorage.setItem("doge_logged_in", "true");
+      localStorage.setItem("doge_wallet_connection", "standard");
+      setError("");
+      
+      // This will redirect to PIN verification if needed
+      onLogin();
+      return;
+    }
+    
     // For demo purposes, decode the base64 hash (in a real app, use proper password verification)
     let passwordValid = false;
     if (storedPasswordHash) {
       try {
         const decodedHash = atob(storedPasswordHash);
         passwordValid = decodedHash === (loginPassword + "salt123");
+        
+        // Debug what's happening
+        console.log("Login attempt:", {
+          stored: { username: storedUsername, passwordHash: storedPasswordHash ? '[PRESENT]' : '[NONE]' },
+          entered: { username: loginUsername, password: loginPassword ? '[ENTERED]' : '[NONE]' }, 
+          valid: passwordValid,
+          securitySettings
+        });
       } catch (error) {
         console.error("Error verifying password:", error);
       }
@@ -315,6 +361,25 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
     // Mark as logged in
     localStorage.setItem("doge_logged_in", "true");
     
+    // Mark password as verified since we just verified it
+    localStorage.setItem("doge_password_verified", "true");
+    
+    // If two-factor authentication is enabled, we need both password and PIN
+    if (twoFactorEnabled) {
+      // Here we've only completed the password stage
+      localStorage.setItem("doge_security_unlocked", "false");
+      
+      // Show a toast message indicating two-factor is enabled
+      toast({
+        title: "Password verified",
+        description: "Please enter your PIN to complete two-factor authentication.",
+      });
+    } 
+    // If PIN is not enabled, mark as fully authenticated
+    else if (!pinEnabled) {
+      localStorage.setItem("doge_security_unlocked", "true");
+    }
+    
     // Set wallet connection as standard (not demo or test)
     localStorage.setItem("doge_wallet_connection", "standard");
     
@@ -326,11 +391,14 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       })
     );
     
-    // Show success message
-    toast({
-      title: "Login successful",
-      description: `Welcome back, ${loginUsername}!`,
-    });
+    // Show success message based on authentication state
+    if (!twoFactorEnabled) {
+      toast({
+        title: "Login successful",
+        description: `Welcome back, ${loginUsername}!`,
+      });
+    }
+    // Note: If two-factor is enabled, we already showed the PIN prompt toast
     
     // Call the onLogin callback
     onLogin();

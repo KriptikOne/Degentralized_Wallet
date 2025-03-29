@@ -382,27 +382,41 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                         const isTestMode = localStorage.getItem("doge_test_mode") === "true";
                         const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
 
-                        // Save security settings before logout if in test or demo mode
-                        if (isTestMode || isDemoMode) {
-                          // Save the current security settings to preserve them after logout
-                          const testAuthType = localStorage.getItem("doge_test_auth_type");
-                          const securitySettings = localStorage.getItem("doge_security_settings");
-                          const activeAuthTab = localStorage.getItem("doge_active_auth_tab");
+                        // Capture the current user data and credentials before logout
+                        const currentUser = localStorage.getItem("doge_current_user");
+                        const username = localStorage.getItem("doge_username");
+                        const passwordHash = localStorage.getItem("doge_password_hash");
+                        const pin = localStorage.getItem("doge_pin");
+                        const securitySettings = localStorage.getItem("doge_security_settings");
 
-                          // Log the user out
-                          localStorage.setItem("doge_logged_in", "false");
-                          localStorage.setItem("doge_security_unlocked", "false");
+                        // Log the user out regardless of mode
+                        localStorage.setItem("doge_logged_in", "false");
+                        localStorage.setItem("doge_security_unlocked", "false");
+                        
+                        // Reset verification status but preserve all credentials
+                        localStorage.removeItem("doge_password_verified");
+                        localStorage.removeItem("doge_pin_verified");
+                        
+                        // Always preserve all user credentials and security settings
+                        // This ensures users can log back in with these credentials in any mode
+                        if (username) localStorage.setItem("doge_username", username);
+                        if (passwordHash) localStorage.setItem("doge_password_hash", passwordHash);
+                        if (pin) localStorage.setItem("doge_pin", pin);
+                        if (securitySettings) localStorage.setItem("doge_security_settings", securitySettings);
+                        
+                        // Additional handling for test/demo mode
+                        if (isTestMode || isDemoMode) {
+                          // Save the current test/demo specific settings
+                          const testAuthType = localStorage.getItem("doge_test_auth_type");
+                          const activeAuthTab = localStorage.getItem("doge_active_auth_tab");
                           
-                          // Reset verification but preserve the test/demo mode and security settings
-                          localStorage.removeItem("doge_password_verified");
-                          localStorage.removeItem("doge_pin_verified");
+                          // Make sure we have consistent test user credentials
+                          localStorage.setItem("doge_username", "DeezNuts");
                           
-                          // Preserve test mode settings for when user logs back in
+                          // In test/demo mode, log that we're preserving special settings
                           console.log(`Preserving test/demo mode settings during logout - Auth type: ${testAuthType}`);
                         } else {
-                          // Standard logout for regular mode
-                          localStorage.setItem("doge_logged_in", "false");
-                          localStorage.removeItem("doge_security_unlocked");
+                          console.log("Preserving user credentials during logout for later login");
                         }
                         
                         // Dispatch storage event to notify other components

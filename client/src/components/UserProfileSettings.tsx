@@ -129,63 +129,114 @@ export function UserProfileSettings() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Update user in localStorage
-    const existingUserJson = localStorage.getItem("doge_current_user");
-    if (existingUserJson) {
-      try {
-        const existingUser = JSON.parse(existingUserJson);
-        const updatedUser = {
-          ...existingUser,
-          username: profile.username,
+    try {
+      // Check if creating a new profile or updating existing one
+      const existingUserJson = localStorage.getItem("doge_current_user");
+      const isNewProfile = !existingUserJson || existingUserJson === "null";
+      
+      // Get current username for new profiles too
+      const username = profile.username || localStorage.getItem("doge_username") || "User";
+      
+      // Create the updated user object
+      const updatedUser = {
+        ...(existingUserJson ? JSON.parse(existingUserJson) : {}),
+        username,
+        email: profile.email,
+        profilePicture: profile.profilePicture,
+        bio: profile.bio,
+        walletAddress: profile.walletAddress,
+        socialLinks: profile.socialLinks,
+        createdAt: (existingUserJson && JSON.parse(existingUserJson).createdAt) || new Date().toISOString()
+      };
+      
+      // Save the updated user profile
+      localStorage.setItem("doge_current_user", JSON.stringify(updatedUser));
+      
+      // Ensure username is set in authentication storage
+      localStorage.setItem("doge_username", username);
+      
+      // Get current security settings
+      let securitySettings = null;
+      const securitySettingsJson = localStorage.getItem("doge_security_settings");
+      if (securitySettingsJson) {
+        securitySettings = JSON.parse(securitySettingsJson);
+      } else {
+        // Set default security settings if none exist
+        securitySettings = {
+          passwordEnabled: false,
+          pinEnabled: false,
+          twoFactorEnabled: false
+        };
+        localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      }
+      
+      // Also update in users list to persist across sessions
+      const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
+      const userIndex = users.findIndex((u: any) => u.username === username);
+      
+      if (userIndex !== -1) {
+        users[userIndex] = {
+          ...users[userIndex],
           email: profile.email,
           profilePicture: profile.profilePicture,
           bio: profile.bio,
           walletAddress: profile.walletAddress,
           socialLinks: profile.socialLinks
         };
+      } else {
+        // Add as new user to the users list
+        users.push(updatedUser);
+      }
+      
+      localStorage.setItem("doge_users", JSON.stringify(users));
+      
+      // Set profile creation completed flag
+      localStorage.setItem("doge_profile_created", "true");
+      
+      // Also mark as logged in if it's a new profile
+      if (isNewProfile) {
+        localStorage.setItem("doge_logged_in", "true");
         
-        localStorage.setItem("doge_current_user", JSON.stringify(updatedUser));
-        
-        // Also update in users list to persist across sessions
-        const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
-        const userIndex = users.findIndex((u: any) => u.username === existingUser.username);
-        
-        if (userIndex !== -1) {
-          users[userIndex] = {
-            ...users[userIndex],
-            email: profile.email,
-            profilePicture: profile.profilePicture,
-            bio: profile.bio,
-            walletAddress: profile.walletAddress,
-            socialLinks: profile.socialLinks
-          };
-          
-          localStorage.setItem("doge_users", JSON.stringify(users));
+        // If security settings aren't configured yet, unlock temporarily
+        if (!securitySettings.passwordEnabled && !securitySettings.pinEnabled) {
+          localStorage.setItem("doge_security_unlocked", "true");
         }
         
-        // Dispatch storage event to notify other components
+        // Dispatch login event to notify other components
         window.dispatchEvent(
           new StorageEvent("storage", {
-            key: "doge_current_user",
-            newValue: JSON.stringify(updatedUser),
+            key: "doge_logged_in",
+            newValue: "true",
           })
         );
         
-        toast({
-          title: "Profile updated",
-          description: "Your profile has been updated successfully.",
-        });
-        
-        setIsEditing(false);
-      } catch (e) {
-        console.error("Error updating user profile:", e);
-        
-        toast({
-          title: "Update failed",
-          description: "There was a problem updating your profile.",
-          variant: "destructive",
-        });
+        console.log("New profile created, marked as logged in");
       }
+      
+      // Dispatch storage event to notify other components about profile update
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "doge_current_user",
+          newValue: JSON.stringify(updatedUser),
+        })
+      );
+      
+      toast({
+        title: isNewProfile ? "Profile created" : "Profile updated",
+        description: isNewProfile ? 
+          "Your profile has been created. Next, set up your security settings." : 
+          "Your profile has been updated successfully.",
+      });
+      
+      setIsEditing(false);
+    } catch (e) {
+      console.error("Error updating user profile:", e);
+      
+      toast({
+        title: "Update failed",
+        description: "There was a problem updating your profile.",
+        variant: "destructive",
+      });
     }
   };
   

@@ -194,33 +194,79 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
             <div className="grid gap-3">
               <Button 
                 onClick={() => {
-                  // Regular flow - call the onCreateNew function for live mode only
-                  onCreateNew();
+                  // Check if test or demo mode is active
+                  const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                  const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
                   
-                  // Make sure test/demo flags are off
-                  localStorage.removeItem('doge_demo_mode');
-                  localStorage.removeItem('doge_test_mode');
-                  localStorage.removeItem('doge_wallet_connection');
-                  
-                  // In live mode, don't auto-set the user as logged in
-                  // This will ensure the profile icon doesn't show the green indicator
-                  localStorage.removeItem('doge_logged_in');
-                  localStorage.removeItem('doge_security_unlocked');
-                  localStorage.removeItem('doge_current_user');
-                  
-                  // Navigate to home page and show toast
-                  navigate("/");
-                  
-                  toast({
-                    title: "Welcome to DogeWallet",
-                    description: "You're now using live mode. Create a profile to get started.",
-                  });
+                  if (isTestMode || isDemoMode) {
+                    // In test/demo mode, automatically create test profile with standard credentials
+                    const testUser = {
+                      username: "DeezNuts",
+                      email: "deez@dogewallet.com",
+                      profilePicture: null,
+                      bio: "This is a test account for demonstration purposes. Password: DOGECOIN, PIN: 4269",
+                      walletAddress: "DG2YpkgqXXXXXXXXXXXXXXXXXXXXXXX",
+                      socialLinks: {
+                        twitter: "dogecoin",
+                        github: "dogecoin",
+                        instagram: "dogecoinfoundation",
+                        website: "dogecoin.com"
+                      },
+                      createdAt: new Date().toISOString()
+                    };
+                    
+                    // Set up test credentials
+                    localStorage.setItem("doge_username", "DeezNuts");
+                    localStorage.setItem("doge_password_hash", btoa("DOGECOIN" + "salt123"));
+                    localStorage.setItem("doge_pin", "4269");
+                    
+                    // Save profile
+                    localStorage.setItem("doge_current_user", JSON.stringify(testUser));
+                    
+                    // Set user as logged in
+                    localStorage.setItem("doge_logged_in", "true");
+                    localStorage.setItem("doge_security_unlocked", "true");
+                    
+                    // For standard test mode, ensure all security flags are set
+                    localStorage.setItem("doge_password_verified", "true");
+                    localStorage.setItem("doge_pin_verified", "true");
+                    
+                    toast({
+                      title: "Test Profile Created",
+                      description: "Using test profile with credentials: DeezNuts/DOGECOIN/4269",
+                    });
+                    
+                    // Navigate to home page
+                    navigate("/home");
+                  } else {
+                    // Regular flow - call the onCreateNew function for live mode only
+                    onCreateNew();
+                    
+                    // Make sure test/demo flags are off
+                    localStorage.removeItem('doge_demo_mode');
+                    localStorage.removeItem('doge_test_mode');
+                    localStorage.removeItem('doge_wallet_connection');
+                    
+                    // In live mode, don't auto-set the user as logged in
+                    // This will ensure the profile icon doesn't show the green indicator
+                    localStorage.removeItem('doge_logged_in');
+                    localStorage.removeItem('doge_security_unlocked');
+                    localStorage.removeItem('doge_current_user');
+                    
+                    // Navigate to home page and show toast
+                    navigate("/");
+                    
+                    toast({
+                      title: "Welcome to DogeWallet",
+                      description: "You're now using live mode. Create a profile to get started.",
+                    });
+                  }
                   
                   // Notify other components about login state change
                   window.dispatchEvent(
                     new StorageEvent("storage", {
                       key: "doge_logged_in",
-                      newValue: null,
+                      newValue: localStorage.getItem("doge_logged_in"),
                     })
                   );
                 }}

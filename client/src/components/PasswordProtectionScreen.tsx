@@ -21,6 +21,10 @@ interface SecuritySettings {
   requireOnStartup: boolean;
   requireForTransactions: boolean;
   inactivityTimeout: number;
+  // Add explicit fields for backward compatibility
+  passwordEnabled?: boolean;
+  pinEnabled?: boolean;
+  twoFactorEnabled?: boolean;
 }
 
 export function PasswordProtectionScreen({ 
@@ -464,7 +468,11 @@ export function PasswordProtectionScreen({
         pin: "4269",
         requireOnStartup: true,
         autoLock: true,
-        inactivityTimeout: 15
+        inactivityTimeout: 15,
+        // Add explicit flags for two-factor authentication
+        passwordEnabled: true,
+        pinEnabled: true,
+        twoFactorEnabled: true
       };
       localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
       
@@ -489,7 +497,11 @@ export function PasswordProtectionScreen({
         pin: "4269",
         requireOnStartup: true,
         autoLock: true,
-        inactivityTimeout: 15
+        inactivityTimeout: 15,
+        // Add explicit flags for PIN-only authentication
+        passwordEnabled: false,
+        pinEnabled: true,
+        twoFactorEnabled: false
       };
       localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
       
@@ -519,7 +531,11 @@ export function PasswordProtectionScreen({
         pin: "",
         requireOnStartup: true,
         autoLock: true,
-        inactivityTimeout: 15
+        inactivityTimeout: 15,
+        // Add explicit flags for password-only authentication
+        passwordEnabled: true,
+        pinEnabled: false,
+        twoFactorEnabled: false
       };
       localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
       
