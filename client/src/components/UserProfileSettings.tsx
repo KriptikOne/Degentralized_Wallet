@@ -74,7 +74,7 @@ export function UserProfileSettings() {
         console.error("Error parsing user profile:", e);
       }
     } else if (isTestMode || isDemoMode) {
-      // Pre-fill with test user data in test/demo mode
+      // Pre-fill with test user data in test/demo mode only
       const testProfile = {
         username: "DeezNuts",
         email: "deez@dogewallet.com",
@@ -91,6 +91,22 @@ export function UserProfileSettings() {
       
       setProfile(testProfile);
       console.log("Pre-filled with test profile data in demo/test mode");
+    } else {
+      // In live mode with no profile yet, show empty form fields
+      setProfile({
+        username: "",
+        email: "",
+        profilePicture: null,
+        bio: "",
+        walletAddress: "",
+        socialLinks: {
+          twitter: "",
+          github: "",
+          instagram: "",
+          website: ""
+        }
+      });
+      console.log("Live mode - empty profile fields");
     }
   }, []);
   
