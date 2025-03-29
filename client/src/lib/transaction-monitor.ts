@@ -26,11 +26,18 @@ export async function checkForPendingTransactions(
   const currentWalletId = secureStorage.getCurrentWallet();
   if (!currentWalletId) return;
   
+  // Limit the number of pending transactions to prevent too many notifications
+  const pendingTxs = JSON.parse(localStorage.getItem('pendingTransactions') || '[]');
+  if (pendingTxs.length > 5) {
+    // If we have more than 5 pending transactions, trim the list
+    localStorage.setItem('pendingTransactions', JSON.stringify(pendingTxs.slice(0, 5)));
+  }
+  
   // Simulate checking for confirmed transactions (in a real app, this would call an API)
   setTimeout(() => {
     // In a real implementation, this would check the blockchain
     // For demo purposes, we'll simulate some random confirmations
-    if (Math.random() > 0.5) {
+    if (Math.random() > 0.7) { // Reduced frequency (30% chance instead of 50%)
       // Get a list of transactions from localStorage for simulation
       const pendingTxs = JSON.parse(localStorage.getItem('pendingTransactions') || '[]');
       if (pendingTxs.length > 0) {
@@ -43,7 +50,7 @@ export async function checkForPendingTransactions(
           JSON.stringify(pendingTxs.slice(1)));
       }
     }
-  }, 5000);
+  }, 10000); // Increased delay from 5s to 10s
 }
 
 /**
@@ -54,27 +61,18 @@ export async function checkForPendingTransactions(
  * Generate a random notification based on type for demo mode
  */
 function generateRandomNotification(): Omit<TransactionNotification, 'seen'> {
-  // Generate random type
+  // Define all notification types
   const notificationTypes: NotificationType[] = [
     'transaction', 'invoice', 'payment-request', 'tip', 'store-payment', 'system'
   ];
   
-  // Select random type - transactions more common than others
+  // Select random type - make all types equally common for demo purposes
+  // This gives a better demonstration of all notification types
   let type: NotificationType;
-  const typeRoll = Math.random();
-  if (typeRoll < 0.4) {
-    type = 'transaction';
-  } else if (typeRoll < 0.6) {
-    type = 'invoice';
-  } else if (typeRoll < 0.75) {
-    type = 'payment-request';
-  } else if (typeRoll < 0.85) {
-    type = 'tip';
-  } else if (typeRoll < 0.95) {
-    type = 'store-payment';
-  } else {
-    type = 'system';
-  }
+  
+  // In demo mode, we want to make all notification types appear
+  // This ensures users can see all the different notification styles
+  type = notificationTypes[Math.floor(Math.random() * notificationTypes.length)];
 
   // Generate random TXID
   const txid = 'tx_' + Math.random().toString(36).substring(2, 15);
@@ -167,21 +165,21 @@ function simulateTransactionConfirmation(
   const currentWalletId = secureStorage.getCurrentWallet();
   if (!currentWalletId) return;
   
-  // Randomly generate a notification (for demo only)
-  if (Math.random() > 0.8) {
-    // Generate a random notification
-    const notification = generateRandomNotification();
-    
-    // For transactions, store in pending transactions for later "confirmation"
-    if (notification.type === 'transaction') {
-      const pendingTxs = JSON.parse(localStorage.getItem('pendingTransactions') || '[]');
-      pendingTxs.push(notification.txid);
-      localStorage.setItem('pendingTransactions', JSON.stringify(pendingTxs));
-    }
-    
-    // Add notification
-    addNotification(notification);
+  // Always generate a notification in this function
+  // We control frequency with the interval and probability in startTransactionMonitoring
+  
+  // Generate a random notification
+  const notification = generateRandomNotification();
+  
+  // For transactions, store in pending transactions for later "confirmation"
+  if (notification.type === 'transaction') {
+    const pendingTxs = JSON.parse(localStorage.getItem('pendingTransactions') || '[]');
+    pendingTxs.push(notification.txid);
+    localStorage.setItem('pendingTransactions', JSON.stringify(pendingTxs));
   }
+  
+  // Add notification
+  addNotification(notification);
 }
 
 /**
@@ -225,24 +223,34 @@ export function startTransactionMonitoring(
   
   // Set up regular checking for test/demo mode
   // Use different intervals for demo vs test modes
-  const checkInterval = isDemoMode ? 15000 : 30000; // 15 seconds for demo mode, 30 seconds for test mode
+  const checkInterval = isDemoMode ? 20000 : 30000; // 20 seconds for demo mode, 30 seconds for test mode
   
   console.log(`Notification simulation active: ${isDemoMode ? 'Demo' : 'Test'} mode (${checkInterval/1000}s interval)`);
+  
+  // For demo mode, create just one immediate notification to show functionality
+  if (isDemoMode) {
+    // Generate a single notification after a short delay to demonstrate functionality
+    setTimeout(() => {
+      simulateTransactionConfirmation(addNotification);
+    }, 3000);
+  }
   
   transactionCheckInterval = window.setInterval(() => {
     // Check for pending transaction confirmations
     checkForPendingTransactions(updateNotification);
     
-    // Simulate new incoming notifications (for demo/test only)
-    // More frequent notifications in demo mode
+    // Simulate new incoming notifications
     if (isDemoMode) {
-      // Higher chance of notifications in demo mode
-      if (Math.random() > 0.5) {
+      // Generate notifications at a reasonable pace in demo mode (40% chance)
+      if (Math.random() > 0.6) {
+        // Only generate one notification at a time
         simulateTransactionConfirmation(addNotification);
       }
     } else {
-      // Regular simulation in test mode
-      simulateTransactionConfirmation(addNotification);
+      // Regular simulation in test mode (20% chance)
+      if (Math.random() > 0.8) {
+        simulateTransactionConfirmation(addNotification);
+      }
     }
   }, checkInterval);
 }
