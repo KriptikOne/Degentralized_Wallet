@@ -1037,41 +1037,25 @@ export function PasswordProtectionScreen({
       // CRITICAL: Clear the pending completion flag now that we're handling it
       localStorage.removeItem("doge_auth_completion_pending");
       
-      // First apply the fix2FA module to ensure state consistency
+      // Apply the fix2FA module to ensure state consistency
       try {
         // Import and run the fix module
         import('../fix-2fa-auth').then(module => {
           module.fix2FA();
           console.log("DEBUG: Applied fix2FA to ensure consistent state");
           
-          // Also import and run the radical auth fix for maximum reliability
-          import('../radical-auth-fix').then(radicalModule => {
+          // Now it's safe to proceed with the unlock
+          setTimeout(() => {
             try {
-              radicalModule.radicalAuthFix();
-              console.log("DEBUG: Applied radical auth fix for maximum consistency");
-              
-              // Now it's safe to proceed with the unlock
-              setTimeout(() => {
-                try {
-                  console.log(`🏠 UNLOCK: Calling onUnlock to complete authentication`);
-                  onUnlock();
-                  console.log(`✅ NAVIGATION: onUnlock function executed successfully`);
-                } catch (error) {
-                  console.error(`❌ ERROR during onUnlock: ${error}`);
-                  // If onUnlock fails, we need to clear the transitioning flag
-                  setIsTransitioning(false);
-                }
-              }, 100); // Small delay to ensure state is fully updated
-            } catch (radicalError) {
-              console.error("Error applying radical fix:", radicalError);
-              // Still try onUnlock as a fallback
+              console.log(`🏠 UNLOCK: Calling onUnlock to complete authentication`);
               onUnlock();
+              console.log(`✅ NAVIGATION: onUnlock function executed successfully`);
+            } catch (error) {
+              console.error(`❌ ERROR during onUnlock: ${error}`);
+              // If onUnlock fails, we need to clear the transitioning flag
+              setIsTransitioning(false);
             }
-          }).catch(err => {
-            console.warn("Failed to load radical-auth-fix, proceeding anyway:", err);
-            // Still try onUnlock even if radical fix fails
-            onUnlock();
-          });
+          }, 100); // Small delay to ensure state is fully updated
         }).catch(err => {
           console.warn("Failed to load fix-2fa-auth, proceeding with direct unlock:", err);
           // Still try onUnlock even if fix2FA fails
