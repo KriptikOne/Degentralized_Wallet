@@ -371,6 +371,10 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                 {localStorage.getItem("doge_logged_in") === "true" ? (
                   <>
                     <DropdownMenuLabel>User Account</DropdownMenuLabel>
+                    <DropdownMenuItem onClick={() => navigate("/profile")}>
+                      <User className="mr-2 h-4 w-4" />
+                      View Profile
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
                       <Edit2 className="mr-2 h-4 w-4" />
                       Edit Profile

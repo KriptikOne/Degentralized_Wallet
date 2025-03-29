@@ -598,22 +598,6 @@ export function UserProfileSettings() {
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="social-website" className="flex items-center gap-2">
-                    <LinkIcon className="h-4 w-4 text-green-500" />
-                    Website
-                  </Label>
-                  <Input
-                    id="social-website"
-                    name="social-website"
-                    value={profile.socialLinks?.website || ""}
-                    onChange={handleInputChange}
-                    disabled={!isEditing}
-                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
-                    placeholder="https://example.com"
-                  />
-                </div>
-                
-                <div className="space-y-2">
                   <Label htmlFor="social-reddit" className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-orange-500" />
                     Reddit
@@ -648,6 +632,39 @@ export function UserProfileSettings() {
                       placeholder="username or full LinkedIn URL"
                     />
                   </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-email" className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-red-500" />
+                    Email (Contact)
+                  </Label>
+                  <Input
+                    id="social-email"
+                    name="social-email"
+                    value={profile.socialLinks?.email || ""}
+                    onChange={handleInputChange}
+                    disabled={!isEditing}
+                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                    placeholder="contact@example.com"
+                    type="email"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-website" className="flex items-center gap-2">
+                    <LinkIcon className="h-4 w-4 text-green-500" />
+                    Website
+                  </Label>
+                  <Input
+                    id="social-website"
+                    name="social-website"
+                    value={profile.socialLinks?.website || ""}
+                    onChange={handleInputChange}
+                    disabled={!isEditing}
+                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                    placeholder="https://example.com"
+                  />
                 </div>
                 
                 <div className="space-y-2">
@@ -698,23 +715,6 @@ export function UserProfileSettings() {
                       </Button>
                     </div>
                   )}
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="social-email" className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-red-500" />
-                    Email (Contact)
-                  </Label>
-                  <Input
-                    id="social-email"
-                    name="social-email"
-                    value={profile.socialLinks?.email || ""}
-                    onChange={handleInputChange}
-                    disabled={!isEditing}
-                    className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
-                    placeholder="contact@example.com"
-                    type="email"
-                  />
                 </div>
                 
                 {isEditing ? (
