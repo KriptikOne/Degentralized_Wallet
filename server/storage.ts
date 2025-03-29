@@ -58,7 +58,7 @@ export class MemStorage implements IStorage {
       profileInfo: {
         username: "GreatApe42069",
         email: "GreatApe42069@proton.me",
-        profilePicture: "https://dogeway.net/images/dogewallet/creator_profile.jpg", // Using external image URL
+        profilePicture: "/CreatorPic.jpeg", // Using local image from our custom route
         bio: "Just a Crazy Ape who loves Đogecoin",
         walletAddress: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
         socialLinks: {
