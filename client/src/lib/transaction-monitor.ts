@@ -5,6 +5,9 @@ import { TransactionNotification, NotificationStatus, NotificationType } from '.
 // Timer for checking transactions
 let transactionCheckInterval: number | null = null;
 
+// Flag to track if transaction monitoring is active
+let isTransactionMonitoringActive = false;
+
 /**
  * Check for pending transactions and update their status
  * @param updateNotification Function to update notification status
@@ -28,16 +31,16 @@ export async function checkForPendingTransactions(
   
   // Limit the number of pending transactions to prevent too many notifications
   const pendingTxs = JSON.parse(localStorage.getItem('pendingTransactions') || '[]');
-  if (pendingTxs.length > 5) {
-    // If we have more than 5 pending transactions, trim the list
-    localStorage.setItem('pendingTransactions', JSON.stringify(pendingTxs.slice(0, 5)));
+  if (pendingTxs.length > 3) {
+    // If we have more than 3 pending transactions, trim the list
+    localStorage.setItem('pendingTransactions', JSON.stringify(pendingTxs.slice(0, 3)));
   }
   
   // Simulate checking for confirmed transactions (in a real app, this would call an API)
   setTimeout(() => {
     // In a real implementation, this would check the blockchain
     // For demo purposes, we'll simulate some random confirmations
-    if (Math.random() > 0.7) { // Reduced frequency (30% chance instead of 50%)
+    if (Math.random() > 0.9) { // Significantly reduced frequency (only 10% chance)
       // Get a list of transactions from localStorage for simulation
       const pendingTxs = JSON.parse(localStorage.getItem('pendingTransactions') || '[]');
       if (pendingTxs.length > 0) {
@@ -50,7 +53,7 @@ export async function checkForPendingTransactions(
           JSON.stringify(pendingTxs.slice(1)));
       }
     }
-  }, 10000); // Increased delay from 5s to 10s
+  }, 30000); // Increased delay to 30 seconds
 }
 
 /**
@@ -203,7 +206,13 @@ export function startTransactionMonitoring(
   addNotification: (notification: Omit<TransactionNotification, 'seen'>) => void,
   updateNotification: (txid: string, status: NotificationStatus) => void
 ): void {
-  // Stop any existing monitoring
+  // If monitoring is already active, don't start again
+  if (isTransactionMonitoringActive) {
+    console.log("Transaction monitoring already active, not starting again");
+    return;
+  }
+  
+  // Stop any existing monitoring to be safe
   stopTransactionMonitoring();
   
   // Get current mode status
@@ -223,7 +232,7 @@ export function startTransactionMonitoring(
   
   // Set up regular checking for test/demo mode
   // Use different intervals for demo vs test modes
-  const checkInterval = isDemoMode ? 20000 : 30000; // 20 seconds for demo mode, 30 seconds for test mode
+  const checkInterval = isDemoMode ? 60000 : 120000; // 60 seconds (1 minute) for demo mode, 2 minutes for test mode
   
   console.log(`Notification simulation active: ${isDemoMode ? 'Demo' : 'Test'} mode (${checkInterval/1000}s interval)`);
   
@@ -232,35 +241,44 @@ export function startTransactionMonitoring(
     // Generate a single notification after a short delay to demonstrate functionality
     setTimeout(() => {
       simulateTransactionConfirmation(addNotification);
-    }, 3000);
+    }, 5000);
   }
   
+  // Set up the interval for checking transactions
   transactionCheckInterval = window.setInterval(() => {
     // Check for pending transaction confirmations
     checkForPendingTransactions(updateNotification);
     
     // Simulate new incoming notifications
     if (isDemoMode) {
-      // Generate notifications at a reasonable pace in demo mode (40% chance)
-      if (Math.random() > 0.6) {
+      // Generate notifications at a much slower pace in demo mode (20% chance = 1 in 5)
+      // With 60 second interval, this means roughly one notification every 5 minutes on average
+      if (Math.random() > 0.8) {
         // Only generate one notification at a time
         simulateTransactionConfirmation(addNotification);
       }
     } else {
-      // Regular simulation in test mode (20% chance)
-      if (Math.random() > 0.8) {
+      // Very rare simulation in test mode (10% chance)
+      if (Math.random() > 0.9) {
         simulateTransactionConfirmation(addNotification);
       }
     }
   }, checkInterval);
+  
+  // Mark as active
+  isTransactionMonitoringActive = true;
 }
 
 /**
  * Stop transaction monitoring
  */
 export function stopTransactionMonitoring(): void {
+  // Clear the interval
   if (transactionCheckInterval !== null) {
     clearInterval(transactionCheckInterval);
     transactionCheckInterval = null;
   }
+  
+  // Mark as inactive
+  isTransactionMonitoringActive = false;
 }
