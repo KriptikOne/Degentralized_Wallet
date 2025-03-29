@@ -48,7 +48,8 @@ export function PasswordProtectionScreen({
     // Next check for pin_test parameter or auth_reason in localStorage
     const isPinTest = urlParams.has('pin_test') || 
                      reason === "pin_test" || 
-                     localStorage.getItem("doge_auth_reason") === "pin_test";
+                     localStorage.getItem("doge_auth_reason") === "pin_test" ||
+                     localStorage.getItem("doge_test_auth_type") === "pin";
     
     // PIN test always needs to show PIN tab
     if (isPinTest || tabParam === 'pin') {
@@ -56,7 +57,39 @@ export function PasswordProtectionScreen({
       return "pin";
     }
     
-    // Fall back to the provided initialTab prop
+    // Check security settings for PIN-only mode in live mode
+    try {
+      const securitySettingsStr = localStorage.getItem("doge_security_settings");
+      if (securitySettingsStr) {
+        const securitySettings = JSON.parse(securitySettingsStr);
+        
+        // Get explicit flags if available, or fall back to legacy properties
+        const passwordEnabled = securitySettings.passwordEnabled !== undefined 
+          ? securitySettings.passwordEnabled 
+          : securitySettings.passwordProtection;
+          
+        const pinEnabled = securitySettings.pinEnabled !== undefined 
+          ? securitySettings.pinEnabled 
+          : securitySettings.pinProtection;
+        
+        // If only PIN protection is enabled, force PIN tab
+        if (!passwordEnabled && pinEnabled) {
+          console.log("🔒 PIN-ONLY MODE DETECTED: Forcing initial tab to PIN based on security settings");
+          return "pin";
+        }
+        
+        // Honor explicit initialTab value when provided (and both auth methods are enabled)
+        if (initialTab === "pin" && pinEnabled) {
+          console.log(`🔒 Using provided initialTab: ${initialTab}`);
+          return "pin";
+        }
+      }
+    } catch (error) {
+      console.error("Error parsing security settings:", error);
+    }
+    
+    // Fall back to the provided initialTab prop or default to "password"
+    console.log(`🔒 Using fallback tab: ${initialTab}`);
     return initialTab;
   });
   const [isTransitioning, setIsTransitioning] = useState(false);

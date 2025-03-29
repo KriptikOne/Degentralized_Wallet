@@ -716,6 +716,41 @@ function App() {
                 const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
                 if (testModeDisabled) {
                   console.log("DEBUG: Test mode disabled, showing regular password protection screen");
+                  
+                  // Check the security settings to determine the authentication type for live mode
+                  const securitySettings = localStorage.getItem("doge_security_settings");
+                  if (securitySettings) {
+                    try {
+                      const parsedSettings = JSON.parse(securitySettings);
+                      
+                      // Get explicit flags if available, or fall back to legacy properties
+                      const passwordEnabled = parsedSettings.passwordEnabled !== undefined 
+                        ? parsedSettings.passwordEnabled 
+                        : parsedSettings.passwordProtection;
+                        
+                      const pinEnabled = parsedSettings.pinEnabled !== undefined 
+                        ? parsedSettings.pinEnabled 
+                        : parsedSettings.pinProtection;
+                      
+                      console.log(`Live mode auth - Password: ${passwordEnabled ? 'ENABLED' : 'disabled'}, PIN: ${pinEnabled ? 'ENABLED' : 'disabled'}`);
+                      
+                      // For PIN-only authentication, force the PIN tab
+                      if (!passwordEnabled && pinEnabled) {
+                        console.log("DEBUG: PIN-only authentication detected, showing PIN tab");
+                        return (
+                          <PasswordProtectionScreen 
+                            onUnlock={handleUnlock}
+                            reason="startup"
+                            initialTab="pin"
+                          />
+                        );
+                      }
+                    } catch (error) {
+                      console.error("Error parsing security settings:", error);
+                    }
+                  }
+                  
+                  // Default behavior - show regular password protection screen
                   return (
                     <PasswordProtectionScreen 
                       onUnlock={handleUnlock}
@@ -829,6 +864,50 @@ function App() {
                 }
                 
                 console.log("Auth Debug - Rendering: Password Protection Screen");
+                
+                // Check the security settings to determine authentication type for non-test mode
+                const securitySettings = localStorage.getItem("doge_security_settings");
+                if (securitySettings) {
+                  try {
+                    const parsedSettings = JSON.parse(securitySettings);
+                    
+                    // Get explicit flags if available, or fall back to legacy properties
+                    const passwordEnabled = parsedSettings.passwordEnabled !== undefined 
+                      ? parsedSettings.passwordEnabled 
+                      : parsedSettings.passwordProtection;
+                      
+                    const pinEnabled = parsedSettings.pinEnabled !== undefined 
+                      ? parsedSettings.pinEnabled 
+                      : parsedSettings.pinProtection;
+                    
+                    const twoFactorEnabled = parsedSettings.twoFactorEnabled !== undefined
+                      ? parsedSettings.twoFactorEnabled
+                      : (passwordEnabled && pinEnabled);
+                    
+                    console.log(`Standard auth - Password: ${passwordEnabled ? 'ENABLED' : 'disabled'}, PIN: ${pinEnabled ? 'ENABLED' : 'disabled'}, 2FA: ${twoFactorEnabled ? 'ENABLED' : 'disabled'}`);
+                    
+                    // For PIN-only authentication, force the PIN tab
+                    if (!passwordEnabled && pinEnabled) {
+                      console.log("DEBUG: PIN-only authentication detected, showing PIN tab");
+                      return (
+                        <PasswordProtectionScreen 
+                          onUnlock={handleUnlock}
+                          reason="startup"
+                          initialTab="pin"
+                        />
+                      );
+                    }
+                    
+                    // For two-factor authentication, explicitly set auth type to ensure both factors are checked
+                    if (passwordEnabled && pinEnabled && twoFactorEnabled) {
+                      console.log("DEBUG: Two-factor authentication detected, setting auth type accordingly");
+                      localStorage.setItem("doge_test_auth_type", "two_factor");
+                    }
+                  } catch (error) {
+                    console.error("Error parsing security settings:", error);
+                  }
+                }
+                
                 // Standard case: Logged in but auth required - show password/PIN screen
                 return (
                   <PasswordProtectionScreen 
