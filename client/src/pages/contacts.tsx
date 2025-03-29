@@ -455,7 +455,7 @@ export default function ContactsPage() {
                         <Avatar className="h-10 w-10 border border-primary/20">
                           {hasProperty(contact.profileInfo || {}, 'profilePicture') ? (
                             <AvatarImage 
-                              src={`${(contact.profileInfo as any)?.profilePicture}`}
+                              src={`/api/image?path=${encodeURIComponent((contact.profileInfo as any)?.profilePicture || '/CreatorPic.jpeg')}`}
                               alt={contact.name}
                               onError={(e) => {
                                 console.error(`Error loading image: ${(contact.profileInfo as any)?.profilePicture}`);
@@ -523,7 +523,7 @@ export default function ContactsPage() {
                           <Avatar className="h-20 w-20 mb-3 border-2 border-primary/20">
                             {hasProperty(contact.profileInfo || {}, 'profilePicture') ? (
                               <AvatarImage 
-                                src={`${(contact.profileInfo as any)?.profilePicture}`}
+                                src={`/api/image?path=${encodeURIComponent((contact.profileInfo as any)?.profilePicture || '/CreatorPic.jpeg')}`}
                                 alt={contact.name}
                                 onError={(e) => {
                                   console.error(`Error loading expanded image: ${(contact.profileInfo as any)?.profilePicture}`);
