@@ -351,7 +351,13 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   title="User Profile" 
                   className="h-8 w-8 sm:h-9 sm:w-9 relative"
                 >
-                  {localStorage.getItem("doge_logged_in") === "true" && (
+                  {/* Only show green indicator if user actually has a profile and is logged in,
+                      not just when clicking "Continue to App" in live mode */}
+                  {localStorage.getItem("doge_logged_in") === "true" && 
+                   (localStorage.getItem("doge_test_mode") === "true" || 
+                    localStorage.getItem("doge_demo_mode") === "true" || 
+                    (localStorage.getItem("doge_current_user") !== null && 
+                     localStorage.getItem("doge_current_user") !== "null")) && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
                   )}
                   <User className="h-4 w-4 sm:h-5 sm:w-5" />

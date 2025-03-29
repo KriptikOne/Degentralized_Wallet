@@ -197,13 +197,32 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                   // Regular flow - call the onCreateNew function for live mode only
                   onCreateNew();
                   
+                  // Make sure test/demo flags are off
+                  localStorage.removeItem('doge_demo_mode');
+                  localStorage.removeItem('doge_test_mode');
+                  localStorage.removeItem('doge_wallet_connection');
+                  
+                  // In live mode, don't auto-set the user as logged in
+                  // This will ensure the profile icon doesn't show the green indicator
+                  localStorage.removeItem('doge_logged_in');
+                  localStorage.removeItem('doge_security_unlocked');
+                  localStorage.removeItem('doge_current_user');
+                  
                   // Navigate to home page and show toast
                   navigate("/");
                   
                   toast({
                     title: "Welcome to DogeWallet",
-                    description: "You're now using live mode. Connect a wallet to begin.",
+                    description: "You're now using live mode. Create a profile to get started.",
                   });
+                  
+                  // Notify other components about login state change
+                  window.dispatchEvent(
+                    new StorageEvent("storage", {
+                      key: "doge_logged_in",
+                      newValue: null,
+                    })
+                  );
                 }}
                 className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6"
               >
