@@ -173,7 +173,8 @@ export class MemStorage implements IStorage {
     const newContact: Contact = {
       ...contact,
       id,
-      createdAt: new Date()
+      createdAt: new Date(),
+      profileInfo: contact.profileInfo || {} // Ensure profileInfo is always defined
     };
     this.contacts.set(id, newContact);
     return newContact;

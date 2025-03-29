@@ -541,6 +541,25 @@ export function UserProfileSettings() {
                 </div>
                 
                 <div className="space-y-2">
+                  <Label htmlFor="social-github" className="flex items-center gap-2">
+                    <Github className="h-4 w-4" />
+                    GitHub
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-github"
+                      name="social-github"
+                      value={profile.socialLinks?.github || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">@</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
                   <Label htmlFor="social-email" className="flex items-center gap-2">
                     <Mail className="h-4 w-4 text-red-500" />
                     Email (Contact)

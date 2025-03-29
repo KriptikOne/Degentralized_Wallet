@@ -9,7 +9,11 @@ import { insertContactSchema, type Contact } from "@shared/schema";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, UserPlus, Users, X, QrCode, Camera, Scan } from "lucide-react";
+import { 
+  Loader2, UserPlus, Users, X, QrCode, Camera, Scan, 
+  CheckCircle2, Copy, Link as LinkIcon, Mail, Github 
+} from "lucide-react";
+import { TbBrandX as XIcon } from "react-icons/tb";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
@@ -23,7 +27,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useState, useRef, useEffect } from "react";
-import { Copy, CheckCircle2 } from "lucide-react";
 import { useLocation } from "wouter";
 
 // Mock QR scanner functionality - in a real app, this would use an actual camera and scanner library
@@ -65,6 +68,7 @@ export default function ContactsPage() {
   const currentWalletId = 1; // TODO: Get this from wallet context
   const [deleteStageContact, setDeleteStageContact] = useState<number | null>(null);
   const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
+  const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
   const cameraRef = useRef<HTMLDivElement>(null);
   const { scanning, scannedText, startScanning, stopScanning, resetScanner } = useQRScanner();
 
@@ -222,6 +226,11 @@ export default function ContactsPage() {
       }
     }
   }, [scannedText, resetScanner, form, toast]);
+
+  // Helper function to check if a property exists
+  const hasProperty = (obj: any, prop: string) => {
+    return obj && typeof obj === 'object' && prop in obj;
+  };
 
   return (
     <div className="container mx-auto max-w-4xl py-8 space-y-8">
@@ -386,7 +395,8 @@ export default function ContactsPage() {
               {contacts.map((contact) => (
                 <div
                   key={contact.id}
-                  className="flex items-center justify-between p-4 rounded-lg border relative"
+                  className="flex items-center justify-between p-4 rounded-lg border relative cursor-pointer hover:bg-muted/50 transition-colors"
+                  onClick={() => setSelectedContact(selectedContact?.id === contact.id ? null : contact)}
                 >
                   <div className="flex-1">
                     <h3 className="font-medium">{contact.name}</h3>
@@ -398,7 +408,10 @@ export default function ContactsPage() {
                         size="icon"
                         variant="ghost"
                         className="h-6 w-6 ml-1 rounded-full"
-                        onClick={() => handleCopyAddress(contact.address)}
+                        onClick={(e) => {
+                          e.stopPropagation(); // Prevent opening contact details when clicking copy button
+                          handleCopyAddress(contact.address);
+                        }}
                       >
                         {copiedAddress === contact.address ? (
                           <CheckCircle2 className="h-4 w-4 text-green-500" />
@@ -407,6 +420,46 @@ export default function ContactsPage() {
                         )}
                       </Button>
                     </div>
+                    
+                    {/* Expanded contact profile when selected */}
+                    {selectedContact?.id === contact.id && contact.profileInfo && (
+                      <div className="mt-4 pt-4 border-t border-dashed animate-fadeIn">
+                        {hasProperty(contact.profileInfo, 'bio') && (
+                          <div className="mb-3">
+                            <h4 className="text-sm font-medium mb-1">Bio</h4>
+                            <p className="text-sm text-muted-foreground">{contact.profileInfo.bio as string}</p>
+                          </div>
+                        )}
+                        
+                        {hasProperty(contact.profileInfo, 'socialLinks') && (
+                          <div className="space-y-2">
+                            <h4 className="text-sm font-medium">Social Links</h4>
+                            <div className="grid grid-cols-2 gap-2 text-sm">
+                              {hasProperty(contact.profileInfo.socialLinks, 'website') && (
+                                <a href={contact.profileInfo.socialLinks.website as string} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue-600 hover:underline overflow-hidden text-ellipsis">
+                                  <LinkIcon className="h-3 w-3" /> Website
+                                </a>
+                              )}
+                              {hasProperty(contact.profileInfo.socialLinks, 'twitter') && (
+                                <a href={`https://x.com/${contact.profileInfo.socialLinks.twitter as string}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue-600 hover:underline">
+                                  <XIcon className="h-3 w-3" /> @{contact.profileInfo.socialLinks.twitter as string}
+                                </a>
+                              )}
+                              {hasProperty(contact.profileInfo.socialLinks, 'github') && (
+                                <a href={`https://github.com/${contact.profileInfo.socialLinks.github as string}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-blue-600 hover:underline">
+                                  <Github className="h-3 w-3" /> @{contact.profileInfo.socialLinks.github as string}
+                                </a>
+                              )}
+                              {hasProperty(contact.profileInfo.socialLinks, 'email') && (
+                                <a href={`mailto:${contact.profileInfo.socialLinks.email as string}`} className="flex items-center gap-1 text-blue-600 hover:underline">
+                                  <Mail className="h-3 w-3" /> Email
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {/* Add a special indicator for GreatApe42069 */}
                   {contact.name === "GreatApe42069" || contact.address === "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH" ? (
@@ -422,7 +475,10 @@ export default function ContactsPage() {
                           className={`absolute top-2 right-2 hover:bg-destructive/10 ${
                             deleteStageContact === contact.id ? 'text-destructive' : 'text-muted-foreground'
                           }`}
-                          onClick={() => handleDelete(contact.id)}
+                          onClick={(e) => {
+                            e.stopPropagation(); // Prevent opening contact details
+                            handleDelete(contact.id);
+                          }}
                         >
                           <X className="h-4 w-4" />
                         </Button>
