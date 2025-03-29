@@ -274,6 +274,21 @@ export default function ContactsPage() {
     
     return current;
   };
+  
+  // Helper function to handle image loading issues
+  const [loadingImages, setLoadingImages] = useState<Record<string, boolean>>({});
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  
+  const handleImageLoad = (contactId: number) => {
+    setLoadingImages(prev => ({...prev, [contactId]: false}));
+    setFailedImages(prev => ({...prev, [contactId]: false}));
+  };
+  
+  const handleImageError = (contactId: number, imagePath: string) => {
+    console.error(`Error loading image for contact ${contactId}: ${imagePath}`);
+    setLoadingImages(prev => ({...prev, [contactId]: false}));
+    setFailedImages(prev => ({...prev, [contactId]: true}));
+  };
 
   return (
     <>
@@ -453,8 +468,9 @@ export default function ContactsPage() {
                             <AvatarImage 
                               src={(contact.profileInfo as any)?.profilePicture}
                               alt={contact.name}
+                              onLoad={() => handleImageLoad(contact.id)}
                               onError={(e) => {
-                                console.error(`Error loading image: ${(contact.profileInfo as any)?.profilePicture}`);
+                                handleImageError(contact.id, (contact.profileInfo as any)?.profilePicture);
                                 e.currentTarget.style.display = 'none';
                               }}
                             />
@@ -520,8 +536,9 @@ export default function ContactsPage() {
                               <AvatarImage 
                                 src={(contact.profileInfo as any)?.profilePicture}
                                 alt={contact.name}
+                                onLoad={() => handleImageLoad(contact.id)}
                                 onError={(e) => {
-                                  console.error(`Error loading expanded image: ${(contact.profileInfo as any)?.profilePicture}`);
+                                  handleImageError(contact.id, (contact.profileInfo as any)?.profilePicture);
                                   e.currentTarget.style.display = 'none';
                                 }}
                               />
