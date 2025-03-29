@@ -1186,24 +1186,6 @@ export function PasswordProtectionScreen({
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // CRITICAL: Get app mode state
-    const testModeDisabled = localStorage.getItem("doge_test_mode_disabled") === "true";
-    const profileCreated = localStorage.getItem("doge_profile_created") === "true";
-    const hasRealProfile = localStorage.getItem("doge_user_profile") !== null;
-    let isTestMode = localStorage.getItem("doge_test_mode") === "true"; 
-    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
-    
-    // If we're in live mode with a real profile, clear any test flags first
-    if (!isDemoMode && (testModeDisabled || profileCreated || hasRealProfile)) {
-      console.log("🔒 LIVE MODE: Real profile detected during PIN verification, clearing test flags");
-      localStorage.removeItem("doge_test_mode");
-      localStorage.removeItem("doge_test_auth_type");
-      localStorage.removeItem("doge_pin_test");
-      
-      // Update local variable to reflect cleared state
-      isTestMode = false; 
-    }
-    
     // CRITICAL: Mark test as in progress to preserve state
     localStorage.setItem("doge_test_in_progress", "true");
     
@@ -1235,6 +1217,10 @@ export function PasswordProtectionScreen({
     
     // Get the stored username
     const storedUsername = localStorage.getItem("doge_username");
+    
+    // Check if we're in test or demo mode - Only accept test credentials in these modes
+    let isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
     
     // CRITICAL FIX: Read the password verification flag first
     const passwordVerified = localStorage.getItem("doge_password_verified") === "true";

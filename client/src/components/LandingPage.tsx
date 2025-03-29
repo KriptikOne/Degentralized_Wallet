@@ -5,13 +5,6 @@ import { useLocation } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import ResetAppButton from './ResetAppButton';
 
-// Declare the window interface for our test function
-declare global {
-  interface Window {
-    testPINAuthInLiveMode: () => void;
-  }
-}
-
 interface LandingPageProps {
   onLogin: () => void;
   onCreateNew: () => void;
@@ -288,25 +281,6 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                 className="py-6"
               >
                 Try Demo Mode
-              </Button>
-              
-              <Button 
-                onClick={() => {
-                  if (typeof window.testPINAuthInLiveMode === 'function') {
-                    window.testPINAuthInLiveMode();
-                  } else {
-                    console.error("PIN live mode test function not found. Make sure test-pin-live-mode.js is loaded.");
-                    toast({
-                      title: "Test Not Available",
-                      description: "PIN Authentication Live Mode test could not be run.",
-                      variant: "destructive"
-                    });
-                  }
-                }}
-                variant="secondary"
-                className="py-3 mt-2 text-sm"
-              >
-                Test PIN Authentication Fix
               </Button>
             </div>
           </div>
