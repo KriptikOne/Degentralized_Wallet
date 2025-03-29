@@ -362,12 +362,12 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   <>
                     <DropdownMenuLabel>User Account</DropdownMenuLabel>
                     <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
-                      <Settings className="mr-2 h-4 w-4" />
-                      Settings
+                      <Edit2 className="mr-2 h-4 w-4" />
+                      Edit Profile
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/signup")}>
                       <User className="mr-2 h-4 w-4" />
-                      Create/Edit Profile
+                      Create New Profile
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem 
@@ -453,7 +453,7 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/signup")}>
                       <User className="mr-2 h-4 w-4" />
-                      Create/Edit Profile
+                      Create New Profile
                     </DropdownMenuItem>
                   </>
                 )}

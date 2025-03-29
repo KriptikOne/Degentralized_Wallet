@@ -71,15 +71,46 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       ];
       localStorage.setItem('doge_transactions', JSON.stringify(demoTransactions));
       
+      // Create test user profile with standard test credentials
+      const testUser = {
+        username: "DeezNuts",
+        password: "DOGECOIN", // Standard test password
+        pin: "4269",         // Standard test PIN
+        email: "deez@dogewallet.com",
+        profilePicture: null,
+        bio: "This is a test account for demonstration purposes. Password: DOGECOIN, PIN: 4269",
+        walletAddress: demoWallet.address,
+        socialLinks: {
+          twitter: "dogecoin",
+          github: "dogecoin",
+          instagram: "dogecoinfoundation",
+          website: "dogecoin.com"
+        },
+        createdAt: new Date().toISOString()
+      };
+      
+      // Save user to localStorage
+      localStorage.setItem("doge_current_user", JSON.stringify(testUser));
+      
+      // Add to users list if not already present
+      const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
+      if (!users.some((u: any) => u.username === testUser.username)) {
+        users.push(testUser);
+        localStorage.setItem("doge_users", JSON.stringify(users));
+      }
+      
       // Set user as logged in for demo mode
       localStorage.setItem('doge_logged_in', 'true');
       
       // Call the onEnableDemo callback
       onEnableDemo();
       
+      // Navigate to home page
+      navigate("/home");
+      
       toast({
         title: "Demo Mode Enabled",
-        description: "You are now using DogeWallet in demo mode with sample data.",
+        description: "You are now using DogeWallet in demo mode with test user DeezNuts.",
       });
     } catch (error) {
       console.error("Error setting up demo mode:", error);
@@ -98,12 +129,45 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       localStorage.setItem('doge_test_mode', 'true');
       localStorage.setItem('doge_wallet_connection', 'test');
       
+      // Create test user profile with standard test credentials
+      const testUser = {
+        username: "DeezNuts",
+        password: "DOGECOIN", // Standard test password
+        pin: "4269",         // Standard test PIN
+        email: "deez@dogewallet.com",
+        profilePicture: null,
+        bio: "This is a test account for authentication testing. Password: DOGECOIN, PIN: 4269",
+        walletAddress: "DG2YpkgqXXXXXXXXXXXXXXXXXXXXXXX",
+        socialLinks: {
+          twitter: "dogecoin",
+          github: "dogecoin",
+          instagram: "dogecoinfoundation",
+          website: "dogecoin.com"
+        },
+        createdAt: new Date().toISOString()
+      };
+      
+      // Save to localStorage for testing
+      localStorage.setItem("doge_test_user", JSON.stringify(testUser));
+      
+      // Also add to users list if not already present
+      const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
+      if (!users.some((u: any) => u.username === testUser.username)) {
+        users.push(testUser);
+        localStorage.setItem("doge_users", JSON.stringify(users));
+      }
+      
+      // Set standard test credentials in localStorage for auth testing
+      localStorage.setItem('doge_test_username', 'DeezNuts');
+      localStorage.setItem('doge_test_password', 'DOGECOIN');
+      localStorage.setItem('doge_test_pin', '4269');
+      
       // Navigate to the test panel
       navigate("/auth-test");
       
       toast({
         title: "Test Mode Activated",
-        description: "You are now in testing mode. Use the test panel to try different states.",
+        description: "You are now in testing mode with standardized test credentials: DeezNuts/DOGECOIN/4269",
       });
     } catch (error) {
       console.error("Error entering test mode:", error);
@@ -145,7 +209,55 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
           <div className="space-y-5 py-2">
             <div className="grid gap-3">
               <Button 
-                onClick={onCreateNew}
+                onClick={() => {
+                  // Check if we're in test or demo mode
+                  const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+                  const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+                  
+                  if (isTestMode || isDemoMode) {
+                    // Create test user profile with standard test credentials
+                    const testUser = {
+                      username: "DeezNuts",
+                      password: "DOGECOIN", // Standard test password
+                      pin: "4269",         // Standard test PIN
+                      email: "deez@dogewallet.com",
+                      profilePicture: null,
+                      bio: "This is a test account for demonstration purposes. Password: DOGECOIN, PIN: 4269",
+                      walletAddress: "DG2YpkgqXXXXXXXXXXXXXXXXXXXXXXX",
+                      socialLinks: {
+                        twitter: "dogecoin",
+                        github: "dogecoin",
+                        instagram: "dogecoinfoundation",
+                        website: "dogecoin.com"
+                      },
+                      createdAt: new Date().toISOString()
+                    };
+                    
+                    // Save to localStorage
+                    localStorage.setItem("doge_current_user", JSON.stringify(testUser));
+                    
+                    // Also add to users list if not already present
+                    const users = JSON.parse(localStorage.getItem("doge_users") || "[]");
+                    if (!users.some((u: any) => u.username === testUser.username)) {
+                      users.push(testUser);
+                      localStorage.setItem("doge_users", JSON.stringify(users));
+                    }
+                    
+                    // Set user as logged in
+                    localStorage.setItem("doge_logged_in", "true");
+                    
+                    // Navigate to home
+                    navigate("/home");
+                    
+                    toast({
+                      title: "Test User Created",
+                      description: "Using test credentials: Username: DeezNuts, Password: DOGECOIN, PIN: 4269",
+                    });
+                  } else {
+                    // Regular flow - call the onCreateNew function
+                    onCreateNew();
+                  }
+                }}
                 className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6"
               >
                 Continue to App

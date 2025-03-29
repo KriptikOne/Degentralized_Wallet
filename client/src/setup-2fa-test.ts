@@ -28,6 +28,15 @@ export function setupTwoFactorTest() {
   localStorage.setItem("doge_test_auth_type", "two_factor");
   localStorage.setItem("doge_logged_in", "true");
   
+  // Set up the test profile with DeezNuts user
+  const demoProfile = {
+    username: "DeezNuts",
+    email: "test@dogewallet.com",
+    displayName: "DeezNuts",
+    avatarUrl: "/doge-avatar.png"
+  };
+  localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
+  
   // Configure security settings
   const securitySettings = {
     passwordProtection: true,

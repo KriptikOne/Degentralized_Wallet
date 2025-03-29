@@ -43,7 +43,13 @@ export function UserProfileSettings() {
   
   // Load user profile from localStorage
   useEffect(() => {
+    // Check if we're in test or demo mode
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+    
+    // Get the current user from localStorage
     const userJson = localStorage.getItem("doge_current_user");
+    
     if (userJson) {
       try {
         const user = JSON.parse(userJson);
@@ -67,6 +73,24 @@ export function UserProfileSettings() {
       } catch (e) {
         console.error("Error parsing user profile:", e);
       }
+    } else if (isTestMode || isDemoMode) {
+      // Pre-fill with test user data in test/demo mode
+      const testProfile = {
+        username: "DeezNuts",
+        email: "deez@dogewallet.com",
+        profilePicture: null,
+        bio: "This is a test account for demonstration purposes. Password: DOGECOIN, PIN: 4269",
+        walletAddress: "DG2YpkgqXXXXXXXXXXXXXXXXXXXXXXX",
+        socialLinks: {
+          twitter: "dogecoin",
+          github: "dogecoin",
+          instagram: "dogecoinfoundation",
+          website: "dogecoin.com"
+        }
+      };
+      
+      setProfile(testProfile);
+      console.log("Pre-filled with test profile data in demo/test mode");
     }
   }, []);
   

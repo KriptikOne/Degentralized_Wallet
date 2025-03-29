@@ -491,11 +491,11 @@ function App() {
       localStorage.setItem('doge_pin_verified', 'true');
       localStorage.setItem('doge_security_unlocked', 'true');
       
-      // Set dummy user profile for demo/test mode
+      // Set dummy user profile for demo/test mode with requested test credentials
       const demoProfile = {
-        username: "DogeTestUser",
+        username: "DeezNuts",
         email: "test@dogewallet.com",
-        displayName: "Doge Test",
+        displayName: "DeezNuts",
         avatarUrl: "/doge-avatar.png"
       };
       localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
@@ -565,11 +565,11 @@ function App() {
     localStorage.setItem('doge_password_verified', 'true');
     localStorage.setItem('doge_pin_verified', 'true');
     
-    // Set dummy user profile for demo mode
+    // Set dummy user profile for demo mode with consistent test credentials
     const demoProfile = {
-      username: "DogeDemoUser",
+      username: "DeezNuts", 
       email: "demo@dogewallet.com",
-      displayName: "Doge Demo",
+      displayName: "DeezNuts",
       avatarUrl: "/doge-avatar.png"
     };
     localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
