@@ -58,7 +58,7 @@ export class MemStorage implements IStorage {
       profileInfo: {
         username: "GreatApe42069",
         email: "GreatApe42069@proton.me",
-        profilePicture: "/creator-pic.jpg", // Profile picture in public directory
+        profilePicture: "/CreatorPic.jpeg", // Profile picture in public directory
         bio: "Just a Crazy Ape who loves Đogecoin",
         walletAddress: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
         socialLinks: {

@@ -5,18 +5,10 @@ import { configureSSL } from "./ssl-config";
 import path from "path";
 import fs from "fs";
 import { nanoid } from "nanoid";
-import { fileURLToPath } from "url";
-
-// ES module dirname equivalent
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-
-// Serve static files from public directory
-app.use(express.static(path.join(__dirname, '../public')));
 
 // Apply SSL and security configuration
 configureSSL(app);
