@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { 
   Camera, User, Github, Instagram, Link as LinkIcon, Save, Mail, 
-  MessageSquare, Video, X as XIcon, Send 
+  MessageSquare, Video, X as XIcon, Send, FileText, Linkedin, Plus, Trash2
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -22,15 +22,19 @@ interface UserProfile {
     twitter?: string;
     github?: string;
     instagram?: string;
-    website?: string;
+    website?: string; // Primary website
+    websites?: string[]; // Additional websites
     discord?: string;
     telegram?: string;
     email?: string;
     tiktok?: string;
+    reddit?: string;
+    linkedin?: string;
   };
 }
 
 export function UserProfileSettings() {
+  const [newWebsite, setNewWebsite] = useState<string>("");
   const [profile, setProfile] = useState<UserProfile>({
     username: "",
     email: "",
@@ -41,10 +45,13 @@ export function UserProfileSettings() {
       github: "",
       instagram: "",
       website: "",
+      websites: [],
       discord: "",
       telegram: "",
       email: "",
-      tiktok: ""
+      tiktok: "",
+      reddit: "",
+      linkedin: ""
     }
   });
   
@@ -75,10 +82,13 @@ export function UserProfileSettings() {
             github: user.socialLinks?.github || "",
             instagram: user.socialLinks?.instagram || "",
             website: user.socialLinks?.website || "",
+            websites: user.socialLinks?.websites || [],
             discord: user.socialLinks?.discord || "",
             telegram: user.socialLinks?.telegram || "",
             email: user.socialLinks?.email || "",
-            tiktok: user.socialLinks?.tiktok || ""
+            tiktok: user.socialLinks?.tiktok || "",
+            reddit: user.socialLinks?.reddit || "",
+            linkedin: user.socialLinks?.linkedin || ""
           }
         });
         
@@ -101,10 +111,13 @@ export function UserProfileSettings() {
           github: "dogecoin",
           instagram: "dogecoinfoundation",
           website: "dogecoin.com",
+          websites: ["dogeverse.dog", "doge.link"],
           discord: "dogecoin",
           telegram: "dogecoinfoundation",
           email: "contact@dogecoin.com",
-          tiktok: "dogecoinfoundation"
+          tiktok: "dogecoinfoundation",
+          reddit: "dogecoin",
+          linkedin: "dogecoincommunity"
         }
       };
       
@@ -123,10 +136,13 @@ export function UserProfileSettings() {
           github: "",
           instagram: "",
           website: "",
+          websites: [],
           discord: "",
           telegram: "",
           email: "",
-          tiktok: ""
+          tiktok: "",
+          reddit: "",
+          linkedin: ""
         }
       });
       console.log("Live mode - empty profile fields");
@@ -292,6 +308,46 @@ export function UserProfileSettings() {
       .join("")
       .toUpperCase()
       .substring(0, 2);
+  };
+  
+  // Handle adding an additional website
+  const handleAddWebsite = () => {
+    if (newWebsite && isEditing) {
+      // Basic URL validation
+      let url = newWebsite.trim();
+      if (!/^https?:\/\//i.test(url)) {
+        url = "https://" + url;
+      }
+      
+      // Update profile
+      const updatedWebsites = [...(profile.socialLinks?.websites || []), url];
+      setProfile({
+        ...profile,
+        socialLinks: {
+          ...profile.socialLinks,
+          websites: updatedWebsites
+        }
+      });
+      
+      // Clear input
+      setNewWebsite("");
+    }
+  };
+  
+  // Handle removing a website from the list
+  const handleRemoveWebsite = (index: number) => {
+    if (isEditing) {
+      const updatedWebsites = [...(profile.socialLinks?.websites || [])];
+      updatedWebsites.splice(index, 1);
+      
+      setProfile({
+        ...profile,
+        socialLinks: {
+          ...profile.socialLinks,
+          websites: updatedWebsites
+        }
+      });
+    }
   };
   
   return (
@@ -555,6 +611,93 @@ export function UserProfileSettings() {
                     className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
                     placeholder="https://example.com"
                   />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-reddit" className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-orange-500" />
+                    Reddit
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-reddit"
+                      name="social-reddit"
+                      value={profile.socialLinks?.reddit || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed pl-8" : "pl-8"}
+                      placeholder="username"
+                    />
+                    <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">u/</span>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-linkedin" className="flex items-center gap-2">
+                    <Linkedin className="h-4 w-4 text-blue-600" />
+                    LinkedIn
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="social-linkedin"
+                      name="social-linkedin"
+                      value={profile.socialLinks?.linkedin || ""}
+                      onChange={handleInputChange}
+                      disabled={!isEditing}
+                      className={!isEditing ? "bg-muted cursor-not-allowed" : ""}
+                      placeholder="username or full LinkedIn URL"
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="social-websites" className="flex items-center gap-2">
+                    <LinkIcon className="h-4 w-4 text-purple-500" />
+                    Additional Websites
+                  </Label>
+                  
+                  {profile.socialLinks?.websites && profile.socialLinks.websites.length > 0 && (
+                    <div className="space-y-2 mb-2">
+                      {profile.socialLinks.websites.map((site, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <div className="flex-1 p-2 bg-muted rounded text-sm font-mono overflow-hidden text-ellipsis">
+                            {site}
+                          </div>
+                          {isEditing && (
+                            <Button 
+                              type="button" 
+                              size="icon" 
+                              variant="ghost" 
+                              className="h-8 w-8 text-red-500 hover:text-red-700"
+                              onClick={() => handleRemoveWebsite(index)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  
+                  {isEditing && (
+                    <div className="flex gap-2">
+                      <Input
+                        value={newWebsite}
+                        onChange={(e) => setNewWebsite(e.target.value)}
+                        placeholder="Enter website URL"
+                        className="flex-1"
+                      />
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={handleAddWebsite}
+                        disabled={!newWebsite.trim()}
+                      >
+                        <Plus className="h-4 w-4 mr-1" />
+                        Add
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 
                 <div className="space-y-2">
