@@ -251,12 +251,10 @@ export function startTransactionMonitoring(
     
     // Simulate new incoming notifications
     if (isDemoMode) {
-      // Generate notifications at a much slower pace in demo mode (20% chance = 1 in 5)
-      // With 60 second interval, this means roughly one notification every 5 minutes on average
-      if (Math.random() > 0.8) {
-        // Only generate one notification at a time
-        simulateTransactionConfirmation(addNotification);
-      }
+      // Generate notifications approximately once per minute in demo mode (100% chance)
+      // With 60 second interval, this means one notification every minute
+      // Only generate one notification at a time
+      simulateTransactionConfirmation(addNotification);
     } else {
       // Very rare simulation in test mode (10% chance)
       if (Math.random() > 0.9) {
