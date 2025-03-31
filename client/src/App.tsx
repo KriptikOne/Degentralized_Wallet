@@ -12,7 +12,7 @@ import { rateService } from "@/lib/rate-service";
 import { secureStorage } from "@/lib/secure-storage";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import { LoginScreen } from "@/components/LoginScreen";
-import ResetAuthState from "./components/ResetAuthState";
+// ResetAuthState component removed
 import LandingPage from "@/components/LandingPage";
 import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
 import NotFound from "@/pages/not-found";
@@ -628,7 +628,7 @@ function App() {
         <NotificationsProvider>
           <WalletProvider>
             <Favicon />
-            <ResetAuthState />
+            {/* Reset Auth State component removed for production */}
             {/* Authentication flow conditional rendering */}
             {(() => {
               // Add logging to help debug authentication flow
@@ -657,9 +657,10 @@ function App() {
                 if (testModeDisabled) {
                   console.log("DEBUG: Test mode disabled, showing regular login screen");
                   return (
-                    <LoginScreen 
+                    <LandingPage 
                       onLogin={handleLogin}
-                      initialTab="login"
+                      onCreateNew={handleCreateNew}
+                      onEnableDemo={handleEnableDemo}
                     />
                   );
                 }
@@ -714,12 +715,13 @@ function App() {
                   );
                 }
                 
-                console.log("Auth Debug - Rendering: Login Screen");
-                // Has wallets but not logged in - show login screen
+                console.log("Auth Debug - Rendering: Landing Page Instead of Login Screen");
+                // Has wallets but not logged in - show landing page instead of login screen
                 return (
-                  <LoginScreen 
+                  <LandingPage 
                     onLogin={handleLogin}
-                    initialTab="login"
+                    onCreateNew={handleCreateNew}
+                    onEnableDemo={handleEnableDemo}
                   />
                 );
               } else if (!isAuthenticated && requiresAuth) {
@@ -864,11 +866,11 @@ function App() {
                     // Set PIN as verified since we're testing password only
                     localStorage.setItem('doge_pin_verified', 'true');
                     
-                    // Use LoginScreen component instead of PasswordProtectionScreen for password test
+                    // Use PasswordProtectionScreen instead of LoginScreen for password test
                     return (
-                      <LoginScreen 
-                        onLogin={handleUnlock}
-                        testMode={true}
+                      <PasswordProtectionScreen 
+                        onUnlock={handleUnlock}
+                        reason="password_test"
                       />
                     );
                   }
