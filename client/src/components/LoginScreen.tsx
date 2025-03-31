@@ -680,6 +680,35 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
                 localStorage.setItem("doge_demo_mode", "true");
                 localStorage.setItem("doge_wallet_connection", "demo");
                 
+                // CRITICAL: Check security settings to maintain auth type consistency
+                try {
+                  const securitySettingsStr = localStorage.getItem("doge_security_settings");
+                  if (securitySettingsStr) {
+                    const settings = JSON.parse(securitySettingsStr);
+                    const passwordEnabled = !!settings.passwordEnabled || !!settings.passwordProtection;
+                    const pinEnabled = !!settings.pinEnabled || !!settings.pinProtection;
+                    
+                    // Set appropriate auth type based on enabled authentication methods
+                    if (passwordEnabled && pinEnabled) {
+                      localStorage.setItem("doge_test_auth_type", "two_factor");
+                      console.log("Demo mode: Using two-factor auth type");
+                    } else if (passwordEnabled && !pinEnabled) {
+                      localStorage.setItem("doge_test_auth_type", "password");
+                      console.log("Demo mode: Using password-only auth type");
+                    } else if (!passwordEnabled && pinEnabled) {
+                      localStorage.setItem("doge_test_auth_type", "pin");
+                      console.log("Demo mode: Using PIN-only auth type");
+                    }
+                    
+                    // Pre-verify both factors in demo mode
+                    localStorage.setItem("doge_password_verified", "true");
+                    localStorage.setItem("doge_pin_verified", "true");
+                    localStorage.setItem("doge_security_unlocked", "true");
+                  }
+                } catch (error) {
+                  console.error("Error checking security settings:", error);
+                }
+                
                 // Set up demo wallet with sample address
                 const demoWallet = {
                   id: 1,

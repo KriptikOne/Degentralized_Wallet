@@ -207,6 +207,8 @@ function App() {
         // Set the appropriate auth type in live mode
         if (passwordEnabled && pinEnabled && twoFactorEnabled) {
           console.log("Live mode: Setting auth type to two_factor");
+          
+          // CRITICAL: Set auth type for live mode that matches auth-test mode for two-factor
           localStorage.setItem("doge_test_auth_type", "two_factor");
         } else if (passwordEnabled && !pinEnabled) {
           console.log("Live mode: Setting auth type to password");
