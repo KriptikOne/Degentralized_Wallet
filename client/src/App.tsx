@@ -34,6 +34,7 @@ import Send from "./pages/send";
 import Receive from "./pages/receive";
 import LoadingDemo from "./pages/loading-demo";
 import RateTest from "./pages/rate-test";
+import AuthTest from "./pages/auth-test";
 import ViewProfile from "./pages/view-profile";
 import { DogeGuide } from "@/components/DogeGuide";
 import Favicon from "@/components/Favicon";
@@ -78,6 +79,7 @@ function Router() {
             <Route path="/receive" component={Receive} />
             <Route path="/loading-demo" component={LoadingDemo} />
             <Route path="/rate-test" component={RateTest} />
+            <Route path="/auth-test" component={AuthTest} />
             <Route path="/profile" component={ViewProfile} />
             <Route component={NotFound} />
           </Switch>
@@ -437,9 +439,12 @@ function App() {
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    // We don't want to redirect to auth-test page anymore
-    // This was causing improper redirection after logout
-    // Instead, redirect to home page for all cases
+    // For all auth tests, redirect to auth-test page
+    if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
+      console.log(`DEBUG: Test auth completed for ${testAuthType}, redirecting to auth-test page`);
+      navigate("/auth-test");
+      return;
+    }
     
     // For normal usage, check if we need to navigate to a specific page after login
     const redirectPath = localStorage.getItem('redirect_after_login') || '/';
