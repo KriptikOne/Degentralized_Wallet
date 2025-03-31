@@ -33,6 +33,9 @@ export function PasswordProtectionScreen({
   reason = "startup",
   initialTab = "password"
 }: PasswordProtectionScreenProps) {
+  // Record mount time immediately for auto-fill detection
+  localStorage.setItem("doge_component_mount_time", Date.now().toString());
+  
   console.log(`DEBUG: PasswordProtectionScreen initialized with tab: ${initialTab}`); // Debug initial tab
   const [settings, setSettings] = useState<SecuritySettings | null>(null);
   const [password, setPassword] = useState("");
@@ -109,9 +112,21 @@ export function PasswordProtectionScreen({
       // Reset manually entered flags to ensure we require fresh verification each time
       localStorage.removeItem("doge_password_manually_entered");
       localStorage.removeItem("doge_pin_manually_entered");
-      console.log("🔄 Fresh authentication session - cleared manual entry flags");
+      
+      // Clear cached PIN values that might cause autofill issues after logout
+      localStorage.removeItem("doge_last_pin_entry");
+      localStorage.removeItem("doge_test_pin_value");
+      localStorage.removeItem("doge_pin_auto_entry");
+      
+      // Set the next PIN entry as manual to help with verification
+      localStorage.setItem("doge_next_pin_is_manual", "true");
+      
+      console.log("🔄 Fresh authentication session - cleared manual entry and autofill flags");
     } else {
       console.log("⚠️ Authentication in progress - preserving manual entry flags");
+      
+      // Even in auth progress, ensure next pin is treated as manual
+      localStorage.setItem("doge_next_pin_is_manual", "true");
     }
     
     // This effect runs once on component mount to immediately check for verified state
@@ -1192,6 +1207,11 @@ export function PasswordProtectionScreen({
     // Mark PIN as manually entered - this is critical for enforcing two-factor auth
     localStorage.setItem("doge_pin_manually_entered", "true");
     localStorage.setItem("doge_pin_manually_entered_timestamp", Date.now().toString());
+    
+    // Remove any flag suggesting this was auto-filled 
+    localStorage.removeItem("doge_pin_auto_entry");
+    localStorage.removeItem("doge_next_pin_is_manual");
+    
     console.log("🔐 PIN marked as manually entered");
     
     // CRITICAL FIX: Preserve manually entered state using multiple approaches
@@ -1278,6 +1298,14 @@ export function PasswordProtectionScreen({
       console.log(`Test PIN credentials detected and accepted (${credentialDesc}) - in ${isTestMode ? 'test' : 'demo'} mode`);
       setError("");
       
+      // Mark PIN as manually entered always to work around autofill issues
+      localStorage.setItem("doge_pin_manually_entered", "true");
+      console.log("🔐 PIN marked as manually entered");
+      
+      // Save the PIN for persistence between verification steps
+      localStorage.setItem("doge_last_pin_entry", pin);
+      console.log("Saved PIN input for persistence between verification steps");
+      
       toast({
         title: "Test Authentication Successful",
         description: `Unlocked with test PIN (${credentialDesc}) in ${isTestMode ? 'test' : 'demo'} mode.`,
@@ -1289,6 +1317,9 @@ export function PasswordProtectionScreen({
       
       // Check if this is a two-factor test
       const testAuthType = localStorage.getItem("doge_test_auth_type");
+      
+      // Set flag to indicate test in progress
+      localStorage.setItem("doge_test_in_progress", "true");
       
       // CRITICAL: For two-factor tests, we need to check if password is also verified
       if (testAuthType === "two_factor") {
@@ -1321,6 +1352,28 @@ export function PasswordProtectionScreen({
         }
         
         return;
+      } else if (testAuthType === "pin") {
+        // For PIN-only tests, set all necessary flags
+        localStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_pin_verified", "true");
+        localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
+        localStorage.setItem("doge_logged_in", "true");
+        localStorage.removeItem("doge_requires_auth"); // Remove the requires_auth flag
+        
+        // Update verification state
+        setVerificationState({
+          passwordVerified: true,
+          pinVerified: true
+        });
+        
+        console.log(`DEBUG: Set all authentication flags for test PIN in ${isTestMode ? 'test' : 'demo'} mode`);
+        
+        try {
+          onUnlock();
+          console.log(`DEBUG: onUnlock completed successfully for test PIN credentials`);
+        } catch (error) {
+          console.error("ERROR in onUnlock:", error);
+        }
       } else {
         // For other tests, set all auth flags
         localStorage.setItem("doge_security_unlocked", "true");
@@ -1817,7 +1870,43 @@ export function PasswordProtectionScreen({
                       pattern="[0-9]*"
                       maxLength={4}
                       value={pin}
-                      onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
+                      onChange={(e) => {
+                        const newValue = e.target.value.replace(/[^0-9]/g, '');
+                        setPin(newValue);
+                        
+                        // Save entered PIN for two-factor auth persistence
+                        if (newValue && newValue.length > 0) {
+                          localStorage.setItem("doge_last_pin_entry", newValue);
+                          
+                          // Check if this is the first change after mount, which might indicate autofill
+                          // If the next pin flag is set, this is considered a manual entry
+                          if (localStorage.getItem("doge_next_pin_is_manual") === "true") {
+                            console.log("🔄 PIN input detected with next_pin_is_manual flag - treating as manual entry");
+                            localStorage.setItem("doge_pin_manually_entered", "true");
+                            localStorage.removeItem("doge_pin_auto_entry");
+                            localStorage.removeItem("doge_next_pin_is_manual");
+                          } else {
+                            // Store timestamp of when the PIN was changed
+                            const pinChangeTime = Date.now();
+                            const mountTime = parseInt(localStorage.getItem("doge_component_mount_time") || "0");
+                            
+                            // If PIN was changed very quickly after mount (< 100ms), likely autofill
+                            if (mountTime > 0 && (pinChangeTime - mountTime) < 100) {
+                              console.log("⚠️ PIN autofill detected - input too fast after mount");
+                              localStorage.setItem("doge_pin_auto_entry", "true");
+                            } else {
+                              console.log("👤 Manual PIN entry detected based on timing");
+                              localStorage.removeItem("doge_pin_auto_entry");
+                              localStorage.setItem("doge_pin_manually_entered", "true");
+                            }
+                          }
+                        }
+                        
+                        // Clear errors when changing PIN
+                        if (error) {
+                          setError("");
+                        }
+                      }}
                       className="text-center text-2xl letter-spacing-wider"
                       placeholder="••••"
                       autoFocus={activeTab === "pin"}

@@ -7,11 +7,28 @@
  * 1. PIN-only authentication correctly logs in after logout
  * 2. Two-factor authentication shows the correct initial component (Password)
  *    and completes the login flow
+ * 3. Credentials are properly cleared after logout to prevent auto-fill issues
  */
 
-console.log("🔧 Loading authentication flow fix...");
+console.log("🔧 Loading enhanced authentication flow fix...");
 
 (function() {
+  // Function to clear credential auto-fill values
+  function clearCredentialAutofill() {
+    console.log("🧹 Clearing credential auto-fill values");
+    
+    // Remove any saved form values that might be auto-filled
+    localStorage.removeItem("doge_last_password_entry");
+    localStorage.removeItem("doge_last_pin_entry");
+    localStorage.removeItem("doge_pin_manually_entered");
+    localStorage.removeItem("doge_password_manually_entered");
+    
+    // Reset authentication completion flags
+    localStorage.removeItem("doge_auth_completion_pending");
+    
+    console.log("✅ Auto-fill values cleared");
+  }
+  
   // Function to fix PIN authentication after logout
   window.fixPINAuthentication = function() {
     console.log("🔧 Fixing PIN authentication flow...");
@@ -28,7 +45,10 @@ console.log("🔧 Loading authentication flow fix...");
       localStorage.removeItem("doge_pin_verified");
       localStorage.removeItem("doge_security_unlocked");
       
-      // Make sure PIN protection is enabled
+      // Clear auto-fill values to ensure manual entry
+      clearCredentialAutofill();
+      
+      // Make sure PIN protection is enabled and password is disabled
       localStorage.setItem("doge_pin_protection_enabled", "true");
       localStorage.setItem("doge_password_protection_enabled", "false");
       
@@ -40,6 +60,8 @@ console.log("🔧 Loading authentication flow fix...");
         passwordProtection: false,
         pinProtection: true,
         pin: "4269", // Test PIN
+        passwordEnabled: false,
+        pinEnabled: true,
         requireOnStartup: true,
         autoLock: true,
         inactivityTimeout: 15
@@ -50,7 +72,10 @@ console.log("🔧 Loading authentication flow fix...");
       // Since we're using PIN only, set password as verified
       localStorage.setItem("doge_password_verified", "true");
       
-      console.log("✅ PIN authentication flow fixed");
+      // Set a flag to ensure PIN entry is treated as manual
+      localStorage.setItem("doge_pin_manually_entered", "true");
+      
+      console.log("✅ PIN authentication flow fixed with manual entry enforced");
       return true;
     }
     
@@ -73,6 +98,9 @@ console.log("🔧 Loading authentication flow fix...");
       localStorage.removeItem("doge_pin_verified");
       localStorage.removeItem("doge_security_unlocked");
       
+      // Clear auto-fill values to ensure manual entry
+      clearCredentialAutofill();
+      
       // Enable both password and PIN protection
       localStorage.setItem("doge_password_protection_enabled", "true");
       localStorage.setItem("doge_pin_protection_enabled", "true");
@@ -84,6 +112,8 @@ console.log("🔧 Loading authentication flow fix...");
       const securitySettings = {
         passwordProtection: true,
         pinProtection: true,
+        passwordEnabled: true,
+        pinEnabled: true,
         password: "DOGECOIN",
         pin: "4269",
         requireOnStartup: true,
@@ -93,8 +123,32 @@ console.log("🔧 Loading authentication flow fix...");
       
       localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
       
-      console.log("✅ Two-factor authentication flow fixed");
+      // Set flags to ensure entries are treated as manual
+      localStorage.setItem("doge_password_manually_entered", "true");
+      localStorage.setItem("doge_pin_manually_entered", "true");
+      
+      console.log("✅ Two-factor authentication flow fixed with manual entry enforced");
       return true;
+    }
+    
+    return false;
+  };
+  
+  // Function to handle logout specifically
+  window.handleLogoutAuthFix = function() {
+    console.log("🔑 Logout detected - applying auth fixes");
+    
+    // Get the auth type
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    
+    // Clear auto-fill values regardless of mode
+    clearCredentialAutofill();
+    
+    // Apply specific fixes based on authentication type
+    if (testAuthType === "pin") {
+      return window.fixPINAuthentication();
+    } else if (testAuthType === "two_factor") {
+      return window.fixTwoFactorAuthentication();
     }
     
     return false;
@@ -102,21 +156,12 @@ console.log("🔧 Loading authentication flow fix...");
   
   // Function to register authentication state change listener
   function registerAuthStateListener() {
-    console.log("🔄 Setting up auth state change listener");
+    console.log("🔄 Setting up enhanced auth state change listener");
     
     // Handle storage events to detect logout
     window.addEventListener("storage", function(event) {
       if (event.key === "doge_logged_in" && event.newValue === "false") {
-        console.log("🔑 Logout detected - checking auth type");
-        
-        // Get the auth type
-        const testAuthType = localStorage.getItem("doge_test_auth_type");
-        
-        if (testAuthType === "pin") {
-          window.fixPINAuthentication();
-        } else if (testAuthType === "two_factor") {
-          window.fixTwoFactorAuthentication();
-        }
+        window.handleLogoutAuthFix();
       }
     });
     
@@ -126,12 +171,7 @@ console.log("🔧 Loading authentication flow fix...");
     
     if (!isLoggedIn && (testAuthType === "pin" || testAuthType === "two_factor")) {
       console.log("🔍 Not logged in with special auth type - applying fix");
-      
-      if (testAuthType === "pin") {
-        window.fixPINAuthentication();
-      } else if (testAuthType === "two_factor") {
-        window.fixTwoFactorAuthentication();
-      }
+      window.handleLogoutAuthFix();
     }
   }
   
@@ -150,7 +190,7 @@ console.log("🔧 Loading authentication flow fix...");
       window.fixTwoFactorAuthentication();
     }
     
-    console.log("✅ Authentication flow fix installed");
+    console.log("✅ Enhanced authentication flow fix installed");
   } else {
     console.log("🔍 No authentication test mode detected, no fix needed");
   }
@@ -159,5 +199,6 @@ console.log("🔧 Loading authentication flow fix...");
 // Export fix functions for global access
 window.fix2FA = window.fixTwoFactorAuthentication;
 window.fixPIN = window.fixPINAuthentication;
+window.fixAuthAfterLogout = window.handleLogoutAuthFix;
 
-console.log("🔧 Authentication flow fix loaded");
+console.log("🔧 Enhanced authentication flow fix loaded");

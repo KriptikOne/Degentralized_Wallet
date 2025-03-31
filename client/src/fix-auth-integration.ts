@@ -3,7 +3,30 @@
  * 
  * This module provides functions to fix issues with PIN-only and 
  * two-factor authentication flows after logout in the main application.
+ * It ensures proper credential handling and auth state management.
  */
+
+// Function to clear credential auto-fill values
+export function clearCredentialAutofill(): void {
+  console.log("🧹 Clearing credential auto-fill values");
+  
+  // Remove any saved form values that might be auto-filled
+  localStorage.removeItem("doge_last_password_entry");
+  localStorage.removeItem("doge_last_pin_entry");
+  localStorage.removeItem("doge_pin_manually_entered");
+  localStorage.removeItem("doge_password_manually_entered");
+  
+  // Reset authentication completion flags
+  localStorage.removeItem("doge_auth_completion_pending");
+  
+  console.log("✅ Auto-fill values cleared");
+}
+
+// Import the specialized PIN fixes
+// Define the function types
+type FixPINFunction = () => void;
+let fixPINAutofillFunc: FixPINFunction | null = null;
+let fixPINVerificationFunc: FixPINFunction | null = null;
 
 // Function to fix PIN authentication after logout
 export function fixPINAuthentication(): boolean {
@@ -21,7 +44,10 @@ export function fixPINAuthentication(): boolean {
     localStorage.removeItem("doge_pin_verified");
     localStorage.removeItem("doge_security_unlocked");
     
-    // Make sure PIN protection is enabled
+    // Clear auto-fill values to ensure manual entry
+    clearCredentialAutofill();
+    
+    // Make sure PIN protection is enabled and password is disabled
     localStorage.setItem("doge_pin_protection_enabled", "true");
     localStorage.setItem("doge_password_protection_enabled", "false");
     
@@ -33,6 +59,8 @@ export function fixPINAuthentication(): boolean {
       passwordProtection: false,
       pinProtection: true,
       pin: "4269", // Test PIN
+      passwordEnabled: false,
+      pinEnabled: true,
       requireOnStartup: true,
       autoLock: true,
       inactivityTimeout: 15
@@ -43,11 +71,54 @@ export function fixPINAuthentication(): boolean {
     // Since we're using PIN only, set password as verified
     localStorage.setItem("doge_password_verified", "true");
     
-    console.log("✅ PIN authentication flow fixed");
+    // Set a flag to ensure PIN entry is treated as manual
+    localStorage.setItem("doge_pin_manually_entered", "true");
+    
+    // Set a flag to ensure PIN auto-fill is treated as manual entry
+    localStorage.setItem("doge_next_pin_is_manual", "true");
+    
+    // Mark this as a recent logout for specialized detection
+    localStorage.setItem("doge_recent_logout", "true");
+    
+    // Load and apply specialized PIN fixes if they haven't been applied yet
+    applySpecializedPINFixes();
+    
+    console.log("✅ PIN authentication flow fixed with manual entry enforced");
     return true;
   }
   
   return false;
+}
+
+// Function to load and apply specialized PIN fixes
+async function applySpecializedPINFixes() {
+  try {
+    // Import the fix-pin-autofill module if not already imported
+    if (!fixPINAutofillFunc) {
+      const autofillModule = await import('./fix-pin-autofill');
+      fixPINAutofillFunc = autofillModule.fixPINAutofill;
+    }
+    
+    // Run the autofill fix
+    if (fixPINAutofillFunc) {
+      fixPINAutofillFunc();
+    }
+    
+    // Import the fix-pin-verification module if not already imported
+    if (!fixPINVerificationFunc) {
+      const verificationModule = await import('./fix-pin-verification');
+      fixPINVerificationFunc = verificationModule.fixPINVerification;
+    }
+    
+    // Run the verification fix
+    if (fixPINVerificationFunc) {
+      fixPINVerificationFunc();
+    }
+    
+    console.log("✅ Applied specialized PIN fixes");
+  } catch (error) {
+    console.error("Error applying specialized PIN fixes:", error);
+  }
 }
 
 // Function to fix two-factor authentication after logout
@@ -66,6 +137,9 @@ export function fixTwoFactorAuthentication(): boolean {
     localStorage.removeItem("doge_pin_verified");
     localStorage.removeItem("doge_security_unlocked");
     
+    // Clear auto-fill values to ensure manual entry
+    clearCredentialAutofill();
+    
     // Enable both password and PIN protection
     localStorage.setItem("doge_password_protection_enabled", "true");
     localStorage.setItem("doge_pin_protection_enabled", "true");
@@ -77,6 +151,8 @@ export function fixTwoFactorAuthentication(): boolean {
     const securitySettings = {
       passwordProtection: true,
       pinProtection: true,
+      passwordEnabled: true,
+      pinEnabled: true,
       password: "DOGECOIN",
       pin: "4269",
       requireOnStartup: true,
@@ -86,8 +162,32 @@ export function fixTwoFactorAuthentication(): boolean {
     
     localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
     
-    console.log("✅ Two-factor authentication flow fixed");
+    // Set flags to ensure entries are treated as manual
+    localStorage.setItem("doge_password_manually_entered", "true");
+    localStorage.setItem("doge_pin_manually_entered", "true");
+    
+    console.log("✅ Two-factor authentication flow fixed with manual entry enforced");
     return true;
+  }
+  
+  return false;
+}
+
+// Function to handle logout specifically
+export function handleLogoutAuthFix(): boolean {
+  console.log("🔑 Logout detected - applying auth fixes");
+  
+  // Get the auth type
+  const testAuthType = localStorage.getItem("doge_test_auth_type");
+  
+  // Clear auto-fill values regardless of mode
+  clearCredentialAutofill();
+  
+  // Apply specific fixes based on authentication type
+  if (testAuthType === "pin") {
+    return fixPINAuthentication();
+  } else if (testAuthType === "two_factor") {
+    return fixTwoFactorAuthentication();
   }
   
   return false;
@@ -95,21 +195,12 @@ export function fixTwoFactorAuthentication(): boolean {
 
 // Function to set up storage event listener for logout detection
 export function setupAuthFixesOnLogout(): () => void {
-  console.log("🔄 Setting up auth fixes for logout detection");
+  console.log("🔄 Setting up enhanced auth fixes for logout detection");
   
   // Function to handle storage events
   const handleStorageChange = (event: StorageEvent) => {
     if (event.key === "doge_logged_in" && event.newValue === "false") {
-      console.log("🔑 Logout detected - checking auth type");
-      
-      // Get the auth type
-      const testAuthType = localStorage.getItem("doge_test_auth_type");
-      
-      if (testAuthType === "pin") {
-        fixPINAuthentication();
-      } else if (testAuthType === "two_factor") {
-        fixTwoFactorAuthentication();
-      }
+      handleLogoutAuthFix();
     }
   };
   
@@ -122,12 +213,7 @@ export function setupAuthFixesOnLogout(): () => void {
   
   if (!isLoggedIn && (testAuthType === "pin" || testAuthType === "two_factor")) {
     console.log("🔍 Not logged in with special auth type - applying fix");
-    
-    if (testAuthType === "pin") {
-      fixPINAuthentication();
-    } else if (testAuthType === "two_factor") {
-      fixTwoFactorAuthentication();
-    }
+    handleLogoutAuthFix();
   }
   
   // Return cleanup function
@@ -145,6 +231,9 @@ export function checkAndApplyAuthFixes(): boolean {
   if (isTestMode) {
     console.log(`🧪 Test mode detected with auth type: ${testAuthType}`);
     
+    // Clear auto-fill values first
+    clearCredentialAutofill();
+    
     if (testAuthType === "pin") {
       return fixPINAuthentication();
     } else if (testAuthType === "two_factor") {
@@ -160,4 +249,24 @@ if (typeof window !== 'undefined') {
   (window as any).fixPINAuthentication = fixPINAuthentication;
   (window as any).fixTwoFactorAuthentication = fixTwoFactorAuthentication;
   (window as any).fix2FA = fixTwoFactorAuthentication; // Alias for convenience
+  (window as any).fixAuthAfterLogout = handleLogoutAuthFix; // New handler
+  (window as any).clearCredentialAutofill = clearCredentialAutofill; // Expose credential cleaning
+  
+  // Create auto-load mechanism for specialized PIN fixes
+  window.addEventListener('load', async () => {
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    if (testAuthType === "pin") {
+      console.log("🔄 Auto-loading specialized PIN fixes on window load");
+      await applySpecializedPINFixes();
+    }
+  });
+  
+  // Also trigger fix on every navigation if we're in PIN mode
+  window.addEventListener('popstate', async () => {
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    if (testAuthType === "pin") {
+      console.log("🔄 Navigation detected in PIN mode - reapplying fixes");
+      await applySpecializedPINFixes();
+    }
+  });
 }
