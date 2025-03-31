@@ -1795,43 +1795,6 @@ export function PasswordProtectionScreen({
               <TabsList className="grid grid-cols-2 mb-4 transition-all duration-300 shadow-md hover:shadow-lg rounded-xl overflow-hidden">
                 {/* Only render password tab if not in PIN-only test mode */}
                 {(() => {
-                  // CRITICAL FIX: Check if this is a fresh two-factor auth session after logout
-                  const isFresh2FASession = localStorage.getItem("doge_fresh_2fa_session") === "true";
-                  const isForceTabCombo = localStorage.getItem("doge_force_tab_combo") === "true";
-                  
-                  // If this is a fresh 2FA session after logout OR force_tab_combo is set, 
-                  // we should show the combined tab by hiding the tab list
-                  if ((activeTab === "both" && (isFresh2FASession || isForceTabCombo)) || 
-                       localStorage.getItem("doge_prevent_tab_switching") === "true") {
-                    console.log("🔒 POST-LOGOUT TWO-FACTOR: Hiding tabs list for combined screen");
-                    return (
-                      <>
-                        {/* Hidden TabsTriggers that don't render visibly but keep the tab structure */}
-                        <TabsTrigger 
-                          value="password" 
-                          className="hidden"
-                          disabled={true}
-                        >
-                          Password {verificationState.passwordVerified && "✓"}
-                        </TabsTrigger>
-                        <TabsTrigger 
-                          value="pin" 
-                          className="hidden"
-                          disabled={true}
-                        >
-                          PIN {verificationState.pinVerified && "✓"}
-                        </TabsTrigger>
-                        <TabsTrigger 
-                          value="both" 
-                          className="hidden"
-                          disabled={true}
-                        >
-                          Password & PIN
-                        </TabsTrigger>
-                      </>
-                    );
-                  }
-                  
                   // Check for PIN test mode from multiple sources
                   const searchParams = new URLSearchParams(window.location.search);
                   const isPinTest = searchParams.has('pin_test') || 
