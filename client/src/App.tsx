@@ -391,8 +391,19 @@ function App() {
     // Listen for logout events
     const handleLogout = (e: StorageEvent) => {
       if (e.key === "doge_logged_in" && e.newValue === "false") {
+        console.log("🔑 Logout detected in App component");
         setIsLoggedIn(false);
         setIsAuthenticated(false);
+        
+        // Check if user was in two-factor authentication mode
+        const testAuthType = localStorage.getItem("doge_test_auth_type");
+        if (testAuthType === "two_factor") {
+          console.log("🔒 Two-factor authentication detected during logout");
+          // Set flag to show login screen after logout
+          localStorage.setItem("doge_show_login_after_logout", "true");
+          // Make sure requires auth is set
+          localStorage.setItem("doge_requires_auth", "true");
+        }
       }
     };
     
@@ -808,6 +819,23 @@ function App() {
                     // Clear verification flags for fresh two-factor test
                     localStorage.removeItem('doge_password_verified');
                     localStorage.removeItem('doge_pin_verified');
+                    
+                    // IMPORTANT: Check for the special flag that indicates we need to show login after logout
+                    const showLoginAfterLogout = localStorage.getItem('doge_show_login_after_logout') === 'true';
+                    
+                    if (showLoginAfterLogout) {
+                      console.log("⚠️ CRITICAL: Show login after logout flag detected - rendering password protection screen");
+                      // Clear the flag to avoid getting stuck in a loop
+                      localStorage.removeItem('doge_show_login_after_logout');
+                      
+                      return (
+                        <PasswordProtectionScreen 
+                          onUnlock={handleUnlock}
+                          reason="two_factor_test"
+                          initialTab="password"
+                        />
+                      );
+                    }
                     
                     // Directly render the password protection screen for two-factor test
                     return (
