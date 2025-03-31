@@ -14,7 +14,6 @@ import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen"
 import { LoginScreen } from "@/components/LoginScreen";
 import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
-import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
@@ -207,8 +206,6 @@ function App() {
         // Set the appropriate auth type in live mode
         if (passwordEnabled && pinEnabled && twoFactorEnabled) {
           console.log("Live mode: Setting auth type to two_factor");
-          
-          // CRITICAL: Set auth type for live mode that matches auth-test mode for two-factor
           localStorage.setItem("doge_test_auth_type", "two_factor");
         } else if (passwordEnabled && !pinEnabled) {
           console.log("Live mode: Setting auth type to password");
@@ -400,18 +397,10 @@ function App() {
     
     window.addEventListener("storage", handleLogout);
     
-    // Apply authentication fixes for PIN and two-factor authentication
-    // This will handle cases where authentication state needs to be corrected after logout
-    const authFixesCleanup = setupAuthFixesOnLogout();
-    
-    // Initial check for any needed fixes
-    checkAndApplyAuthFixes();
-    
     // Clean up on unmount
     return () => {
       rateService.cleanup();
       if (autoLockCleanup) autoLockCleanup();
-      if (authFixesCleanup) authFixesCleanup();
       window.removeEventListener("storage", handleLogout);
     };
   }, [isLoggedIn, isAuthenticated, requiresAuth]);
