@@ -14,7 +14,7 @@ import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen"
 import { LoginScreen } from "@/components/LoginScreen";
 import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
-import { setupAuthFixesOnLogout, checkAndApplyAuthFixes, shouldBypassAuthForPage } from "./fix-auth-integration";
+import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
@@ -51,19 +51,7 @@ import SignupPage from "./pages/SignupPage";
 
 function Router() {
   const [showGuide, setShowGuide] = useState(false);
-  const [location, navigate] = useLocation();
-  
-  // Special case for auth-test page - bypass authentication immediately
-  useEffect(() => {
-    if (location === '/auth-test') {
-      // Mark as authenticated to avoid login screen
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_logged_in", "true");
-      localStorage.setItem("doge_password_verified", "true");
-      localStorage.setItem("doge_pin_verified", "true");
-      console.log("🔄 Bypassing authentication for auth-test page (in Router)");
-    }
-  }, [location]);
+  const [_, navigate] = useLocation();
   
   return (
     <div className="min-h-screen bg-background">
@@ -113,7 +101,7 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [requiresAuth, setRequiresAuth] = useState(false);
-  const [location, navigate] = useLocation();
+  const [_, navigate] = useLocation();
   const { toast } = useToast();
   
   // First check if user is logged in
@@ -129,13 +117,6 @@ function App() {
   
   // Then check if authentication is required based on security settings
   useEffect(() => {
-    // Check if we're on a page that should bypass authentication
-    if (shouldBypassAuthForPage(location)) {
-      setIsAuthenticated(true);
-      setRequiresAuth(false);
-      return; // Skip authentication checks for auth-test page
-    }
-    
     if (!isLoggedIn) {
       return; // Don't check auth requirements if not logged in
     }
@@ -258,7 +239,7 @@ function App() {
       setIsAuthenticated(true);
       localStorage.setItem("doge_security_unlocked", "true");
     }
-  }, [isLoggedIn, location]);
+  }, [isLoggedIn]);
 
   // Initialize rate service and apply custom cursor when the app loads
   useEffect(() => {
