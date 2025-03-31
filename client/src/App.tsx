@@ -12,7 +12,7 @@ import { rateService } from "@/lib/rate-service";
 import { secureStorage } from "@/lib/secure-storage";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import { LoginScreen } from "@/components/LoginScreen";
-// ResetAuthState component removed
+import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
 import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
 import NotFound from "@/pages/not-found";
@@ -628,7 +628,7 @@ function App() {
         <NotificationsProvider>
           <WalletProvider>
             <Favicon />
-            {/* Reset Auth State component removed for production */}
+            <ResetAuthState />
             {/* Authentication flow conditional rendering */}
             {(() => {
               // Add logging to help debug authentication flow
