@@ -8,7 +8,6 @@ import {
   CardTitle 
 } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Button } from '@/components/ui/button';
 
 export default function AuthTest() {
   // Set page title programmatically
@@ -19,66 +18,14 @@ export default function AuthTest() {
     };
   }, []);
   
-  // Function to load the reset_test_state script
-  const loadResetTestStateScript = () => {
-    // Create script element
-    const script = document.createElement('script');
-    script.src = '/reset_test_state.js';
-    script.async = true;
-    script.onload = () => {
-      console.log('2FA Test State Reset Script loaded successfully');
-    };
-    script.onerror = (e) => {
-      console.error('Error loading 2FA Test State Reset Script', e);
-    };
-    document.body.appendChild(script);
-  };
-  
-  // Function to load the 2FA test flow script
-  const load2FATestFlowScript = () => {
-    // Create script element
-    const script = document.createElement('script');
-    script.src = '/test-2fa-flow.js';
-    script.async = true;
-    script.onload = () => {
-      console.log('2FA Test Flow Script loaded successfully');
-      // Show instructions in alert
-      alert('2FA Test Flow Script loaded successfully!\n\nYou can now run the following functions in the console:\n- window.test2FAFlow.setup() - Setup the test environment\n- window.test2FAFlow.logout() - Simulate logout\n- window.test2FAFlow.verify() - Verify the current state\n- window.test2FAFlow.runTest() - Run complete test');
-    };
-    script.onerror = (e) => {
-      console.error('Error loading 2FA Test Flow Script', e);
-    };
-    document.body.appendChild(script);
-  };
-  
   return (
     <>
       <div className="container mx-auto py-6 max-w-4xl">
-        <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h1 className="text-3xl font-bold">Authentication Test Panel</h1>
-            <p className="text-muted-foreground">
-              Test different authentication options and app states
-            </p>
-          </div>
-          <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2">
-            <Button 
-              variant="outline" 
-              onClick={loadResetTestStateScript}
-              className="flex items-center gap-2"
-            >
-              <span className="i-lucide-refresh-cw h-4 w-4"></span>
-              Reset 2FA Test State
-            </Button>
-            <Button 
-              variant="default" 
-              onClick={load2FATestFlowScript}
-              className="flex items-center gap-2"
-            >
-              <span className="i-lucide-flask-conical h-4 w-4"></span>
-              Load 2FA Test Tool
-            </Button>
-          </div>
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold">Authentication Test Panel</h1>
+          <p className="text-muted-foreground">
+            Test different authentication options and app states
+          </p>
         </div>
         
         <Separator className="my-6" />
