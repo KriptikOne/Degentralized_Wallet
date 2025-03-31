@@ -80,6 +80,10 @@ console.log("🔧 Loading authentication flow fix...");
       // Force active auth tab to Password for the first factor
       localStorage.setItem("doge_active_auth_tab", "password");
       
+      // IMPORTANT: Set a special flag to indicate this is a fresh 2FA session after logout
+      // This flag will be checked in PasswordProtectionScreen to ensure correct initial component
+      localStorage.setItem("doge_fresh_2fa_session", "true");
+      
       // Setup proper security settings for two-factor mode
       const securitySettings = {
         passwordProtection: true,
