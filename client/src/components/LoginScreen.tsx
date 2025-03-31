@@ -322,14 +322,32 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
     
     // For demo purposes, decode the base64 hash (in a real app, use proper password verification)
     let passwordValid = false;
-    if (storedPasswordHash) {
+    
+    // Try to get password hash from both potential locations
+    // Note: Security settings might have the hash in the password field
+    const securitySettingsPassword = securitySettings?.password;
+    
+    if (storedPasswordHash || securitySettingsPassword) {
       try {
-        const decodedHash = atob(storedPasswordHash);
-        passwordValid = decodedHash === (loginPassword + "salt123");
+        // First try the regular password hash storage
+        if (storedPasswordHash) {
+          const decodedHash = atob(storedPasswordHash);
+          passwordValid = decodedHash === (loginPassword + "salt123");
+        }
+        
+        // If that failed and we have a security settings password, try that
+        if (!passwordValid && securitySettingsPassword) {
+          const decodedSecurityHash = atob(securitySettingsPassword);
+          passwordValid = decodedSecurityHash === (loginPassword + "salt123");
+        }
         
         // Debug what's happening
         console.log("Login attempt:", {
-          stored: { username: storedUsername, passwordHash: storedPasswordHash ? '[PRESENT]' : '[NONE]' },
+          stored: { 
+            username: storedUsername, 
+            passwordHash: storedPasswordHash ? '[PRESENT]' : '[NONE]',
+            securitySettingsPassword: securitySettingsPassword ? '[PRESENT]' : '[NONE]'
+          },
           entered: { username: loginUsername, password: loginPassword ? '[ENTERED]' : '[NONE]' }, 
           valid: passwordValid,
           securitySettings

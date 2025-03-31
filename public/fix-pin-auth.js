@@ -1,263 +1,148 @@
 /**
- * Emergency PIN Authentication Fix
+ * PIN Authentication Fix
  * 
- * This script specifically addresses issues with PIN authentication getting stuck
- * after logout/login cycles, ensuring proper state cleanup and verification.
+ * This script fixes issues with PIN-only authentication mode where the PIN tab
+ * isn't properly shown after logout. It ensures the PIN tab is always displayed
+ * when in PIN-only mode.
  */
 
 (function() {
-  console.log("🔧 Emergency PIN Authentication Fix Loading...");
+  console.log("📌 Loading PIN authentication fix...");
   
-  /**
-   * Force a clean PIN authentication state
-   */
-  function forceCleanPINAuthState() {
-    console.log("🧹 Performing deep cleanup of PIN authentication state");
-    
-    // Log the current state first
-    console.log("📊 Current authentication state:");
-    console.log("- Logged in:", localStorage.getItem("doge_logged_in") === "true");
-    console.log("- Security unlocked:", localStorage.getItem("doge_security_unlocked") === "true");
-    console.log("- Password verified:", localStorage.getItem("doge_password_verified") === "true");
-    console.log("- PIN verified:", localStorage.getItem("doge_pin_verified") === "true");
-    console.log("- Requires auth:", localStorage.getItem("doge_requires_auth") === "true");
-    console.log("- Auth type:", localStorage.getItem("doge_test_auth_type"));
-    
-    // Step 1: Clear all authentication state completely
-    const authKeys = [
-      "doge_logged_in",
-      "doge_security_unlocked",
-      "doge_password_verified",
-      "doge_pin_verified",
-      "doge_requires_auth",
-      "doge_password_manually_entered",
-      "doge_pin_manually_entered",
-      "doge_2fa_first_factor_complete",
-      "doge_auth_in_progress",
-      "doge_force_pin_tab",
-      "doge_force_password_tab",
-      "doge_active_auth_tab",
-      "doge_force_tab_combo",
-      "doge_show_tab_combo",
-      "doge_prevent_tab_switching",
-      "doge_fresh_2fa_session",
-      "doge_auth_completion_pending"
-    ];
-    
-    // Clear all auth keys
-    authKeys.forEach(key => localStorage.removeItem(key));
-    
-    // Step 2: Set up PIN-only mode correctly
-    localStorage.setItem("doge_test_mode", "true");
-    localStorage.setItem("doge_test_auth_type", "pin");
-    
-    // Critical: Ensure PIN-only protection is set up correctly
-    localStorage.setItem("doge_pin_protection_enabled", "true");
-    localStorage.setItem("doge_password_protection_enabled", "false");
-    
-    // Password is auto-verified in PIN-only mode
-    localStorage.setItem("doge_password_verified", "true");
-    
-    // Step 3: Set proper auth state for PIN login
-    localStorage.setItem("doge_logged_in", "false");
-    localStorage.setItem("doge_requires_auth", "true");
-    localStorage.removeItem("doge_security_unlocked");
-    
-    // Step 4: Force PIN tab to be shown
-    localStorage.setItem("doge_force_pin_tab", "true");
-    localStorage.setItem("doge_active_auth_tab", "pin");
-    
-    // Log the new state
-    console.log("📊 New authentication state:");
-    console.log("- Logged in:", localStorage.getItem("doge_logged_in") === "true");
-    console.log("- Security unlocked:", localStorage.getItem("doge_security_unlocked") === "true");
-    console.log("- Password verified:", localStorage.getItem("doge_password_verified") === "true");
-    console.log("- PIN verified:", localStorage.getItem("doge_pin_verified") === "true");
-    console.log("- Requires auth:", localStorage.getItem("doge_requires_auth") === "true");
-    console.log("- PIN protection enabled:", localStorage.getItem("doge_pin_protection_enabled") === "true");
-    console.log("- Password protection enabled:", localStorage.getItem("doge_password_protection_enabled") === "true");
-    
-    // Dispatch an event to notify the application
-    const authFixEvent = new CustomEvent('doge_auth_fixed', { 
-      detail: { 
-        authType: 'pin',
-        action: 'reset'
-      }
-    });
-    window.dispatchEvent(authFixEvent);
-    
-    // Force a reload to apply changes
-    console.log("🔄 Reloading page to apply changes...");
-    
-    // Show a visual indication that we're fixing the issue
-    const indicator = document.createElement('div');
-    indicator.style.position = 'fixed';
-    indicator.style.top = '0';
-    indicator.style.left = '0';
-    indicator.style.width = '100%';
-    indicator.style.backgroundColor = '#f59e0b';
-    indicator.style.color = 'white';
-    indicator.style.textAlign = 'center';
-    indicator.style.padding = '8px';
-    indicator.style.zIndex = '9999';
-    indicator.innerHTML = '⚠️ Fixing PIN authentication state... Page will reload automatically.';
-    document.body.appendChild(indicator);
-    
-    // Force an async logout/reset before reloading
-    localStorage.setItem('doge_logged_in', 'false');
-    localStorage.removeItem('doge_security_unlocked');
-    localStorage.setItem('doge_requires_auth', 'true');
-    
-    // Delay reload to give the state time to update
-    setTimeout(() => window.location.reload(), 1000);
-    
-    return true;
+  // Constants
+  const DEBUG = true;
+  const PIN_TEST_AUTH_TYPE = "pin";
+  
+  // Helper function for debugging
+  function log(message) {
+    if (DEBUG) {
+      console.log(`[PIN-FIX] ${message}`);
+    }
   }
   
-  /**
-   * Emergency function to fix PIN authentication if it's stuck after logout
-   */
-  function fixPINAuthAfterLogout() {
-    console.log("🚨 Emergency PIN auth fix after logout");
+  // Track if we're in PIN-only mode
+  function isPINOnlyMode() {
+    // Check test auth type
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    if (testAuthType === PIN_TEST_AUTH_TYPE) {
+      return true;
+    }
     
-    // Check if we're logged out but PIN protection is not working correctly
-    const isLoggedIn = localStorage.getItem("doge_logged_in") === "true";
-    const isUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
-    const isPINMode = localStorage.getItem("doge_test_auth_type") === "pin";
+    // Check security settings
+    try {
+      const securitySettingsStr = localStorage.getItem("doge_security_settings");
+      if (securitySettingsStr) {
+        const settings = JSON.parse(securitySettingsStr);
+        const passwordEnabled = settings.passwordEnabled !== undefined 
+          ? settings.passwordEnabled 
+          : settings.passwordProtection;
+          
+        const pinEnabled = settings.pinEnabled !== undefined 
+          ? settings.pinEnabled 
+          : settings.pinProtection;
+        
+        // PIN-only mode if PIN is enabled but password is not
+        if (pinEnabled && !passwordEnabled) {
+          return true;
+        }
+      }
+    } catch (error) {
+      console.error("[PIN-FIX] Error checking security settings:", error);
+    }
     
-    if (isPINMode && (!isLoggedIn || !isUnlocked)) {
-      console.log("💡 Detected PIN auth issue - applying emergency fix");
-      
-      // First set the required test mode flags
-      localStorage.setItem("doge_test_mode", "true");
-      localStorage.setItem("doge_test_auth_type", "pin");
-      
-      // Force proper PIN authentication state
-      localStorage.setItem("doge_password_verified", "true"); // Password always verified in PIN mode
-      localStorage.setItem("doge_pin_verified", "false"); // PIN requires verification
-      localStorage.setItem("doge_logged_in", "false"); // Not logged in yet
-      localStorage.setItem("doge_requires_auth", "true"); // Auth is required
-      localStorage.removeItem("doge_security_unlocked"); // Not unlocked yet
-      
-      // Force PIN tab to be shown
+    return false;
+  }
+  
+  // Main function to fix PIN authentication
+  function fixPINAuthentication() {
+    if (isPINOnlyMode()) {
+      log("PIN-only mode detected - enforcing PIN tab");
       localStorage.setItem("doge_force_pin_tab", "true");
       localStorage.setItem("doge_active_auth_tab", "pin");
       
-      // Set up proper PIN protection flags
-      localStorage.setItem("doge_pin_protection_enabled", "true");
-      localStorage.setItem("doge_password_protection_enabled", "false");
-      
-      // Clean up any stale state
-      localStorage.removeItem("doge_password_manually_entered");
-      localStorage.removeItem("doge_pin_manually_entered");
-      localStorage.removeItem("doge_2fa_first_factor_complete");
-      localStorage.removeItem("doge_auth_in_progress");
-      localStorage.removeItem("doge_auth_completion_pending");
-      
-      // Dispatch an event to notify the application
-      const authFixEvent = new CustomEvent('doge_auth_fixed', { 
-        detail: { 
-          authType: 'pin',
-          action: 'emergency_reset'
+      // If the PasswordProtectionScreen component is already mounted,
+      // we need to find it and update its state
+      const tabsElements = document.querySelectorAll('[data-state="active"]');
+      if (tabsElements.length > 0) {
+        log("Found active tabs element - checking for PIN tab");
+        
+        // Look for PIN tab
+        const pinTab = document.querySelector('[data-value="pin"]');
+        if (pinTab) {
+          log("Found PIN tab - setting it active");
+          
+          // Simulate a click on the PIN tab
+          try {
+            pinTab.click();
+            log("Successfully clicked PIN tab");
+          } catch (e) {
+            console.error("[PIN-FIX] Error clicking PIN tab:", e);
+          }
         }
-      });
-      window.dispatchEvent(authFixEvent);
-      
-      // Force a reload to apply changes
-      console.log("🔄 Reloading page to apply changes...");
-      
-      // Show a visual indication that we're fixing the issue
-      const indicator = document.createElement('div');
-      indicator.style.position = 'fixed';
-      indicator.style.top = '0';
-      indicator.style.left = '0';
-      indicator.style.width = '100%';
-      indicator.style.backgroundColor = '#dc2626';
-      indicator.style.color = 'white';
-      indicator.style.textAlign = 'center';
-      indicator.style.padding = '8px';
-      indicator.style.zIndex = '9999';
-      indicator.innerHTML = '🚨 Emergency PIN authentication fix applied - reloading...';
-      document.body.appendChild(indicator);
-      
-      // Force an async logout/reset before reloading
-      localStorage.setItem('doge_logged_in', 'false');
-      localStorage.removeItem('doge_security_unlocked');
-      localStorage.setItem('doge_requires_auth', 'true');
-      
-      // Delay reload to give the state time to update
-      setTimeout(() => window.location.reload(), 1000);
+      }
       
       return true;
-    } else {
-      console.log("✅ PIN auth state appears normal, no fix needed");
-      return false;
     }
+    
+    return false;
   }
   
-  // Add to window object for direct access
-  window.forceCleanPINAuthState = forceCleanPINAuthState;
-  window.fixPINAuthAfterLogout = fixPINAuthAfterLogout;
-  
-  // Automatically check and fix PIN authentication issues on page load
-  setTimeout(() => {
-    // Only auto-fix if in PIN mode and there appears to be an issue
-    const isPINMode = localStorage.getItem("doge_test_auth_type") === "pin";
-    const isLoggedIn = localStorage.getItem("doge_logged_in") === "true";
-    const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
-    const requiresAuth = localStorage.getItem("doge_requires_auth") === "true";
-    
-    if (isPINMode && requiresAuth && isLoggedIn && !pinVerified) {
-      console.log("🚨 Detected PIN auth loop - applying automatic fix");
-      forceCleanPINAuthState();
-    } else if (isPINMode) {
-      console.log("🔍 PIN mode detected - auth state looks normal");
-    }
-  }, 2000);
-  
-  console.log("✅ Emergency PIN Authentication Fix Loaded");
-  
-  // Create visual feedback for user
-  setTimeout(() => {
-    const feedback = document.createElement('div');
-    feedback.style.position = 'fixed';
-    feedback.style.bottom = '20px';
-    feedback.style.right = '20px';
-    feedback.style.backgroundColor = 'rgba(0, 150, 0, 0.8)';
-    feedback.style.color = 'white';
-    feedback.style.padding = '10px 15px';
-    feedback.style.borderRadius = '5px';
-    feedback.style.zIndex = '9999';
-    feedback.style.boxShadow = '0 2px 10px rgba(0,0,0,0.2)';
-    feedback.style.display = 'flex';
-    feedback.style.alignItems = 'center';
-    feedback.style.gap = '8px';
-    
-    const indicator = document.createElement('span');
-    indicator.style.width = '8px';
-    indicator.style.height = '8px';
-    indicator.style.backgroundColor = 'white';
-    indicator.style.borderRadius = '50%';
-    indicator.style.display = 'inline-block';
-    indicator.style.animation = 'pulse 2s infinite';
-    
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes pulse {
-        0% { opacity: 0.4; }
-        50% { opacity: 1; }
-        100% { opacity: 0.4; }
+  // Set up a listener for auth-related changes
+  function setupPINFixListener() {
+    window.addEventListener("storage", function(event) {
+      // If any auth-related key changes, check if we need to fix PIN authentication
+      if (event.key && (
+        event.key.startsWith("doge_") || 
+        event.key === "isLoggedIn" || 
+        event.key === "authState"
+      )) {
+        log(`Storage change detected: ${event.key}`);
+        fixPINAuthentication();
       }
-    `;
-    document.head.appendChild(style);
+    });
     
-    feedback.appendChild(indicator);
-    feedback.appendChild(document.createTextNode('PIN Auth Fix Active'));
-    
-    document.body.appendChild(feedback);
-    
-    setTimeout(() => {
-      document.body.removeChild(feedback);
-    }, 5000);
-  }, 3000);
+    log("PIN fix storage listener set up");
+  }
+  
+  // Function to expose to console for manual triggering
+  window.fixPINAuth = fixPINAuthentication;
+  
+  // Initial check
+  fixPINAuthentication();
+  
+  // Set up listener
+  setupPINFixListener();
+  
+  // Watch for DOM changes to catch when the login screen is added
+  const observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(mutation) {
+      if (mutation.addedNodes.length) {
+        for (let i = 0; i < mutation.addedNodes.length; i++) {
+          const node = mutation.addedNodes[i];
+          // If this is an element node
+          if (node.nodeType === 1) {
+            // Check if this is a login-related component
+            if (
+              node.className && 
+              typeof node.className === 'string' && 
+              (
+                node.className.includes("password-protection") || 
+                node.className.includes("authentication") ||
+                node.className.includes("login")
+              )
+            ) {
+              log("Login-related component added to DOM - checking PIN tab");
+              // Wait a bit for component to fully initialize
+              setTimeout(fixPINAuthentication, 100);
+            }
+          }
+        }
+      }
+    });
+  });
+  
+  // Start observing the document body for DOM changes
+  observer.observe(document.body, { childList: true, subtree: true });
+  
+  log("PIN authentication fix loaded and active");
 })();

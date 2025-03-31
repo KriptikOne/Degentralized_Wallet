@@ -56,6 +56,12 @@ export function PasswordProtectionScreen({
       return "both";
     }
     
+    // CRITICAL: Check force_pin_tab flag immediately - highest priority for PIN mode
+    if (localStorage.getItem("doge_force_pin_tab") === "true") {
+      console.log("🔒 FORCE PIN TAB FLAG DETECTED: Showing PIN tab");
+      return "pin";
+    }
+    
     // Next check for pin_test parameter or auth_reason in localStorage
     const isPinTest = urlParams.has('pin_test') || 
                      reason === "pin_test" || 

@@ -51,6 +51,9 @@ export function fixPINAuthentication(): boolean {
     // Force active auth tab to PIN
     localStorage.setItem("doge_active_auth_tab", "pin");
     
+    // CRITICAL FIX: Force PIN tab display by setting the flag that's checked in PasswordProtectionScreen
+    localStorage.setItem("doge_force_pin_tab", "true");
+    
     localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
     
     // Since we're using PIN only, set password as verified
@@ -59,6 +62,10 @@ export function fixPINAuthentication(): boolean {
     // CRITICAL: Make sure we need authentication
     localStorage.setItem("doge_requires_auth", "true");
     localStorage.removeItem("doge_logged_in");
+    
+    // CRITICAL: Ensure we're NOT in demo mode - clear these flags
+    localStorage.removeItem("doge_demo_mode");
+    localStorage.setItem("doge_wallet_connection", "standard");
     
     console.log("✅ PIN authentication flow fixed");
     return true;
@@ -118,6 +125,10 @@ export function fixTwoFactorAuthentication(): boolean {
     // CRITICAL: Make sure we need authentication
     localStorage.setItem("doge_requires_auth", "true");
     localStorage.removeItem("doge_logged_in");
+    
+    // CRITICAL: Ensure we're NOT in demo mode - clear these flags
+    localStorage.removeItem("doge_demo_mode");
+    localStorage.setItem("doge_wallet_connection", "standard");
     
     console.log("✅ Two-factor authentication flow fixed");
     return true;

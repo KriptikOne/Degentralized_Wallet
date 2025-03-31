@@ -79,8 +79,16 @@ export function resetAuthStateOnLogout(): void {
   localStorage.removeItem("doge_2fa_first_factor_complete");
   localStorage.removeItem("doge_auth_in_progress");
   
-  // Clear all tab forcing flags
-  localStorage.removeItem("doge_force_pin_tab");
+  // Clear tab forcing flags, but PRESERVE PIN forcing for PIN-only mode
+  // Get test mode information
+  const authType = localStorage.getItem("doge_test_auth_type");
+  const isTesting = localStorage.getItem("doge_test_mode") === "true";
+  
+  // If we're in PIN test mode, don't clear the force_pin_tab
+  if (!(isTesting && authType === "pin")) {
+    localStorage.removeItem("doge_force_pin_tab");
+  }
+  
   localStorage.removeItem("doge_force_password_tab");
   localStorage.removeItem("doge_prevent_tab_switching");
   
@@ -96,15 +104,12 @@ export function resetAuthStateOnLogout(): void {
   console.log("🧾 Auth state before reset:", preResetValues);
   console.log("🧾 Auth state after reset:", postResetValues);
   
-  // Is this a test mode with special authentication type?
-  const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-  const testAuthType = localStorage.getItem("doge_test_auth_type");
-  
-  if (isTestMode && testAuthType) {
-    console.log(`🧪 Test mode with auth type '${testAuthType}' detected during logout`);
+  // Re-check if we need to initialize test environment using the same variables
+  if (isTesting && authType) {
+    console.log(`🧪 Test mode with auth type '${authType}' detected during logout`);
     
     // Set up appropriate environment for the test type
-    initializeTestEnvironment(testAuthType);
+    initializeTestEnvironment(authType);
   }
   
   console.log("✅ Authentication state reset completed");
@@ -116,11 +121,18 @@ export function initializeTestEnvironment(authType: string | null): void {
   
   console.log(`🔧 Initializing test environment for ${authType} authentication`);
   
+  // CRITICAL: Ensure we're NOT in demo mode for any authentication test
+  localStorage.removeItem("doge_demo_mode");
+  localStorage.setItem("doge_wallet_connection", "standard");
+  
   if (authType === "pin") {
     // PIN-only authentication environment
     localStorage.setItem("doge_pin_protection_enabled", "true");
     localStorage.setItem("doge_password_protection_enabled", "false");
     localStorage.setItem("doge_active_auth_tab", "pin");
+    
+    // CRITICAL: Force PIN tab to be shown
+    localStorage.setItem("doge_force_pin_tab", "true");
     
     // Pre-verify password since we're only testing PIN
     localStorage.setItem("doge_password_verified", "true");
@@ -263,6 +275,10 @@ export function verifyPIN(pin: string): boolean {
         localStorage.setItem("doge_logged_in", "true");
         localStorage.setItem("doge_security_unlocked", "true");
         localStorage.removeItem("doge_requires_auth");
+        
+        // CRITICAL: Ensure we're NOT in demo mode and using standard connection
+        localStorage.removeItem("doge_demo_mode");
+        localStorage.setItem("doge_wallet_connection", "standard");
       }
       
       return true;
@@ -281,6 +297,10 @@ export function verifyPIN(pin: string): boolean {
         localStorage.setItem("doge_logged_in", "true");
         localStorage.setItem("doge_security_unlocked", "true");
         localStorage.removeItem("doge_requires_auth");
+        
+        // CRITICAL: Ensure we're NOT in demo mode and using standard connection
+        localStorage.removeItem("doge_demo_mode");
+        localStorage.setItem("doge_wallet_connection", "standard");
       }
       
       return true;
