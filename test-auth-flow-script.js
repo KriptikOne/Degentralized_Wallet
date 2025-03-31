@@ -113,12 +113,6 @@ function simulateLogout(authType) {
   localStorage.removeItem("doge_pin_verified");
   localStorage.removeItem("doge_security_unlocked");
   
-  // Set a special flag for two-factor authentication to ensure correct flow after logout
-  if (authType === "two_factor") {
-    console.log("Setting fresh 2FA session flag for two-factor authentication");
-    localStorage.setItem("doge_fresh_2fa_session", "true");
-  }
-  
   console.log("Logout simulation complete");
 }
 
