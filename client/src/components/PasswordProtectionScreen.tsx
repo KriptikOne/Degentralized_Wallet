@@ -45,17 +45,6 @@ export function PasswordProtectionScreen({
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = urlParams.get('tab');
     
-    // CRITICAL FIX: Check for force tab combo flag - highest priority
-    // This flag is set after logout to ensure the user sees the combined screen directly
-    if (localStorage.getItem("doge_force_tab_combo") === "true") {
-      console.log("🔒 FORCE TAB COMBO FLAG DETECTED: Showing combined password/PIN screen");
-      // Set a 5-second timeout to remove this flag to prevent interfering with future logins
-      setTimeout(() => {
-        localStorage.removeItem("doge_force_tab_combo");
-      }, 5000);
-      return "both";
-    }
-    
     // Next check for pin_test parameter or auth_reason in localStorage
     const isPinTest = urlParams.has('pin_test') || 
                      reason === "pin_test" || 
@@ -66,18 +55,6 @@ export function PasswordProtectionScreen({
     if (isPinTest || tabParam === 'pin') {
       console.log("🔒 PIN TEST DETECTED: Forcing initial tab to PIN");
       return "pin";
-    }
-    
-    // Check for fresh 2FA session flag which indicates we're right after logout
-    // This is our clue that we should show the combined password/PIN screen
-    const isFresh2FASession = localStorage.getItem("doge_fresh_2fa_session") === "true";
-    if (isFresh2FASession) {
-      console.log("🔒 FRESH 2FA SESSION DETECTED: Showing combined password/PIN screen");
-      // Set a 5-second timeout to remove this flag to prevent interfering with future logins
-      setTimeout(() => {
-        localStorage.removeItem("doge_fresh_2fa_session");
-      }, 5000);
-      return "both";
     }
     
     // Check security settings for PIN-only mode in live mode
@@ -837,14 +814,6 @@ export function PasswordProtectionScreen({
     localStorage.setItem("doge_password_manually_entered_timestamp", Date.now().toString());
     console.log("🔐 Password marked as manually entered");
     
-    // CRITICAL FIX: Check if we're on the combined tab mode (both password and PIN)
-    if (activeTab === "both") {
-      // We should stay on this tab for PIN entry rather than switching tabs
-      console.log("🔒 Currently on combined tab - password verified but staying on the same tab");
-      // Don't automatically switch to the PIN tab, let the user enter PIN on this same screen
-      localStorage.setItem("doge_prevent_tab_switching", "true");
-    }
-    
     // CRITICAL FIX: Preserve manually entered state using multiple approaches
     // 1. One-time persistent storage
     sessionStorage.setItem("doge_password_manually_entered", "true");
@@ -1549,30 +1518,10 @@ export function PasswordProtectionScreen({
       return;
     }
     
-    // CRITICAL FIX: Check if we should prevent tab switching entirely
-    // This flag is set after logout to keep the user on the combined tab
-    if (localStorage.getItem("doge_prevent_tab_switching") === "true") {
-      console.log("🔒 CRITICAL FLOW: Tab switching is disabled - staying on combined tab");
-      // Since we're trying to switch tabs, the user has interacted with the UI,
-      // so it's safe to remove this flag
-      localStorage.removeItem("doge_prevent_tab_switching");
-      // Force the active tab to stay on "both"
-      if (activeTab === "both") {
-        return;
-      }
-    }
-    
     // SUPER CRITICAL FIX: Check if we have any force_tab flags active
     // These flags prevent unwanted tab switching in the two-factor flow
     const forcePinTab = localStorage.getItem("doge_force_pin_tab") === "true";
     const forcePasswordTab = localStorage.getItem("doge_force_password_tab") === "true";
-    const forceTabCombo = localStorage.getItem("doge_force_tab_combo") === "true";
-    
-    // Handle tab combo lock (highest priority)
-    if (forceTabCombo && activeTab === "both" && newTab !== "both") {
-      console.log("🔒 CRITICAL FLOW: Blocking tab change away from combined tab due to force_tab_combo flag");
-      return;
-    }
     
     // Handle PIN tab lock
     if (forcePinTab && activeTab === "pin" && newTab !== "pin") {

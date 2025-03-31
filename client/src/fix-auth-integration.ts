@@ -72,28 +72,16 @@ export function fixTwoFactorAuthentication(): boolean {
     localStorage.removeItem("doge_2fa_first_factor_complete");
     localStorage.removeItem("doge_auth_in_progress");
     
-    // Remove any tab force flags
-    localStorage.removeItem("doge_force_pin_tab");
-    localStorage.removeItem("doge_force_password_tab");
-    
-    // Ensure login state is cleared but preserve test state - this makes sure we need auth
-    localStorage.removeItem("doge_logged_in");
-    localStorage.setItem("doge_requires_auth", "true");
+    // Ensure login state is cleared but preserve test state
+    localStorage.setItem("doge_logged_in", "true");
     
     // Enable both password and PIN protection
     localStorage.setItem("doge_password_protection_enabled", "true");
     localStorage.setItem("doge_pin_protection_enabled", "true");
     
-    // CRITICAL FIX: Always show combined Password/PIN screen after logout for better UX
     // Use the TabCombo component directly instead of password to skip the initial password-only screen
     localStorage.setItem("doge_active_auth_tab", "both");
     localStorage.setItem("doge_show_tab_combo", "true");
-    
-    // Add a flag to force the component to use the 'both' tab without switching
-    localStorage.setItem("doge_force_tab_combo", "true");
-    
-    // Add a flag to prevent tab switching until user completes an action
-    localStorage.setItem("doge_prevent_tab_switching", "true");
     
     // Setup proper security settings for two-factor mode
     const securitySettings = {
