@@ -25,8 +25,17 @@ export function clearCredentialAutofill(): void {
 // Import the specialized PIN fixes
 // Define the function types
 type FixPINFunction = () => void;
+type CleanupFunction = () => void;
 let fixPINAutofillFunc: FixPINFunction | null = null;
 let fixPINVerificationFunc: FixPINFunction | null = null;
+let fixAuthCompleteFunc: FixPINFunction | null = null;
+let fixPINManualEntryFunc: FixPINFunction | null = null;
+let fixTwoFactorAuthFunc: FixPINFunction | null = null;
+
+// Store cleanup functions for imported modules
+let authCompleteCleanup: CleanupFunction | null = null;
+let pinManualEntryCleanup: CleanupFunction | null = null;
+let twoFactorAuthCleanup: CleanupFunction | null = null;
 
 // Function to fix PIN authentication after logout
 export function fixPINAuthentication(): boolean {
@@ -115,9 +124,46 @@ async function applySpecializedPINFixes() {
       fixPINVerificationFunc();
     }
     
-    console.log("✅ Applied specialized PIN fixes");
+    // Import and apply the complete auth fix
+    if (!fixAuthCompleteFunc) {
+      try {
+        const authCompleteModule = await import('./fix-auth-complete');
+        fixAuthCompleteFunc = authCompleteModule.checkAndFixAuthState;
+        authCompleteCleanup = authCompleteModule.setupMonitoring();
+        console.log("✅ Loaded and applied auth-complete fix");
+      } catch (err) {
+        console.error("Error loading auth-complete fix:", err);
+      }
+    }
+    
+    // Import and apply the PIN manual entry fix
+    if (!fixPINManualEntryFunc) {
+      try {
+        const pinManualEntryModule = await import('./fix-pin-manual-entry');
+        fixPINManualEntryFunc = pinManualEntryModule.forceCompletePINAuthentication;
+        pinManualEntryCleanup = pinManualEntryModule.setupPINMonitoring();
+        console.log("✅ Loaded and applied pin-manual-entry fix");
+      } catch (err) {
+        console.error("Error loading pin-manual-entry fix:", err);
+      }
+    }
+    
+    // Import and apply the two-factor auth fix
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    if (testAuthType === "two_factor" && !fixTwoFactorAuthFunc) {
+      try {
+        const twoFactorAuthModule = await import('./fix-two-factor-auth');
+        fixTwoFactorAuthFunc = twoFactorAuthModule.completeTwoFactorAuthentication;
+        twoFactorAuthCleanup = twoFactorAuthModule.setupTwoFactorMonitoring();
+        console.log("✅ Loaded and applied two-factor-auth fix");
+      } catch (err) {
+        console.error("Error loading two-factor-auth fix:", err);
+      }
+    }
+    
+    console.log("✅ Applied all specialized authentication fixes");
   } catch (error) {
-    console.error("Error applying specialized PIN fixes:", error);
+    console.error("Error applying specialized authentication fixes:", error);
   }
 }
 
@@ -219,7 +265,24 @@ export function setupAuthFixesOnLogout(): () => void {
   // Return cleanup function
   return () => {
     window.removeEventListener("storage", handleStorageChange);
-    console.log("🧹 Auth fixes storage listener cleaned up");
+    
+    // Clean up all specialized fixes
+    if (authCompleteCleanup) {
+      authCompleteCleanup();
+      authCompleteCleanup = null;
+    }
+    
+    if (pinManualEntryCleanup) {
+      pinManualEntryCleanup();
+      pinManualEntryCleanup = null;
+    }
+    
+    if (twoFactorAuthCleanup) {
+      twoFactorAuthCleanup();
+      twoFactorAuthCleanup = null;
+    }
+    
+    console.log("🧹 All auth fixes and listeners cleaned up");
   };
 }
 
@@ -252,21 +315,21 @@ if (typeof window !== 'undefined') {
   (window as any).fixAuthAfterLogout = handleLogoutAuthFix; // New handler
   (window as any).clearCredentialAutofill = clearCredentialAutofill; // Expose credential cleaning
   
-  // Create auto-load mechanism for specialized PIN fixes
+  // Create auto-load mechanism for all specialized auth fixes
   window.addEventListener('load', async () => {
     const testAuthType = localStorage.getItem("doge_test_auth_type");
-    if (testAuthType === "pin") {
-      console.log("🔄 Auto-loading specialized PIN fixes on window load");
-      await applySpecializedPINFixes();
-    }
+    console.log(`🔄 Auto-loading specialized auth fixes on window load for auth type: ${testAuthType}`);
+    
+    // Apply fixes for all auth types
+    await applySpecializedPINFixes();
   });
   
-  // Also trigger fix on every navigation if we're in PIN mode
+  // Also trigger fix on every navigation for any auth mode
   window.addEventListener('popstate', async () => {
     const testAuthType = localStorage.getItem("doge_test_auth_type");
-    if (testAuthType === "pin") {
-      console.log("🔄 Navigation detected in PIN mode - reapplying fixes");
-      await applySpecializedPINFixes();
-    }
+    console.log(`🔄 Navigation detected with auth type: ${testAuthType} - reapplying fixes`);
+    
+    // Apply fixes for all auth types
+    await applySpecializedPINFixes();
   });
 }

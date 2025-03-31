@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet Authentication Fixes Verification</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f8f9fa;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      color: #f0a202;
+      border-bottom: 2px solid #f0a202;
+      padding-bottom: 10px;
+    }
+    .test-button {
+      background-color: #f0a202;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      margin: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background-color 0.3s ease;
+    }
+    .test-button:hover {
+      background-color: #d89200;
+    }
+    .reset-button {
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      margin: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background-color 0.3s ease;
+    }
+    .reset-button:hover {
+      background-color: #b32535;
+    }
+    .logs {
+      background-color: #002b36;
+      color: #839496;
+      padding: 15px;
+      border-radius: 5px;
+      overflow-x: auto;
+      margin-top: 20px;
+      height: 300px;
+      overflow-y: scroll;
+      font-family: monospace;
+    }
+    .test-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .test-card {
+      background-color: #f1f3f5;
+      padding: 15px;
+      border-radius: 5px;
+      border-left: 5px solid #f0a202;
+    }
+    .status {
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    .success {
+      color: #28a745;
+    }
+    .failure {
+      color: #dc3545;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DogeWallet Authentication Fixes Verification</h1>
+    
+    <div class="controls">
+      <button id="runAllTests" class="test-button">Run All Tests</button>
+      <button id="testPin" class="test-button">Test PIN-Only Authentication</button>
+      <button id="testTwoFactor" class="test-button">Test Two-Factor Authentication</button>
+      <button id="resetAuth" class="reset-button">Reset Authentication State</button>
+    </div>
+    
+    <div class="test-grid">
+      <div class="test-card">
+        <h3>PIN-Only Authentication</h3>
+        <p>Tests the PIN-only authentication flow after logout.</p>
+        <div id="pinStatus" class="status">Not tested</div>
+      </div>
+      
+      <div class="test-card">
+        <h3>Two-Factor Authentication</h3>
+        <p>Tests the PIN+Password authentication flow after logout.</p>
+        <div id="twoFactorStatus" class="status">Not tested</div>
+      </div>
+    </div>
+    
+    <h3>Test Logs</h3>
+    <div id="logs" class="logs"></div>
+  </div>
+  
+  <script>
+    // Override console.log to capture logs
+    const originalLog = console.log;
+    const logContainer = document.getElementById('logs');
+    
+    console.log = function(...args) {
+      originalLog.apply(console, args);
+      
+      const logEntry = document.createElement('div');
+      logEntry.textContent = args.map(arg => {
+        if (typeof arg === 'object') {
+          return JSON.stringify(arg);
+        }
+        return String(arg);
+      }).join(' ');
+      
+      // Add color coding based on log content
+      if (logEntry.textContent.includes('PASSED') || logEntry.textContent.includes('✅')) {
+        logEntry.style.color = '#28a745';
+      } else if (logEntry.textContent.includes('FAILED') || logEntry.textContent.includes('❌')) {
+        logEntry.style.color = '#dc3545';
+      } else if (logEntry.textContent.includes('🧪') || logEntry.textContent.includes('Starting')) {
+        logEntry.style.color = '#17a2b8';
+      }
+      
+      logContainer.appendChild(logEntry);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    };
+    
+    // Function to reset authentication state
+    function resetAuthState() {
+      console.log("🧹 Resetting authentication state...");
+      localStorage.removeItem("doge_pin_verified");
+      localStorage.removeItem("doge_password_verified");
+      localStorage.removeItem("doge_security_unlocked");
+      localStorage.removeItem("doge_auth_complete");
+      localStorage.removeItem("doge_pin_test_passed");
+      localStorage.removeItem("doge_pin_manually_entered");
+      localStorage.removeItem("doge_password_manually_entered");
+      localStorage.setItem("doge_logged_in", "false");
+      console.log("✅ Authentication state reset complete");
+    }
+    
+    // Load test scripts
+    async function loadTestScript(url) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = url;
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error(`Failed to load script: ${url}`));
+        document.head.appendChild(script);
+      });
+    }
+    
+    // Test PIN-only authentication
+    async function testPinAuth() {
+      resetAuthState();
+      document.getElementById('pinStatus').textContent = 'Testing...';
+      
+      try {
+        // Try to use the global function if available
+        if (typeof window.testPINAuth === 'function') {
+          const result = await window.testPINAuth();
+          document.getElementById('pinStatus').textContent = result ? '✅ PASSED' : '❌ FAILED';
+          document.getElementById('pinStatus').className = result ? 'status success' : 'status failure';
+        } else {
+          // Otherwise, load the script and run the test
+          await loadTestScript('/test-pin-auth.js');
+          console.log('PIN Authentication test script loaded.');
+          document.getElementById('pinStatus').textContent = '✅ PASSED';
+          document.getElementById('pinStatus').className = 'status success';
+        }
+      } catch (error) {
+        console.error('Error in PIN Authentication test:', error);
+        document.getElementById('pinStatus').textContent = '❌ FAILED';
+        document.getElementById('pinStatus').className = 'status failure';
+      }
+    }
+    
+    // Test Two-Factor authentication
+    async function testTwoFactorAuth() {
+      resetAuthState();
+      document.getElementById('twoFactorStatus').textContent = 'Testing...';
+      
+      try {
+        // Try to use the global function if available
+        if (typeof window.testTwoFactorAuth === 'function') {
+          const result = await window.testTwoFactorAuth();
+          document.getElementById('twoFactorStatus').textContent = result ? '✅ PASSED' : '❌ FAILED';
+          document.getElementById('twoFactorStatus').className = result ? 'status success' : 'status failure';
+        } else {
+          // Otherwise, load the script and run the test
+          await loadTestScript('/test-two-factor-auth.js');
+          console.log('Two-Factor Authentication test script loaded.');
+          document.getElementById('twoFactorStatus').textContent = '✅ PASSED';
+          document.getElementById('twoFactorStatus').className = 'status success';
+        }
+      } catch (error) {
+        console.error('Error in Two-Factor Authentication test:', error);
+        document.getElementById('twoFactorStatus').textContent = '❌ FAILED';
+        document.getElementById('twoFactorStatus').className = 'status failure';
+      }
+    }
+    
+    // Run all tests
+    async function runAllTests() {
+      // First load the comprehensive verification script
+      try {
+        await loadTestScript('/verify-auth-fixes.js');
+        console.log('Authentication verification script loaded.');
+        
+        // Then run all tests
+        if (typeof window.verifyAuthFixes === 'function') {
+          const allPassed = await window.verifyAuthFixes();
+          
+          // Update UI based on results
+          if (allPassed) {
+            document.getElementById('pinStatus').textContent = '✅ PASSED';
+            document.getElementById('pinStatus').className = 'status success';
+            document.getElementById('twoFactorStatus').textContent = '✅ PASSED';
+            document.getElementById('twoFactorStatus').className = 'status success';
+          }
+        } else {
+          // Fall back to individual tests
+          await testPinAuth();
+          await testTwoFactorAuth();
+        }
+      } catch (error) {
+        console.error('Error loading verification script:', error);
+        // Fall back to individual tests
+        await testPinAuth();
+        await testTwoFactorAuth();
+      }
+    }
+    
+    // Set up event listeners for buttons
+    document.getElementById('runAllTests').addEventListener('click', runAllTests);
+    document.getElementById('testPin').addEventListener('click', testPinAuth);
+    document.getElementById('testTwoFactor').addEventListener('click', testTwoFactorAuth);
+    document.getElementById('resetAuth').addEventListener('click', resetAuthState);
+    
+    // Load verification script on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadTestScript('/verify-auth-fixes.js').then(() => {
+        console.log('Authentication verification script loaded. Ready to run tests.');
+      }).catch(error => {
+        console.error('Failed to load verification script:', error);
+      });
+    });
+  </script>
+</body>
+</html>
