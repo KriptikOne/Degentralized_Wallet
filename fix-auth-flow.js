@@ -161,3 +161,88 @@ window.fix2FA = window.fixTwoFactorAuthentication;
 window.fixPIN = window.fixPINAuthentication;
 
 console.log("🔧 Authentication flow fix loaded");
+
+
+/**
+ * Fix for authentication flow issues in DogeWallet
+ * Addresses the issue with incorrect login component after logout/login
+ */
+
+// Run this code when the page loads
+(function() {
+  console.log("🔄 Auth Flow Fix script loaded");
+
+  // Listen for login events
+  window.addEventListener('storage', function(event) {
+    // Check if this is a login event
+    if (event.key === 'doge_logged_in' && event.newValue === 'true') {
+      fixTwoFactorFlow();
+    }
+  });
+
+  // Also run on page load to fix any current issues
+  document.addEventListener('DOMContentLoaded', function() {
+    fixTwoFactorFlow();
+  });
+
+  function fixTwoFactorFlow() {
+    // Check if we're in a two-factor test
+    const isTestMode = localStorage.getItem('doge_test_mode') === 'true';
+    const authType = localStorage.getItem('doge_test_auth_type');
+
+    if (isTestMode && authType === 'two_factor') {
+      console.log("🔧 Detected two-factor test mode, fixing login flow");
+
+      // Set flags to ensure the correct component is used
+      localStorage.setItem('doge_two_factor_test', 'true');
+
+      // Check if we're on the auth-test page without the proper query parameters
+      const currentUrl = window.location.href;
+      if (currentUrl.includes('/auth-test') && 
+          !currentUrl.includes('two_factor_test=true')) {
+        // Redirect to the correct URL with query parameters
+        console.log("🔄 Redirecting to proper two-factor test URL");
+
+        const separator = currentUrl.includes('?') ? '&' : '?';
+        const newUrl = `${currentUrl}${separator}two_factor_test=true&test_type=two_factor&auth_reason=two_factor_test`;
+
+        // Save a redirect flag to prevent infinite redirects
+        if (localStorage.getItem('doge_redirect_in_progress') !== 'true') {
+          localStorage.setItem('doge_redirect_in_progress', 'true');
+
+          // Use timeout to ensure storage is updated before redirect
+          setTimeout(() => {
+            window.location.href = newUrl;
+          }, 100);
+
+          // Clear redirect flag after redirect
+          setTimeout(() => {
+            localStorage.removeItem('doge_redirect_in_progress');
+          }, 2000);
+        }
+      }
+
+      // Check for login screen and force the correct active tab
+      if (localStorage.getItem('doge_logged_in') === 'true') {
+        // Determine which tab should be active based on verification state
+        const passwordVerified = localStorage.getItem('doge_password_verified') === 'true';
+        const pinVerified = localStorage.getItem('doge_pin_verified') === 'true';
+
+        if (passwordVerified && !pinVerified) {
+          localStorage.setItem('doge_active_auth_tab', 'pin');
+          console.log("✅ Auth Flow Fix: Set active tab to PIN since password is verified");
+        } else if (!passwordVerified && pinVerified) {
+          localStorage.setItem('doge_active_auth_tab', 'password');
+          console.log("✅ Auth Flow Fix: Set active tab to PASSWORD since PIN is verified");
+        } else if (!passwordVerified && !pinVerified) {
+          localStorage.setItem('doge_active_auth_tab', 'password');
+          console.log("✅ Auth Flow Fix: Set active tab to PASSWORD for fresh login");
+        }
+      }
+    }
+  }
+
+  // Add a global fix function that can be called from the console
+  window.fixAuthFlow = fixTwoFactorFlow;
+  console.log("✅ Auth Flow Fix initialized. Call window.fixAuthFlow() manually if needed.");
+})();

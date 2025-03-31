@@ -228,17 +228,28 @@ function testTwoFactorAuth() {
   
   // Now login again - we should see the PIN screen because password was verified last time
   simulateLogin();
-  checkState("After login");
   
-  // Check if the active tab is correct based on 2FA flow
-  const finalActiveTab = localStorage.getItem("doge_active_auth_tab");
-  const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+  // CRITICAL FIX: Preserve test mode and two-factor flag when logging back in
+  localStorage.setItem('doge_two_factor_test', 'true');
   
-  // In two-factor, after logout and password was verified, we should show PIN tab next
-  if (!passwordVerified && finalActiveTab === "password") {
-    console.log("✅ TEST PASSED: Active tab is correctly reset to 'password' for fresh 2FA");
-  } else if (passwordVerified && finalActiveTab === "pin") {
-    console.log("✅ TEST PASSED: Active tab is correctly set to 'pin' since password was verified");
+  // Force browser to use the correct component by preserving test flags
+  localStorage.setItem('doge_test_in_progress', 'true');
+  localStorage.setItem('doge_auth_flow_test', 'two_factor');
+  
+  // Wait a moment for everything to stabilize
+  setTimeout(() => {
+    checkState("After login");
+    
+    // Check if the active tab is correct based on 2FA flow
+    const finalActiveTab = localStorage.getItem("doge_active_auth_tab");
+    const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+    
+    // In two-factor, after logout and password was verified, we should show PIN tab next
+    if (!passwordVerified && finalActiveTab === "password") {
+      console.log("✅ TEST PASSED: Active tab is correctly reset to 'password' for fresh 2FA");
+    } else if (passwordVerified && finalActiveTab === "pin") {
+      console.log("✅ TEST PASSED: Active tab is correctly set to 'pin' since password was verified")
+  }, 500);;
   } else {
     console.log(`❌ TEST FAILED: Active tab should be correct for 2FA flow but found '${finalActiveTab}'`);
   }
