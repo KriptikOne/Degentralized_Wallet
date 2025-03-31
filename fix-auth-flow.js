@@ -196,30 +196,29 @@ console.log("🔧 Authentication flow fix loaded");
       // Set flags to ensure the correct component is used
       localStorage.setItem('doge_two_factor_test', 'true');
 
-      // Check if we're on the auth-test page without the proper query parameters
-      const currentUrl = window.location.href;
-      if (currentUrl.includes('/auth-test') && 
-          !currentUrl.includes('two_factor_test=true')) {
-        // Redirect to the correct URL with query parameters
-        console.log("🔄 Redirecting to proper two-factor test URL");
-
-        const separator = currentUrl.includes('?') ? '&' : '?';
-        const newUrl = `${currentUrl}${separator}two_factor_test=true&test_type=two_factor&auth_reason=two_factor_test`;
-
-        // Save a redirect flag to prevent infinite redirects
-        if (localStorage.getItem('doge_redirect_in_progress') !== 'true') {
-          localStorage.setItem('doge_redirect_in_progress', 'true');
-
-          // Use timeout to ensure storage is updated before redirect
-          setTimeout(() => {
-            window.location.href = newUrl;
-          }, 100);
-
-          // Clear redirect flag after redirect
-          setTimeout(() => {
-            localStorage.removeItem('doge_redirect_in_progress');
-          }, 2000);
-        }
+      // Auth-test page has been removed, we no longer need to check for it
+      // Instead, ensure we're using the password protection screen
+      console.log("🔄 Setting up for password protection screen instead of auth-test");
+      
+      // Make sure we're using the password protection screen for two-factor auth
+      if (localStorage.getItem('doge_logged_in') === 'true' && 
+          localStorage.getItem('doge_security_unlocked') !== 'true') {
+        console.log("🔒 Preparing two-factor authentication on password protection screen");
+        
+        // Ensure security settings are configured for two-factor
+        const securitySettings = {
+          passwordProtection: true,
+          pinProtection: true,
+          password: "DOGECOIN",
+          pin: "4269",
+          requireOnStartup: true,
+          autoLock: true,
+          inactivityTimeout: 15
+        };
+        
+        localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+        localStorage.setItem("doge_test_auth_type", "two_factor");
+        localStorage.setItem("doge_test_mode", "true");
       }
 
       // Check for login screen and force the correct active tab

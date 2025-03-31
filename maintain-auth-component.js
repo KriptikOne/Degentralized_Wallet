@@ -41,30 +41,14 @@
         const authReason = localStorage.getItem('doge_auth_component_authReason');
         
         if (twoFactorTest === 'true') {
-          // Construct the URL with the saved parameters
-          const currentUrl = new URL(window.location.href);
-          const pathname = currentUrl.pathname;
+          // Instead of redirecting to auth-test, set flags for password protection screen
+          console.log("🔐 Restoring two-factor authentication settings");
+          localStorage.setItem('doge_test_mode', 'true');
+          localStorage.setItem('doge_test_auth_type', 'two_factor');
           
-          if (pathname.includes('/auth-test')) {
-            const newUrl = new URL(window.location.origin + pathname);
-            newUrl.searchParams.set('two_factor_test', 'true');
-            
-            if (testType) {
-              newUrl.searchParams.set('test_type', testType);
-            }
-            
-            if (authReason) {
-              newUrl.searchParams.set('auth_reason', authReason);
-            }
-            
-            // Redirect to the URL with the saved parameters
-            console.log("🚀 Redirecting to proper authentication component URL: " + newUrl.toString());
-            
-            // Use a small delay to prevent race conditions
-            setTimeout(() => {
-              window.location.href = newUrl.toString();
-            }, 200);
-          }
+          // Navigate to home page which will show the password protection screen
+          window.location.href = "/";
+          
         }
       }
     }
@@ -90,25 +74,13 @@
         const currentTwoFactorTest = currentUrl.searchParams.get('two_factor_test');
         
         if (currentTwoFactorTest !== 'true') {
-          // Construct the URL with the saved parameters
-          const pathname = currentUrl.pathname;
+          // Instead of redirecting to auth-test, set flags for password protection screen
+          console.log("🔐 Restoring two-factor authentication settings on page load");
+          localStorage.setItem('doge_test_mode', 'true');
+          localStorage.setItem('doge_test_auth_type', 'two_factor');
           
-          if (pathname.includes('/auth-test')) {
-            const newUrl = new URL(window.location.origin + pathname);
-            newUrl.searchParams.set('two_factor_test', 'true');
-            
-            if (testType) {
-              newUrl.searchParams.set('test_type', testType);
-            }
-            
-            if (authReason) {
-              newUrl.searchParams.set('auth_reason', authReason);
-            }
-            
-            // Redirect to the URL with the saved parameters
-            console.log("🚀 Redirecting to proper authentication component URL: " + newUrl.toString());
-            window.location.href = newUrl.toString();
-          }
+          // Navigate to home page which will show the password protection screen
+          window.location.href = "/";
         }
       }
     }
