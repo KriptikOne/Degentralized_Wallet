@@ -439,12 +439,9 @@ function App() {
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    // For all auth tests, redirect to auth-test page
-    if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
-      console.log(`DEBUG: Test auth completed for ${testAuthType}, redirecting to auth-test page`);
-      navigate("/auth-test");
-      return;
-    }
+    // We don't want to redirect to auth-test page anymore
+    // This was causing improper redirection after logout
+    // Instead, redirect to home page for all cases
     
     // For normal usage, check if we need to navigate to a specific page after login
     const redirectPath = localStorage.getItem('redirect_after_login') || '/';
