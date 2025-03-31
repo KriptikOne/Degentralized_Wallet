@@ -10,6 +10,8 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 
+// Types imported from client/src/types/window.d.ts
+
 export default function AuthTest() {
   const { toast } = useToast();
   
@@ -58,9 +60,23 @@ export default function AuthTest() {
       document.head.appendChild(script);
     };
     
-    // Load both scripts
+    // Load the special PIN auth fix script
+    const loadPINAuthFix = () => {
+      const script = document.createElement('script');
+      script.src = '/fix-pin-auth.js';
+      script.async = true;
+      
+      script.onload = () => {
+        console.log('✅ Emergency PIN auth fix script loaded successfully');
+      };
+      
+      document.head.appendChild(script);
+    };
+    
+    // Load all scripts
     loadAuthFix();
     loadAuthTestFix();
+    loadPINAuthFix();
     
     return () => {
       document.title = 'DogeWallet'; // Restore original title on unmount
@@ -77,9 +93,33 @@ export default function AuthTest() {
               Test different authentication options and app states
             </p>
           </div>
-          <div className="flex items-center gap-2 bg-green-100 dark:bg-green-900 px-3 py-1 rounded-md text-green-700 dark:text-green-300 text-sm font-medium">
-            <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
-            Authentication Fix Active
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => {
+                if (window.forceCleanPINAuthState) {
+                  window.forceCleanPINAuthState();
+                  toast({
+                    title: "PIN Auth Reset",
+                    description: "PIN authentication state has been fully reset.",
+                    duration: 3000,
+                  });
+                } else {
+                  toast({
+                    title: "Fix Not Available",
+                    description: "PIN authentication fix script is not loaded yet.",
+                    variant: "destructive",
+                    duration: 3000,
+                  });
+                }
+              }}
+              className="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 text-sm font-medium rounded-md"
+            >
+              Reset PIN Auth
+            </button>
+            <div className="flex items-center gap-2 bg-green-100 dark:bg-green-900 px-3 py-1 rounded-md text-green-700 dark:text-green-300 text-sm font-medium">
+              <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
+              Authentication Fix Active
+            </div>
           </div>
         </div>
         

@@ -193,25 +193,93 @@ console.log("🔧 Loading comprehensive authentication flow fix (v2)...");
    * Fix function for PIN-only authentication
    */
   window.fixPINAuthentication = function() {
-    console.log("🔧 Fixing PIN-only authentication flow...");
+    console.log("🔧 Fixing PIN authentication flow...");
     
     // Check if we're in PIN test mode
     const isTestMode = localStorage.getItem("doge_test_mode") === "true";
     const testAuthType = localStorage.getItem("doge_test_auth_type");
     
     if (isTestMode && testAuthType === "pin") {
-      console.log("🔍 PIN-only authentication test detected");
+      console.log("🔍 PIN authentication test detected");
       
-      // Reset authentication state completely
+      // Get current logged in state before resetting
+      const wasLoggedIn = localStorage.getItem("doge_logged_in") === "true";
+      const requiresAuth = localStorage.getItem("doge_requires_auth") === "true";
+      
+      console.log("🔄 Resetting authentication state on logout");
+      console.log("🧾 Auth state before reset:", JSON.stringify({
+        doge_logged_in: localStorage.getItem("doge_logged_in"),
+        doge_password_verified: localStorage.getItem("doge_password_verified"),
+        doge_pin_verified: localStorage.getItem("doge_pin_verified"),
+        doge_security_unlocked: localStorage.getItem("doge_security_unlocked"),
+        doge_requires_auth: localStorage.getItem("doge_requires_auth"),
+        doge_password_manually_entered: localStorage.getItem("doge_password_manually_entered"),
+        doge_pin_manually_entered: localStorage.getItem("doge_pin_manually_entered"),
+        doge_2fa_first_factor_complete: localStorage.getItem("doge_2fa_first_factor_complete"),
+        doge_auth_in_progress: localStorage.getItem("doge_auth_in_progress"),
+        doge_force_pin_tab: localStorage.getItem("doge_force_pin_tab"),
+        doge_force_password_tab: localStorage.getItem("doge_force_password_tab"),
+        doge_force_tab_combo: localStorage.getItem("doge_force_tab_combo"),
+        doge_show_tab_combo: localStorage.getItem("doge_show_tab_combo"),
+        doge_prevent_tab_switching: localStorage.getItem("doge_prevent_tab_switching"),
+        doge_fresh_2fa_session: localStorage.getItem("doge_fresh_2fa_session"),
+        doge_auth_completion_pending: localStorage.getItem("doge_auth_completion_pending"),
+      }));
+      
+      // Reset authentication state completely - this is CRITICAL for fixing the issue
       resetAuthenticationState("pin");
       
       // Initialize security settings for PIN-only mode
       initializeSecuritySettings("pin");
       
+      // LOG THE RESET STATE
+      console.log("🧾 Auth state after reset:", JSON.stringify({
+        doge_logged_in: localStorage.getItem("doge_logged_in"),
+        doge_password_verified: localStorage.getItem("doge_password_verified"),
+        doge_pin_verified: localStorage.getItem("doge_pin_verified"),
+        doge_security_unlocked: localStorage.getItem("doge_security_unlocked"),
+        doge_requires_auth: localStorage.getItem("doge_requires_auth"),
+        doge_password_manually_entered: localStorage.getItem("doge_password_manually_entered"),
+        doge_pin_manually_entered: localStorage.getItem("doge_pin_manually_entered"),
+        doge_2fa_first_factor_complete: localStorage.getItem("doge_2fa_first_factor_complete"),
+        doge_auth_in_progress: localStorage.getItem("doge_auth_in_progress"),
+        doge_force_pin_tab: localStorage.getItem("doge_force_pin_tab"),
+        doge_force_password_tab: localStorage.getItem("doge_force_password_tab"),
+        doge_force_tab_combo: localStorage.getItem("doge_force_tab_combo"),
+        doge_show_tab_combo: localStorage.getItem("doge_show_tab_combo"),
+        doge_prevent_tab_switching: localStorage.getItem("doge_prevent_tab_switching"),
+        doge_fresh_2fa_session: localStorage.getItem("doge_fresh_2fa_session"),
+        doge_auth_completion_pending: localStorage.getItem("doge_auth_completion_pending"),
+      }));
+      
+      // CRITICAL: For PIN-only auth, password should always be auto-verified
+      localStorage.setItem("doge_password_verified", "true");
+      
+      // Set PIN and password protection flags correctly for PIN-only mode
+      localStorage.setItem("doge_pin_protection_enabled", "true");
+      localStorage.setItem("doge_password_protection_enabled", "false");
+      
+      // Reset logged in state to false to force proper authentication cycle
+      localStorage.setItem("doge_logged_in", "false");
+      localStorage.removeItem("doge_security_unlocked");
+      localStorage.setItem("doge_requires_auth", "true");
+      
+      // Force PIN tab to be shown
+      localStorage.setItem("doge_force_pin_tab", "true");
+      
       // Setup verification listener if not already set
       setupPINVerificationListener();
       
-      console.log("✅ PIN-only authentication flow fixed");
+      // Extra critical fix: Force a state update via DOM event
+      const fixEvent = new CustomEvent('doge_auth_fixed', { 
+        detail: { 
+          authType: 'pin',
+          action: 'fix'
+        }
+      });
+      window.dispatchEvent(fixEvent);
+      
+      console.log("✅ PIN authentication flow fixed");
       return true;
     }
     
@@ -456,7 +524,7 @@ console.log("🔧 Loading comprehensive authentication flow fix (v2)...");
         console.log(`🧪 Test mode with auth type '${testAuthType}' detected during logout`);
         console.log(`🔧 Initializing test environment for ${testAuthType} authentication`);
         
-        // First perform a complete state reset
+        // First perform a complete state reset - IMPORTANT! This cleans up stale state
         resetAuthenticationState(testAuthType);
         
         // Then initialize proper settings for the auth type
@@ -464,7 +532,23 @@ console.log("🔧 Loading comprehensive authentication flow fix (v2)...");
         
         console.log("✅ Test environment for " + testAuthType + " authentication initialized");
         
-        // Apply the specific auth type fix
+        // Apply the specific auth type fix based on the test mode
+        if (testAuthType === "pin") {
+          // Critical for PIN mode: password is auto-verified
+          localStorage.setItem("doge_password_verified", "true");
+          
+          // Force setting specific PIN mode flags
+          localStorage.setItem("doge_pin_protection_enabled", "true");
+          localStorage.setItem("doge_password_protection_enabled", "false");
+        } else if (testAuthType === "two_factor") {
+          // For two-factor, both protections must be enabled
+          localStorage.setItem("doge_pin_protection_enabled", "true");
+          localStorage.setItem("doge_password_protection_enabled", "true");
+          
+          // Clear any verification flags to start fresh
+          localStorage.removeItem("doge_password_verified");
+          localStorage.removeItem("doge_pin_verified");
+        }
         if (testAuthType === "password") {
           window.fixPasswordAuthentication();
         } else if (testAuthType === "pin") {
