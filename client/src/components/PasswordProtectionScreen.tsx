@@ -1418,16 +1418,10 @@ export function PasswordProtectionScreen({
         
         return;
       } else {
-        // IMPORTANT FIX: First clear any existing auth state to ensure clean authentication
-        // This fixes the issue with PIN authentication after logout
-        localStorage.removeItem("doge_security_unlocked");
-        localStorage.removeItem("doge_pin_verified");
-        localStorage.removeItem("doge_password_verified");
-        
-        // Then set all auth flags in the correct order
+        // For other tests, set all auth flags
+        localStorage.setItem("doge_security_unlocked", "true");
         localStorage.setItem("doge_pin_verified", "true");
         localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
-        localStorage.setItem("doge_security_unlocked", "true");
         localStorage.setItem("doge_logged_in", "true");
         
         // Update verification state
@@ -1473,10 +1467,6 @@ export function PasswordProtectionScreen({
       // PIN matches
       setError("");
       
-      // IMPORTANT FIX: Clear existing verification state first to prevent state inconsistencies
-      // This helps ensure a clean authentication state for PIN after logout
-      localStorage.removeItem("doge_pin_verified");
-      
       // Mark PIN as verified
       const newVerificationState = { ...verificationState, pinVerified: true };
       setVerificationState(newVerificationState);
@@ -1495,9 +1485,6 @@ export function PasswordProtectionScreen({
         if (reason === "timeout") {
           localStorage.setItem("doge_last_activity", Date.now().toString());
         }
-        
-        // IMPORTANT FIX: Reset the security unlocked flag first to ensure clean state
-        localStorage.removeItem("doge_security_unlocked");
         
         toast({
           title: "Wallet unlocked",
