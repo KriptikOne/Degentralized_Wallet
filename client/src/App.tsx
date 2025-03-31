@@ -14,6 +14,7 @@ import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen"
 import { LoginScreen } from "@/components/LoginScreen";
 import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
+import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
@@ -397,10 +398,18 @@ function App() {
     
     window.addEventListener("storage", handleLogout);
     
+    // Apply authentication fixes for PIN and two-factor authentication
+    // This will handle cases where authentication state needs to be corrected after logout
+    const authFixesCleanup = setupAuthFixesOnLogout();
+    
+    // Initial check for any needed fixes
+    checkAndApplyAuthFixes();
+    
     // Clean up on unmount
     return () => {
       rateService.cleanup();
       if (autoLockCleanup) autoLockCleanup();
+      if (authFixesCleanup) authFixesCleanup();
       window.removeEventListener("storage", handleLogout);
     };
   }, [isLoggedIn, isAuthenticated, requiresAuth]);
