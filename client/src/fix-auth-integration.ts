@@ -184,9 +184,9 @@ export function checkAndApplyAuthFixes(): boolean {
 }
 
 // Function to check if we're on the auth-test page and should bypass auth
-export function shouldBypassAuthForPage(location: string): boolean {
+export function shouldBypassAuthForPage(location: string | any): boolean {
   // Extract pathname from location (could be a string path or an object from useLocation)
-  const pathname = typeof location === 'string' ? location : location.split('?')[0];
+  const pathname = typeof location === 'string' ? location : location?.toString();
   
   // Always bypass authentication for /auth-test page
   if (pathname === '/auth-test') {

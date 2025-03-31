@@ -51,7 +51,19 @@ import SignupPage from "./pages/SignupPage";
 
 function Router() {
   const [showGuide, setShowGuide] = useState(false);
-  const [_, navigate] = useLocation();
+  const [location, navigate] = useLocation();
+  
+  // Special case for auth-test page - bypass authentication immediately
+  useEffect(() => {
+    if (location === '/auth-test') {
+      // Mark as authenticated to avoid login screen
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      localStorage.setItem("doge_password_verified", "true");
+      localStorage.setItem("doge_pin_verified", "true");
+      console.log("🔄 Bypassing authentication for auth-test page (in Router)");
+    }
+  }, [location]);
   
   return (
     <div className="min-h-screen bg-background">
