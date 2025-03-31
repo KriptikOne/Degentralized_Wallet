@@ -66,17 +66,30 @@ export function fixTwoFactorAuthentication(): boolean {
     localStorage.removeItem("doge_pin_verified");
     localStorage.removeItem("doge_security_unlocked");
     
+    // Remove any auto-fill or manual entry flags to ensure user has to enter credentials
+    localStorage.removeItem("doge_password_manually_entered");
+    localStorage.removeItem("doge_pin_manually_entered");
+    localStorage.removeItem("doge_2fa_first_factor_complete");
+    localStorage.removeItem("doge_auth_in_progress");
+    
+    // Ensure login state is cleared but preserve test state
+    localStorage.setItem("doge_logged_in", "true");
+    
     // Enable both password and PIN protection
     localStorage.setItem("doge_password_protection_enabled", "true");
     localStorage.setItem("doge_pin_protection_enabled", "true");
     
-    // Force active auth tab to Password for the first factor
-    localStorage.setItem("doge_active_auth_tab", "password");
+    // Use the TabCombo component directly instead of password to skip the initial password-only screen
+    localStorage.setItem("doge_active_auth_tab", "both");
+    localStorage.setItem("doge_show_tab_combo", "true");
     
     // Setup proper security settings for two-factor mode
     const securitySettings = {
       passwordProtection: true,
+      passwordEnabled: true,
       pinProtection: true,
+      pinEnabled: true,
+      twoFactorEnabled: true,
       password: "DOGECOIN",
       pin: "4269",
       requireOnStartup: true,
@@ -85,6 +98,9 @@ export function fixTwoFactorAuthentication(): boolean {
     };
     
     localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+    
+    // Set a flag to indicate this is a fresh two-factor auth session
+    localStorage.setItem("doge_fresh_2fa_session", "true");
     
     console.log("✅ Two-factor authentication flow fixed");
     return true;
