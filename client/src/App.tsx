@@ -657,10 +657,9 @@ function App() {
                 if (testModeDisabled) {
                   console.log("DEBUG: Test mode disabled, showing regular login screen");
                   return (
-                    <LandingPage 
+                    <LoginScreen 
                       onLogin={handleLogin}
-                      onCreateNew={handleCreateNew}
-                      onEnableDemo={handleEnableDemo}
+                      initialTab="login"
                     />
                   );
                 }
@@ -715,13 +714,12 @@ function App() {
                   );
                 }
                 
-                console.log("Auth Debug - Rendering: Landing Page Instead of Login Screen");
-                // Has wallets but not logged in - show landing page instead of login screen
+                console.log("Auth Debug - Rendering: Login Screen");
+                // Has wallets but not logged in - show login screen
                 return (
-                  <LandingPage 
+                  <LoginScreen 
                     onLogin={handleLogin}
-                    onCreateNew={handleCreateNew}
-                    onEnableDemo={handleEnableDemo}
+                    initialTab="login"
                   />
                 );
               } else if (!isAuthenticated && requiresAuth) {
@@ -866,11 +864,11 @@ function App() {
                     // Set PIN as verified since we're testing password only
                     localStorage.setItem('doge_pin_verified', 'true');
                     
-                    // Use PasswordProtectionScreen instead of LoginScreen for password test
+                    // Use LoginScreen component instead of PasswordProtectionScreen for password test
                     return (
-                      <PasswordProtectionScreen 
-                        onUnlock={handleUnlock}
-                        reason="password_test"
+                      <LoginScreen 
+                        onLogin={handleUnlock}
+                        testMode={true}
                       />
                     );
                   }
