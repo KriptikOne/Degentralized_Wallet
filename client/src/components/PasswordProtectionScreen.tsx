@@ -473,11 +473,41 @@ export function PasswordProtectionScreen({
       console.log(`DEBUG: PasswordProtectionScreen loaded in test mode: ${testAuthType}`);
     }
     
+    // CRITICAL FIX: Check for forced tab combo first
+    const forceTabCombo = localStorage.getItem("doge_force_tab_combo") === "true";
+    if (forceTabCombo) {
+      console.log("🔄 SETUP: Using forced tab combo to show both factors at once");
+      setActiveTab("both");
+      
+      // CRITICAL: Remove the force_password_tab flag which can cause conflicts
+      localStorage.removeItem("doge_force_password_tab");
+    }
+    
     // Check for fresh two-factor session flag right after logout
     const isFresh2FASession = localStorage.getItem("doge_fresh_2fa_session") === "true";
     const showTabCombo = localStorage.getItem("doge_show_tab_combo") === "true";
     
-    if (isFresh2FASession && testAuthType === "two_factor") {
+    // Now handle two-factor authentication whether in test or live mode
+    const hasTwoFactorAuth = (() => {
+      // Check for test mode first
+      if (testAuthType === "two_factor") return true;
+      
+      // Otherwise check security settings for live mode
+      try {
+        const securitySettingsStr = localStorage.getItem("doge_security_settings");
+        if (securitySettingsStr) {
+          const settings = JSON.parse(securitySettingsStr);
+          return (settings.passwordProtection === true && 
+                 settings.pinProtection === true) || 
+                 settings.twoFactorEnabled === true;
+        }
+      } catch (error) {
+        console.error("Error parsing security settings:", error);
+      }
+      return false;
+    })();
+    
+    if ((isFresh2FASession || showTabCombo) && hasTwoFactorAuth) {
       console.log("🔄 DETECTED FRESH 2FA SESSION AFTER LOGOUT");
       // Clear the flag to prevent loops
       localStorage.removeItem("doge_fresh_2fa_session");
@@ -1574,19 +1604,36 @@ export function PasswordProtectionScreen({
     const forcePasswordTab = localStorage.getItem("doge_force_password_tab") === "true";
     const forceTabCombo = localStorage.getItem("doge_force_tab_combo") === "true";
     
+    // FIXED PRIORITY ORDER: forceTabCombo > forcePinTab > forcePasswordTab
+    
     // Handle tab combo lock (highest priority)
     if (forceTabCombo && activeTab === "both" && newTab !== "both") {
       console.log("🔒 CRITICAL FLOW: Blocking tab change away from combined tab due to force_tab_combo flag");
+      
+      // If we have conflicting flags, prioritize the combo flag and clear others
+      if (forcePinTab || forcePasswordTab) {
+        console.log("⚠️ CONFLICT RESOLUTION: Removing conflicting force_password_tab and force_pin_tab flags");
+        localStorage.removeItem("doge_force_password_tab");
+        localStorage.removeItem("doge_force_pin_tab");
+      }
+      
       return;
     }
     
-    // Handle PIN tab lock
+    // Handle PIN tab lock (second priority)
     if (forcePinTab && activeTab === "pin" && newTab !== "pin") {
       console.log("🔒 CRITICAL FLOW: Blocking tab change away from PIN due to force_pin_tab flag");
+      
+      // If we have a conflicting password flag, prioritize PIN and clear password flag
+      if (forcePasswordTab) {
+        console.log("⚠️ CONFLICT RESOLUTION: Removing conflicting force_password_tab flag");
+        localStorage.removeItem("doge_force_password_tab");
+      }
+      
       return;
     }
     
-    // Handle Password tab lock
+    // Handle Password tab lock (lowest priority)
     if (forcePasswordTab && activeTab === "password" && newTab !== "password") {
       console.log("🔒 CRITICAL FLOW: Blocking tab change away from Password due to force_password_tab flag");
       return;

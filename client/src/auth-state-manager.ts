@@ -65,6 +65,10 @@ export function resetAuthStateOnLogout(): void {
     preResetValues[key] = localStorage.getItem(key);
   });
   
+  // Remember test mode settings to preserve
+  const authType = localStorage.getItem("doge_test_auth_type");
+  const isTesting = localStorage.getItem("doge_test_mode") === "true";
+  
   // CRITICAL: Set logged_in status to false first
   localStorage.setItem("doge_logged_in", "false");
   
@@ -79,18 +83,40 @@ export function resetAuthStateOnLogout(): void {
   localStorage.removeItem("doge_2fa_first_factor_complete");
   localStorage.removeItem("doge_auth_in_progress");
   
-  // Clear tab forcing flags, but PRESERVE PIN forcing for PIN-only mode
-  // Get test mode information
-  const authType = localStorage.getItem("doge_test_auth_type");
-  const isTesting = localStorage.getItem("doge_test_mode") === "true";
-  
-  // If we're in PIN test mode, don't clear the force_pin_tab
-  if (!(isTesting && authType === "pin")) {
+  // Special handling for two-factor authentication
+  if (isTesting && authType === "two_factor") {
+    console.log("🔑 Two-factor authentication logout detected - preserving tab combo flag");
+    // For two-factor auth, set the fresh session flag and force tab combo
+    localStorage.setItem("doge_fresh_2fa_session", "true");
+    localStorage.setItem("doge_force_tab_combo", "true");
+    
+    // Remove any conflicting tab flags
+    localStorage.removeItem("doge_force_password_tab");
     localStorage.removeItem("doge_force_pin_tab");
+  } 
+  // Special handling for PIN-only authentication
+  else if (isTesting && authType === "pin") {
+    console.log("🔢 PIN-only authentication logout detected - preserving force pin tab flag");
+    // Keep the PIN tab forcing for PIN-only mode
+    localStorage.setItem("doge_force_pin_tab", "true");
+    localStorage.removeItem("doge_force_password_tab");
+    localStorage.removeItem("doge_force_tab_combo");
+  }
+  // Default case: clear all tab forcing flags
+  else {
+    localStorage.removeItem("doge_force_pin_tab");
+    localStorage.removeItem("doge_force_password_tab");
+    localStorage.removeItem("doge_force_tab_combo");
   }
   
-  localStorage.removeItem("doge_force_password_tab");
-  localStorage.removeItem("doge_prevent_tab_switching");
+  // Clear tab switching prevention except in two-factor
+  if (!(isTesting && authType === "two_factor")) {
+    localStorage.removeItem("doge_prevent_tab_switching");
+  }
+  
+  // CRITICAL: Ensure we're NOT in demo mode and using standard connection
+  localStorage.removeItem("doge_demo_mode");
+  localStorage.setItem("doge_wallet_connection", "standard");
   
   // Ensure auth is required
   localStorage.setItem("doge_requires_auth", "true");
@@ -155,9 +181,18 @@ export function initializeTestEnvironment(authType: string | null): void {
     // Two-factor authentication environment
     localStorage.setItem("doge_password_protection_enabled", "true");
     localStorage.setItem("doge_pin_protection_enabled", "true");
+    
+    // CRITICAL: Ensure combined tab view for two-factor auth
     localStorage.setItem("doge_active_auth_tab", "both");
     localStorage.setItem("doge_show_tab_combo", "true");
     localStorage.setItem("doge_force_tab_combo", "true");
+    
+    // CRITICAL: Remove conflicting tab forcing flags to maintain priority
+    localStorage.removeItem("doge_force_password_tab");
+    localStorage.removeItem("doge_force_pin_tab");
+    
+    // Ensure the tab priority works
+    localStorage.setItem("doge_prevent_tab_switching", "true");
     
     // Set up security settings for two-factor
     const securitySettings = {
@@ -172,6 +207,10 @@ export function initializeTestEnvironment(authType: string | null): void {
       autoLock: true,
       inactivityTimeout: 15
     };
+    
+    // CRITICAL: Ensure we're NOT in demo mode and using standard connection
+    localStorage.removeItem("doge_demo_mode");
+    localStorage.setItem("doge_wallet_connection", "standard");
     
     localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
     localStorage.setItem("doge_fresh_2fa_session", "true");

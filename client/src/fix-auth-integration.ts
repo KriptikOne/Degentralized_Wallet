@@ -114,6 +114,9 @@ export function fixTwoFactorAuthentication(): boolean {
     // Add a flag to force the component to use the 'both' tab without switching
     localStorage.setItem("doge_force_tab_combo", "true");
     
+    // Make sure we REMOVE the force_password_tab flag which is taking precedence
+    localStorage.removeItem("doge_force_password_tab");
+    
     // Add a flag to prevent tab switching until user completes an action
     localStorage.setItem("doge_prevent_tab_switching", "true");
     
@@ -222,6 +225,33 @@ export function checkAndApplyAuthFixes(): boolean {
       return fixPINAuthentication();
     } else if (testAuthType === "two_factor") {
       return fixTwoFactorAuthentication();
+    }
+  } else {
+    // Check if we're in a live environment with two-factor auth enabled
+    const securitySettings = localStorage.getItem("doge_security_settings");
+    if (securitySettings) {
+      try {
+        const settings = JSON.parse(securitySettings);
+        const hasTwoFactorAuth = settings.pinProtection === true && 
+                               settings.passwordProtection === true;
+        
+        // If we have both PIN and password enabled, it's two-factor auth
+        if (hasTwoFactorAuth) {
+          console.log("🔄 Live two-factor authentication detected, fixing tab display");
+          
+          // Make sure we have the proper tab arrangement for two-factor
+          localStorage.setItem("doge_active_auth_tab", "both");
+          localStorage.setItem("doge_show_tab_combo", "true");
+          localStorage.setItem("doge_force_tab_combo", "true");
+          
+          // CRITICAL: Remove password-only tab forcing flag
+          localStorage.removeItem("doge_force_password_tab");
+          
+          return true;
+        }
+      } catch (error) {
+        console.error("Error parsing security settings:", error);
+      }
     }
   }
   
