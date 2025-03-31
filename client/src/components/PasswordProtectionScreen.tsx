@@ -41,11 +41,29 @@ export function PasswordProtectionScreen({
   const [error, setError] = useState("");
   // More robust tab initialization to handle all test cases
   const [activeTab, setActiveTab] = useState<"password" | "pin" | "both">(() => {
-    // Check URL parameters first (highest priority)
+    // SUPER PRIORITY CHECK: First check for the "always show combined auth" flag
+    // This flag has absolute priority over all other flags and settings
+    if (localStorage.getItem("doge_always_show_combined_auth") === "true") {
+      console.log("🔒🔒 ALWAYS SHOW COMBINED AUTH FLAG DETECTED: Forcing Password/PIN screen");
+      return "both";
+    }
+    
+    // Check URL parameters (high priority)
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = urlParams.get('tab');
     
-    // CRITICAL FIX: Check for force tab combo flag - highest priority
+    // Check if this is a 2FA test specifically
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    const isTwoFactorTest = testAuthType === "two_factor";
+    
+    // CRITICAL: For two-factor auth tests, ALWAYS show the combined screen
+    // This ensures consistent behavior in demo mode
+    if (isTwoFactorTest) {
+      console.log("🔒🔒 TWO-FACTOR TEST DETECTED: Always showing combined Password/PIN screen");
+      return "both";
+    }
+    
+    // Check for force tab combo flag (high priority)
     // This flag is set after logout to ensure the user sees the combined screen directly
     if (localStorage.getItem("doge_force_tab_combo") === "true") {
       console.log("🔒 FORCE TAB COMBO FLAG DETECTED: Showing combined password/PIN screen");
