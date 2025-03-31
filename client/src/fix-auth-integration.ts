@@ -137,12 +137,61 @@ export function setupAuthFixesOnLogout(): () => void {
         fixPINAuthentication();
       } else if (testAuthType === "two_factor") {
         fixTwoFactorAuthentication();
+        
+        // CRITICAL FIX: Monitor all tab changes after logout to enforce combined tab
+        // This ensures we don't switch to password-only tab after logout
+        const tabChangeInterval = setInterval(() => {
+          const activeTab = localStorage.getItem("doge_active_auth_tab");
+          const isLoggedIn = localStorage.getItem("doge_logged_in") === "true";
+          
+          // If we're logged in, we can stop monitoring
+          if (isLoggedIn) {
+            clearInterval(tabChangeInterval);
+            return;
+          }
+          
+          // Only interfere if the tab isn't 'both'
+          if (activeTab !== "both") {
+            console.log("🔒 POST-LOGOUT MONITOR: Correcting tab to 'both' for two-factor auth");
+            localStorage.setItem("doge_active_auth_tab", "both");
+            localStorage.setItem("doge_force_tab_combo", "true");
+            localStorage.setItem("doge_prevent_tab_switching", "true");
+            localStorage.setItem("doge_fresh_2fa_session", "true");
+          }
+        }, 100);
+        
+        // Clear interval after 5 seconds to prevent infinite monitoring
+        setTimeout(() => {
+          clearInterval(tabChangeInterval);
+        }, 5000);
       }
     }
   };
   
-  // Add the event listener
+  // Add the event listener to monitor for logout using standard event
   window.addEventListener("storage", handleStorageChange);
+  
+  // Also add a direct event listener to detect programmatic logout
+  // This captures logout events that don't trigger storage events
+  const oldSetItem = localStorage.setItem;
+  localStorage.setItem = function(key, value) {
+    // Call the original function first
+    oldSetItem.apply(this, [key, value]);
+    
+    // Check if this is a logout event
+    if (key === "doge_logged_in" && value === "false") {
+      console.log("🔑 Direct logout detected - checking auth type");
+      
+      // Get the auth type
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      
+      if (testAuthType === "pin") {
+        fixPINAuthentication();
+      } else if (testAuthType === "two_factor") {
+        fixTwoFactorAuthentication();
+      }
+    }
+  };
   
   // Initial check on setup
   const isLoggedIn = localStorage.getItem("doge_logged_in") === "true";
@@ -161,6 +210,8 @@ export function setupAuthFixesOnLogout(): () => void {
   // Return cleanup function
   return () => {
     window.removeEventListener("storage", handleStorageChange);
+    // Restore original localStorage.setItem
+    localStorage.setItem = oldSetItem;
     console.log("🧹 Auth fixes storage listener cleaned up");
   };
 }
