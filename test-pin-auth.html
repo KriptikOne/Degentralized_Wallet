@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test PIN Authentication Fix</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.5;
+    }
+    button {
+      background-color: #f0b90b;
+      border: none;
+      color: #111;
+      padding: 10px 20px;
+      font-weight: bold;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    button:hover {
+      background-color: #d9a70f;
+    }
+    pre {
+      background-color: #f5f5f5;
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    .test-panel {
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+    }
+    #log-container {
+      max-height: 300px;
+      overflow-y: auto;
+      background-color: #f9f9f9;
+      padding: 10px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+    }
+    .success {
+      color: green;
+    }
+    .error {
+      color: red;
+    }
+    .step {
+      font-weight: bold;
+      margin: 15px 0 5px 0;
+    }
+    .auth-state {
+      display: none;
+      margin: 10px 0;
+    }
+    .auth-state.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <h1>PIN Authentication Flow Test</h1>
+
+  <div class="test-panel">
+    <h2>Test Controls</h2>
+    <button id="setup-pin-test">1. Setup PIN Test Environment</button>
+    <button id="do-login">2. Simulate Login (PIN: 4269)</button>
+    <button id="do-logout">3. Simulate Logout</button>
+    <button id="verify-flow">4. Verify Login After Logout</button>
+    <button id="check-state">Check Current State</button>
+    <button id="reset-state">Reset All State</button>
+  </div>
+
+  <div class="test-panel auth-state" id="auth-state-panel">
+    <h2>Current Authentication State</h2>
+    <pre id="auth-state"></pre>
+  </div>
+
+  <div class="test-panel">
+    <h2>Test Logs</h2>
+    <div id="log-container"></div>
+  </div>
+
+  <script>
+    // Override console.log to capture messages in our log container
+    const originalConsoleLog = console.log;
+    const originalConsoleError = console.error;
+    
+    console.log = function(...args) {
+      originalConsoleLog.apply(console, args);
+      
+      const logContainer = document.getElementById('log-container');
+      const logMsg = document.createElement('div');
+      logMsg.textContent = args.map(arg => {
+        if (typeof arg === 'object') {
+          try {
+            return JSON.stringify(arg);
+          } catch (e) {
+            return String(arg);
+          }
+        }
+        return String(arg);
+      }).join(' ');
+      
+      if (logMsg.textContent.includes('✅') || logMsg.textContent.includes('success')) {
+        logMsg.classList.add('success');
+      } else if (logMsg.textContent.includes('❌') || logMsg.textContent.includes('error') || logMsg.textContent.includes('failed')) {
+        logMsg.classList.add('error');
+      }
+      
+      logContainer.appendChild(logMsg);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    };
+    
+    console.error = function(...args) {
+      originalConsoleError.apply(console, args);
+      
+      const logContainer = document.getElementById('log-container');
+      const logMsg = document.createElement('div');
+      logMsg.textContent = args.map(arg => String(arg)).join(' ');
+      logMsg.classList.add('error');
+      
+      logContainer.appendChild(logMsg);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    };
+
+    // Function to load the PIN fix script dynamically
+    function loadFixScript() {
+      console.log("Loading PIN authentication fix script...");
+      
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'fix-pin-auth.js';
+        script.onload = () => {
+          console.log("✅ PIN fix script loaded successfully");
+          resolve();
+        };
+        script.onerror = () => {
+          console.error("❌ Failed to load PIN fix script");
+          reject(new Error("Failed to load script"));
+        };
+        document.head.appendChild(script);
+      });
+    }
+
+    // Function to setup the PIN test environment
+    function setupPINTest() {
+      console.log("Setting up PIN test environment...");
+      
+      // First clear all existing state
+      localStorage.clear();
+      
+      // Setup test mode
+      localStorage.setItem("doge_test_mode", "true");
+      localStorage.setItem("doge_test_auth_type", "pin");
+      
+      // Initialize security settings for PIN-only mode
+      const securitySettings = {
+        passwordProtection: false,
+        pinProtection: true,
+        pin: "4269", // Test PIN
+        requireOnStartup: true,
+        requireForTransactions: true,
+        inactivityTimeout: 15,
+        autoLock: true,
+        passwordEnabled: false,
+        pinEnabled: true,
+        twoFactorEnabled: false
+      };
+      
+      localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      
+      // Load the PIN authentication fix script
+      loadFixScript()
+        .then(() => {
+          console.log("✅ PIN test environment setup complete");
+          updateAuthStateDisplay();
+        })
+        .catch(err => {
+          console.error("❌ Setup failed:", err);
+        });
+    }
+
+    // Function to simulate a successful PIN login
+    function simulateLogin() {
+      console.log("Simulating PIN login...");
+      
+      // Simulate user entering correct PIN
+      localStorage.setItem("doge_pin_manually_entered", "true");
+      localStorage.setItem("doge_pin_manually_entered_timestamp", Date.now().toString());
+      
+      // Verify the PIN
+      localStorage.setItem("doge_pin_verified", "true");
+      localStorage.setItem("doge_security_unlocked", "true");
+      localStorage.setItem("doge_logged_in", "true");
+      localStorage.removeItem("doge_requires_auth");
+      
+      console.log("✅ PIN login successful");
+      updateAuthStateDisplay();
+    }
+
+    // Function to simulate logout
+    function simulateLogout() {
+      console.log("Simulating logout...");
+      
+      // Set logged_in to false to trigger logout behavior
+      localStorage.setItem("doge_logged_in", "false");
+      localStorage.setItem("doge_requires_auth", "true");
+      
+      // Clear security unlocked flag
+      localStorage.removeItem("doge_security_unlocked");
+      
+      console.log("✅ Logout successful");
+      updateAuthStateDisplay();
+    }
+
+    // Function to verify the login after logout flow
+    function verifyPINLoginAfterLogout() {
+      console.log("Verifying PIN login after logout...");
+      
+      // We need the PIN fix to be loaded
+      if (typeof window.fixPINAuthentication === 'undefined') {
+        console.log("⚠️ PIN fix script not loaded, loading now...");
+        
+        loadFixScript()
+          .then(() => {
+            continueVerification();
+          })
+          .catch(err => {
+            console.error("❌ Failed to load PIN fix script:", err);
+          });
+      } else {
+        continueVerification();
+      }
+      
+      function continueVerification() {
+        // First check current state
+        const isPinVerified = localStorage.getItem("doge_pin_verified") === "true";
+        const isLoggedIn = localStorage.getItem("doge_logged_in") === "true";
+        const isSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+        
+        console.log(`Current state: PIN verified = ${isPinVerified}, logged in = ${isLoggedIn}, security unlocked = ${isSecurityUnlocked}`);
+        
+        // Simulate PIN entry after logout
+        console.log("Simulating PIN entry after logout...");
+        
+        // Mark PIN as manually entered
+        localStorage.setItem("doge_pin_manually_entered", "true");
+        localStorage.setItem("doge_pin_manually_entered_timestamp", Date.now().toString());
+        
+        // Verify PIN
+        localStorage.setItem("doge_pin_verified", "true");
+        
+        // This should trigger the full authentication process
+        setTimeout(() => {
+          // Check if authentication completed successfully
+          const nowLoggedIn = localStorage.getItem("doge_logged_in") === "true";
+          const nowSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+          
+          if (nowLoggedIn && nowSecurityUnlocked) {
+            console.log("✅ SUCCESS: PIN login after logout works correctly");
+          } else {
+            console.error("❌ FAILED: PIN login after logout did not complete authentication");
+            console.log(`Final state: logged in = ${nowLoggedIn}, security unlocked = ${nowSecurityUnlocked}`);
+            
+            // Try to force fix with completion function
+            if (typeof window.fixPINAuthenticationCompletion === 'function') {
+              console.log("Attempting emergency fix with completion function...");
+              window.fixPINAuthenticationCompletion();
+              
+              // Check again
+              const fixedLoggedIn = localStorage.getItem("doge_logged_in") === "true";
+              const fixedSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+              
+              if (fixedLoggedIn && fixedSecurityUnlocked) {
+                console.log("✅ Emergency fix successful");
+              } else {
+                console.error("❌ Emergency fix failed");
+              }
+            }
+          }
+          
+          updateAuthStateDisplay();
+        }, 500);
+      }
+    }
+
+    // Function to check the current auth state
+    function checkAuthState() {
+      console.log("Checking current authentication state...");
+      
+      const authState = {
+        doge_logged_in: localStorage.getItem("doge_logged_in"),
+        doge_password_verified: localStorage.getItem("doge_password_verified"),
+        doge_pin_verified: localStorage.getItem("doge_pin_verified"),
+        doge_security_unlocked: localStorage.getItem("doge_security_unlocked"),
+        doge_requires_auth: localStorage.getItem("doge_requires_auth"),
+        doge_password_manually_entered: localStorage.getItem("doge_password_manually_entered"),
+        doge_pin_manually_entered: localStorage.getItem("doge_pin_manually_entered"),
+        doge_test_mode: localStorage.getItem("doge_test_mode"),
+        doge_test_auth_type: localStorage.getItem("doge_test_auth_type"),
+        doge_active_auth_tab: localStorage.getItem("doge_active_auth_tab"),
+        doge_force_pin_tab: localStorage.getItem("doge_force_pin_tab")
+      };
+      
+      console.log("Current authentication state:", authState);
+      
+      // Update the displayed state
+      updateAuthStateDisplay();
+      
+      return authState;
+    }
+
+    // Function to reset all state
+    function resetState() {
+      console.log("Resetting all authentication state...");
+      
+      localStorage.clear();
+      
+      console.log("✅ All state reset");
+      updateAuthStateDisplay();
+    }
+
+    // Function to update the auth state display
+    function updateAuthStateDisplay() {
+      const authStatePanel = document.getElementById('auth-state-panel');
+      const authStateElement = document.getElementById('auth-state');
+      
+      authStatePanel.classList.add('show');
+      
+      // Get all doge_ prefixed items from localStorage
+      const authState = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('doge_')) {
+          authState[key] = localStorage.getItem(key);
+        }
+      }
+      
+      authStateElement.textContent = JSON.stringify(authState, null, 2);
+    }
+
+    // Set up event listeners
+    document.getElementById('setup-pin-test').addEventListener('click', setupPINTest);
+    document.getElementById('do-login').addEventListener('click', simulateLogin);
+    document.getElementById('do-logout').addEventListener('click', simulateLogout);
+    document.getElementById('verify-flow').addEventListener('click', verifyPINLoginAfterLogout);
+    document.getElementById('check-state').addEventListener('click', checkAuthState);
+    document.getElementById('reset-state').addEventListener('click', resetState);
+
+    console.log("PIN Authentication Flow Test Page Ready");
+  </script>
+</body>
+</html>
