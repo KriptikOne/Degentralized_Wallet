@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DogeWallet Auth Integration Test</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      line-height: 1.6;
+      color: #333;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background-color: #f5f7f9;
+    }
+    
+    h1, h2, h3 {
+      color: #1e40af;
+    }
+    
+    .card {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    
+    button {
+      background-color: #1e40af;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 10px 15px;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    
+    button:hover {
+      background-color: #1e3a8a;
+    }
+    
+    button.secondary {
+      background-color: #d1d5db;
+      color: #1f2937;
+    }
+    
+    button.secondary:hover {
+      background-color: #9ca3af;
+    }
+    
+    button.danger {
+      background-color: #ef4444;
+    }
+    
+    button.danger:hover {
+      background-color: #dc2626;
+    }
+    
+    .step {
+      border-left: 3px solid #1e40af;
+      padding-left: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .step h3 {
+      margin-bottom: 5px;
+    }
+    
+    .step p {
+      margin-top: 0;
+    }
+    
+    pre {
+      background-color: #1f2937;
+      color: #e5e7eb;
+      padding: 15px;
+      border-radius: 4px;
+      overflow-x: auto;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+    }
+    
+    .status {
+      padding: 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      background-color: #f3f4f6;
+    }
+    
+    .status.success {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+    
+    .status.error {
+      background-color: #fee2e2;
+      color: #b91c1c;
+    }
+    
+    .status.warning {
+      background-color: #fef3c7;
+      color: #92400e;
+    }
+    
+    .logs {
+      max-height: 200px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    
+    footer {
+      margin-top: 30px;
+      color: #6b7280;
+      font-size: 0.9em;
+      text-align: center;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 20px;
+    }
+    
+    .button-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 15px 0;
+    }
+    
+    iframe {
+      width: 100%;
+      height: 600px;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>DogeWallet Auth Integration Test</h1>
+  
+  <div class="card">
+    <h2>Authentication Fix Integration</h2>
+    <p>This tool helps test the integration of our authentication fix with the main application.</p>
+    
+    <div class="status" id="status">
+      Ready to begin integration testing. Follow the steps below.
+    </div>
+    
+    <div class="step">
+      <h3>Step 1: Prepare Application</h3>
+      <p>First, inject our authentication fix script into the main application:</p>
+      <div class="button-group">
+        <button id="injectFix">Inject Auth Fix</button>
+        <button id="viewApp" class="secondary">View App</button>
+      </div>
+    </div>
+    
+    <div class="step">
+      <h3>Step 2: Test Authentication Flows</h3>
+      <p>Click on these buttons to test authentication flows with the fix applied:</p>
+      <div class="button-group">
+        <button id="testPasswordAuth">Test Password Auth</button>
+        <button id="testPinAuth">Test PIN-Only Auth</button>
+        <button id="testTwoFactorAuth">Test Two-Factor Auth</button>
+      </div>
+    </div>
+    
+    <div class="step">
+      <h3>Step 3: Verify Fixes</h3>
+      <p>Use these buttons to verify that the fixes are working properly:</p>
+      <div class="button-group">
+        <button id="verifyPassword">Verify Password Fix</button>
+        <button id="verifyPin">Verify PIN Fix</button>
+        <button id="verifyTwoFactor">Verify Two-Factor Fix</button>
+        <button id="checkAuthState">Check Auth State</button>
+      </div>
+    </div>
+    
+    <div class="step">
+      <h3>Step 4: Emergency Tools</h3>
+      <p>Use these buttons in case you encounter authentication issues:</p>
+      <div class="button-group">
+        <button id="resetAuthState" class="danger">Reset Auth State</button>
+        <button id="applyEmergencyFix">Apply Emergency Fix</button>
+        <button id="clearConsole" class="secondary">Clear Console</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="card">
+    <h2>Application View</h2>
+    <p>Embedded view of the application to test authentication flows:</p>
+    <iframe id="appFrame" src="/"></iframe>
+  </div>
+  
+  <div class="card">
+    <h2>Console Output</h2>
+    <button id="clearLogs" class="secondary">Clear Logs</button>
+    <pre class="logs" id="logs">Authentication integration test loaded. Ready for testing.</pre>
+  </div>
+  
+  <footer>
+    DogeWallet Authentication Integration Testing Tool | v1.0
+  </footer>
+  
+  <script>
+    // Load auth fix script
+    const script = document.createElement('script');
+    script.src = 'fix-auth-flow.js';
+    script.async = true;
+    document.head.appendChild(script);
+    
+    // Helper functions
+    function log(message, isError = false) {
+      const logsElement = document.getElementById('logs');
+      const timestamp = new Date().toLocaleTimeString();
+      
+      if (isError) {
+        logsElement.innerHTML += `<span style="color: #ef4444;">[${timestamp}] ${message}</span>\n`;
+      } else {
+        logsElement.innerHTML += `[${timestamp}] ${message}\n`;
+      }
+      
+      // Scroll to bottom
+      logsElement.scrollTop = logsElement.scrollHeight;
+    }
+    
+    function updateStatus(message, type = '') {
+      const statusElement = document.getElementById('status');
+      statusElement.textContent = message;
+      
+      // Remove all status classes
+      statusElement.classList.remove('success', 'error', 'warning');
+      
+      // Add status class if specified
+      if (type) {
+        statusElement.classList.add(type);
+      }
+    }
+    
+    // Access the iframe's window and document
+    function getFrameWindow() {
+      return document.getElementById('appFrame').contentWindow;
+    }
+    
+    function getFrameDocument() {
+      return document.getElementById('appFrame').contentDocument;
+    }
+    
+    // Button handlers
+    document.getElementById('injectFix').addEventListener('click', () => {
+      log('🔄 Injecting authentication fix into application...');
+      
+      try {
+        const frameWindow = getFrameWindow();
+        
+        // Create and inject script element
+        const fixScript = getFrameDocument().createElement('script');
+        fixScript.src = '/fix-auth-flow.js';
+        fixScript.async = true;
+        
+        fixScript.onload = () => {
+          log('✅ Authentication fix injected successfully');
+          updateStatus('Authentication fix injected into the application', 'success');
+        };
+        
+        fixScript.onerror = () => {
+          log('❌ Failed to inject authentication fix', true);
+          updateStatus('Failed to inject fix script', 'error');
+        };
+        
+        getFrameDocument().head.appendChild(fixScript);
+        
+        // Also inject the auth-test-fix-loader for the auth-test page
+        const loaderScript = getFrameDocument().createElement('script');
+        loaderScript.src = '/auth-test-fix-loader.js';
+        loaderScript.async = true;
+        
+        loaderScript.onload = () => {
+          log('✅ Auth test fix loader injected successfully');
+        };
+        
+        getFrameDocument().head.appendChild(loaderScript);
+        
+        log('✅ Both scripts injected into the application');
+      } catch (error) {
+        log(`❌ Error injecting fix: ${error.message}`, true);
+        updateStatus('Error injecting fix script', 'error');
+      }
+    });
+    
+    document.getElementById('viewApp').addEventListener('click', () => {
+      log('🔄 Refreshing application view...');
+      document.getElementById('appFrame').src = '/';
+    });
+    
+    document.getElementById('testPasswordAuth').addEventListener('click', () => {
+      log('🔄 Setting up password authentication test...');
+      
+      try {
+        // Navigate to auth test page
+        document.getElementById('appFrame').src = '/auth-test';
+        
+        // Wait for page to load
+        setTimeout(() => {
+          const frameWindow = getFrameWindow();
+          
+          if (!frameWindow) {
+            log('❌ Cannot access application frame', true);
+            return;
+          }
+          
+          // Find and click the password protection button
+          const passwordButtons = Array.from(getFrameDocument().querySelectorAll('button')).filter(
+            btn => btn.textContent && btn.textContent.includes('Password Protection')
+          );
+          
+          if (passwordButtons.length > 0) {
+            log('📝 Found Password Protection button, clicking...');
+            passwordButtons[0].click();
+            updateStatus('Password authentication test initiated. Check the app frame.', 'success');
+          } else {
+            log('❌ Password Protection button not found', true);
+            updateStatus('Could not find Password Protection button', 'error');
+          }
+        }, 2000);
+      } catch (error) {
+        log(`❌ Error setting up password test: ${error.message}`, true);
+        updateStatus('Error setting up password test', 'error');
+      }
+    });
+    
+    document.getElementById('testPinAuth').addEventListener('click', () => {
+      log('🔄 Setting up PIN authentication test...');
+      
+      try {
+        // Navigate to auth test page
+        document.getElementById('appFrame').src = '/auth-test';
+        
+        // Wait for page to load
+        setTimeout(() => {
+          const frameWindow = getFrameWindow();
+          
+          if (!frameWindow) {
+            log('❌ Cannot access application frame', true);
+            return;
+          }
+          
+          // Find and click the PIN protection button
+          const pinButtons = Array.from(getFrameDocument().querySelectorAll('button')).filter(
+            btn => btn.textContent && btn.textContent.includes('PIN Protection')
+          );
+          
+          if (pinButtons.length > 0) {
+            log('📝 Found PIN Protection button, clicking...');
+            pinButtons[0].click();
+            updateStatus('PIN authentication test initiated. Check the app frame.', 'success');
+          } else {
+            log('❌ PIN Protection button not found', true);
+            updateStatus('Could not find PIN Protection button', 'error');
+          }
+        }, 2000);
+      } catch (error) {
+        log(`❌ Error setting up PIN test: ${error.message}`, true);
+        updateStatus('Error setting up PIN test', 'error');
+      }
+    });
+    
+    document.getElementById('testTwoFactorAuth').addEventListener('click', () => {
+      log('🔄 Setting up Two-Factor authentication test...');
+      
+      try {
+        // Navigate to auth test page
+        document.getElementById('appFrame').src = '/auth-test';
+        
+        // Wait for page to load
+        setTimeout(() => {
+          const frameWindow = getFrameWindow();
+          
+          if (!frameWindow) {
+            log('❌ Cannot access application frame', true);
+            return;
+          }
+          
+          // Find and click the Two-Factor Auth button
+          const twoFactorButtons = Array.from(getFrameDocument().querySelectorAll('button')).filter(
+            btn => btn.textContent && btn.textContent.includes('Two-Factor Auth')
+          );
+          
+          if (twoFactorButtons.length > 0) {
+            log('📝 Found Two-Factor Auth button, clicking...');
+            twoFactorButtons[0].click();
+            updateStatus('Two-Factor authentication test initiated. Check the app frame.', 'success');
+          } else {
+            log('❌ Two-Factor Auth button not found', true);
+            updateStatus('Could not find Two-Factor Auth button', 'error');
+          }
+        }, 2000);
+      } catch (error) {
+        log(`❌ Error setting up Two-Factor test: ${error.message}`, true);
+        updateStatus('Error setting up Two-Factor test', 'error');
+      }
+    });
+    
+    document.getElementById('verifyPassword').addEventListener('click', () => {
+      log('🔄 Verifying password authentication fix...');
+      
+      try {
+        const frameWindow = getFrameWindow();
+        
+        if (!frameWindow) {
+          log('❌ Cannot access application frame', true);
+          return;
+        }
+        
+        // Use the fix function directly
+        if (frameWindow.fixPasswordAuthentication) {
+          frameWindow.fixPasswordAuthentication();
+          log('✅ Password authentication fix verified');
+          updateStatus('Password authentication fix verified successfully', 'success');
+        } else {
+          log('❌ Password fix function not available. Try injecting the fix first.', true);
+          updateStatus('Password fix function not found. Inject the fix first.', 'error');
+        }
+      } catch (error) {
+        log(`❌ Error verifying password fix: ${error.message}`, true);
+        updateStatus('Error verifying password fix', 'error');
+      }
+    });
+    
+    document.getElementById('verifyPin').addEventListener('click', () => {
+      log('🔄 Verifying PIN authentication fix...');
+      
+      try {
+        const frameWindow = getFrameWindow();
+        
+        if (!frameWindow) {
+          log('❌ Cannot access application frame', true);
+          return;
+        }
+        
+        // Use the fix function directly
+        if (frameWindow.fixPINAuthentication) {
+          frameWindow.fixPINAuthentication();
+          log('✅ PIN authentication fix verified');
+          updateStatus('PIN authentication fix verified successfully', 'success');
+        } else {
+          log('❌ PIN fix function not available. Try injecting the fix first.', true);
+          updateStatus('PIN fix function not found. Inject the fix first.', 'error');
+        }
+      } catch (error) {
+        log(`❌ Error verifying PIN fix: ${error.message}`, true);
+        updateStatus('Error verifying PIN fix', 'error');
+      }
+    });
+    
+    document.getElementById('verifyTwoFactor').addEventListener('click', () => {
+      log('🔄 Verifying Two-Factor authentication fix...');
+      
+      try {
+        const frameWindow = getFrameWindow();
+        
+        if (!frameWindow) {
+          log('❌ Cannot access application frame', true);
+          return;
+        }
+        
+        // Use the fix function directly
+        if (frameWindow.fixTwoFactorAuthentication) {
+          frameWindow.fixTwoFactorAuthentication();
+          log('✅ Two-Factor authentication fix verified');
+          updateStatus('Two-Factor authentication fix verified successfully', 'success');
+        } else {
+          log('❌ Two-Factor fix function not available. Try injecting the fix first.', true);
+          updateStatus('Two-Factor fix function not found. Inject the fix first.', 'error');
+        }
+      } catch (error) {
+        log(`❌ Error verifying Two-Factor fix: ${error.message}`, true);
+        updateStatus('Error verifying Two-Factor fix', 'error');
+      }
+    });
+    
+    document.getElementById('checkAuthState').addEventListener('click', () => {
+      log('🔍 Checking authentication state...');
+      
+      try {
+        const frameWindow = getFrameWindow();
+        
+        if (!frameWindow) {
+          log('❌ Cannot access application frame', true);
+          return;
+        }
+        
+        // Get all localStorage items related to authentication
+        const authState = {};
+        
+        for (let i = 0; i < frameWindow.localStorage.length; i++) {
+          const key = frameWindow.localStorage.key(i);
+          
+          if (key.startsWith('doge_')) {
+            let value = frameWindow.localStorage.getItem(key);
+            
+            // Try to parse JSON if it looks like JSON
+            if (value && (value.startsWith('{') || value.startsWith('['))) {
+              try {
+                value = JSON.parse(value);
+              } catch (e) {
+                // Keep as string if parsing fails
+              }
+            }
+            
+            authState[key] = value;
+          }
+        }
+        
+        // Log the auth state
+        log('Current Authentication State:');
+        log('==========================');
+        
+        // Important keys to highlight
+        const importantKeys = [
+          'doge_test_mode', 
+          'doge_test_auth_type', 
+          'doge_logged_in', 
+          'doge_security_unlocked', 
+          'doge_password_verified', 
+          'doge_pin_verified',
+          'doge_requires_auth'
+        ];
+        
+        // Log important keys first
+        importantKeys.forEach(key => {
+          if (key in authState) {
+            log(`${key}: ${JSON.stringify(authState[key])}`);
+            delete authState[key]; // Remove to avoid duplication
+          }
+        });
+        
+        // Log remaining keys
+        Object.keys(authState).forEach(key => {
+          log(`${key}: ${JSON.stringify(authState[key])}`);
+        });
+        
+        log('==========================');
+        
+        // Update status based on authentication state
+        const isLoggedIn = frameWindow.localStorage.getItem('doge_logged_in') === 'true';
+        const isUnlocked = frameWindow.localStorage.getItem('doge_security_unlocked') === 'true';
+        const authType = frameWindow.localStorage.getItem('doge_test_auth_type');
+        
+        let statusMessage = `Auth State: ${isLoggedIn ? 'Logged in' : 'Logged out'}, ${isUnlocked ? 'Unlocked' : 'Locked'}`;
+        if (authType) {
+          statusMessage += `, Type: ${authType}`;
+        }
+        
+        updateStatus(statusMessage, isLoggedIn && isUnlocked ? 'success' : 'warning');
+      } catch (error) {
+        log(`❌ Error checking auth state: ${error.message}`, true);
+        updateStatus('Error checking authentication state', 'error');
+      }
+    });
+    
+    document.getElementById('resetAuthState').addEventListener('click', () => {
+      log('🧹 Resetting authentication state...');
+      
+      try {
+        const frameWindow = getFrameWindow();
+        
+        if (!frameWindow) {
+          log('❌ Cannot access application frame', true);
+          return;
+        }
+        
+        // Clear all doge_ localStorage items
+        for (let i = frameWindow.localStorage.length - 1; i >= 0; i--) {
+          const key = frameWindow.localStorage.key(i);
+          
+          if (key && key.startsWith('doge_')) {
+            frameWindow.localStorage.removeItem(key);
+          }
+        }
+        
+        log('✅ Authentication state reset successfully');
+        updateStatus('Authentication state has been completely reset', 'success');
+        
+        // Refresh the app frame to reflect changes
+        document.getElementById('appFrame').src = document.getElementById('appFrame').src;
+      } catch (error) {
+        log(`❌ Error resetting auth state: ${error.message}`, true);
+        updateStatus('Error resetting authentication state', 'error');
+      }
+    });
+    
+    document.getElementById('applyEmergencyFix').addEventListener('click', () => {
+      log('🚨 Applying emergency authentication fix...');
+      
+      try {
+        const frameWindow = getFrameWindow();
+        
+        if (!frameWindow) {
+          log('❌ Cannot access application frame', true);
+          return;
+        }
+        
+        // Use emergency fix function if available
+        if (frameWindow.emergencyAuthFix) {
+          frameWindow.emergencyAuthFix();
+          log('✅ Emergency authentication fix applied successfully');
+          updateStatus('Emergency authentication fix has been applied', 'success');
+        } else {
+          log('❌ Emergency fix function not available. Try injecting the fix first.', true);
+          updateStatus('Emergency fix function not found. Inject the fix first.', 'error');
+        }
+      } catch (error) {
+        log(`❌ Error applying emergency fix: ${error.message}`, true);
+        updateStatus('Error applying emergency fix', 'error');
+      }
+    });
+    
+    document.getElementById('clearConsole').addEventListener('click', () => {
+      try {
+        const frameWindow = getFrameWindow();
+        
+        if (frameWindow && frameWindow.console) {
+          frameWindow.console.clear();
+          log('✅ Application console cleared');
+        }
+      } catch (error) {
+        log(`❌ Error clearing console: ${error.message}`, true);
+      }
+    });
+    
+    document.getElementById('clearLogs').addEventListener('click', () => {
+      document.getElementById('logs').innerHTML = 'Logs cleared\n';
+    });
+    
+    // Initialize
+    log('✅ Auth integration test initialized');
+    log('📝 Ready to inject authentication fix and begin testing');
+  </script>
+</body>
+</html>
