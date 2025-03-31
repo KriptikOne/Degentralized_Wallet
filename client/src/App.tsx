@@ -423,10 +423,29 @@ function App() {
   const handleUnlock = () => {
     console.log("DEBUG: handleUnlock called in App.tsx");
     
-    // Make sure logged in flag is set
-    localStorage.setItem('doge_logged_in', 'true');
+    // IMPORTANT FIX: Clear any stale auth state first to ensure clean authentication
+    // When testing PIN auth, this ensures we don't have stale state after logout
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    // Set authentication flags
+    if (isTestMode && testAuthType === "pin") {
+      console.log("CRITICAL FIX: PIN test mode detected - ensuring clean state before authentication");
+      
+      // For PIN test, we want to preserve the password verified flag but reset others
+      const passwordVerified = localStorage.getItem("doge_password_verified");
+      
+      // Remove all auth flags first
+      localStorage.removeItem('doge_security_unlocked');
+      localStorage.removeItem('doge_pin_verified');
+      
+      // Restore password verified flag if it was set (PIN test requires this)
+      if (passwordVerified === "true") {
+        localStorage.setItem('doge_password_verified', 'true');
+      }
+    }
+    
+    // Now set all the necessary authentication flags in the correct order
+    localStorage.setItem('doge_logged_in', 'true');
     localStorage.setItem('doge_security_unlocked', 'true');
     
     // Update state
@@ -434,10 +453,6 @@ function App() {
     
     // Reset activity timer
     localStorage.setItem("doge_last_activity", Date.now().toString());
-    
-    // Check if we're in test mode
-    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-    const testAuthType = localStorage.getItem("doge_test_auth_type");
     
     // For all auth tests, redirect to auth-test page
     if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
@@ -697,11 +712,35 @@ function App() {
                   localStorage.setItem('doge_test_auth_type', 'pin');
                   localStorage.setItem('doge_pin_test', 'true');
                   
+                  // IMPORTANT FIX: Check if user is already authenticated first
+                  const securityUnlocked = localStorage.getItem('doge_security_unlocked') === 'true';
+                  const pinVerified = localStorage.getItem('doge_pin_verified') === 'true';
+                  
+                  if (securityUnlocked && pinVerified) {
+                    console.log("CRITICAL FIX: Already authenticated with PIN - showing main app");
+                    // Set user as logged in and authenticated
+                    localStorage.setItem('doge_logged_in', 'true');
+                    setIsLoggedIn(true);
+                    setIsAuthenticated(true);
+                    // Return the main app router component instead of 'children'
+                    return (
+                      <>
+                        <Router />
+                        <TransactionMonitorInitializer />
+                      </>
+                    );
+                  }
+                  
+                  // If not already authenticated, continue with PIN test flow
                   // Set user as logged in so we don't get caught in auth loops
                   localStorage.setItem('doge_logged_in', 'true');
                   
                   // Mark password as verified since we're only testing PIN
                   localStorage.setItem('doge_password_verified', 'true');
+                  
+                  // Force clear the security unlocked flag to ensure clean test
+                  localStorage.removeItem('doge_security_unlocked');
+                  localStorage.removeItem('doge_pin_verified');
                   
                   // Directly render the password protection screen in PIN mode
                   console.log("⚠️ IMPORTANT: Forcing PIN test component with initialTab='pin'");
