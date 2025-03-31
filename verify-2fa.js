@@ -24,6 +24,9 @@ function resetAuthState() {
   localStorage.setItem("doge_test_mode", "true");
   localStorage.setItem("doge_test_auth_type", "two_factor");
   
+  // Set fresh 2FA session flag to ensure correct tab after logout
+  localStorage.setItem("doge_fresh_2fa_session", "true");
+  
   // Set up security settings for two-factor auth
   const securitySettings = {
     passwordProtection: true,
@@ -68,7 +71,8 @@ function logAuthState() {
     testMode: localStorage.getItem("doge_test_mode") === "true",
     testAuthType: localStorage.getItem("doge_test_auth_type"),
     hasPassword: !!localStorage.getItem("doge_last_password_entry") || !!localStorage.getItem("doge_test_password_value"),
-    hasPin: !!localStorage.getItem("doge_last_pin_entry") || !!localStorage.getItem("doge_test_pin_value")
+    hasPin: !!localStorage.getItem("doge_last_pin_entry") || !!localStorage.getItem("doge_test_pin_value"),
+    fresh2FASession: localStorage.getItem("doge_fresh_2fa_session") === "true"
   };
   
   console.log("CURRENT AUTH STATE:", state);

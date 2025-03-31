@@ -10,7 +10,7 @@ interface PasswordProtectionScreenProps {
   onUnlock: () => void;
   onCancel?: () => void;
   reason?: "startup" | "timeout" | "transaction" | "sensitive" | "two_factor_test" | "pin_test" | "password_test";
-  initialTab?: "password" | "pin" | "both"; // Added "both" option for combined password/PIN screen
+  initialTab?: "password" | "pin";
 }
 
 interface SecuritySettings {
@@ -40,21 +40,10 @@ export function PasswordProtectionScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   // More robust tab initialization to handle all test cases
-  const [activeTab, setActiveTab] = useState<"password" | "pin" | "both">(() => {
+  const [activeTab, setActiveTab] = useState<"password" | "pin">(() => {
     // Check URL parameters first (highest priority)
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = urlParams.get('tab');
-    
-    // CRITICAL FIX: Check for force tab combo flag - highest priority
-    // This flag is set after logout to ensure the user sees the combined screen directly
-    if (localStorage.getItem("doge_force_tab_combo") === "true") {
-      console.log("🔒 FORCE TAB COMBO FLAG DETECTED: Showing combined password/PIN screen");
-      // Set a 5-second timeout to remove this flag to prevent interfering with future logins
-      setTimeout(() => {
-        localStorage.removeItem("doge_force_tab_combo");
-      }, 5000);
-      return "both";
-    }
     
     // Next check for pin_test parameter or auth_reason in localStorage
     const isPinTest = urlParams.has('pin_test') || 
@@ -69,15 +58,15 @@ export function PasswordProtectionScreen({
     }
     
     // Check for fresh 2FA session flag which indicates we're right after logout
-    // This is our clue that we should show the combined password/PIN screen
+    // This is our clue that we need to start with the password tab
     const isFresh2FASession = localStorage.getItem("doge_fresh_2fa_session") === "true";
     if (isFresh2FASession) {
-      console.log("🔒 FRESH 2FA SESSION DETECTED: Showing combined password/PIN screen");
+      console.log("🔒 FRESH 2FA SESSION DETECTED: Showing password tab first");
       // Set a 5-second timeout to remove this flag to prevent interfering with future logins
       setTimeout(() => {
         localStorage.removeItem("doge_fresh_2fa_session");
       }, 5000);
-      return "both";
+      return "password";
     }
     
     // Check security settings for PIN-only mode in live mode
@@ -99,14 +88,6 @@ export function PasswordProtectionScreen({
         if (!passwordEnabled && pinEnabled) {
           console.log("🔒 PIN-ONLY MODE DETECTED: Forcing initial tab to PIN based on security settings");
           return "pin";
-        }
-        
-        // Check for special "both" tab which shows password and PIN together
-        const showTabCombo = localStorage.getItem("doge_show_tab_combo") === "true";
-        if (initialTab === "both" || localStorage.getItem("doge_active_auth_tab") === "both" || showTabCombo) {
-          console.log(`🔒 Using special "both" tab to show combined password/PIN screen`);
-          localStorage.removeItem("doge_show_tab_combo"); // Clear flag after use
-          return "both";
         }
         
         // Honor explicit initialTab value when provided (and both auth methods are enabled)
@@ -516,7 +497,7 @@ export function PasswordProtectionScreen({
     
     // CRITICAL FIX: Check for stored active tab first - this has highest priority to prevent tab switching issues
     const storedActiveTab = localStorage.getItem("doge_active_auth_tab");
-    if (storedActiveTab && (storedActiveTab === "password" || storedActiveTab === "pin" || storedActiveTab === "both")) {
+    if (storedActiveTab && (storedActiveTab === "password" || storedActiveTab === "pin")) {
       console.log(`🔄 SETUP: Using stored active tab ${storedActiveTab} to prevent unwanted tab switches`);
       setActiveTab(storedActiveTab);
     } 
@@ -838,13 +819,8 @@ export function PasswordProtectionScreen({
     localStorage.setItem("doge_password_manually_entered_timestamp", Date.now().toString());
     console.log("🔐 Password marked as manually entered");
     
-    // CRITICAL FIX: Check if we're on the combined tab mode (both password and PIN)
-    if (activeTab === "both") {
-      // We should stay on this tab for PIN entry rather than switching tabs
-      console.log("🔒 Currently on combined tab - password verified but staying on the same tab");
-      // Don't automatically switch to the PIN tab, let the user enter PIN on this same screen
-      localStorage.setItem("doge_prevent_tab_switching", "true");
-    }
+    // CRITICAL FIX: No longer needed as we removed the combined tab mode
+    // Legacy code removed
     
     // CRITICAL FIX: Preserve manually entered state using multiple approaches
     // 1. One-time persistent storage
@@ -1544,7 +1520,7 @@ export function PasswordProtectionScreen({
   // Handle tab changes - always check verification state when switching tabs
   const handleTabChange = (newTab: string) => {
     // Cast the newTab to our valid tab types
-    const validTab = newTab as "password" | "pin" | "both";
+    const validTab = newTab as "password" | "pin";
     // Skip if we're already on this tab or in transition
     if (newTab === activeTab || isTransitioning) {
       return;
@@ -1557,10 +1533,8 @@ export function PasswordProtectionScreen({
       // Since we're trying to switch tabs, the user has interacted with the UI,
       // so it's safe to remove this flag
       localStorage.removeItem("doge_prevent_tab_switching");
-      // Force the active tab to stay on "both"
-      if (activeTab === "both") {
-        return;
-      }
+      // The combined tab mode has been removed
+      // No need to force any specific tab now
     }
     
     // SUPER CRITICAL FIX: Check if we have any force_tab flags active
@@ -1569,11 +1543,7 @@ export function PasswordProtectionScreen({
     const forcePasswordTab = localStorage.getItem("doge_force_password_tab") === "true";
     const forceTabCombo = localStorage.getItem("doge_force_tab_combo") === "true";
     
-    // Handle tab combo lock (highest priority)
-    if (forceTabCombo && activeTab === "both" && newTab !== "both") {
-      console.log("🔒 CRITICAL FLOW: Blocking tab change away from combined tab due to force_tab_combo flag");
-      return;
-    }
+    // Handle tab combo lock removed as we no longer have "both" mode
     
     // Handle PIN tab lock
     if (forcePinTab && activeTab === "pin" && newTab !== "pin") {
@@ -1750,7 +1720,7 @@ export function PasswordProtectionScreen({
     // FIX: Use a consistent setTimeout for better reliability with the transition effect
     setTimeout(() => {
       // Change tab after fade out effect
-      setActiveTab(newTab as "password" | "pin" | "both");
+      setActiveTab(newTab as "password" | "pin");
       // Also store tab state in localStorage for persistence across remounts
       localStorage.setItem("doge_active_auth_tab", newTab);
       
@@ -1788,7 +1758,7 @@ export function PasswordProtectionScreen({
           </div>
           <Tabs 
             value={activeTab} 
-            onValueChange={(value) => handleTabChange(value as "password" | "pin" | "both")} 
+            onValueChange={(value) => handleTabChange(value as "password" | "pin")} 
             className="w-full" 
             defaultValue={activeTab} /* Use activeTab to ensure consistency with state */
           >
