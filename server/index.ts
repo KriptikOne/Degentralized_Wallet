@@ -34,38 +34,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve standalone test HTML files from root directory
-app.get('/auth-test.html', (req, res) => {
-  const filePath = path.join(process.cwd(), 'auth-test.html');
-  if (fs.existsSync(filePath)) {
-    res.sendFile(filePath);
-  } else {
-    res.status(404).send('Test file not found');
-  }
-});
-
-// Serve test scripts from root directory
-app.get('/test-auth-flow-script.js', (req, res) => {
-  const filePath = path.join(process.cwd(), 'test-auth-flow-script.js');
-  if (fs.existsSync(filePath)) {
-    res.setHeader('Content-Type', 'application/javascript');
-    res.sendFile(filePath);
-  } else {
-    res.status(404).send('Test script not found');
-  }
-});
-
-// Serve fix scripts from root directory
-app.get('/fix-auth-flow.js', (req, res) => {
-  const filePath = path.join(process.cwd(), 'fix-auth-flow.js');
-  if (fs.existsSync(filePath)) {
-    res.setHeader('Content-Type', 'application/javascript');
-    res.sendFile(filePath);
-  } else {
-    res.status(404).send('Fix script not found');
-  }
-});
-
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;

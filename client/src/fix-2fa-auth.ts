@@ -1,7 +1,17 @@
 /**
  * Fix for two-factor authentication issues
  * This script can be run in the browser console to fix authentication flow issues
+ * 
+ * It has been updated to use the auth-state-manager module for better consistency.
  */
+
+import { 
+  resetAuthState,
+  areAllFactorsVerified,
+  AUTH_STORAGE_KEYS,
+  AuthType,
+  initializeAuthState
+} from './auth-state-manager';
 
 /**
  * Fix all two-factor authentication issues by:
@@ -47,14 +57,10 @@ function checkForEndlessLoop(): boolean {
 function clearAllVerificationFlags() {
   console.log("🧹 Clearing all verification flags for a fresh start");
   
-  // Clear verification flags
-  localStorage.removeItem("doge_password_verified");
-  localStorage.removeItem("doge_pin_verified");
-  localStorage.removeItem("doge_password_manually_entered");
-  localStorage.removeItem("doge_pin_manually_entered");
-  localStorage.removeItem("doge_security_unlocked");
+  // Use the centralized resetAuthState function from auth-state-manager
+  resetAuthState();
   
-  // Clear saved entries
+  // Clear saved entries that are not handled by auth-state-manager
   localStorage.removeItem("doge_test_password_value");
   localStorage.removeItem("doge_test_pin_value");
   localStorage.removeItem("doge_last_password_entry");
@@ -65,22 +71,14 @@ function clearAllVerificationFlags() {
   localStorage.removeItem("doge_auth_fixed_timestamp");
   
   // Ensure we're still in test mode
-  localStorage.setItem("doge_test_mode", "true");
-  localStorage.setItem("doge_test_auth_type", "two_factor");
+  localStorage.setItem(AUTH_STORAGE_KEYS.TEST_MODE, "true");
+  localStorage.setItem(AUTH_STORAGE_KEYS.TEST_AUTH_TYPE, AuthType.TWO_FACTOR);
   localStorage.setItem("doge_test_in_progress", "true");
   
-  // Set security settings to ensure both factors are required
-  const securitySettings = {
-    passwordProtection: true,
-    pinProtection: true,
-    password: "DOGECOIN",
-    pin: "4269",
-    requireOnStartup: true,
-    autoLock: true,
-    inactivityTimeout: 15
-  };
+  // Initialize the auth state for two-factor authentication
+  // This will properly set all security settings
+  initializeAuthState(AuthType.TWO_FACTOR);
   
-  localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
   console.log("✅ All verification flags cleared - auth flow should now start fresh");
 }
 
@@ -376,13 +374,8 @@ export function fix2FA() {
 export function resetTwoFactorTest() {
   console.log("🔄 Resetting two-factor test...");
   
-  // Remove all verification flags
-  localStorage.removeItem("doge_password_verified");
-  localStorage.removeItem("doge_pin_verified");
-  localStorage.removeItem("doge_password_manually_entered");
-  localStorage.removeItem("doge_pin_manually_entered");
-  localStorage.removeItem("doge_security_unlocked");
-  localStorage.removeItem("doge_logged_in");
+  // Use the centralized resetAuthState function from auth-state-manager
+  resetAuthState();
   
   // Clear all stored test values to prevent persistence issues
   localStorage.removeItem("doge_test_password_value");
@@ -400,21 +393,13 @@ export function resetTwoFactorTest() {
   localStorage.removeItem("doge_auth_completion_timestamp");
   
   // Ensure we're in test mode
-  localStorage.setItem("doge_test_mode", "true");
-  localStorage.setItem("doge_test_auth_type", "two_factor");
+  localStorage.setItem(AUTH_STORAGE_KEYS.TEST_MODE, "true");
+  localStorage.setItem(AUTH_STORAGE_KEYS.TEST_AUTH_TYPE, AuthType.TWO_FACTOR);
   
-  // Set the security settings to use both password and PIN
-  const securitySettings = {
-    passwordProtection: true,
-    pinProtection: true,
-    password: "DOGECOIN",
-    pin: "4269",
-    requireOnStartup: true,
-    autoLock: true,
-    inactivityTimeout: 15
-  };
+  // Initialize the auth state for two-factor authentication
+  // This will properly set all security settings
+  initializeAuthState(AuthType.TWO_FACTOR);
   
-  localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
   console.log("✅ Two-factor test reset complete");
   
   // Reload the page to ensure a fresh state
@@ -430,19 +415,10 @@ export function resetTwoFactorTest() {
 export function restoreSecuritySettings() {
   console.log("🔧 Restoring default security settings...");
   
-  // Standard security settings with both password and PIN
-  const securitySettings = {
-    passwordProtection: true,
-    pinProtection: true,
-    password: "DOGECOIN",
-    pin: "4269",
-    requireOnStartup: true,
-    requireForTransactions: true,
-    autoLock: true,
-    inactivityTimeout: 15
-  };
+  // Use the auth-state-manager to initialize settings for two-factor authentication
+  // This will properly set all security settings
+  initializeAuthState(AuthType.TWO_FACTOR);
   
-  localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
   console.log("✅ Security settings restored");
   return true;
 }

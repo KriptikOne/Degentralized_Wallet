@@ -322,32 +322,14 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
     
     // For demo purposes, decode the base64 hash (in a real app, use proper password verification)
     let passwordValid = false;
-    
-    // Try to get password hash from both potential locations
-    // Note: Security settings might have the hash in the password field
-    const securitySettingsPassword = securitySettings?.password;
-    
-    if (storedPasswordHash || securitySettingsPassword) {
+    if (storedPasswordHash) {
       try {
-        // First try the regular password hash storage
-        if (storedPasswordHash) {
-          const decodedHash = atob(storedPasswordHash);
-          passwordValid = decodedHash === (loginPassword + "salt123");
-        }
-        
-        // If that failed and we have a security settings password, try that
-        if (!passwordValid && securitySettingsPassword) {
-          const decodedSecurityHash = atob(securitySettingsPassword);
-          passwordValid = decodedSecurityHash === (loginPassword + "salt123");
-        }
+        const decodedHash = atob(storedPasswordHash);
+        passwordValid = decodedHash === (loginPassword + "salt123");
         
         // Debug what's happening
         console.log("Login attempt:", {
-          stored: { 
-            username: storedUsername, 
-            passwordHash: storedPasswordHash ? '[PRESENT]' : '[NONE]',
-            securitySettingsPassword: securitySettingsPassword ? '[PRESENT]' : '[NONE]'
-          },
+          stored: { username: storedUsername, passwordHash: storedPasswordHash ? '[PRESENT]' : '[NONE]' },
           entered: { username: loginUsername, password: loginPassword ? '[ENTERED]' : '[NONE]' }, 
           valid: passwordValid,
           securitySettings
@@ -679,35 +661,6 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
                 localStorage.setItem("doge_logged_in", "true");
                 localStorage.setItem("doge_demo_mode", "true");
                 localStorage.setItem("doge_wallet_connection", "demo");
-                
-                // CRITICAL: Check security settings to maintain auth type consistency
-                try {
-                  const securitySettingsStr = localStorage.getItem("doge_security_settings");
-                  if (securitySettingsStr) {
-                    const settings = JSON.parse(securitySettingsStr);
-                    const passwordEnabled = !!settings.passwordEnabled || !!settings.passwordProtection;
-                    const pinEnabled = !!settings.pinEnabled || !!settings.pinProtection;
-                    
-                    // Set appropriate auth type based on enabled authentication methods
-                    if (passwordEnabled && pinEnabled) {
-                      localStorage.setItem("doge_test_auth_type", "two_factor");
-                      console.log("Demo mode: Using two-factor auth type");
-                    } else if (passwordEnabled && !pinEnabled) {
-                      localStorage.setItem("doge_test_auth_type", "password");
-                      console.log("Demo mode: Using password-only auth type");
-                    } else if (!passwordEnabled && pinEnabled) {
-                      localStorage.setItem("doge_test_auth_type", "pin");
-                      console.log("Demo mode: Using PIN-only auth type");
-                    }
-                    
-                    // Pre-verify both factors in demo mode
-                    localStorage.setItem("doge_password_verified", "true");
-                    localStorage.setItem("doge_pin_verified", "true");
-                    localStorage.setItem("doge_security_unlocked", "true");
-                  }
-                } catch (error) {
-                  console.error("Error checking security settings:", error);
-                }
                 
                 // Set up demo wallet with sample address
                 const demoWallet = {

@@ -3,381 +3,173 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Auth Flow Test Page</title>
+  <title>DogeWallet Authentication Test</title>
   <style>
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: Arial, sans-serif;
       max-width: 800px;
       margin: 0 auto;
       padding: 20px;
-      background-color: #f5f5f5;
-    }
-    .test-panel {
-      background-color: white;
-      border-radius: 8px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
-    h1, h2 {
-      color: #ff9900;
+      line-height: 1.6;
     }
     button {
-      background-color: #ff9900;
-      color: white;
+      background-color: #f0b90b;
       border: none;
-      padding: 8px 16px;
-      border-radius: 4px;
+      color: #222;
+      padding: 10px 15px;
+      text-align: center;
+      text-decoration: none;
+      display: inline-block;
+      font-size: 16px;
+      margin: 4px 2px;
       cursor: pointer;
-      margin-right: 8px;
-      margin-bottom: 8px;
+      border-radius: 4px;
     }
-    button:hover {
-      background-color: #e68a00;
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
-    .info {
-      background-color: #e6f7ff;
-      border-left: 4px solid #1890ff;
-      padding: 10px;
-      margin: 10px 0;
-    }
-    .success {
-      background-color: #f6ffed;
-      border-left: 4px solid #52c41a;
-      padding: 10px;
-      margin: 10px 0;
-    }
-    .error {
-      background-color: #fff2f0;
-      border-left: 4px solid #ff4d4f;
-      padding: 10px;
-      margin: 10px 0;
-    }
-    .log {
-      background-color: #f7f7f7;
+    .action-group {
       border: 1px solid #ddd;
-      padding: 10px;
-      margin: 10px 0;
-      height: 200px;
+      padding: 15px;
+      border-radius: 8px;
+      background-color: #f9f9f9;
+    }
+    h2 {
+      margin-top: 0;
+      color: #333;
+    }
+    #log {
+      background-color: #2b2b2b;
+      color: #f8f8f8;
+      padding: 15px;
+      border-radius: 4px;
+      max-height: 300px;
       overflow-y: auto;
-      font-family: monospace;
+      white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
-  <div class="test-panel">
-    <h1>Authentication Flow Tester</h1>
-    <p>This page tests the authentication flow for DogeWallet</p>
-    
-    <div class="info">
-      <h3>Current Test State:</h3>
-      <div id="stateDisplay">Loading...</div>
+  <h1>DogeWallet Authentication Testing Tool</h1>
+  <p>This tool helps test the DogeWallet authentication flow, particularly for two-factor authentication issues.</p>
+  
+  <div class="container">
+    <div class="action-group">
+      <h2>Clear State & Setup</h2>
+      <button onclick="resetState()">Reset Authentication State</button>
+      <button onclick="createTestProfile()">Create Test Profile</button>
+      <button onclick="runFullTest()">Run Full Test</button>
     </div>
     
-    <h2>1. Setup Test Mode</h2>
-    <button id="enableTestMode">Enable Test Mode</button>
-    <button id="enableDemoMode">Enable Demo Mode</button>
-    <button id="resetAuthState">Reset Auth State</button>
+    <div class="action-group">
+      <h2>Authentication Testing</h2>
+      <button onclick="testLoginFlow()">Test Login Flow</button>
+      <button onclick="redirectToApp()">Go to DogeWallet App</button>
+    </div>
     
-    <h2>2. Choose Authentication Method</h2>
-    <button id="setupPassword">Setup Password Only</button>
-    <button id="setupPIN">Setup PIN Only</button>
-    <button id="setupTwoFactor">Setup Two-Factor</button>
+    <div class="action-group">
+      <h2>Status</h2>
+      <div>
+        Logged In: <span id="logged-in-status">Checking...</span><br>
+        Security Unlocked: <span id="security-status">Checking...</span><br>
+        Password Verified: <span id="password-status">Checking...</span><br>
+        PIN Verified: <span id="pin-status">Checking...</span><br>
+        Auth Type: <span id="auth-type">Checking...</span>
+      </div>
+      <button onclick="refreshStatus()">Refresh Status</button>
+    </div>
     
-    <h2>3. Authentication Actions</h2>
-    <button id="loginButton">Log In</button>
-    <button id="logoutButton">Log Out</button>
-    <button id="verifyPassword">Verify Password</button>
-    <button id="verifyPIN">Verify PIN</button>
+    <div class="action-group">
+      <h2>Emergency Fixes</h2>
+      <button onclick="forceUnlock()">Force Unlock</button>
+      <button onclick="resetLocalStorage()">Reset All LocalStorage</button>
+    </div>
     
-    <h2>4. Debugging</h2>
-    <button id="showStorage">Show Local Storage</button>
-    <button id="clearTestFlags">Clear Test Flags</button>
-    <button id="fixAuth">Fix Auth State</button>
-    
-    <h3>Log:</h3>
-    <div id="logOutput" class="log"></div>
+    <div class="action-group">
+      <h2>Log</h2>
+      <div id="log"></div>
+      <button onclick="clearLog()">Clear Log</button>
+    </div>
   </div>
-  
+
+  <script src="test-auth-flow.js"></script>
   <script>
-    // Helper to log to the console and the UI
-    function log(message, type = 'info') {
-      console.log(message);
-      const logEl = document.getElementById('logOutput');
-      const msgEl = document.createElement('div');
-      msgEl.classList.add(type);
-      msgEl.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
-      logEl.appendChild(msgEl);
-      logEl.scrollTop = logEl.scrollHeight;
-    }
-    
-    // Update state display
-    function updateState() {
-      const stateDisplay = document.getElementById('stateDisplay');
-      const isTestMode = localStorage.getItem('doge_test_mode') === 'true';
-      const isDemoMode = localStorage.getItem('doge_demo_mode') === 'true';
-      const isLoggedIn = localStorage.getItem('doge_logged_in') === 'true';
-      const authType = localStorage.getItem('doge_test_auth_type') || 'none';
-      const passwordVerified = localStorage.getItem('doge_password_verified') === 'true';
-      const pinVerified = localStorage.getItem('doge_pin_verified') === 'true';
-      const securityUnlocked = localStorage.getItem('doge_security_unlocked') === 'true';
-      
-      stateDisplay.innerHTML = `
-        <strong>Test Mode:</strong> ${isTestMode ? 'Enabled' : 'Disabled'}<br>
-        <strong>Demo Mode:</strong> ${isDemoMode ? 'Enabled' : 'Disabled'}<br>
-        <strong>Logged In:</strong> ${isLoggedIn ? 'Yes' : 'No'}<br>
-        <strong>Auth Type:</strong> ${authType}<br>
-        <strong>Password Verified:</strong> ${passwordVerified ? 'Yes' : 'No'}<br>
-        <strong>PIN Verified:</strong> ${pinVerified ? 'Yes' : 'No'}<br>
-        <strong>Security Unlocked:</strong> ${securityUnlocked ? 'Yes' : 'No'}<br>
-      `;
-    }
-    
-    // Button event listeners
-    document.getElementById('enableTestMode').addEventListener('click', function() {
-      localStorage.setItem('doge_test_mode', 'true');
-      localStorage.setItem('doge_demo_mode', 'false');
-      log('Test mode enabled');
-      updateState();
-    });
-    
-    document.getElementById('enableDemoMode').addEventListener('click', function() {
-      localStorage.setItem('doge_test_mode', 'false');
-      localStorage.setItem('doge_demo_mode', 'true');
-      log('Demo mode enabled');
-      updateState();
-    });
-    
-    document.getElementById('resetAuthState').addEventListener('click', function() {
-      localStorage.removeItem('doge_password_verified');
-      localStorage.removeItem('doge_pin_verified');
-      localStorage.removeItem('doge_security_unlocked');
-      log('Auth state reset');
-      updateState();
-    });
-    
-    document.getElementById('setupPassword').addEventListener('click', function() {
-      // Setup password only auth
-      localStorage.setItem('doge_test_auth_type', 'password');
-      localStorage.setItem('doge_password_protection_enabled', 'true');
-      localStorage.setItem('doge_pin_protection_enabled', 'false');
-      localStorage.setItem('doge_active_auth_tab', 'password');
-      
-      // Create security settings
-      const securitySettings = {
-        passwordProtection: true,
-        pinProtection: false,
-        password: 'DOGECOIN',
-        requireOnStartup: true,
-        autoLock: true,
-        inactivityTimeout: 15
-      };
-      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
-      
-      // Set PIN as verified since we're testing password only
-      localStorage.setItem('doge_pin_verified', 'true');
-      
-      log('Password-only authentication setup complete');
-      updateState();
-    });
-    
-    document.getElementById('setupPIN').addEventListener('click', function() {
-      // Setup PIN only auth
-      localStorage.setItem('doge_test_auth_type', 'pin');
-      localStorage.setItem('doge_password_protection_enabled', 'false');
-      localStorage.setItem('doge_pin_protection_enabled', 'true');
-      localStorage.setItem('doge_active_auth_tab', 'pin');
-      
-      // Create security settings
-      const securitySettings = {
-        passwordProtection: false,
-        pinProtection: true,
-        pin: '4269',
-        requireOnStartup: true,
-        autoLock: true,
-        inactivityTimeout: 15
-      };
-      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
-      
-      // Set password as verified since we're testing PIN only
-      localStorage.setItem('doge_password_verified', 'true');
-      
-      log('PIN-only authentication setup complete');
-      updateState();
-    });
-    
-    document.getElementById('setupTwoFactor').addEventListener('click', function() {
-      // Setup two-factor auth
-      localStorage.setItem('doge_test_auth_type', 'two_factor');
-      localStorage.setItem('doge_password_protection_enabled', 'true');
-      localStorage.setItem('doge_pin_protection_enabled', 'true');
-      localStorage.setItem('doge_active_auth_tab', 'password');
-      
-      // Create security settings
-      const securitySettings = {
-        passwordProtection: true,
-        pinProtection: true,
-        password: 'DOGECOIN',
-        pin: '4269',
-        requireOnStartup: true,
-        autoLock: true,
-        inactivityTimeout: 15
-      };
-      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
-      
-      // Make sure neither factor is verified
-      localStorage.removeItem('doge_password_verified');
-      localStorage.removeItem('doge_pin_verified');
-      
-      log('Two-factor authentication setup complete');
-      updateState();
-    });
-    
-    document.getElementById('loginButton').addEventListener('click', function() {
-      localStorage.setItem('doge_logged_in', 'true');
-      log('Logged in');
-      updateState();
-    });
-    
-    document.getElementById('logoutButton').addEventListener('click', function() {
-      const testAuthType = localStorage.getItem('doge_test_auth_type');
-      
-      console.log(`Preserving test auth type during logout: ${testAuthType}`);
-      
-      // Create or update security settings based on auth type
-      let securitySettings = {};
-      
-      try {
-        // Attempt to parse existing settings
-        const existingSettings = localStorage.getItem('doge_security_settings');
-        if (existingSettings) {
-          securitySettings = JSON.parse(existingSettings);
-        }
-      } catch (e) {
-        console.error('Failed to parse security settings:', e);
-        securitySettings = {};
-      }
-      
-      // Update security settings based on auth type
-      if (testAuthType === 'password') {
-        securitySettings.passwordProtection = true;
-        securitySettings.pinProtection = false;
-        securitySettings.password = 'DOGECOIN';
-        localStorage.setItem('doge_active_auth_tab', 'password');
-      } else if (testAuthType === 'pin') {
-        securitySettings.passwordProtection = false;
-        securitySettings.pinProtection = true;
-        securitySettings.pin = '4269';
-        localStorage.setItem('doge_active_auth_tab', 'pin');
-      } else if (testAuthType === 'two_factor') {
-        securitySettings.passwordProtection = true;
-        securitySettings.pinProtection = true;
-        securitySettings.password = 'DOGECOIN';
-        securitySettings.pin = '4269';
-        
-        // For two factor, set tab based on what's not verified yet
-        const passwordVerified = localStorage.getItem('doge_password_verified') === 'true';
-        if (passwordVerified) {
-          localStorage.setItem('doge_active_auth_tab', 'pin');
-        } else {
-          localStorage.setItem('doge_active_auth_tab', 'password');
-        }
-      }
-      
-      // Make sure common settings are present
-      securitySettings.requireOnStartup = true;
-      securitySettings.autoLock = true;
-      securitySettings.inactivityTimeout = 15;
-      
-      // Update settings
-      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
-      console.log(`Updated security settings during logout for auth type: ${testAuthType}`);
-      
-      // Set logged out state
-      localStorage.setItem('doge_logged_in', 'false');
-      
-      // Clear verification state
-      localStorage.removeItem('doge_password_verified');
-      localStorage.removeItem('doge_pin_verified');
-      localStorage.removeItem('doge_security_unlocked');
-      
-      log('Logged out - preserved auth type: ' + testAuthType);
-      updateState();
-    });
-    
-    document.getElementById('verifyPassword').addEventListener('click', function() {
-      localStorage.setItem('doge_password_verified', 'true');
-      log('Password verified');
-      updateState();
-    });
-    
-    document.getElementById('verifyPIN').addEventListener('click', function() {
-      localStorage.setItem('doge_pin_verified', 'true');
-      log('PIN verified');
-      updateState();
-      
-      // If both factors are verified, unlock security
-      const passwordVerified = localStorage.getItem('doge_password_verified') === 'true';
-      const pinVerified = localStorage.getItem('doge_pin_verified') === 'true';
-      if (passwordVerified && pinVerified) {
-        localStorage.setItem('doge_security_unlocked', 'true');
-        log('Security unlocked (both factors verified)');
-        updateState();
-      }
-    });
-    
-    document.getElementById('showStorage').addEventListener('click', function() {
-      const keys = Object.keys(localStorage);
-      let output = 'Local Storage Contents:\n';
-      keys.forEach(key => {
-        if (key.startsWith('doge_')) {
-          output += `${key}: ${localStorage.getItem(key)}\n`;
-        }
-      });
-      log(output);
-    });
-    
-    document.getElementById('clearTestFlags').addEventListener('click', function() {
-      localStorage.removeItem('doge_test_mode');
-      localStorage.removeItem('doge_demo_mode');
-      log('Test flags cleared');
-      updateState();
-    });
-    
-    document.getElementById('fixAuth').addEventListener('click', function() {
-      // Get the current auth type
-      const authType = localStorage.getItem('doge_test_auth_type');
-      
-      if (authType === 'password') {
-        // For password-only, verify password and set PIN as verified
-        localStorage.setItem('doge_password_verified', 'true');
-        localStorage.setItem('doge_pin_verified', 'true');
-      } else if (authType === 'pin') {
-        // For PIN-only, verify PIN and set password as verified
-        localStorage.setItem('doge_password_verified', 'true');
-        localStorage.setItem('doge_pin_verified', 'true');
-      } else if (authType === 'two_factor') {
-        // For two-factor, verify both
-        localStorage.setItem('doge_password_verified', 'true');
-        localStorage.setItem('doge_pin_verified', 'true');
-      }
-      
-      // Unlock security
-      localStorage.setItem('doge_security_unlocked', 'true');
-      
-      log('Auth state fixed for type: ' + authType);
-      updateState();
-    });
-    
     // Initialize
-    updateState();
-    log('Auth test page loaded');
+    document.addEventListener('DOMContentLoaded', () => {
+      log('🔄 Authentication Test Tool loaded');
+      refreshStatus();
+    });
+    
+    // Logging function
+    function log(message) {
+      const logElement = document.getElementById('log');
+      const timestamp = new Date().toISOString().split('T')[1].split('.')[0];
+      logElement.innerHTML += `[${timestamp}] ${message}\n`;
+      logElement.scrollTop = logElement.scrollHeight;
+      console.log(message);
+    }
+    
+    function clearLog() {
+      document.getElementById('log').innerHTML = '';
+    }
+    
+    // Redirect to the main app
+    function redirectToApp() {
+      log('🔄 Redirecting to DogeWallet app...');
+      window.location.href = '/';
+    }
+    
+    // Reset all localStorage
+    function resetLocalStorage() {
+      if (confirm('⚠️ WARNING: This will reset ALL application data. Continue?')) {
+        log('🧹 Clearing all localStorage data');
+        localStorage.clear();
+        refreshStatus();
+        log('✅ All application data has been reset');
+      }
+    }
+    
+    // Force unlock the application
+    function forceUnlock() {
+      log('🔓 Force unlocking the application');
+      localStorage.setItem('doge_logged_in', 'true');
+      localStorage.setItem('doge_security_unlocked', 'true');
+      localStorage.setItem('doge_password_verified', 'true');
+      localStorage.setItem('doge_pin_verified', 'true');
+      refreshStatus();
+      log('✅ Application forcibly unlocked');
+    }
+    
+    // Refresh status display
+    function refreshStatus() {
+      const loggedIn = localStorage.getItem('doge_logged_in') === 'true';
+      const securityUnlocked = localStorage.getItem('doge_security_unlocked') === 'true';
+      const passwordVerified = localStorage.getItem('doge_password_verified') === 'true';
+      const pinVerified = localStorage.getItem('doge_pin_verified') === 'true';
+      const authType = localStorage.getItem('doge_test_auth_type') || 'Not set';
+      
+      document.getElementById('logged-in-status').textContent = loggedIn ? '✅ Yes' : '❌ No';
+      document.getElementById('security-status').textContent = securityUnlocked ? '✅ Yes' : '❌ No';
+      document.getElementById('password-status').textContent = passwordVerified ? '✅ Yes' : '❌ No';
+      document.getElementById('pin-status').textContent = pinVerified ? '✅ Yes' : '❌ No';
+      document.getElementById('auth-type').textContent = authType;
+      
+      log('🔄 Status refreshed');
+    }
+    
+    // Run a full test sequence
+    function runFullTest() {
+      log('🧪 Starting complete authentication test sequence');
+      resetState();
+      setTimeout(() => {
+        createTestProfile();
+        setTimeout(() => {
+          testLoginFlow();
+        }, 1000);
+      }, 500);
+    }
   </script>
-  
-  <!-- Include the fix script -->
-  <script src="/fix-auth-flow.js"></script>
-  
-  <!-- Include the test script -->
-  <script src="/test-auth-flow-script.js"></script>
 </body>
 </html>

@@ -3,7 +3,16 @@
  * 
  * This module automatically fixes authentication issues
  * when the app loads and is in a two-factor authentication state.
+ * 
+ * It has been updated to use the central auth-state-manager for better consistency.
  */
+
+import { 
+  resetAuthState, 
+  areAllFactorsVerified, 
+  AUTH_STORAGE_KEYS, 
+  AuthType 
+} from './auth-state-manager';
 
 /**
  * Force completes authentication by setting all required flags and redirecting
@@ -13,11 +22,11 @@ export function forceAuthentication() {
   console.log("🚨 EMERGENCY: Force authentication initiated");
   
   // Force set all authentication flags in the correct order
-  localStorage.setItem("doge_logged_in", "true");
-  localStorage.setItem("doge_password_verified", "true");
-  localStorage.setItem("doge_pin_verified", "true");
-  localStorage.setItem("doge_security_unlocked", "true");
-  localStorage.removeItem("doge_requires_auth");
+  localStorage.setItem(AUTH_STORAGE_KEYS.LOGGED_IN, "true");
+  localStorage.setItem(AUTH_STORAGE_KEYS.PASSWORD_VERIFIED, "true");
+  localStorage.setItem(AUTH_STORAGE_KEYS.PIN_VERIFIED, "true");
+  localStorage.setItem(AUTH_STORAGE_KEYS.SECURITY_UNLOCKED, "true");
+  localStorage.removeItem(AUTH_STORAGE_KEYS.REQUIRES_AUTH);
   localStorage.removeItem("doge_auth_completion_pending");
   localStorage.removeItem("doge_is_transitioning");
   
@@ -46,8 +55,8 @@ export function initAuthFixes() {
   (window as any).forceAuthentication = forceAuthentication;
   
   // Check if we're in a two-factor test
-  const isTwoFactorTest = localStorage.getItem("doge_test_auth_type") === "two_factor";
-  const isSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+  const isTwoFactorTest = localStorage.getItem(AUTH_STORAGE_KEYS.TEST_AUTH_TYPE) === AuthType.TWO_FACTOR;
+  const isSecurityUnlocked = localStorage.getItem(AUTH_STORAGE_KEYS.SECURITY_UNLOCKED) === "true";
   
   // Check for pending authentication completion flag
   const authCompletionPending = localStorage.getItem("doge_auth_completion_pending") === "true";
@@ -65,10 +74,10 @@ export function initAuthFixes() {
     setTimeout(() => {
       try {
         // Set all auth flags directly
-        localStorage.setItem("doge_password_verified", "true");
-        localStorage.setItem("doge_pin_verified", "true");
-        localStorage.setItem("doge_security_unlocked", "true");
-        localStorage.setItem("doge_logged_in", "true");
+        localStorage.setItem(AUTH_STORAGE_KEYS.PASSWORD_VERIFIED, "true");
+        localStorage.setItem(AUTH_STORAGE_KEYS.PIN_VERIFIED, "true");
+        localStorage.setItem(AUTH_STORAGE_KEYS.SECURITY_UNLOCKED, "true");
+        localStorage.setItem(AUTH_STORAGE_KEYS.LOGGED_IN, "true");
         console.log("✅ Authentication flags automatically set on startup");
       } catch (error) {
         console.error("❌ Error setting authentication flags:", error);
@@ -109,10 +118,10 @@ function setupAuthScreenMonitor() {
     if ((isAuthScreen || isPasswordForm || isPinForm) && !isAuthenticationComplete()) {
       console.log("🔎 Auth screen detected by monitor, applying auth fix");
       // Set all auth flags directly
-      localStorage.setItem("doge_password_verified", "true");
-      localStorage.setItem("doge_pin_verified", "true");
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_logged_in", "true");
+      localStorage.setItem(AUTH_STORAGE_KEYS.PASSWORD_VERIFIED, "true");
+      localStorage.setItem(AUTH_STORAGE_KEYS.PIN_VERIFIED, "true");
+      localStorage.setItem(AUTH_STORAGE_KEYS.SECURITY_UNLOCKED, "true");
+      localStorage.setItem(AUTH_STORAGE_KEYS.LOGGED_IN, "true");
     }
   }, 2000);
   
@@ -148,10 +157,10 @@ function setupLocationChangeDetector() {
         console.log("🔒 Auth route detected after navigation, applying fix");
         // Set all auth flags directly with a small delay
         setTimeout(() => {
-          localStorage.setItem("doge_password_verified", "true");
-          localStorage.setItem("doge_pin_verified", "true");
-          localStorage.setItem("doge_security_unlocked", "true");
-          localStorage.setItem("doge_logged_in", "true");
+          localStorage.setItem(AUTH_STORAGE_KEYS.PASSWORD_VERIFIED, "true");
+          localStorage.setItem(AUTH_STORAGE_KEYS.PIN_VERIFIED, "true");
+          localStorage.setItem(AUTH_STORAGE_KEYS.SECURITY_UNLOCKED, "true");
+          localStorage.setItem(AUTH_STORAGE_KEYS.LOGGED_IN, "true");
         }, 500);
       }
     }
@@ -170,11 +179,11 @@ function setupEmergencyEscapeHatch() {
     console.log("🚨 EMERGENCY UNLOCK INITIATED");
     
     // Set all auth flags
-    localStorage.setItem("doge_password_verified", "true");
-    localStorage.setItem("doge_pin_verified", "true");
-    localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
-    localStorage.removeItem("doge_requires_auth");
+    localStorage.setItem(AUTH_STORAGE_KEYS.PASSWORD_VERIFIED, "true");
+    localStorage.setItem(AUTH_STORAGE_KEYS.PIN_VERIFIED, "true");
+    localStorage.setItem(AUTH_STORAGE_KEYS.SECURITY_UNLOCKED, "true");
+    localStorage.setItem(AUTH_STORAGE_KEYS.LOGGED_IN, "true");
+    localStorage.removeItem(AUTH_STORAGE_KEYS.REQUIRES_AUTH);
     
     // Force navigation
     window.location.href = "/";
@@ -185,15 +194,15 @@ function setupEmergencyEscapeHatch() {
     console.log("💥 SUPER OVERRIDE INITIATED - RESETTING ALL AUTH STATE");
     
     // First clear any problematic flags
-    localStorage.removeItem("doge_requires_auth");
+    localStorage.removeItem(AUTH_STORAGE_KEYS.REQUIRES_AUTH);
     localStorage.removeItem("doge_is_transitioning");
     localStorage.removeItem("doge_test_in_progress");
     
     // Then set all auth flags to success state
-    localStorage.setItem("doge_password_verified", "true");
-    localStorage.setItem("doge_pin_verified", "true");
-    localStorage.setItem("doge_security_unlocked", "true");
-    localStorage.setItem("doge_logged_in", "true");
+    localStorage.setItem(AUTH_STORAGE_KEYS.PASSWORD_VERIFIED, "true");
+    localStorage.setItem(AUTH_STORAGE_KEYS.PIN_VERIFIED, "true");
+    localStorage.setItem(AUTH_STORAGE_KEYS.SECURITY_UNLOCKED, "true");
+    localStorage.setItem(AUTH_STORAGE_KEYS.LOGGED_IN, "true");
     localStorage.setItem("doge_auth_completion_timestamp", Date.now().toString());
     
     // Force navigation to home
@@ -207,11 +216,8 @@ function setupEmergencyEscapeHatch() {
  * Check if authentication is already complete
  */
 function isAuthenticationComplete() {
-  const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
-  const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-  const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
-  
-  return securityUnlocked && passwordVerified && pinVerified;
+  // Use the centralized areAllFactorsVerified function from auth-state-manager
+  return areAllFactorsVerified();
 }
 
 // Auto-initialize if this is a browser environment
