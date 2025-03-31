@@ -8,6 +8,9 @@ let transactionCheckInterval: number | null = null;
 // Flag to track if transaction monitoring is active
 let isTransactionMonitoringActive = false;
 
+// Timer for demo mode notifications
+let demoNotificationInterval: number | null = null;
+
 /**
  * Check for pending transactions and update their status
  * @param updateNotification Function to update notification status
@@ -242,23 +245,30 @@ export function startTransactionMonitoring(
     setTimeout(() => {
       console.log("Generating initial demo notification (9-second delay)");
       simulateTransactionConfirmation(addNotification);
+      
+      // Set up a dedicated interval specifically for demo mode to ensure consistent notifications
+      // This ensures notifications appear exactly every 30 seconds without fail
+      const notificationInterval = window.setInterval(() => {
+        console.log("Demo mode - generating scheduled notification (30-second interval)");
+        simulateTransactionConfirmation(addNotification);
+      }, 30000);
+      
+      // Store this interval so it can be cleaned up
+      demoNotificationInterval = notificationInterval;
     }, 9000);
   }
   
-  // Set up the interval for checking transactions
+  // Set up the interval for checking pending transactions (confirmations)
   transactionCheckInterval = window.setInterval(() => {
     // Check for pending transaction confirmations
     checkForPendingTransactions(updateNotification);
     
-    // Simulate new incoming notifications
-    if (isDemoMode) {
-      // Generate notifications every 30 seconds in demo mode (100% chance)
-      // Each notification has a random type (transaction, invoice, payment-request, etc.)
-      // Only generate one notification at a time
-      simulateTransactionConfirmation(addNotification);
-    } else {
+    // Simulate new incoming notifications in test mode only
+    // Demo mode has its own dedicated interval set above
+    if (!isDemoMode && isTestMode) {
       // Very rare simulation in test mode (10% chance)
       if (Math.random() > 0.9) {
+        console.log("Test mode - generating random notification (10% chance)");
         simulateTransactionConfirmation(addNotification);
       }
     }
@@ -268,14 +278,23 @@ export function startTransactionMonitoring(
   isTransactionMonitoringActive = true;
 }
 
+
+
 /**
  * Stop transaction monitoring
  */
 export function stopTransactionMonitoring(): void {
-  // Clear the interval
+  // Clear the main transaction check interval
   if (transactionCheckInterval !== null) {
     clearInterval(transactionCheckInterval);
     transactionCheckInterval = null;
+  }
+  
+  // Clear demo-specific notification interval if it exists
+  if (demoNotificationInterval) {
+    console.log("Cleaning up demo notification interval");
+    clearInterval(demoNotificationInterval);
+    demoNotificationInterval = null;
   }
   
   // Mark as inactive
