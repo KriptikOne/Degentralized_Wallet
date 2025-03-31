@@ -232,16 +232,17 @@ export function startTransactionMonitoring(
   
   // Set up regular checking for test/demo mode
   // Use different intervals for demo vs test modes
-  const checkInterval = isDemoMode ? 60000 : 120000; // 60 seconds (1 minute) for demo mode, 2 minutes for test mode
+  const checkInterval = isDemoMode ? 30000 : 120000; // 30 seconds for demo mode, 2 minutes for test mode
   
   console.log(`Notification simulation active: ${isDemoMode ? 'Demo' : 'Test'} mode (${checkInterval/1000}s interval)`);
   
   // For demo mode, create just one immediate notification to show functionality
   if (isDemoMode) {
-    // Generate a single notification after a short delay to demonstrate functionality
+    // Generate a single notification after a 9-second delay to demonstrate functionality
     setTimeout(() => {
+      console.log("Generating initial demo notification (9-second delay)");
       simulateTransactionConfirmation(addNotification);
-    }, 5000);
+    }, 9000);
   }
   
   // Set up the interval for checking transactions
@@ -251,8 +252,8 @@ export function startTransactionMonitoring(
     
     // Simulate new incoming notifications
     if (isDemoMode) {
-      // Generate notifications approximately once per minute in demo mode (100% chance)
-      // With 60 second interval, this means one notification every minute
+      // Generate notifications every 30 seconds in demo mode (100% chance)
+      // Each notification has a random type (transaction, invoice, payment-request, etc.)
       // Only generate one notification at a time
       simulateTransactionConfirmation(addNotification);
     } else {
