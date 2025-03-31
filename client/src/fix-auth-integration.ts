@@ -3,21 +3,11 @@
  * 
  * This module provides functions to fix issues with PIN-only and 
  * two-factor authentication flows after logout in the main application.
- * 
- * This version uses the centralized auth-state-manager for better consistency.
  */
-
-import { 
-  resetAuthState, 
-  initializeAuthState, 
-  applyAuthFixesOnLogout, 
-  setupLogoutDetection,
-  AuthType 
-} from './auth-state-manager';
 
 // Function to fix PIN authentication after logout
 export function fixPINAuthentication(): boolean {
-  console.log("🔧 Fixing PIN authentication flow using state manager...");
+  console.log("🔧 Fixing PIN authentication flow...");
   
   // Check if we're in PIN test mode
   const isTestMode = localStorage.getItem("doge_test_mode") === "true";
@@ -26,8 +16,32 @@ export function fixPINAuthentication(): boolean {
   if (isTestMode && testAuthType === "pin") {
     console.log("🔍 PIN authentication test detected");
     
-    // Use the state manager to reset and initialize PIN auth
-    resetAuthState(AuthType.PIN);
+    // Clear any existing authentication state
+    localStorage.removeItem("doge_password_verified");
+    localStorage.removeItem("doge_pin_verified");
+    localStorage.removeItem("doge_security_unlocked");
+    
+    // Make sure PIN protection is enabled
+    localStorage.setItem("doge_pin_protection_enabled", "true");
+    localStorage.setItem("doge_password_protection_enabled", "false");
+    
+    // Force active auth tab to PIN
+    localStorage.setItem("doge_active_auth_tab", "pin");
+    
+    // Setup proper security settings for PIN-only mode
+    const securitySettings = {
+      passwordProtection: false,
+      pinProtection: true,
+      pin: "4269", // Test PIN
+      requireOnStartup: true,
+      autoLock: true,
+      inactivityTimeout: 15
+    };
+    
+    localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+    
+    // Since we're using PIN only, set password as verified
+    localStorage.setItem("doge_password_verified", "true");
     
     console.log("✅ PIN authentication flow fixed");
     return true;
@@ -38,7 +52,7 @@ export function fixPINAuthentication(): boolean {
 
 // Function to fix two-factor authentication after logout
 export function fixTwoFactorAuthentication(): boolean {
-  console.log("🔧 Fixing two-factor authentication flow using state manager...");
+  console.log("🔧 Fixing two-factor authentication flow...");
   
   // Check if we're in two-factor test mode
   const isTestMode = localStorage.getItem("doge_test_mode") === "true";
@@ -47,8 +61,30 @@ export function fixTwoFactorAuthentication(): boolean {
   if (isTestMode && testAuthType === "two_factor") {
     console.log("🔍 Two-factor authentication test detected");
     
-    // Use the state manager to reset and initialize two-factor auth
-    resetAuthState(AuthType.TWO_FACTOR);
+    // Clear any existing authentication state to start fresh
+    localStorage.removeItem("doge_password_verified");
+    localStorage.removeItem("doge_pin_verified");
+    localStorage.removeItem("doge_security_unlocked");
+    
+    // Enable both password and PIN protection
+    localStorage.setItem("doge_password_protection_enabled", "true");
+    localStorage.setItem("doge_pin_protection_enabled", "true");
+    
+    // Force active auth tab to Password for the first factor
+    localStorage.setItem("doge_active_auth_tab", "password");
+    
+    // Setup proper security settings for two-factor mode
+    const securitySettings = {
+      passwordProtection: true,
+      pinProtection: true,
+      password: "DOGECOIN",
+      pin: "4269",
+      requireOnStartup: true,
+      autoLock: true,
+      inactivityTimeout: 15
+    };
+    
+    localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
     
     console.log("✅ Two-factor authentication flow fixed");
     return true;
@@ -59,10 +95,46 @@ export function fixTwoFactorAuthentication(): boolean {
 
 // Function to set up storage event listener for logout detection
 export function setupAuthFixesOnLogout(): () => void {
-  console.log("🔄 Setting up auth fixes for logout detection using state manager");
+  console.log("🔄 Setting up auth fixes for logout detection");
   
-  // Use the centralized logout detection
-  return setupLogoutDetection();
+  // Function to handle storage events
+  const handleStorageChange = (event: StorageEvent) => {
+    if (event.key === "doge_logged_in" && event.newValue === "false") {
+      console.log("🔑 Logout detected - checking auth type");
+      
+      // Get the auth type
+      const testAuthType = localStorage.getItem("doge_test_auth_type");
+      
+      if (testAuthType === "pin") {
+        fixPINAuthentication();
+      } else if (testAuthType === "two_factor") {
+        fixTwoFactorAuthentication();
+      }
+    }
+  };
+  
+  // Add the event listener
+  window.addEventListener("storage", handleStorageChange);
+  
+  // Initial check on setup
+  const isLoggedIn = localStorage.getItem("doge_logged_in") === "true";
+  const testAuthType = localStorage.getItem("doge_test_auth_type");
+  
+  if (!isLoggedIn && (testAuthType === "pin" || testAuthType === "two_factor")) {
+    console.log("🔍 Not logged in with special auth type - applying fix");
+    
+    if (testAuthType === "pin") {
+      fixPINAuthentication();
+    } else if (testAuthType === "two_factor") {
+      fixTwoFactorAuthentication();
+    }
+  }
+  
+  // Return cleanup function
+  return () => {
+    window.removeEventListener("storage", handleStorageChange);
+    console.log("🧹 Auth fixes storage listener cleaned up");
+  };
 }
 
 // Function to check and apply fixes immediately
@@ -73,14 +145,10 @@ export function checkAndApplyAuthFixes(): boolean {
   if (isTestMode) {
     console.log(`🧪 Test mode detected with auth type: ${testAuthType}`);
     
-    // Apply the appropriate fix based on the auth type
     if (testAuthType === "pin") {
       return fixPINAuthentication();
     } else if (testAuthType === "two_factor") {
       return fixTwoFactorAuthentication();
-    } else if (testAuthType === "password") {
-      resetAuthState(AuthType.PASSWORD);
-      return true;
     }
   }
   
@@ -92,5 +160,4 @@ if (typeof window !== 'undefined') {
   (window as any).fixPINAuthentication = fixPINAuthentication;
   (window as any).fixTwoFactorAuthentication = fixTwoFactorAuthentication;
   (window as any).fix2FA = fixTwoFactorAuthentication; // Alias for convenience
-  (window as any).checkAndApplyAuthFixes = checkAndApplyAuthFixes;
 }
