@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Bell } from 'lucide-react';
-import { useNotifications, TransactionNotification } from '@/lib/notifications-context';
+import { Bell, Store, CreditCard, ReceiptText, DollarSign, ArrowDownCircle } from 'lucide-react';
+import { useNotifications, TransactionNotification, NotificationType } from '@/lib/notifications-context';
 import {
   Dialog,
   DialogContent,
@@ -14,6 +14,70 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Check, Loader2, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
+// Helper function to get notification icon based on type
+const getNotificationIcon = (type: NotificationType) => {
+  switch (type) {
+    case 'transaction':
+      return <ArrowDownCircle className="h-4 w-4 mr-2" />;
+    case 'invoice':
+      return <ReceiptText className="h-4 w-4 mr-2" />;
+    case 'payment-request':
+      return <CreditCard className="h-4 w-4 mr-2" />;
+    case 'tip':
+      return <DollarSign className="h-4 w-4 mr-2" />;
+    case 'store-payment':
+      return <Store className="h-4 w-4 mr-2" />;
+    default:
+      return <Bell className="h-4 w-4 mr-2" />;
+  }
+};
+
+// Helper function to get notification title based on type and status
+const getNotificationTitle = (notification: TransactionNotification) => {
+  switch (notification.type) {
+    case 'transaction':
+      return `${notification.status === 'pending' ? 'Pending' : 'Confirmed'} Transaction`;
+    case 'invoice':
+      return `${notification.status === 'confirmed' ? 'Paid' : 'New'} Invoice`;
+    case 'payment-request':
+      return 'Payment Request';
+    case 'tip':
+      return 'Tip Received';
+    case 'store-payment':
+      return `Store Payment ${notification.status === 'confirmed' ? 'Confirmed' : 'Processing'}`;
+    case 'system':
+      return 'System Notification';
+    default:
+      return 'Notification';
+  }
+};
+
+// Helper function to format address to a shortened version
+const formatAddress = (address: string) => {
+  if (!address || address.length <= 12) return address || 'unknown';
+  return `${address.substring(0, 8)}...${address.substring(address.length - 4)}`;
+};
+
+// Helper function to get notification description based on type and status
+const getNotificationDescription = (notification: TransactionNotification) => {
+  switch (notification.type) {
+    case 'transaction':
+      return `${notification.amount} DOGE ${notification.status === 'pending' ? 'pending from' : 'received from'} ${formatAddress(notification.address)}`;
+    case 'invoice':
+      return `${notification.amount} DOGE for invoice #${notification.invoiceId || 'unknown'}`;
+    case 'payment-request':
+      return `${notification.amount} DOGE requested by ${formatAddress(notification.address)}`;
+    case 'tip':
+      return `${notification.amount} DOGE tip from ${formatAddress(notification.address)}`;
+    case 'store-payment':
+      return `${notification.amount} DOGE to ${notification.storeName || 'store'}`;
+    case 'system':
+      return notification.description || 'System notification';
+    default:
+      return `${notification.amount} DOGE ${notification.status === 'pending' ? 'pending' : 'confirmed'}`;
+  }
+};
+
 export function NotificationIcon() {
   const { notifications, pendingCount, totalCount, markAllAsSeen, clearNotifications } = useNotifications();
   const [open, setOpen] = useState(false);
@@ -22,12 +86,6 @@ export function NotificationIcon() {
   const formatTime = (timestamp: number) => {
     const date = new Date(timestamp);
     return date.toLocaleString();
-  };
-
-  // Format the address to a shortened version
-  const formatAddress = (address: string) => {
-    if (address.length <= 12) return address;
-    return `${address.substring(0, 8)}...${address.substring(address.length - 4)}`;
   };
 
   // Handle dialog open/close
@@ -67,7 +125,7 @@ export function NotificationIcon() {
         <DialogHeader>
           <DialogTitle>Notifications</DialogTitle>
           <DialogDescription>
-            Your transaction notifications appear here
+            Your wallet activity and notifications appear here
           </DialogDescription>
         </DialogHeader>
         
@@ -96,13 +154,14 @@ export function NotificationIcon() {
                       <span className={`w-2 h-2 rounded-full mr-2 ${
                         notification.status === 'pending' ? 'bg-yellow-400' : 'bg-green-500'
                       }`} />
+                      {getNotificationIcon(notification.type)}
                       <h4 className="font-medium text-sm">
-                        {notification.status === 'pending' ? 'Pending' : 'Confirmed'} Transaction
+                        {notification.title || getNotificationTitle(notification)}
                       </h4>
                     </div>
                     
                     <p className="text-sm text-muted-foreground">
-                      {notification.amount} DOGE from {formatAddress(notification.address)}
+                      {notification.description || getNotificationDescription(notification)}
                     </p>
                     
                     <div className="text-xs text-muted-foreground flex items-center">
@@ -116,9 +175,21 @@ export function NotificationIcon() {
                       {formatTime(notification.timestamp)}
                     </div>
                     
-                    {notification.status === 'confirmed' && (
+                    {notification.status === 'confirmed' && notification.txid && (
                       <div className="text-xs font-mono text-muted-foreground">
                         TxID: {notification.txid.substring(0, 8)}...{notification.txid.substring(notification.txid.length - 8)}
+                      </div>
+                    )}
+                    
+                    {notification.type === 'invoice' && notification.invoiceId && (
+                      <div className="text-xs font-mono text-muted-foreground">
+                        Invoice: #{notification.invoiceId}
+                      </div>
+                    )}
+                    
+                    {notification.type === 'store-payment' && notification.storeName && (
+                      <div className="text-xs text-muted-foreground">
+                        Store: {notification.storeName}
                       </div>
                     )}
                   </div>

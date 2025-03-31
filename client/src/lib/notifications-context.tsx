@@ -3,15 +3,21 @@ import { useToast } from '@/hooks/use-toast';
 
 // Define the types of notifications
 export type NotificationStatus = 'pending' | 'confirmed';
+export type NotificationType = 'transaction' | 'invoice' | 'payment-request' | 'tip' | 'store-payment' | 'system';
 
 export interface TransactionNotification {
   id: string;
+  type: NotificationType;
   address: string;
   amount: number;
   status: NotificationStatus;
   timestamp: number;
   txid: string;
   seen: boolean;
+  title?: string;
+  description?: string;
+  storeName?: string;
+  invoiceId?: string;
 }
 
 interface NotificationsContextType {
@@ -68,10 +74,46 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       return [newNotification, ...prevNotifications];
     });
 
+    // Generate toast title and description based on notification type
+    let toastTitle = notification.title;
+    let toastDescription = notification.description;
+
+    if (!toastTitle || !toastDescription) {
+      switch (notification.type) {
+        case 'transaction':
+          toastTitle = `${notification.status === 'pending' ? 'Pending' : 'Confirmed'} Transaction`;
+          toastDescription = `${notification.amount} DOGE ${notification.status === 'pending' ? 'pending from' : 'received from'} ${notification.address.substring(0, 8)}...`;
+          break;
+        case 'invoice':
+          toastTitle = `New Invoice ${notification.status === 'confirmed' ? 'Paid' : 'Received'}`;
+          toastDescription = `${notification.amount} DOGE for invoice #${notification.invoiceId || 'unknown'}`;
+          break;
+        case 'payment-request':
+          toastTitle = 'Payment Request';
+          toastDescription = `${notification.amount} DOGE requested by ${notification.address.substring(0, 8)}...`;
+          break;
+        case 'tip':
+          toastTitle = 'Tip Received';
+          toastDescription = `${notification.amount} DOGE tip from ${notification.address.substring(0, 8)}...`;
+          break;
+        case 'store-payment':
+          toastTitle = `Store Payment ${notification.status === 'confirmed' ? 'Confirmed' : 'Processing'}`;
+          toastDescription = `${notification.amount} DOGE to ${notification.storeName || 'store'}`;
+          break;
+        case 'system':
+          toastTitle = 'System Notification';
+          toastDescription = notification.description || 'New system notification';
+          break;
+        default:
+          toastTitle = 'New Notification';
+          toastDescription = `${notification.amount} DOGE ${notification.status === 'pending' ? 'pending' : 'confirmed'}`;
+      }
+    }
+
     // Show toast notification
     toast({
-      title: `${notification.status === 'pending' ? 'Pending' : 'Confirmed'} Transaction`,
-      description: `${notification.amount} DOGE ${notification.status === 'pending' ? 'pending from' : 'received from'} ${notification.address.substring(0, 8)}...`,
+      title: toastTitle,
+      description: toastDescription,
       duration: 5000,
     });
   };
@@ -87,11 +129,38 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
       const notification = { ...updatedNotifications[notificationIndex], status, seen: false };
       updatedNotifications[notificationIndex] = notification;
       
-      // Show toast for status change
+      // Show toast for status change based on notification type
       if (status === 'confirmed') {
+        let toastTitle = notification.title;
+        let toastDescription = notification.description;
+
+        if (!toastTitle || !toastDescription) {
+          switch (notification.type) {
+            case 'transaction':
+              toastTitle = 'Transaction Confirmed';
+              toastDescription = `${notification.amount} DOGE received from ${notification.address.substring(0, 8)}... (TxID: ${txid.substring(0, 8)}...)`;
+              break;
+            case 'invoice':
+              toastTitle = 'Invoice Paid';
+              toastDescription = `${notification.amount} DOGE paid for invoice #${notification.invoiceId || 'unknown'}`;
+              break;
+            case 'payment-request':
+              toastTitle = 'Payment Completed';
+              toastDescription = `${notification.amount} DOGE sent to ${notification.address.substring(0, 8)}...`;
+              break;
+            case 'store-payment':
+              toastTitle = 'Store Payment Confirmed';
+              toastDescription = `${notification.amount} DOGE payment to ${notification.storeName || 'store'} confirmed`;
+              break;
+            default:
+              toastTitle = 'Notification Updated';
+              toastDescription = `${notification.amount} DOGE transaction confirmed (TxID: ${txid.substring(0, 8)}...)`;
+          }
+        }
+
         toast({
-          title: 'Transaction Confirmed',
-          description: `${notification.amount} DOGE received from ${notification.address.substring(0, 8)}... (TxID: ${txid.substring(0, 8)}...)`,
+          title: toastTitle,
+          description: toastDescription,
           duration: 5000,
         });
       }
