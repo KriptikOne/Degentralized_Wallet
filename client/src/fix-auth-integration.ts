@@ -183,6 +183,27 @@ export function checkAndApplyAuthFixes(): boolean {
   return false;
 }
 
+// Function to check if we're on the auth-test page and should bypass auth
+export function shouldBypassAuthForPage(location: string): boolean {
+  // Extract pathname from location (could be a string path or an object from useLocation)
+  const pathname = typeof location === 'string' ? location : location.split('?')[0];
+  
+  // Always bypass authentication for /auth-test page
+  if (pathname === '/auth-test') {
+    console.log("🔄 Bypassing authentication for auth-test page");
+    
+    // Mark as authenticated to avoid login screen
+    localStorage.setItem("doge_security_unlocked", "true");
+    localStorage.setItem("doge_logged_in", "true");
+    localStorage.setItem("doge_password_verified", "true");
+    localStorage.setItem("doge_pin_verified", "true");
+    
+    return true;
+  }
+  
+  return false;
+}
+
 // Export function for global access if needed
 if (typeof window !== 'undefined') {
   (window as any).fixPINAuthentication = fixPINAuthentication;
