@@ -160,7 +160,7 @@ export default function NavHeader() {
                   {localStorage.getItem("doge_logged_in") === "true" && 
                    (localStorage.getItem("doge_test_mode") === "true" || 
                     localStorage.getItem("doge_demo_mode") === "true") && (
-                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-2 right-2" />
+                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-0 right-0" />
                   )}
                   {/* Show regular user with green indicator */}
                   {localStorage.getItem("doge_logged_in") === "true" && 
@@ -168,7 +168,7 @@ export default function NavHeader() {
                      localStorage.getItem("doge_demo_mode") === "true") && 
                    (localStorage.getItem("doge_current_user") !== null && 
                     localStorage.getItem("doge_current_user") !== "null") && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                   )}
                   <User className="h-4 w-4 sm:h-5 sm:w-5 doge-glow" />
                 </Button>
@@ -427,12 +427,12 @@ export default function NavHeader() {
                   {/* Show demo/test mode indicator with purple color */}
                   {(localStorage.getItem("doge_test_mode") === "true" || 
                    localStorage.getItem("doge_demo_mode") === "true") && (
-                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-2 right-2" />
+                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-0 right-0" />
                   )}
                   {/* Show MetaMask connection indicator with green color */}
                   {isConnected && !(localStorage.getItem("doge_test_mode") === "true" || 
                    localStorage.getItem("doge_demo_mode") === "true") && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                   )}
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5 doge-glow" />
                 </Button>
