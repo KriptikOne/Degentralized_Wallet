@@ -146,99 +146,8 @@ export default function NavHeader() {
             </Button>
           </div>
 
-          {/* Right side - Wallet and Notifications */}
+          {/* Right side - User and Wallet */}
           <div className="flex items-center gap-1 sm:gap-4">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  title="Wallet Options" 
-                  className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
-                >
-                  {/* Show demo/test mode indicator with purple color */}
-                  {(localStorage.getItem("doge_test_mode") === "true" || 
-                   localStorage.getItem("doge_demo_mode") === "true") && (
-                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-2 right-2" />
-                  )}
-                  {/* Show MetaMask connection indicator with green color */}
-                  {isConnected && !(localStorage.getItem("doge_test_mode") === "true" || 
-                   localStorage.getItem("doge_demo_mode") === "true") && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
-                  )}
-                  <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72">
-                {isConnected && connectedAddress && (
-                  <>
-                    <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
-                    <DropdownMenuItem 
-                      className="flex items-center justify-between cursor-pointer"
-                      onClick={() => setDisconnectDialogOpen(true)}
-                    >
-                      <span className="font-mono text-sm truncate">{connectedAddress}</span>
-                      <span className="text-sm text-muted-foreground">(Click to disconnect)</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-
-                {wallets.length > 0 && (
-                  <>
-                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {wallets.map((wallet) => (
-                      <DropdownMenuItem
-                        key={wallet.id}
-                        className="flex items-center justify-between"
-                      >
-                        <div className="flex items-center gap-2 flex-1">
-                          <span className="truncate">{wallet.name}</span>
-                          {currentWalletId === wallet.id && (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRenameWallet(wallet.id, wallet.name);
-                          }}
-                        >
-                          <Edit2 className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-
-                <DropdownMenuItem onClick={() => navigate("/connect")}>
-                  <Wallet className="mr-2 h-4 w-4" />
-                  Connect MetaMask Snap
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/import")}>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Import Wallet
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => navigate("/create")}
-                  disabled={wallets.length >= 9}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create New Wallet
-                  {wallets.length >= 9 && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      (Max 9)
-                    </span>
-                  )}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* User Profile Button with Login/Logout */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
@@ -505,26 +414,120 @@ export default function NavHeader() {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Wallet Button */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  title="Wallet Options" 
+                  className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
+                >
+                  {/* Show demo/test mode indicator with purple color */}
+                  {(localStorage.getItem("doge_test_mode") === "true" || 
+                   localStorage.getItem("doge_demo_mode") === "true") && (
+                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-2 right-2" />
+                  )}
+                  {/* Show MetaMask connection indicator with green color */}
+                  {isConnected && !(localStorage.getItem("doge_test_mode") === "true" || 
+                   localStorage.getItem("doge_demo_mode") === "true") && (
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                  )}
+                  <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                {isConnected && connectedAddress && (
+                  <>
+                    <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
+                    <DropdownMenuItem 
+                      className="flex items-center justify-between cursor-pointer"
+                      onClick={() => setDisconnectDialogOpen(true)}
+                    >
+                      <span className="font-mono text-sm truncate">{connectedAddress}</span>
+                      <span className="text-sm text-muted-foreground">(Click to disconnect)</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+
+                {wallets.length > 0 && (
+                  <>
+                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {wallets.map((wallet) => (
+                      <DropdownMenuItem
+                        key={wallet.id}
+                        className="flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-2 flex-1">
+                          <span className="truncate">{wallet.name}</span>
+                          {currentWalletId === wallet.id && (
+                            <ChevronRight className="h-4 w-4" />
+                          )}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRenameWallet(wallet.id, wallet.name);
+                          }}
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+
+                <DropdownMenuItem onClick={() => navigate("/connect")}>
+                  <Wallet className="mr-2 h-4 w-4" />
+                  Connect MetaMask Snap
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/import")}>
+                  <Upload className="mr-2 h-4 w-4" />
+                  Import Wallet
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => navigate("/create")}
+                  disabled={wallets.length >= 9}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create New Wallet
+                  {wallets.length >= 9 && (
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      (Max 9)
+                    </span>
+                  )}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             
             <NotificationIcon />
           </div>
         </nav>
       </div>
 
-      {/* Disconnect Confirmation Dialog */}
+      {/* Disconnect MetaMask Dialog */}
       <Dialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Disconnect Wallet</DialogTitle>
+            <DialogTitle>Disconnect MetaMask Wallet</DialogTitle>
             <DialogDescription>
               Are you sure you want to disconnect your MetaMask wallet?
             </DialogDescription>
           </DialogHeader>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end space-x-2">
             <Button variant="outline" onClick={() => setDisconnectDialogOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDisconnectWallet}>
+            <Button 
+              variant="destructive" 
+              onClick={handleDisconnectWallet}
+            >
               Disconnect
             </Button>
           </div>
@@ -537,7 +540,7 @@ export default function NavHeader() {
           <DialogHeader>
             <DialogTitle>Rename Wallet</DialogTitle>
             <DialogDescription>
-              Enter a new name for your wallet
+              Enter a new name for your wallet.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -545,12 +548,12 @@ export default function NavHeader() {
               <Label htmlFor="walletName">Wallet Name</Label>
               <Input
                 id="walletName"
+                placeholder="My Wallet"
                 value={currentWalletName}
                 onChange={(e) => setCurrentWalletName(e.target.value)}
-                placeholder="Enter wallet name"
               />
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end space-x-2">
               <Button variant="outline" onClick={() => setRenameOpen(false)}>
                 Cancel
               </Button>
