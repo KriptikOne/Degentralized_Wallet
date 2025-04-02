@@ -111,6 +111,16 @@ export function PasswordProtectionScreen({
           return "both";
         }
         
+        // CRITICAL FIX: Check for force PIN tab flag (set after logout for PIN-only auth)
+        const forcePinTab = localStorage.getItem("doge_force_pin_tab") === "true";
+        const postLogoutPinAuth = localStorage.getItem("doge_post_logout_pin_auth") === "true";
+        if (forcePinTab || postLogoutPinAuth) {
+          console.log("🔒 Force PIN tab flag detected - showing PIN tab after logout");
+          // Don't immediately remove these flags, they need to persist throughout the auth session
+          // PIN verification will remove them when complete
+          return "pin";
+        }
+        
         // Honor explicit initialTab value when provided (and both auth methods are enabled)
         if (initialTab === "pin" && pinEnabled) {
           console.log(`🔒 Using provided initialTab: ${initialTab}`);
@@ -818,6 +828,16 @@ export function PasswordProtectionScreen({
       
       // Set the component state
       setSettings(securitySettings);
+      
+      // CRITICAL FIX: Handle post-logout PIN-only authentication specially
+      const isPostLogoutPinAuth = localStorage.getItem("doge_post_logout_pin_auth") === "true";
+      if (testAuthType === "pin" && isPostLogoutPinAuth) {
+        console.log("🔒 PIN AUTH FIX: Detected post-logout PIN-only authentication");
+        // Force PIN tab to show
+        setActiveTab("pin");
+        // Store force PIN tab preference in localStorage to ensure consistency
+        localStorage.setItem("doge_force_pin_tab", "true");
+      }
       
       // Initialize verification state based on test type
       setVerificationState({
@@ -1631,6 +1651,21 @@ export function PasswordProtectionScreen({
         setPassword("");
         setPin("");
         console.log("🧹 Cleared input fields after successful authentication");
+        
+        // CRITICAL FIX: Clear out PIN-specific post-logout flags on successful verification
+        localStorage.removeItem("doge_force_pin_tab");
+        localStorage.removeItem("doge_post_logout_pin_auth");
+        console.log("🧹 PIN AUTH FIX: Cleared PIN-specific post-logout authentication flags");
+        
+        // Check if this was a PIN-only authentication after logout
+        if (localStorage.getItem("doge_test_auth_type") === "pin") {
+          console.log("🧹 PIN AUTH FIX: Detected PIN-only auth after logout - clearing all post-logout flags");
+          localStorage.removeItem("doge_post_logout_auth");
+          localStorage.removeItem("doge_fresh_login_after_logout");
+        }
+        
+        // Mark user as fully logged in to prevent future authentication issues
+        localStorage.setItem("doge_logged_in", "true");
         
         // Call onUnlock with debug logging
         console.log("DEBUG: About to call onUnlock in handlePinSubmit for valid PIN");

@@ -90,6 +90,73 @@ export function fix2FA() {
   // CRITICAL: Mark test as in progress to preserve state
   localStorage.setItem("doge_test_in_progress", "true");
   
+  // IMPORTANT FIX: Check for special post-logout auth flags
+  const postLogoutPinAuth = localStorage.getItem("doge_post_logout_pin_auth") === "true";
+  const fresh2FASession = localStorage.getItem("doge_fresh_2fa_session") === "true";
+  
+  // Handle PIN-only auth after logout
+  if (postLogoutPinAuth) {
+    console.log("🔧 Detected post-logout PIN auth flow - applying specific fixes");
+    // Set required flags for PIN-only auth
+    localStorage.setItem("doge_password_verified", "true");
+    localStorage.setItem("doge_force_pin_tab", "true");
+    localStorage.setItem("doge_active_auth_tab", "pin");
+    // For PIN auth, we only care about the PIN verification
+    localStorage.removeItem("doge_post_logout_pin_auth"); // Clear the flag after handling
+    
+    // Set security settings to ensure PIN-only auth
+    const securitySettings = localStorage.getItem("doge_security_settings");
+    if (securitySettings) {
+      try {
+        const settings = JSON.parse(securitySettings);
+        settings.passwordProtection = false;
+        settings.pinProtection = true;
+        settings.pin = "4269"; // Test PIN
+        localStorage.setItem("doge_security_settings", JSON.stringify(settings));
+        console.log("🔧 Updated security settings for PIN-only auth");
+      } catch (error) {
+        console.error("Error updating security settings:", error);
+      }
+    }
+    
+    // Return early after applying PIN auth fixes
+    return true;
+  }
+  
+  // Handle two-factor auth after logout
+  if (fresh2FASession) {
+    console.log("🔧 Detected fresh 2FA session after logout - applying specific fixes");
+    // Set required flags for two-factor auth to show combined screen
+    localStorage.setItem("doge_active_auth_tab", "both");
+    localStorage.setItem("doge_force_tab_combo", "true");
+    localStorage.setItem("doge_show_tab_combo", "true");
+    // Clear completion flags to ensure fresh verification
+    localStorage.removeItem("doge_password_verified");
+    localStorage.removeItem("doge_pin_verified");
+    localStorage.removeItem("doge_password_manually_entered");
+    localStorage.removeItem("doge_pin_manually_entered");
+    localStorage.removeItem("doge_fresh_2fa_session"); // Clear the flag after handling
+    
+    // Set security settings to ensure two-factor auth
+    const securitySettings = localStorage.getItem("doge_security_settings");
+    if (securitySettings) {
+      try {
+        const settings = JSON.parse(securitySettings);
+        settings.passwordProtection = true;
+        settings.pinProtection = true;
+        settings.password = "DOGECOIN"; // Test password
+        settings.pin = "4269"; // Test PIN
+        localStorage.setItem("doge_security_settings", JSON.stringify(settings));
+        console.log("🔧 Updated security settings for two-factor auth");
+      } catch (error) {
+        console.error("Error updating security settings:", error);
+      }
+    }
+    
+    // Return early after applying 2FA fixes
+    return true;
+  }
+  
   // Check for endless tab switching loop
   const loopDetected = checkForEndlessLoop();
   if (loopDetected) {

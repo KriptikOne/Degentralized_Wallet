@@ -294,6 +294,25 @@ export default function NavHeader() {
                             // Store this so it persists across logout/login
                             localStorage.setItem("doge_test_auth_type", testAuthType);
                             console.log(`Preserving test/demo mode settings during logout - Auth type: ${testAuthType}`);
+                            
+                            // CRITICAL FIX: Set special flags based on auth type to ensure proper flow after logout
+                            if (testAuthType === "pin") {
+                              // For PIN-only auth, ensure we show the PIN tab after logout and stay there
+                              localStorage.setItem("doge_post_logout_pin_auth", "true");
+                              localStorage.setItem("doge_force_pin_tab", "true");
+                              localStorage.setItem("doge_active_auth_tab", "pin");
+                              // Mark password as already verified for PIN-only auth
+                              localStorage.setItem("doge_password_verified", "true");
+                              console.log("🔧 Setting special flags for PIN-only auth after logout");
+                            } 
+                            else if (testAuthType === "two_factor") {
+                              // For two-factor auth, mark this as a fresh session to show combined screen
+                              localStorage.setItem("doge_fresh_2fa_session", "true");
+                              localStorage.setItem("doge_force_tab_combo", "true");
+                              localStorage.setItem("doge_show_tab_combo", "true");
+                              localStorage.setItem("doge_active_auth_tab", "both");
+                              console.log("🔧 Setting special flags for two-factor auth after logout");
+                            }
                           } else {
                             console.log("Preserving user credentials during logout for later login");
                           }
@@ -304,7 +323,10 @@ export default function NavHeader() {
                         localStorage.setItem("doge_security_unlocked", "false");
                         
                         // Reset verification status while preserving credentials
-                        localStorage.removeItem("doge_password_verified");
+                        // FIXED: Don't remove password_verified for PIN-only auth
+                        if (localStorage.getItem("doge_test_auth_type") !== "pin") {
+                          localStorage.removeItem("doge_password_verified");
+                        }
                         localStorage.removeItem("doge_pin_verified");
                         localStorage.removeItem("doge_password_manually_entered");
                         localStorage.removeItem("doge_pin_manually_entered");
