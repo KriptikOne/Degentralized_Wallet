@@ -124,13 +124,16 @@ function installCSSOverrides() {
 }
 
 // Apply the emergency fix specifically for the tab switching issue
-export function applyEmergencyTabSwitchingFix() {
+export function applyEmergencyTabSwitchingFix(targetTab: string = "pin") {
   // Always run this immediately to prevent tab switching issues
   setTimeout(() => {
-    // Only apply after password verification in two-factor mode
-    if (localStorage.getItem("doge_password_verified") === "true" &&
-        localStorage.getItem("doge_test_auth_type") === "two_factor") {
-      
+    // Allow forcing to pin tab directly or check verification state
+    const forcePin = targetTab === "pin" || (
+      localStorage.getItem("doge_password_verified") === "true" &&
+      localStorage.getItem("doge_test_auth_type") === "two_factor"
+    );
+    
+    if (forcePin) {
       console.log("🚨 EMERGENCY: Applying critical tab switching fix");
       
       // Apply all possible tab locking mechanisms

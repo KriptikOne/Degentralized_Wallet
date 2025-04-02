@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, MouseEvent as ReactMouseEvent } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -377,6 +377,44 @@ export function PasswordProtectionScreen({
     // Run the check on mount
     checkForExistingVerified();
   }, [onUnlock, toast]); // Include toast in dependencies
+  
+  // Additional protection for tab switching prevention when entering PIN
+  useEffect(() => {
+    // Only apply special PIN protection when:
+    // 1. Password is verified but PIN is not (we're in the PIN entry phase of 2FA)
+    // 2. We're in an active test
+    // 3. We explicitly want to show the PIN tab
+    if (
+      (verificationState.passwordVerified && !verificationState.pinVerified) || 
+      activeTab === "pin"
+    ) {
+      console.log("🔒 PIN PROTECTION: Adding special protection against unwanted tab switching during PIN entry");
+      
+      // Apply emergency tab switching fix from external module
+      applyEmergencyTabSwitchingFix("pin");
+      
+      // Hard block any attempts to change the tab through direct DOM manipulation
+      const blockTabSwitching = (e: MouseEvent | ReactMouseEvent) => {
+        if (e.target instanceof Element && e.target.closest("[data-tab-value='password']")) {
+          console.log("🛑 BLOCKED: Attempt to switch to password tab during PIN entry phase");
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      };
+      
+      // Add event listeners to all possible targets
+      document.addEventListener("click", blockTabSwitching, true);
+      document.addEventListener("mousedown", blockTabSwitching, true);
+      
+      // Cleanup function to remove the event listeners
+      return () => {
+        document.removeEventListener("click", blockTabSwitching, true);
+        document.removeEventListener("mousedown", blockTabSwitching, true);
+        console.log("🧹 PIN PROTECTION: Removed special protection against unwanted tab switching");
+      };
+    }
+  }, [verificationState.passwordVerified, verificationState.pinVerified, activeTab]);
   
   // Helper function to check and complete authentication if both factors are verified
   const checkAndCompleteAuthentication = () => {
@@ -2069,10 +2107,35 @@ export function PasswordProtectionScreen({
                       pattern="[0-9]*"
                       maxLength={4}
                       value={pin}
-                      onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
+                      onChange={(e) => {
+                        // Force PIN tab to stay active during typing
+                        localStorage.setItem("doge_force_pin_tab", "true");
+                        localStorage.setItem("doge_prevent_password_tab_switch", "true");
+                        localStorage.setItem("doge_active_auth_tab", "pin");
+                        
+                        // Apply emergency fix during typing to prevent tab flicker
+                        applyEmergencyTabSwitchingFix();
+                        
+                        // Set the PIN value
+                        setPin(e.target.value.replace(/[^0-9]/g, ''));
+                        
+                        // Force tab to stay on PIN
+                        setTimeout(() => {
+                          if (activeTab !== "pin") {
+                            console.log("🔒 CRITICAL: Forcing PIN tab during PIN entry");
+                            setActiveTab("pin");
+                          }
+                        }, 0);
+                      }}
                       className="text-center text-2xl letter-spacing-wider"
                       placeholder="••••"
                       autoFocus={activeTab === "pin"}
+                      // Add onFocus event to ensure tab stays on PIN
+                      onFocus={() => {
+                        localStorage.setItem("doge_force_pin_tab", "true");
+                        localStorage.setItem("doge_prevent_password_tab_switch", "true");
+                        applyEmergencyTabSwitchingFix();
+                      }}
                     />
                   </div>
                   
@@ -2160,10 +2223,39 @@ export function PasswordProtectionScreen({
                           pattern="[0-9]*"
                           maxLength={4}
                           value={pin}
-                          onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
+                          onChange={(e) => {
+                            // Force PIN tab to stay active during typing
+                            localStorage.setItem("doge_force_pin_tab", "true");
+                            localStorage.setItem("doge_prevent_password_tab_switch", "true");
+                            localStorage.setItem("doge_active_auth_tab", "pin");
+                            
+                            // Apply emergency fix during typing to prevent tab flicker
+                            applyEmergencyTabSwitchingFix();
+                            
+                            // Set the PIN value
+                            setPin(e.target.value.replace(/[^0-9]/g, ''));
+                            
+                            // Force tab to stay on PIN or both
+                            setTimeout(() => {
+                              if (activeTab !== "pin" && activeTab !== "both") {
+                                console.log("🔒 CRITICAL: Forcing correct tab during PIN entry");
+                                if (localStorage.getItem("doge_force_tab_combo") === "true") {
+                                  setActiveTab("both");
+                                } else {
+                                  setActiveTab("pin");
+                                }
+                              }
+                            }, 0);
+                          }}
                           className={`text-center text-2xl letter-spacing-wider ${verificationState.pinVerified ? "border-green-500 bg-green-50 dark:bg-green-900/20" : ""}`}
                           placeholder="••••"
                           disabled={verificationState.pinVerified}
+                          // Add onFocus event to ensure tab stays on PIN
+                          onFocus={() => {
+                            localStorage.setItem("doge_force_pin_tab", "true");
+                            localStorage.setItem("doge_prevent_password_tab_switch", "true");
+                            applyEmergencyTabSwitchingFix();
+                          }}
                         />
                       </div>
                       
