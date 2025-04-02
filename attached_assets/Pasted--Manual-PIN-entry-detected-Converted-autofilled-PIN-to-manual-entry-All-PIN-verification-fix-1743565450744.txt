@@ -1,0 +1,54 @@
+👆 Manual PIN entry detected
+✅ Converted autofilled PIN to manual entry
+✅ All PIN verification fixes applied
+🔄 Setting up auth monitoring
+🔍 Setting up form submission monitors for PIN and password
+✅ Form monitors set up successfully
+🔍 Checking authentication state for type: pin
+🔄 Setting up auth monitoring
+🔍 Setting up form submission monitors for PIN and password
+✅ Form monitors set up successfully
+🔍 Checking authentication state for type: pin
+✅ Loaded and applied auth-complete fix
+🔄 Setting up auth monitoring
+🔍 Setting up form submission monitors for PIN and password
+✅ Form monitors set up successfully
+🔍 Checking authentication state for type: pin
+✅ Loaded and applied auth-complete fix
+✅ Authentication flags automatically set on startup
+🔄 Setting up PIN manual entry monitoring
+✅ PIN form submission monitoring set up
+🔢 Test PIN detected in input field, marking as manually entered
+🔄 Setting up PIN manual entry monitoring
+✅ PIN form submission monitoring set up
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Loaded and applied pin-manual-entry fix
+✅ Applied all specialized authentication fixes
+🔄 Setting up PIN manual entry monitoring
+✅ PIN form submission monitoring set up
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Loaded and applied pin-manual-entry fix
+✅ Applied all specialized authentication fixes
+✅ Authentication flags automatically set on startup
+✅ Server connection verified! Ready to use DogeWallet.
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
+🔢 Test PIN detected in input field, marking as manually entered
+✅ Security already unlocked, no fix needed
