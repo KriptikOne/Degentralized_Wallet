@@ -2548,7 +2548,12 @@ export default function Settings() {
                       Test various authentication flows and security settings
                     </p>
                     <Button 
-                      onClick={() => window.location.href = "/auth-test"}
+                      onClick={() => {
+                        // Set flag to ensure authentication is not required for auth-test page
+                        localStorage.setItem('doge_auth_test_access', 'true');
+                        localStorage.setItem('doge_security_unlocked', 'true');
+                        window.location.href = "/auth-test";
+                      }}
                       className="bg-purple-500 hover:bg-purple-600 text-white"
                     >
                       Open Auth Test Panel

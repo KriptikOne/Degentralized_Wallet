@@ -123,6 +123,19 @@ function App() {
     }
     
     try {
+      // Special case: If accessing auth test page and in demo mode or has auth test access, bypass authentication
+      const isAuthTestPage = window.location.pathname === "/auth-test";
+      const hasAuthTestAccess = localStorage.getItem('doge_auth_test_access') === 'true';
+      const isDemoMode = localStorage.getItem('doge_demo_mode') === 'true';
+      
+      if (isAuthTestPage && (isDemoMode || hasAuthTestAccess)) {
+        console.log("DEBUG: Special case - auth test page accessed with proper permissions, bypassing authentication");
+        setIsAuthenticated(true);
+        setRequiresAuth(false);
+        localStorage.setItem("doge_security_unlocked", "true");
+        return; // No need to check further
+      }
+      
       // First check if user has already been authenticated this session
       const securityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
       
@@ -579,14 +592,37 @@ function App() {
   
   // Handle enabling demo mode with test credentials
   const handleEnableDemo = () => {
-    // Set demo mode flag
+    // Set demo mode flag but don't activate authentication yet
     localStorage.setItem('doge_demo_mode', 'true');
+    
+    // Disable test mode flags to prevent authentication issues
+    localStorage.removeItem('doge_test_mode');
+    localStorage.removeItem('doge_test_auth_type');
+    
+    // Initially don't require authentication in demo mode for auth test page
+    const demoAuthSettings = {
+      passwordProtection: false,  // Initially false until user explicitly enables a test
+      pinProtection: false,       // Initially false until user explicitly enables a test
+      password: "DOGECOIN",       // Auth test password stored for later use
+      pin: "4269",                // Auth test PIN stored for later use
+      requireOnStartup: false,    // Don't require auth on startup in demo mode
+      inactivityTimeout: 15
+    };
+    
+    // Save demo settings to localStorage
+    localStorage.setItem('doge_security_settings', JSON.stringify(demoAuthSettings));
+    localStorage.setItem('doge_password_protection_enabled', 'false');
+    localStorage.setItem('doge_pin_protection_enabled', 'false');
     
     // Set auth states
     setIsLoggedIn(true);
     setIsAuthenticated(true);
     localStorage.setItem('doge_logged_in', 'true');
     localStorage.setItem('doge_security_unlocked', 'true');
+    
+    // Mark as verified since we're bypassing the login screens
+    localStorage.setItem('doge_password_verified', 'true');
+    localStorage.setItem('doge_pin_verified', 'true');
     
     // Create a demo wallet if one doesn't exist already
     if (!hasWallets()) {
@@ -609,25 +645,6 @@ function App() {
       }
     }
     
-    // Set up auth test credentials for demo mode
-    const demoAuthSettings = {
-      passwordProtection: true,
-      password: "DOGECOIN", // Auth test password
-      pinProtection: true,
-      pin: "4269", // Auth test PIN
-      requireOnStartup: true,
-      inactivityTimeout: 15
-    };
-    
-    // Save demo settings to localStorage
-    localStorage.setItem('doge_security_settings', JSON.stringify(demoAuthSettings));
-    localStorage.setItem('doge_password_protection_enabled', 'true');
-    localStorage.setItem('doge_pin_protection_enabled', 'true');
-    
-    // Mark as verified since we're bypassing the login screens
-    localStorage.setItem('doge_password_verified', 'true');
-    localStorage.setItem('doge_pin_verified', 'true');
-    
     // Set dummy user profile for demo mode with consistent test credentials
     const demoProfile = {
       username: "DeezNuts", 
@@ -637,10 +654,10 @@ function App() {
     };
     localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
     
+    console.log("Demo mode enabled with auth test credentials available but not required");
+    
     // Navigate to home page
     navigate("/");
-    
-    console.log("Demo mode enabled with auth test credentials");
   };
   
   return (

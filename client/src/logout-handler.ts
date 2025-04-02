@@ -49,6 +49,7 @@ export function performLogout(reason: 'manual' | 'timeout' | 'app_close' | 'test
   localStorage.removeItem("doge_auth_completion_pending");
   localStorage.removeItem("doge_auth_completion_timestamp");
   localStorage.removeItem("doge_auth_fixed_timestamp");
+  localStorage.removeItem("doge_auth_test_access");
   
   // 4. Clear session storage too for thorough cleanup
   sessionStorage.removeItem("doge_password_verified");
@@ -303,6 +304,9 @@ export function clearPostLogoutFlags() {
     localStorage.removeItem("doge_password_manually_entered");
     localStorage.removeItem("doge_security_unlocked");
     localStorage.removeItem("doge_logged_in");
+    
+    // Clear auth test access flag
+    localStorage.removeItem("doge_auth_test_access");
     
     // Also clear any auth transition flags
     localStorage.removeItem("doge_auth_completion_pending");
