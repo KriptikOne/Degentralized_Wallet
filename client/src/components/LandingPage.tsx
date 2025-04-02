@@ -170,14 +170,14 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-background to-muted p-4">
       <div className="flex flex-col items-center mb-8">
-        <div className="mb-4">
+        <div className="mb-2">
           <img 
             src="/DogeWallet_icon.png" 
             alt="Đegentralized Logo" 
             className="w-24 h-24 object-cover doge-glow-pulse" 
           />
         </div>
-        <h1 className="text-4xl font-bold text-center doge-gradient-text doge-glow-text">
+        <h1 className="text-4xl font-bold text-center doge-gradient-text doge-glow-text-strong doge-glow-pulse-slow -mt-2">
           Đegentralized
         </h1>
         <p className="text-center text-muted-foreground mt-2 max-w-md">
