@@ -88,7 +88,7 @@ export default function Home({ setShowGuide }: HomeProps) {
             >
               <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
               <span>${dogePrice.toFixed(4)}</span>
-              {isRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
+              {isRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1 doge-glow" />}
             </div>
             
             <Button 
@@ -98,11 +98,11 @@ export default function Home({ setShowGuide }: HomeProps) {
               onClick={handleRefresh}
               disabled={refreshing}
             >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''} doge-glow`} />
             </Button>
           </div>
           <div>
-            <h1 className="text-3xl sm:text-4xl font-bold text-primary">
+            <h1 className="text-3xl sm:text-4xl font-bold text-primary doge-glow-text">
               Ð{balance ? parseFloat(balance).toFixed(3) : "0.000"}
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
@@ -124,7 +124,7 @@ export default function Home({ setShowGuide }: HomeProps) {
               className="flex flex-col items-center p-2 sm:p-4 rounded-lg hover:bg-muted/50 transition-colors"
             >
               <div className="bg-primary/10 p-2 sm:p-3 rounded-full mb-1 sm:mb-2">
-                <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-primary doge-glow" />
               </div>
               <span className="text-xs sm:text-sm">{label}</span>
             </button>
@@ -135,8 +135,8 @@ export default function Home({ setShowGuide }: HomeProps) {
 
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400">Transactions</h2>
-            {isTransactionsLoading && <RefreshCw className="h-4 w-4 animate-spin" />}
+            <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400 doge-glow-text">Transactions</h2>
+            {isTransactionsLoading && <RefreshCw className="h-4 w-4 animate-spin doge-glow" />}
           </div>
           <div className="space-y-3 sm:space-y-4">
             {transactions && transactions.length > 0 ? (
@@ -203,7 +203,7 @@ export default function Home({ setShowGuide }: HomeProps) {
               onClick={onClick}
               className="flex flex-col items-center p-1 sm:p-2 hover:bg-muted/50 rounded-lg transition-colors"
             >
-              <Icon className="h-4 w-4 sm:h-5 sm:w-5 mb-1" />
+              <Icon className="h-4 w-4 sm:h-5 sm:w-5 mb-1 doge-glow" />
               <span className="text-[10px] sm:text-xs">{label}</span>
             </button>
           ))}

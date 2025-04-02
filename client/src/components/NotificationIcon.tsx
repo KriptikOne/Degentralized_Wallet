@@ -18,17 +18,17 @@ import { Badge } from '@/components/ui/badge';
 const getNotificationIcon = (type: NotificationType) => {
   switch (type) {
     case 'transaction':
-      return <ArrowDownCircle className="h-4 w-4 mr-2" />;
+      return <ArrowDownCircle className="h-4 w-4 mr-2 doge-glow" />;
     case 'invoice':
-      return <ReceiptText className="h-4 w-4 mr-2" />;
+      return <ReceiptText className="h-4 w-4 mr-2 doge-glow" />;
     case 'payment-request':
-      return <CreditCard className="h-4 w-4 mr-2" />;
+      return <CreditCard className="h-4 w-4 mr-2 doge-glow" />;
     case 'tip':
-      return <DollarSign className="h-4 w-4 mr-2" />;
+      return <DollarSign className="h-4 w-4 mr-2 doge-glow" />;
     case 'store-payment':
-      return <Store className="h-4 w-4 mr-2" />;
+      return <Store className="h-4 w-4 mr-2 doge-glow" />;
     default:
-      return <Bell className="h-4 w-4 mr-2" />;
+      return <Bell className="h-4 w-4 mr-2 doge-glow" />;
   }
 };
 
@@ -136,7 +136,7 @@ export function NotificationIcon() {
             className="text-xs" 
             onClick={clearNotifications}
           >
-            <Trash2 className="h-3 w-3 mr-1" />
+            <Trash2 className="h-3 w-3 mr-1 doge-glow" />
             Clear All
           </Button>
         </div>

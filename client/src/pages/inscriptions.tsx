@@ -300,16 +300,16 @@ export default function Inscriptions() {
         {/* Balance Display with Refresh Button and Fee Rate */}
         <div className="text-center mb-2 relative">
           <div className="relative inline-block">
-            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary mb-2" />
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary mb-2 doge-glow" />
             
             {/* Current Dogecoin Price */}
             <div 
               className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
               onClick={() => updateExchangeRate()}
             >
-              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 doge-glow" />
               <span>${dogePrice.toFixed(4)}</span>
-              {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
+              {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1 doge-glow" />}
             </div>
             
             <Button 
@@ -319,7 +319,7 @@ export default function Inscriptions() {
               onClick={() => refreshFeeRate()}
               disabled={isRefreshingFee}
             >
-              <RefreshCw className={`h-4 w-4 ${isRefreshingFee ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${isRefreshingFee ? 'animate-spin' : ''} doge-glow`} />
             </Button>
           </div>
           <h1 
@@ -345,7 +345,7 @@ export default function Inscriptions() {
             className="flex-1 max-w-[120px] flex items-center gap-1"
             onClick={() => setSendDialogOpen(true)}
           >
-            <Send className="h-4 w-4" />
+            <Send className="h-4 w-4 doge-glow" />
             Send
           </Button>
           <Button 
@@ -353,7 +353,7 @@ export default function Inscriptions() {
             className="flex-1 max-w-[120px] flex items-center gap-1"
             onClick={() => setInscribeDialogOpen(true)}
           >
-            <FileUp className="h-4 w-4" />
+            <FileUp className="h-4 w-4 doge-glow" />
             Inscribe
           </Button>
         </div>
@@ -415,7 +415,7 @@ export default function Inscriptions() {
             ) : (
               // Empty state for inscriptions
               <div className="p-8 text-center border rounded-lg bg-muted/10">
-                <FileUp className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+                <FileUp className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4 doge-glow" />
                 <h3 className="text-lg font-medium mb-2">No Inscriptions Yet</h3>
                 <p className="text-muted-foreground mb-4">
                   Such empty! Create your first inscription to see it here.
@@ -425,7 +425,7 @@ export default function Inscriptions() {
                   size="sm" 
                   onClick={() => setInscribeDialogOpen(true)}
                 >
-                  <FileUp className="h-4 w-4 mr-2" />
+                  <FileUp className="h-4 w-4 mr-2 doge-glow" />
                   Create Inscription
                 </Button>
               </div>
@@ -464,7 +464,7 @@ export default function Inscriptions() {
           <div className="space-y-4">
             {/* Empty state for listings */}
             <div className="p-8 text-center border rounded-lg bg-muted/10">
-              <ShoppingCart className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+              <ShoppingCart className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4 doge-glow" />
               <h3 className="text-lg font-medium mb-2">No Listings Yet</h3>
               <p className="text-muted-foreground mb-4">
                 No inscriptions are currently listed for sale. Check back later!
@@ -477,7 +477,7 @@ export default function Inscriptions() {
           <div className="space-y-4">
             {/* Empty state for history */}
             <div className="p-8 text-center border rounded-lg bg-muted/10">
-              <History className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4" />
+              <History className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4 doge-glow" />
               <h3 className="text-lg font-medium mb-2">No Transaction History</h3>
               <p className="text-muted-foreground mb-4">
                 Your inscription transaction history will appear here once you create or receive some inscriptions.
@@ -494,7 +494,7 @@ export default function Inscriptions() {
             className="flex flex-col items-center p-2"
             onClick={() => navigate("/")}
           >
-            <Home className="h-5 w-5 mb-1" />
+            <Home className="h-5 w-5 mb-1 doge-glow" />
             <span className="text-xs">Home</span>
           </button>
         </div>
@@ -524,7 +524,7 @@ export default function Inscriptions() {
                     });
                   }}
                 >
-                  <CircleHelp className="h-5 w-5" />
+                  <CircleHelp className="h-5 w-5 doge-glow" />
                 </button>
               </div>
               <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">Select which Doginal inscription to send</p>
@@ -551,7 +551,7 @@ export default function Inscriptions() {
                     });
                   }}
                 >
-                  <CircleHelp className="h-5 w-5" />
+                  <CircleHelp className="h-5 w-5 doge-glow" />
                 </button>
               </div>
               <p className="text-sm text-amber-700 dark:text-amber-500 mb-2">The wallet address that will receive the inscription</p>
@@ -605,7 +605,7 @@ export default function Inscriptions() {
                       }
                     }}
                   >
-                    <RefreshCw className="h-5 w-5" />
+                    <RefreshCw className="h-5 w-5 doge-glow" />
                   </button>
                   <button 
                     type="button" 
@@ -618,7 +618,7 @@ export default function Inscriptions() {
                       });
                     }}
                   >
-                    <CircleHelp className="h-5 w-5" />
+                    <CircleHelp className="h-5 w-5 doge-glow" />
                   </button>
                 </div>
               </div>
@@ -650,7 +650,7 @@ export default function Inscriptions() {
             >
               {loading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin doge-glow" />
                   Sending...
                 </>
               ) : (
@@ -671,7 +671,7 @@ export default function Inscriptions() {
             {/* File Upload Area */}
             <div className="border-2 border-dashed border-amber-400 dark:border-amber-700 rounded-lg p-6 text-center cursor-pointer bg-[#F8EED8]/50 dark:bg-[#483000]/50 hover:bg-[#F8EED8] dark:hover:bg-[#483000]/70 transition-colors">
               <label htmlFor="fileUpload" className="cursor-pointer flex flex-col items-center">
-                <Upload className="h-10 w-10 text-amber-600 dark:text-amber-400 mb-2" />
+                <Upload className="h-10 w-10 text-amber-600 dark:text-amber-400 mb-2 doge-glow" />
                 <p className="text-amber-800 dark:text-amber-300 font-medium">Click to select files, or drop your files here</p>
                 <p className="text-sm text-amber-700 dark:text-amber-500 mt-2">Maximum 2500 files, if you want to inscribe more please split them into few batches</p>
                 <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">Recommended: Keep files under 65kb and images at 500x500px for best compatibility</p>
@@ -736,7 +736,7 @@ export default function Inscriptions() {
                     }
                   }}
                 >
-                  <RefreshCw className={`h-4 w-4 ${isRateLoading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`h-4 w-4 ${isRateLoading ? 'animate-spin' : ''} doge-glow`} />
                 </Button>
               </div>
               <div className="grid grid-cols-2 gap-4 mt-2">
@@ -759,7 +759,7 @@ export default function Inscriptions() {
                   <div className="text-center w-full">
                     <div className="flex items-center justify-center gap-1">
                       Recommended
-                      {isRateLoading && <RefreshCw className="h-3 w-3 animate-spin" />}
+                      {isRateLoading && <RefreshCw className="h-3 w-3 animate-spin doge-glow" />}
                     </div>
                     <div className="text-sm">
                       {recommendedFeeRate.toFixed(4)} doge/kB
@@ -813,7 +813,7 @@ export default function Inscriptions() {
             >
               {loading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin doge-glow" />
                   Inscribing...
                 </>
               ) : (
