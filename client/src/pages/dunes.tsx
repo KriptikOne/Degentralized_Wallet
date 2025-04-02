@@ -255,7 +255,7 @@ export default function Dunes() {
           {/* Send Dialog */}
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" className="border-[#E6C388] dark:border-primary">
+              <Button variant="outline" className="border-[#E6C388] dark:border-primary doge-button-glow">
                 <Send className="mr-2 h-4 w-4" />
                 Send Dunes
               </Button>
@@ -351,7 +351,7 @@ export default function Dunes() {
                 <Button 
                   onClick={() => sendMutation.mutate()}
                   disabled={sendMutation.isPending || !selectedDune || !sendAmount || !recipientAddress}
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md mt-4"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md mt-4 doge-button-glow"
                 >
                   {sendMutation.isPending ? (
                     <span className="flex items-center">
@@ -371,7 +371,7 @@ export default function Dunes() {
           {/* Mint Dialog */}
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="outline" className="border-[#E6C388] dark:border-primary">
+              <Button variant="outline" className="border-[#E6C388] dark:border-primary doge-button-glow">
                 <Upload className="mr-2 h-4 w-4" />
                 Mint Dunes
               </Button>
@@ -511,7 +511,7 @@ export default function Dunes() {
                 <Button 
                   onClick={() => mintMutation.mutate()}
                   disabled={mintMutation.isPending || !selectedDune || !mintAmount || !recipientAddress}
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md mt-4"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md mt-4 doge-button-glow"
                 >
                   {mintMutation.isPending ? (
                     <span className="flex items-center">
@@ -532,7 +532,7 @@ export default function Dunes() {
         {/* Deploy Dialog */}
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" className="w-full mb-4 border-[#E6C388] dark:border-primary">
+            <Button variant="outline" className="w-full mb-4 border-[#E6C388] dark:border-primary doge-button-glow">
               <Rocket className="mr-2 h-4 w-4" />
               Deploy Dunes
             </Button>
@@ -690,7 +690,7 @@ export default function Dunes() {
                     type="button"
                     variant="outline"
                     onClick={() => setShowAdvancedSettings(!showAdvancedSettings)}
-                    className={`w-full p-4 text-lg font-bold ${showAdvancedSettings 
+                    className={`w-full p-4 text-lg font-bold doge-button-glow ${showAdvancedSettings 
                       ? 'bg-amber-500 text-white dark:bg-amber-600 dark:text-white border-amber-600' 
                       : 'bg-amber-200/50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700'}`}
                   >
@@ -894,7 +894,7 @@ export default function Dunes() {
                 <Button 
                   onClick={() => deployMutation.mutate()}
                   disabled={deployMutation.isPending || !deployParams.tick}
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white h-12 text-lg rounded-md doge-button-glow"
                 >
                   {deployMutation.isPending ? (
                     <span className="flex items-center">
@@ -915,7 +915,7 @@ export default function Dunes() {
         {/* Swap Button */}
         <Button 
           variant="outline" 
-          className="w-full mb-4 rounded-full border-[#E6C388] dark:border-primary"
+          className="w-full mb-4 rounded-full border-[#E6C388] dark:border-primary doge-button-glow"
         >
           Swap Dunes
         </Button>

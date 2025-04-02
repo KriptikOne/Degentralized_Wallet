@@ -302,7 +302,7 @@ export default function Tokens() {
         {/* Send DRC-20 Button */}
         <Button
           variant="outline"
-          className="w-full mb-4 border-[#E6C388] dark:border-primary"
+          className="w-full mb-4 border-[#E6C388] dark:border-primary doge-button-glow"
           onClick={() => setSendOpen(true)}
         >
           <Send className="mr-2 h-4 w-4" />
@@ -313,7 +313,7 @@ export default function Tokens() {
         <div className="grid grid-cols-2 gap-4 mb-4">
           <Button
             variant="outline"
-            className="border-[#E6C388] dark:border-primary"
+            className="border-[#E6C388] dark:border-primary doge-button-glow"
             onClick={openDeployModal}
           >
             <Plus className="mr-2 h-4 w-4" />
@@ -321,7 +321,7 @@ export default function Tokens() {
           </Button>
           <Button
             variant="outline"
-            className="border-[#E6C388] dark:border-primary"
+            className="border-[#E6C388] dark:border-primary doge-button-glow"
             onClick={openMintModal}
           >
             <Upload className="mr-2 h-4 w-4" />
@@ -332,7 +332,7 @@ export default function Tokens() {
         {/* Swap Button */}
         <Button
           variant="outline"
-          className="w-full mb-4 rounded-full border-[#E6C388] dark:border-primary"
+          className="w-full mb-4 rounded-full border-[#E6C388] dark:border-primary doge-button-glow"
         >
           Swap DRC-20
         </Button>
@@ -567,7 +567,7 @@ export default function Tokens() {
                 </div>
 
                 <Button
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white doge-button-glow"
                   onClick={handleDeploy}
                   disabled={loading || !deployData.ticker || !deployData.maxSupply}
                 >
@@ -668,7 +668,7 @@ export default function Tokens() {
                 </div>
 
                 <Button
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white doge-button-glow"
                   onClick={handleMint}
                   disabled={loading || !mintData.ticker || !mintData.amount}
                 >
@@ -755,7 +755,7 @@ export default function Tokens() {
             <Button
               onClick={() => setShowHelp(false)}
               variant="outline"
-              className="w-full border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F8EED8] dark:hover:bg-[#483000]"
+              className="w-full border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F8EED8] dark:hover:bg-[#483000] doge-button-glow"
             >
               Close
             </Button>
@@ -883,7 +883,7 @@ export default function Tokens() {
             </div>
             
             <Button
-              className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white p-6 text-lg font-bold mt-4"
+              className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white p-6 text-lg font-bold mt-4 doge-button-glow"
               onClick={handleSend}
               disabled={loading || !sendData.ticker || !sendData.amount || !sendData.toAddress || !sendData.utxo}
             >
