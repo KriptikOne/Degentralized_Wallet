@@ -293,6 +293,60 @@
     }
   }
   
+  // Test function for the PIN authentication flow after logout
+  function testPINAuth() {
+    console.log("🧪 Starting PIN authentication test after logout");
+    
+    // Step 1: Log the user out
+    console.log("🔑 Step 1: Logging out");
+    localStorage.setItem("doge_logged_in", "false");
+    localStorage.setItem("doge_security_unlocked", "false");
+    localStorage.removeItem("doge_pin_verified");
+    localStorage.removeItem("doge_password_verified");
+    localStorage.removeItem("doge_auth_complete");
+    localStorage.setItem("doge_requires_auth", "true");
+    
+    // Trigger cleanup by dispatching a storage event
+    window.dispatchEvent(new StorageEvent('storage', {
+      key: 'doge_logged_in',
+      newValue: 'false',
+      oldValue: 'true'
+    }));
+    
+    // Set the test mode for PIN authentication
+    localStorage.setItem("doge_test_mode", "true");
+    localStorage.setItem("doge_test_auth_type", "pin");
+    
+    // Step 2: Reload the page to simulate logout/login cycle
+    console.log("🔄 Step 2: Reloading to simulate logout/login cycle...");
+    
+    setTimeout(() => {
+      window.location.reload();
+      
+      // This will run after page reload
+      console.log("✅ Page reloaded, should now see PIN input screen");
+      console.log("👉 Enter PIN 4269 to test authentication");
+    }, 500);
+  }
+  
+  // Function to verify PIN authentication state  
+  function verifyPINAuth() {
+    console.log("🔍 Verifying PIN authentication state");
+    
+    const authState = {
+      loggedIn: localStorage.getItem("doge_logged_in") === "true",
+      securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
+      pinVerified: localStorage.getItem("doge_pin_verified") === "true",
+      passwordVerified: localStorage.getItem("doge_password_verified") === "true",
+      authComplete: localStorage.getItem("doge_auth_complete") === "true",
+      requiresAuth: localStorage.getItem("doge_requires_auth") === "true"
+    };
+    
+    console.table(authState);
+    
+    return authState;
+  }
+  
   // Execute the fix when DOM is ready
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', fixPINLogoutFlow);
@@ -300,8 +354,11 @@
     fixPINLogoutFlow();
   }
   
-  // Also expose the function globally for direct calling
+  // Also expose the functions globally for direct calling
   window.fixPINLogoutFlow = fixPINLogoutFlow;
+  window.testPINAuth = testPINAuth;
+  window.verifyPINAuth = verifyPINAuth;
   
   console.log("✅ PIN logout flow fix loaded");
+  console.log("🧪 Test functions available in console: testPINAuth(), verifyPINAuth()");
 })();

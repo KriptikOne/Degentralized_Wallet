@@ -130,8 +130,8 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Use port 5000 to match workflow configuration
-  const PORT = 5000;
+  // Use port 8080 to match workflow and port mapping configuration
+  const PORT = 8080;
 
   // Simple server startup function
   async function startServer() {
