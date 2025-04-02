@@ -320,92 +320,6 @@ export function AuthTestPanel() {
   
 
   
-  // Function to enable demo mode without requiring authentication
-  const enableDemoMode = () => {
-    try {
-      // Reset application state first - important to clear ALL doge_ keys for a clean test
-      const appKeys = Object.keys(localStorage).filter(key => key.startsWith('doge_'));
-      
-      appKeys.forEach(key => {
-        localStorage.removeItem(key);
-      });
-      
-      console.log("Cleared all existing state for clean demo mode");
-      
-      // Set demo mode flag but don't activate authentication yet
-      localStorage.setItem('doge_demo_mode', 'true');
-      
-      // Disable test mode flags to prevent authentication issues
-      localStorage.removeItem('doge_test_mode');
-      localStorage.removeItem('doge_test_auth_type');
-      
-      // Create a demo wallet if one doesn't exist already
-      const dummyWallet = {
-        id: "demo-wallet-1",
-        name: "Demo Wallet",
-        address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
-        privateKey: null,  // No real private key for demo mode
-        balance: 420.69,
-        createdAt: new Date().toISOString()
-      };
-      
-      // Save to storage
-      localStorage.setItem("doge_wallets", JSON.stringify([dummyWallet]));
-      localStorage.setItem("doge_current_wallet", dummyWallet.id);
-      
-      // Initially don't require authentication in demo mode
-      const demoAuthSettings = {
-        passwordProtection: false,  // Initially false until user explicitly enables a test
-        pinProtection: false,       // Initially false until user explicitly enables a test
-        password: "DOGECOIN",       // Auth test password stored for later use
-        pin: "4269",                // Auth test PIN stored for later use
-        requireOnStartup: false,    // Don't require auth on startup in demo mode
-        inactivityTimeout: 15
-      };
-      
-      // Save demo settings to localStorage
-      localStorage.setItem('doge_security_settings', JSON.stringify(demoAuthSettings));
-      localStorage.setItem('doge_password_protection_enabled', 'false');
-      localStorage.setItem('doge_pin_protection_enabled', 'false');
-      
-      // Set auth states
-      localStorage.setItem('doge_logged_in', 'true');
-      localStorage.setItem('doge_security_unlocked', 'true');
-      
-      // Mark as verified since we're bypassing the login screens
-      localStorage.setItem('doge_password_verified', 'true');
-      localStorage.setItem('doge_pin_verified', 'true');
-      
-      // Set dummy user profile for demo mode with consistent test credentials
-      const demoProfile = {
-        username: "DeezNuts", 
-        email: "demo@dogewallet.com",
-        displayName: "DeezNuts",
-        avatarUrl: "/doge-avatar.png"
-      };
-      localStorage.setItem('doge_user_profile', JSON.stringify(demoProfile));
-      
-      console.log("Demo mode enabled with auth test credentials available but not required");
-      
-      toast({
-        title: "Demo Mode Activated",
-        description: "Demo mode has been enabled with no authentication required. Redirecting to main app...",
-      });
-      
-      // Redirect to home page after a brief delay
-      setTimeout(() => {
-        window.location.href = "/";
-      }, 1000);
-    } catch (error) {
-      console.error("Error enabling demo mode:", error);
-      toast({
-        title: "Setup Failed",
-        description: "Failed to enable demo mode.",
-        variant: "destructive",
-      });
-    }
-  };
-  
   return (
     <Card className="w-full">
       <CardHeader>
@@ -455,16 +369,7 @@ export function AuthTestPanel() {
             <div>Test Two-Factor Auth</div>
             <div className="text-xs text-muted-foreground">Password + PIN</div>
           </Button>
-          
-          <Button 
-            variant="default" 
-            onClick={enableDemoMode}
-            className="flex flex-col items-center justify-center h-28 gap-2"
-          >
-            <User className="h-8 w-8" />
-            <div>Enable Demo Mode</div>
-            <div className="text-xs text-muted-foreground">No authentication required</div>
-          </Button>
+
         </div>
       </CardContent>
       
