@@ -224,14 +224,43 @@ export function PasswordProtectionScreen({
       
       // Load any saved credentials
       const savedPassword = localStorage.getItem("doge_test_password_value") || localStorage.getItem("doge_last_password_entry");
-      const savedPin = localStorage.getItem("doge_test_pin_value") || localStorage.getItem("doge_last_pin_entry");
       
-      // If we have saved credentials, restore them to the form
+      // Check if we're in a post-logout state - if so, don't restore PIN
+      const isPostLogout = localStorage.getItem("doge_fresh_logout") === "true" || 
+                          localStorage.getItem("doge_post_logout_auth") === "true" ||
+                          localStorage.getItem("doge_post_logout_pin_auth") === "true";
+      
+      console.log(`PIN prefill check - Post logout: ${isPostLogout}`);
+      
+      // Only restore password in the form, PIN should always be entered manually
       if (savedPassword) {
         setPassword(savedPassword);
       }
-      if (savedPin) {
-        setPin(savedPin);
+      
+      // IMPORTANT: Clear any saved PIN values after logout to prevent prefilling
+      if (isPostLogout) {
+        // Clear all PIN storage to prevent prefill after logout
+        localStorage.removeItem("doge_test_pin_value");
+        localStorage.removeItem("doge_last_pin_entry");
+        localStorage.removeItem("doge_saved_pin_input");
+        localStorage.removeItem("doge_pin_pre_value");
+        setPin(""); // Ensure PIN input is empty
+        
+        // Also clear any DOM input fields that might be prefilled
+        setTimeout(() => {
+          try {
+            // Clear any PIN input fields in the DOM
+            const pinInputs = document.querySelectorAll('input[type="password"], input[type="tel"]');
+            pinInputs.forEach(input => {
+              const inputElement = input as HTMLInputElement;
+              inputElement.value = '';
+            });
+          } catch (e) {
+            console.error("Error clearing PIN input fields:", e);
+          }
+        }, 100);
+        
+        console.log("🧹 Cleared saved PIN values to prevent prefill after logout");
       }
       
       // ABSOLUTELY CRITICAL: Set component state EXACTLY as it is in localStorage 

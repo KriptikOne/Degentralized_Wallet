@@ -105,7 +105,27 @@ function monitorPinAuthState() {
 function completeAuthentication() {
   console.log("🔓 Completing PIN authentication process");
   
-  // Set all required flags for successful authentication
+  // First, clear any PIN input fields to prevent prefill on subsequent logins
+  try {
+    // Clear any PIN input fields in the DOM
+    const pinInputs = document.querySelectorAll('input[type="password"], input[type="tel"]');
+    pinInputs.forEach(input => {
+      const inputElement = input as HTMLInputElement;
+      inputElement.value = '';
+    });
+    
+    // Also clear any saved PIN values
+    localStorage.removeItem("doge_saved_pin_input");
+    localStorage.removeItem("doge_last_pin_input");
+    localStorage.removeItem("doge_pin_pre_value");
+  } catch (e) {
+    console.error("Error clearing PIN input fields:", e);
+  }
+  
+  // Set all required flags for successful authentication in specific order
+  localStorage.setItem("doge_pin_verified", "true"); 
+  localStorage.setItem("doge_pin_manually_entered", "true");
+  localStorage.setItem("doge_auth_complete", "true");
   localStorage.setItem("doge_security_unlocked", "true");
   localStorage.setItem("doge_logged_in", "true");
   localStorage.removeItem("doge_requires_auth");
@@ -114,37 +134,72 @@ function completeAuthentication() {
   localStorage.removeItem("doge_fresh_logout");
   localStorage.removeItem("doge_post_logout_auth");
   localStorage.removeItem("doge_post_logout_pin_auth");
+  localStorage.removeItem("doge_pin_auth_pending");
+  localStorage.removeItem("doge_pin_prefill");
   
-  // Dispatch storage event to notify all components
+  // Dispatch events in specific order with delays to ensure proper propagation
+  // First, dispatch PIN verified
   window.dispatchEvent(
     new StorageEvent("storage", {
-      key: "doge_logged_in",
+      key: "doge_pin_verified",
       newValue: "true"
     })
   );
   
-  // Multiple fallback mechanisms for navigation
-  
-  // 1. Try direct navigation first
-  try {
-    window.location.href = "/";
-  } catch (error) {
-    console.error("Direct navigation failed:", error);
-  }
-  
-  // 2. Set emergency navigation flag as fallback
-  localStorage.setItem("doge_emergency_nav_required", "true");
-  localStorage.setItem("doge_force_redirect_to_wallet", "true");
-  
-  // 3. Try history API as another fallback
-  try {
-    window.history.pushState({}, "", "/");
-    window.dispatchEvent(new PopStateEvent("popstate"));
-  } catch (error) {
-    console.error("History API navigation failed:", error);
-  }
-  
-  console.log("✅ PIN authentication process completed");
+  // Then dispatch security unlocked after a short delay
+  setTimeout(() => {
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: "doge_security_unlocked",
+        newValue: "true"
+      })
+    );
+    
+    // Finally dispatch logged in
+    setTimeout(() => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "doge_logged_in",
+          newValue: "true"
+        })
+      );
+      
+      // Multiple fallback mechanisms for navigation
+      
+      // 1. First, try to redirect to auth-test page for test flows
+      const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+      if (isTestMode) {
+        try {
+          window.location.href = "/auth-test";
+          console.log("🔄 Redirecting to auth-test page after successful PIN verification");
+          return; // Stop further execution if this succeeds
+        } catch (error) {
+          console.error("Navigation to auth-test failed:", error);
+        }
+      }
+      
+      // 2. Try direct navigation to home page
+      try {
+        window.location.href = "/";
+      } catch (error) {
+        console.error("Direct navigation failed:", error);
+      }
+      
+      // 3. Set emergency navigation flag as fallback
+      localStorage.setItem("doge_emergency_nav_required", "true");
+      localStorage.setItem("doge_force_redirect_to_wallet", "true");
+      
+      // 4. Try history API as another fallback
+      try {
+        window.history.pushState({}, "", "/");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      } catch (error) {
+        console.error("History API navigation failed:", error);
+      }
+      
+      console.log("✅ PIN authentication process completed");
+    }, 100);
+  }, 100);
 }
 
 /**
@@ -184,6 +239,27 @@ function setupPinAuthListeners() {
 export function handlePinSubmit(pin: string): boolean {
   console.log("🔢 PIN submitted");
   
+  // First clear any saved PIN input to prevent prefilling
+  try {
+    localStorage.removeItem("doge_saved_pin_input");
+    
+    // Also clear any DOM input fields that might be prefilled
+    setTimeout(() => {
+      try {
+        // Clear any PIN input fields in the DOM
+        const pinInputs = document.querySelectorAll('input[type="password"], input[type="tel"]');
+        pinInputs.forEach(input => {
+          const inputElement = input as HTMLInputElement;
+          inputElement.value = '';
+        });
+      } catch (e) {
+        console.error("Error clearing PIN input fields:", e);
+      }
+    }, 100);
+  } catch (e) {
+    console.error("Error clearing saved PIN input:", e);
+  }
+  
   // Check if this is a test PIN
   const isTestPin = pin === "4269";
   const isTestMode = localStorage.getItem("doge_test_mode") === "true";
@@ -195,8 +271,17 @@ export function handlePinSubmit(pin: string): boolean {
     localStorage.setItem("doge_pin_verified", "true");
     localStorage.setItem("doge_pin_manually_entered", "true");
     
-    // Complete authentication
+    // Set explicit flags to ensure authentication completes
+    localStorage.setItem("doge_auth_complete", "true");
+    localStorage.setItem("doge_pin_auth_successful", "true");
+    
+    // Complete authentication with additional safeguards
     completeAuthentication();
+    
+    // Add a secondary authentication completion in case the first one fails
+    setTimeout(() => {
+      completeAuthentication();
+    }, 500);
     
     return true;
   }
@@ -215,8 +300,17 @@ export function handlePinSubmit(pin: string): boolean {
         localStorage.setItem("doge_pin_verified", "true");
         localStorage.setItem("doge_pin_manually_entered", "true");
         
-        // Complete authentication
+        // Set explicit flags to ensure authentication completes
+        localStorage.setItem("doge_auth_complete", "true");
+        localStorage.setItem("doge_pin_auth_successful", "true");
+        
+        // Complete authentication with additional safeguards
         completeAuthentication();
+        
+        // Add a secondary authentication completion in case the first one fails
+        setTimeout(() => {
+          completeAuthentication();
+        }, 500);
         
         return true;
       }
