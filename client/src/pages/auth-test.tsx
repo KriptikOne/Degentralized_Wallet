@@ -64,6 +64,7 @@ export default function AuthTest() {
                 <li><strong>Setup Demo Mode</strong> - Creates a demo wallet with sample data</li>
                 <li><strong>Test Password Protection</strong> - Sets up test account with password security using the password "DOGECOIN"</li>
                 <li><strong>Test PIN Protection</strong> - Sets up test account with PIN security using the PIN "4269"</li>
+                <li><a href="/test-auth-tab-switching.html" className="text-primary hover:underline"><strong>Advanced Tab Switching Test</strong></a> - Test two-factor authentication tab switching fixes</li>
               </ul>
               
               <h3>Testing Authentication Features</h3>

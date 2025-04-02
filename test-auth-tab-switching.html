@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Two-Factor Authentication Tab Switching Test</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    
+    h1 {
+      color: #5d53c3;
+      margin-bottom: 20px;
+    }
+    
+    h2 {
+      color: #333;
+      margin-top: 30px;
+      margin-bottom: 10px;
+    }
+    
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 20px 0;
+    }
+    
+    button {
+      padding: 8px 16px;
+      background-color: #5d53c3;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background-color 0.2s;
+    }
+    
+    button:hover {
+      background-color: #4a43a0;
+    }
+    
+    button.secondary {
+      background-color: #e0e0e0;
+      color: #333;
+    }
+    
+    button.secondary:hover {
+      background-color: #d0d0d0;
+    }
+    
+    button.success {
+      background-color: #28a745;
+    }
+    
+    button.success:hover {
+      background-color: #218838;
+    }
+    
+    button.warning {
+      background-color: #ffc107;
+      color: #333;
+    }
+    
+    button.warning:hover {
+      background-color: #e0a800;
+    }
+    
+    .status {
+      background-color: #f7f7f7;
+      border-left: 4px solid #5d53c3;
+      padding: 12px 20px;
+      margin: 20px 0;
+      border-radius: 0 4px 4px 0;
+    }
+    
+    .console {
+      background-color: #222;
+      color: #fff;
+      padding: 16px;
+      border-radius: 4px;
+      font-family: monospace;
+      margin: 20px 0;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .console p {
+      margin: 5px 0;
+    }
+    
+    .step {
+      margin-bottom: 30px;
+      padding: 15px;
+      background-color: #f9f9f9;
+      border-radius: 4px;
+      border-left: 4px solid #5d53c3;
+    }
+    
+    .step h3 {
+      margin-top: 0;
+      color: #5d53c3;
+    }
+    
+    .test-status {
+      font-weight: bold;
+      padding: 8px 12px;
+      display: inline-block;
+      border-radius: 4px;
+      margin-left: 10px;
+    }
+    
+    .test-status.pending {
+      background-color: #e9ecef;
+      color: #495057;
+    }
+    
+    .test-status.running {
+      background-color: #cce5ff;
+      color: #004085;
+    }
+    
+    .test-status.success {
+      background-color: #d4edda;
+      color: #155724;
+    }
+    
+    .test-status.failed {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+  </style>
+</head>
+<body>
+  <h1>Two-Factor Authentication Tab Switching Test</h1>
+  
+  <div class="status" id="current-status">
+    <p>Current Status: <span id="status-text">Not started</span></p>
+  </div>
+  
+  <div class="console" id="console-output">
+    <p>Console output will appear here...</p>
+  </div>
+  
+  <h2>Test Steps</h2>
+  
+  <div class="step">
+    <h3>Step 1: Setup Two-Factor Authentication Test <span class="test-status pending" id="step1-status">Pending</span></h3>
+    <p>Clears all authentication state and sets up two-factor authentication test environment.</p>
+    <div class="buttons">
+      <button onclick="runStep1()">Run Step 1</button>
+    </div>
+  </div>
+  
+  <div class="step">
+    <h3>Step 2: Enter Password <span class="test-status pending" id="step2-status">Pending</span></h3>
+    <p>Simulates entering the correct password and checks if the tab properly switches to PIN tab.</p>
+    <div class="buttons">
+      <button onclick="runStep2()">Run Step 2</button>
+    </div>
+  </div>
+  
+  <div class="step">
+    <h3>Step 3: Check Tab State <span class="test-status pending" id="step3-status">Pending</span></h3>
+    <p>Verifies that the tab has switched to and remained on the PIN tab after password verification.</p>
+    <div class="buttons">
+      <button onclick="runStep3()">Run Step 3</button>
+    </div>
+  </div>
+  
+  <div class="step">
+    <h3>Step 4: Enter PIN <span class="test-status pending" id="step4-status">Pending</span></h3>
+    <p>Simulates entering the correct PIN and checks if the authentication completes successfully.</p>
+    <div class="buttons">
+      <button onclick="runStep4()">Run Step 4</button>
+    </div>
+  </div>
+  
+  <div class="step">
+    <h3>Step 5: Complete Authentication <span class="test-status pending" id="step5-status">Pending</span></h3>
+    <p>Forces completion of the authentication process and verifies that the wallet unlocks.</p>
+    <div class="buttons">
+      <button onclick="runStep5()">Run Step 5</button>
+    </div>
+  </div>
+  
+  <div class="buttons">
+    <button class="warning" onclick="resetTest()">Reset Test</button>
+    <button class="success" onclick="runFullTest()">Run Full Test</button>
+    <button class="secondary" onclick="goToApp()">Go To App</button>
+  </div>
+  
+  <script src="./test-auth-tab-switching.js"></script>
+  <script>
+    // Console output handling
+    const consoleOutput = document.getElementById('console-output');
+    const statusText = document.getElementById('status-text');
+    
+    // Override console.log to capture output
+    const originalConsoleLog = console.log;
+    console.log = function() {
+      // Call the original console.log
+      originalConsoleLog.apply(console, arguments);
+      
+      // Add to our console output
+      const message = Array.from(arguments).join(' ');
+      const logElement = document.createElement('p');
+      logElement.textContent = message;
+      consoleOutput.appendChild(logElement);
+      
+      // Auto-scroll to bottom
+      consoleOutput.scrollTop = consoleOutput.scrollHeight;
+    };
+    
+    function updateStatus(status) {
+      statusText.textContent = status;
+    }
+    
+    function updateStepStatus(step, status) {
+      const stepElement = document.getElementById(`step${step}-status`);
+      stepElement.textContent = status;
+      stepElement.className = `test-status ${status.toLowerCase()}`;
+    }
+    
+    function runStep1() {
+      updateStatus('Setting up two-factor authentication test...');
+      updateStepStatus(1, 'Running');
+      
+      try {
+        window.setupTwoFactorTest();
+        updateStepStatus(1, 'Success');
+      } catch (error) {
+        console.log('Error in Step 1:', error);
+        updateStepStatus(1, 'Failed');
+      }
+    }
+    
+    function runStep2() {
+      updateStatus('Simulating password entry...');
+      updateStepStatus(2, 'Running');
+      
+      try {
+        window.simulatePasswordEntry();
+        updateStepStatus(2, 'Success');
+      } catch (error) {
+        console.log('Error in Step 2:', error);
+        updateStepStatus(2, 'Failed');
+      }
+    }
+    
+    function runStep3() {
+      updateStatus('Checking tab state...');
+      updateStepStatus(3, 'Running');
+      
+      try {
+        const state = window.checkTabState();
+        
+        if (state.currentTab === 'pin' && state.passwordVerified) {
+          updateStepStatus(3, 'Success');
+          console.log('✅ Tab state check passed: PIN tab is active after password verification');
+        } else {
+          updateStepStatus(3, 'Failed');
+          console.log('❌ Tab state check failed: Expected PIN tab, got', state.currentTab);
+        }
+      } catch (error) {
+        console.log('Error in Step 3:', error);
+        updateStepStatus(3, 'Failed');
+      }
+    }
+    
+    function runStep4() {
+      updateStatus('Simulating PIN entry...');
+      updateStepStatus(4, 'Running');
+      
+      try {
+        window.simulatePINEntry();
+        updateStepStatus(4, 'Success');
+      } catch (error) {
+        console.log('Error in Step 4:', error);
+        updateStepStatus(4, 'Failed');
+      }
+    }
+    
+    function runStep5() {
+      updateStatus('Completing authentication...');
+      updateStepStatus(5, 'Running');
+      
+      try {
+        window.completeAuthentication();
+        updateStepStatus(5, 'Success');
+      } catch (error) {
+        console.log('Error in Step 5:', error);
+        updateStepStatus(5, 'Failed');
+      }
+    }
+    
+    function resetTest() {
+      updateStatus('Resetting test...');
+      
+      try {
+        // Reset all step statuses
+        for (let i = 1; i <= 5; i++) {
+          updateStepStatus(i, 'Pending');
+        }
+        
+        // Clear console output
+        consoleOutput.innerHTML = '<p>Console output will appear here...</p>';
+        
+        console.log('Test reset complete');
+        updateStatus('Test reset complete');
+      } catch (error) {
+        console.log('Error resetting test:', error);
+      }
+    }
+    
+    function runFullTest() {
+      updateStatus('Running full test...');
+      
+      // Reset test first
+      resetTest();
+      
+      // Run each step with a delay to allow state to update
+      setTimeout(() => runStep1(), 500);
+      setTimeout(() => runStep2(), 1500);
+      setTimeout(() => runStep3(), 2500);
+      setTimeout(() => runStep4(), 3500);
+      setTimeout(() => runStep5(), 4500);
+      
+      // Final status update
+      setTimeout(() => {
+        const allStepsSuccessful = Array.from({ length: 5 }).every((_, i) => {
+          const step = document.getElementById(`step${i + 1}-status`);
+          return step.textContent === 'Success';
+        });
+        
+        if (allStepsSuccessful) {
+          updateStatus('All tests completed successfully! ✅');
+        } else {
+          updateStatus('Test completed with some failures. Check individual steps. ⚠️');
+        }
+      }, 5500);
+    }
+    
+    function goToApp() {
+      window.location.href = '/';
+    }
+    
+    // Initialize
+    console.log('Two-factor authentication tab switching test page loaded');
+  </script>
+</body>
+</html>
