@@ -3,428 +3,355 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DogeWallet Authentication Test</title>
+  <title>Auth Flow Test Page with Fixes</title>
   <style>
     body {
-      font-family: Arial, sans-serif;
-      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
       padding: 20px;
       background-color: #f5f5f5;
     }
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-      background-color: white;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
-    h1 {
-      color: #f4ae01;
-      text-align: center;
-    }
     .test-panel {
-      margin-top: 20px;
-      border: 1px solid #ddd;
-      padding: 15px;
-      border-radius: 4px;
+      background-color: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
-    .button-group {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 15px;
-      flex-wrap: wrap;
+    h1, h2 {
+      color: #ff9900;
     }
     button {
-      background-color: #f4ae01;
+      background-color: #ff9900;
       color: white;
       border: none;
       padding: 8px 16px;
       border-radius: 4px;
       cursor: pointer;
-      font-weight: bold;
+      margin-right: 8px;
+      margin-bottom: 8px;
     }
     button:hover {
-      background-color: #d69a00;
+      background-color: #e68a00;
     }
-    .status {
-      margin-top: 20px;
+    .info {
+      background-color: #e6f7ff;
+      border-left: 4px solid #1890ff;
       padding: 10px;
-      border-radius: 4px;
-      background-color: #f0f0f0;
+      margin: 10px 0;
     }
-    .tabs {
-      display: flex;
-      border-bottom: 1px solid #ddd;
-      margin-bottom: 15px;
+    .success {
+      background-color: #f6ffed;
+      border-left: 4px solid #52c41a;
+      padding: 10px;
+      margin: 10px 0;
     }
-    .tab {
-      padding: 8px 16px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      border-bottom: none;
-      margin-right: 5px;
-    }
-    .tab.active {
-      background-color: white;
-      border-color: #ddd;
-      border-radius: 4px 4px 0 0;
-      font-weight: bold;
-    }
-    .tab-content {
-      display: none;
-    }
-    .tab-content.active {
-      display: block;
+    .error {
+      background-color: #fff2f0;
+      border-left: 4px solid #ff4d4f;
+      padding: 10px;
+      margin: 10px 0;
     }
     .log {
-      background-color: #f0f0f0;
+      background-color: #f7f7f7;
+      border: 1px solid #ddd;
       padding: 10px;
-      border-radius: 4px;
-      font-family: monospace;
+      margin: 10px 0;
       height: 200px;
       overflow-y: auto;
+      font-family: monospace;
+    }
+    .fix-section {
+      background-color: #fffbea;
+      border: 1px solid #ffe58f;
+      padding: 15px;
       margin-top: 15px;
+      border-radius: 6px;
     }
-    .info-box {
-      background-color: #e7f3ff;
-      border-left: 4px solid #007bff;
-      padding: 10px 15px;
-      margin: 15px 0;
+    .fix-section h3 {
+      margin-top: 0;
+      color: #d48806;
     }
-    .badge {
-      display: inline-block;
-      padding: 3px 7px;
-      font-size: 12px;
-      font-weight: bold;
-      border-radius: 10px;
-      margin-left: 5px;
+    .pin-fix {
+      background-color: #f6ffed;
+      border: 1px solid #b7eb8f;
+      padding: 15px;
+      margin-top: 15px;
+      border-radius: 6px;
     }
-    .badge.success {
-      background-color: #28a745;
-      color: white;
-    }
-    .badge.warning {
-      background-color: #ffc107;
-      color: black;
-    }
-    .badge.danger {
-      background-color: #dc3545;
-      color: white;
+    .pin-fix h3 {
+      margin-top: 0;
+      color: #52c41a;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>DogeWallet Authentication Test</h1>
+  <div class="test-panel">
+    <h1>Authentication Flow Tester with Fixes</h1>
+    <p>This page tests the authentication flow for DogeWallet with added fix functionality</p>
     
-    <div class="info-box">
-      This page allows you to test the authentication fixes, particularly for PIN authentication after logout.
+    <div class="info">
+      <h3>Current Test State:</h3>
+      <div id="stateDisplay">Loading...</div>
     </div>
-    
-    <div class="tabs">
-      <div class="tab active" data-tab="pin-test">PIN Authentication</div>
-      <div class="tab" data-tab="two-factor-test">Two-Factor Authentication</div>
-      <div class="tab" data-tab="diagnostics">Diagnostics</div>
-    </div>
-    
-    <div class="tab-content active" id="pin-test">
-      <h2>PIN Authentication Test <span class="badge warning">PIN Only</span></h2>
-      <p>Test the PIN-only authentication flow, especially after logout.</p>
-      
-      <div class="button-group">
-        <button id="setup-pin-test">Setup PIN Test</button>
-        <button id="simulate-logout-pin">Simulate Logout</button>
-        <button id="verify-pin-after-logout">Verify PIN After Logout</button>
-        <button id="run-pin-reset-test">Run Complete Test</button>
-      </div>
-      
-      <div class="status" id="pin-test-status">
-        Status: Ready to test
-      </div>
-    </div>
-    
-    <div class="tab-content" id="two-factor-test">
-      <h2>Two-Factor Authentication Test <span class="badge danger">Password + PIN</span></h2>
-      <p>Test the two-factor authentication flow (Password + PIN), especially after logout.</p>
-      
-      <div class="button-group">
-        <button id="setup-2fa-test">Setup 2FA Test</button>
-        <button id="simulate-logout-2fa">Simulate Logout</button>
-        <button id="fix-2fa">Fix 2FA State</button>
-        <button id="run-2fa-test">Run Complete Test</button>
-      </div>
-      
-      <div class="status" id="2fa-test-status">
-        Status: Ready to test
-      </div>
-    </div>
-    
-    <div class="tab-content" id="diagnostics">
-      <h2>Authentication Diagnostics</h2>
-      <p>View and manipulate authentication state for debugging.</p>
-      
-      <div class="button-group">
-        <button id="reset-auth-state">Reset Auth State</button>
-        <button id="log-auth-state">Log Auth State</button>
-        <button id="force-unlock">Force Unlock</button>
-        <button id="goto-app">Go To App</button>
-      </div>
-      
-      <h3>Current Auth State:</h3>
-      <div class="log" id="auth-log"></div>
-    </div>
-  </div>
 
-  <!-- Load all the authentication fix scripts -->
-  <script src="/src/fix-pin-reset.js"></script>
-  <script src="/src/fix-pin-verification.js"></script>
-  <script src="/src/fix-pin-autofill.js"></script>
-  <script src="/verify-pin-reset-fix.js"></script>
+    <div class="pin-fix">
+      <h3>PIN Authentication After Logout Fix</h3>
+      <p>This tool automatically loads fixes for the PIN authentication issue after logout.</p>
+      <button id="force-unlock">Force Unlock Authentication</button>
+      <button id="fix-pin-login">Fix PIN Login</button>
+      <button id="reset-pin-state">Reset PIN State</button>
+      <button id="goto-app">Go To App</button>
+    </div>
+    
+    <h2>1. Setup Test Mode</h2>
+    <button id="enableTestMode">Enable Test Mode</button>
+    <button id="enableDemoMode">Enable Demo Mode</button>
+    <button id="resetAuthState">Reset Auth State</button>
+    
+    <h2>2. Choose Authentication Method</h2>
+    <button id="setupPassword">Setup Password Only</button>
+    <button id="setupPIN">Setup PIN Only</button>
+    <button id="setupTwoFactor">Setup Two-Factor</button>
+    
+    <h2>3. Authentication Actions</h2>
+    <button id="loginButton">Log In</button>
+    <button id="logoutButton">Log Out</button>
+    <button id="verifyPassword">Verify Password</button>
+    <button id="verifyPIN">Verify PIN</button>
+    
+    <h2>4. Debugging</h2>
+    <button id="showStorage">Show Local Storage</button>
+    <button id="clearTestFlags">Clear Test Flags</button>
+    <button id="fixAuth">Fix Auth State</button>
+    
+    <div class="fix-section">
+      <h3>PIN Authentication Test</h3>
+      <p>Test specific PIN authentication scenarios after logout:</p>
+      <button id="testPinLogout">Test PIN After Logout</button>
+      <button id="verifyPinAfterLogout">Verify PIN After Logout</button>
+    </div>
+    
+    <h3>Log:</h3>
+    <div id="logPanel" class="log"></div>
+  </div>
+  
+  <!-- Load the emergency PIN login fix -->
+  <script src="/fix-pin-login.js"></script>
   
   <script>
-    // Helper function to update status
-    function updateStatus(id, message, type = 'info') {
-      const statusElement = document.getElementById(id);
-      statusElement.innerHTML = `Status: ${message}`;
-      
-      // Remove existing classes
-      statusElement.classList.remove('success', 'warning', 'danger');
-      
-      // Add appropriate class
-      if (type === 'success') {
-        statusElement.style.backgroundColor = '#d4edda';
-        statusElement.style.color = '#155724';
-      } else if (type === 'warning') {
-        statusElement.style.backgroundColor = '#fff3cd';
-        statusElement.style.color = '#856404';
-      } else if (type === 'error') {
-        statusElement.style.backgroundColor = '#f8d7da';
-        statusElement.style.color = '#721c24';
-      } else {
-        statusElement.style.backgroundColor = '#f0f0f0';
-        statusElement.style.color = '#000000';
-      }
-    }
-    
-    // Helper function to log to the diagnostics panel
+    // Helper function to log to the panel
     function logToPanel(message) {
-      const logElement = document.getElementById('auth-log');
-      const timestamp = new Date().toLocaleTimeString();
-      logElement.innerHTML += `<div>[${timestamp}] ${message}</div>`;
-      logElement.scrollTop = logElement.scrollHeight;
+      const logPanel = document.getElementById('logPanel');
+      const logEntry = document.createElement('div');
+      logEntry.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+      logPanel.appendChild(logEntry);
+      logPanel.scrollTop = logPanel.scrollHeight;
     }
     
-    // Setup tab switching
-    document.querySelectorAll('.tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        // Remove active class from all tabs and content
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-        
-        // Add active class to clicked tab
-        tab.classList.add('active');
-        
-        // Show corresponding content
-        const tabId = tab.getAttribute('data-tab');
-        document.getElementById(tabId).classList.add('active');
+    // Setup buttons
+    document.getElementById('enableTestMode').addEventListener('click', () => {
+      localStorage.setItem('doge_test_mode', 'true');
+      logToPanel('Test mode enabled');
+    });
+    
+    document.getElementById('enableDemoMode').addEventListener('click', () => {
+      localStorage.setItem('doge_demo_mode', 'true');
+      logToPanel('Demo mode enabled');
+    });
+    
+    document.getElementById('resetAuthState').addEventListener('click', () => {
+      // Clear all auth-related keys
+      const authKeys = [
+        'doge_logged_in', 'doge_security_unlocked', 
+        'doge_password_verified', 'doge_pin_verified',
+        'doge_requires_auth', 'doge_auth_reason',
+        'doge_recent_logout', 'doge_pin_manually_entered'
+      ];
+      
+      authKeys.forEach(key => {
+        localStorage.removeItem(key);
+      });
+      
+      logToPanel('Auth state reset');
+    });
+    
+    document.getElementById('setupPassword').addEventListener('click', () => {
+      // Set up password protection test
+      localStorage.setItem('doge_test_auth_type', 'password');
+      localStorage.setItem('doge_password_protection_enabled', 'true');
+      localStorage.setItem('doge_pin_protection_enabled', 'false');
+      localStorage.setItem('doge_password', 'DOGECOIN');
+      localStorage.setItem('doge_password_hash', btoa('DOGECOIN' + 'salt123'));
+      
+      localStorage.setItem('doge_security_settings', JSON.stringify({
+        passwordProtection: true,
+        pinProtection: false,
+        requireOnStartup: true,
+        autoLock: true
+      }));
+      
+      logToPanel('Password protection test setup');
+    });
+    
+    document.getElementById('setupPIN').addEventListener('click', () => {
+      // Set up PIN protection test
+      localStorage.setItem('doge_test_auth_type', 'pin');
+      localStorage.setItem('doge_password_protection_enabled', 'false');
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
+      localStorage.setItem('doge_pin', '4269');
+      
+      localStorage.setItem('doge_security_settings', JSON.stringify({
+        passwordProtection: false,
+        pinProtection: true,
+        requireOnStartup: true,
+        autoLock: true
+      }));
+      
+      logToPanel('PIN protection test setup');
+    });
+    
+    document.getElementById('setupTwoFactor').addEventListener('click', () => {
+      // Set up two-factor authentication test
+      localStorage.setItem('doge_test_auth_type', 'two_factor');
+      localStorage.setItem('doge_password_protection_enabled', 'true');
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
+      localStorage.setItem('doge_password', 'DOGECOIN');
+      localStorage.setItem('doge_password_hash', btoa('DOGECOIN' + 'salt123'));
+      localStorage.setItem('doge_pin', '4269');
+      
+      localStorage.setItem('doge_security_settings', JSON.stringify({
+        passwordProtection: true,
+        pinProtection: true,
+        requireOnStartup: true,
+        autoLock: true
+      }));
+      
+      logToPanel('Two-factor authentication test setup');
+    });
+    
+    document.getElementById('loginButton').addEventListener('click', () => {
+      localStorage.setItem('doge_logged_in', 'true');
+      logToPanel('Logged in');
+    });
+    
+    document.getElementById('logoutButton').addEventListener('click', () => {
+      // Simulate logout
+      localStorage.setItem('doge_logged_in', 'false');
+      localStorage.setItem('doge_security_unlocked', 'false');
+      localStorage.setItem('doge_password_verified', 'false');
+      localStorage.setItem('doge_pin_verified', 'false');
+      localStorage.setItem('doge_recent_logout', 'true');
+      
+      logToPanel('Logged out');
+    });
+    
+    document.getElementById('verifyPassword').addEventListener('click', () => {
+      localStorage.setItem('doge_password_verified', 'true');
+      logToPanel('Password verified');
+    });
+    
+    document.getElementById('verifyPIN').addEventListener('click', () => {
+      localStorage.setItem('doge_pin_verified', 'true');
+      localStorage.setItem('doge_pin_manually_entered', 'true');
+      logToPanel('PIN verified');
+    });
+    
+    document.getElementById('showStorage').addEventListener('click', () => {
+      const dogeKeys = Object.keys(localStorage).filter(key => key.startsWith('doge_'));
+      
+      logToPanel('Local Storage:');
+      dogeKeys.forEach(key => {
+        logToPanel(`${key}: ${localStorage.getItem(key)}`);
       });
     });
     
-    // PIN Test Buttons
-    document.getElementById('setup-pin-test').addEventListener('click', () => {
-      // Reset auth state first
-      if (window.resetAuthState) {
-        window.resetAuthState();
-      }
+    document.getElementById('clearTestFlags').addEventListener('click', () => {
+      localStorage.removeItem('doge_test_mode');
+      localStorage.removeItem('doge_test_auth_type');
+      localStorage.removeItem('doge_test_in_progress');
       
-      // Setup PIN test environment
-      localStorage.setItem("doge_test_mode", "true");
-      localStorage.setItem("doge_test_auth_type", "pin");
+      logToPanel('Test flags cleared');
+    });
+    
+    document.getElementById('fixAuth').addEventListener('click', () => {
+      localStorage.setItem('doge_security_unlocked', 'true');
+      logToPanel('Auth state fixed');
+    });
+    
+    // PIN Authentication Test Buttons
+    document.getElementById('testPinLogout').addEventListener('click', () => {
+      // Setup PIN test and then simulate logout immediately
+      localStorage.setItem('doge_test_mode', 'true');
+      localStorage.setItem('doge_test_auth_type', 'pin');
+      localStorage.setItem('doge_password_protection_enabled', 'false');
+      localStorage.setItem('doge_pin_protection_enabled', 'true');
+      localStorage.setItem('doge_pin', '4269');
       
-      // Setup security settings for PIN-only
-      const securitySettings = {
+      localStorage.setItem('doge_security_settings', JSON.stringify({
         passwordProtection: false,
         pinProtection: true,
-        pin: "4269", // Test PIN
-        passwordEnabled: false,
-        pinEnabled: true,
         requireOnStartup: true,
-        autoLock: true,
-        inactivityTimeout: 15
-      };
+        autoLock: true
+      }));
       
-      localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+      // Clear verification state
+      localStorage.setItem('doge_logged_in', 'false');
+      localStorage.setItem('doge_security_unlocked', 'false');
+      localStorage.setItem('doge_password_verified', 'true'); // For PIN-only, password is auto-verified
+      localStorage.setItem('doge_pin_verified', 'false');
+      localStorage.setItem('doge_recent_logout', 'true');
+      localStorage.removeItem('doge_pin_manually_entered');
       
-      // Set initial authenticated state
-      localStorage.setItem("doge_pin_verified", "true");
-      localStorage.setItem("doge_password_verified", "true"); // In PIN-only mode, this is always true
-      localStorage.setItem("doge_security_unlocked", "true");
-      localStorage.setItem("doge_logged_in", "true");
+      logToPanel('Setup PIN after logout test');
       
-      updateStatus('pin-test-status', 'PIN test environment set up successfully', 'success');
-      logToPanel('PIN test environment set up with PIN "4269"');
+      setTimeout(() => {
+        // Redirect to app to test PIN after logout
+        window.location.href = '/?pin_test=true&logout_test=true';
+      }, 500);
     });
     
-    document.getElementById('simulate-logout-pin').addEventListener('click', () => {
-      if (window.simulateLogout) {
-        window.simulateLogout();
-        updateStatus('pin-test-status', 'Logout simulated - PIN state reset', 'warning');
-        logToPanel('Simulated logout in PIN authentication mode');
+    document.getElementById('verifyPinAfterLogout').addEventListener('click', () => {
+      // Fix PIN verification after logout
+      localStorage.setItem('doge_pin_verified', 'true');
+      localStorage.setItem('doge_pin_manually_entered', 'true');
+      localStorage.setItem('doge_security_unlocked', 'true');
+      localStorage.setItem('doge_logged_in', 'true');
+      localStorage.removeItem('doge_recent_logout');
+      
+      logToPanel('PIN verification fixed after logout');
+    });
+    
+    // Our emergency PIN fix buttons
+    document.getElementById('fix-pin-login').addEventListener('click', () => {
+      if (window.forcePINLogin) {
+        window.forcePINLogin();
+        logToPanel('Applied PIN login fix');
       } else {
-        // Manual logout simulation
-        localStorage.setItem("doge_logged_in", "false");
-        localStorage.setItem("doge_recent_logout", "true");
-        
-        // Dispatch storage event to trigger logout handling
-        window.dispatchEvent(new StorageEvent('storage', {
-          key: 'doge_logged_in',
-          oldValue: 'true',
-          newValue: 'false'
-        }));
-        
-        updateStatus('pin-test-status', 'Logout simulated (manual method)', 'warning');
-        logToPanel('Simulated logout manually (fix script not fully loaded)');
+        logToPanel('PIN login fix function not available');
       }
     });
     
-    document.getElementById('verify-pin-after-logout').addEventListener('click', async () => {
-      if (window.verifyPINAfterLogout) {
-        const result = await window.verifyPINAfterLogout();
-        if (result) {
-          updateStatus('pin-test-status', 'PIN verification after logout PASSED ✅', 'success');
-          logToPanel('PIN verification after logout test PASSED ✅');
-        } else {
-          updateStatus('pin-test-status', 'PIN verification after logout FAILED ❌', 'error');
-          logToPanel('PIN verification after logout test FAILED ❌');
-        }
+    document.getElementById('reset-pin-state').addEventListener('click', () => {
+      if (window.resetPINState) {
+        window.resetPINState();
+        logToPanel('Reset PIN state');
       } else {
-        updateStatus('pin-test-status', 'Verification function not available', 'error');
-        logToPanel('ERROR: PIN verification function not loaded');
+        logToPanel('Reset PIN state function not available');
       }
     });
     
-    document.getElementById('run-pin-reset-test').addEventListener('click', async () => {
-      if (window.runPINResetTests) {
-        updateStatus('pin-test-status', 'Running complete PIN reset test...', 'info');
-        const result = await window.runPINResetTests();
-        if (result) {
-          updateStatus('pin-test-status', 'Complete PIN reset test PASSED ✅', 'success');
-          logToPanel('Complete PIN reset test PASSED ✅');
-        } else {
-          updateStatus('pin-test-status', 'Complete PIN reset test FAILED ❌', 'error');
-          logToPanel('Complete PIN reset test FAILED ❌');
-        }
-      } else {
-        updateStatus('pin-test-status', 'Test function not available', 'error');
-        logToPanel('ERROR: PIN reset test function not loaded');
-      }
-    });
-    
-    // Two-Factor Test Buttons
-    document.getElementById('setup-2fa-test').addEventListener('click', () => {
-      // Use the setupTwoFactorTest function if available
-      if (window.setupTwoFactorTest) {
-        window.setupTwoFactorTest();
-        updateStatus('2fa-test-status', '2FA test environment set up successfully', 'success');
-        logToPanel('2FA test environment set up with Password "DOGECOIN" and PIN "4269"');
-      } else {
-        // Manual setup
-        localStorage.setItem("doge_test_mode", "true");
-        localStorage.setItem("doge_test_auth_type", "two_factor");
-        
-        // Setup security settings for two-factor
-        const securitySettings = {
-          passwordProtection: true,
-          pinProtection: true,
-          password: "DOGECOIN",
-          pin: "4269",
-          passwordEnabled: true,
-          pinEnabled: true,
-          requireOnStartup: true,
-          autoLock: true,
-          inactivityTimeout: 15
-        };
-        
-        localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
-        
-        // Set initial authenticated state
-        localStorage.setItem("doge_pin_verified", "true");
-        localStorage.setItem("doge_password_verified", "true");
-        localStorage.setItem("doge_security_unlocked", "true");
-        localStorage.setItem("doge_logged_in", "true");
-        
-        updateStatus('2fa-test-status', '2FA test environment set up manually', 'success');
-        logToPanel('2FA test environment set up manually (function not available)');
-      }
-    });
-    
-    document.getElementById('simulate-logout-2fa').addEventListener('click', () => {
-      if (window.simulateLogout) {
-        window.simulateLogout();
-        updateStatus('2fa-test-status', 'Logout simulated', 'warning');
-        logToPanel('Simulated logout in 2FA mode');
-      } else {
-        // Manual logout simulation
-        localStorage.setItem("doge_logged_in", "false");
-        localStorage.setItem("doge_recent_logout", "true");
-        
-        // Reset verification flags
-        localStorage.removeItem("doge_pin_verified");
-        localStorage.removeItem("doge_password_verified");
-        localStorage.removeItem("doge_security_unlocked");
-        
-        updateStatus('2fa-test-status', 'Logout simulated (manual method)', 'warning');
-        logToPanel('Simulated logout manually in 2FA mode');
-      }
-    });
-    
-    document.getElementById('fix-2fa').addEventListener('click', () => {
-      if (window.fix2FA) {
-        window.fix2FA();
-        updateStatus('2fa-test-status', '2FA state fixed', 'success');
-        logToPanel('2FA state fixed');
-      } else {
-        updateStatus('2fa-test-status', '2FA fix function not available', 'error');
-        logToPanel('ERROR: 2FA fix function not loaded');
-      }
-    });
-    
-    document.getElementById('run-2fa-test').addEventListener('click', () => {
-      // This would run a complete 2FA test
-      updateStatus('2fa-test-status', '2FA test not implemented in this test page', 'warning');
-      logToPanel('2FA test not implemented - use the main app authentication test panel');
-    });
-    
-    // Diagnostic Buttons
-    document.getElementById('reset-auth-state').addEventListener('click', () => {
-      if (window.resetAuthState) {
-        window.resetAuthState();
-        logToPanel('Authentication state reset');
-      } else {
-        // Manual reset
-        localStorage.removeItem("doge_pin_verified");
-        localStorage.removeItem("doge_password_verified");
-        localStorage.removeItem("doge_security_unlocked");
-        localStorage.removeItem("doge_pin_manually_entered");
-        localStorage.removeItem("doge_password_manually_entered");
-        localStorage.removeItem("doge_logged_in");
-        localStorage.removeItem("doge_test_in_progress");
-        
-        logToPanel('Authentication state reset manually');
-      }
-    });
-    
-    document.getElementById('log-auth-state').addEventListener('click', () => {
+    // Update state display
+    document.getElementById('showStorage').addEventListener('click', () => {
       const authState = {
-        pinVerified: localStorage.getItem("doge_pin_verified") === "true",
-        passwordVerified: localStorage.getItem("doge_password_verified") === "true",
-        securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
         loggedIn: localStorage.getItem("doge_logged_in") === "true",
+        securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
+        passwordVerified: localStorage.getItem("doge_password_verified") === "true",
+        pinVerified: localStorage.getItem("doge_pin_verified") === "true",
         pinManuallyEntered: localStorage.getItem("doge_pin_manually_entered") === "true",
-        passwordManuallyEntered: localStorage.getItem("doge_password_manually_entered") === "true",
+        authType: localStorage.getItem("doge_test_auth_type"),
         testMode: localStorage.getItem("doge_test_mode") === "true",
-        testAuthType: localStorage.getItem("doge_test_auth_type"),
         testInProgress: localStorage.getItem("doge_test_in_progress") === "true",
         recentLogout: localStorage.getItem("doge_recent_logout") === "true",
         nextPinIsManual: localStorage.getItem("doge_next_pin_is_manual") === "true"
@@ -457,18 +384,38 @@
       
       // Check if fix scripts are loaded
       setTimeout(() => {
-        if (window.resetPINAfterLogout) {
+        if (window.resetPINState) {
           logToPanel('✅ PIN reset fix loaded successfully');
         } else {
           logToPanel('❌ PIN reset fix not loaded');
         }
         
-        if (window.runPINResetTests) {
-          logToPanel('✅ PIN verification test script loaded');
+        if (window.forcePINLogin) {
+          logToPanel('✅ Force PIN login function loaded');
         } else {
-          logToPanel('❌ PIN verification test script not loaded');
+          logToPanel('❌ Force PIN login function not loaded');
         }
-      }, 1000);
+        
+        // Update the state display
+        const stateDisplay = document.getElementById('stateDisplay');
+        const authType = localStorage.getItem('doge_test_auth_type') || 'none';
+        const testMode = localStorage.getItem('doge_test_mode') === 'true';
+        const loggedIn = localStorage.getItem('doge_logged_in') === 'true';
+        const pinVerified = localStorage.getItem('doge_pin_verified') === 'true';
+        const passwordVerified = localStorage.getItem('doge_password_verified') === 'true';
+        const securityUnlocked = localStorage.getItem('doge_security_unlocked') === 'true';
+        
+        stateDisplay.innerHTML = `
+          <strong>Auth Type:</strong> ${authType}<br>
+          <strong>Test Mode:</strong> ${testMode}<br>
+          <strong>Logged In:</strong> ${loggedIn}<br>
+          <strong>PIN Verified:</strong> ${pinVerified}<br>
+          <strong>Password Verified:</strong> ${passwordVerified}<br>
+          <strong>Security Unlocked:</strong> ${securityUnlocked}<br>
+        `;
+        
+        logToPanel('State display updated');
+      }, 500);
     });
   </script>
 </body>

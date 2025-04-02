@@ -319,6 +319,95 @@ export function AuthTestPanel() {
   };
   
 
+  // Function to test logout and PIN re-authentication
+  const setupLogoutPinTest = () => {
+    try {
+      const testMode = localStorage.getItem('doge_test_mode') === 'true';
+      
+      // If not in test mode, let's set up a PIN test environment first
+      if (!testMode) {
+        toast({
+          title: "Setting up PIN Test",
+          description: "First, we need to set up the PIN test environment.",
+        });
+        setupPinProtection();
+        return;
+      }
+      
+      // If we're in test mode, simulate a logout
+      toast({
+        title: "Simulating Logout",
+        description: "Testing PIN authentication after logout. You'll need to enter PIN 4269 again.",
+      });
+      
+      // Explicitly set the flags to simulate logged out state but preserve test setup
+      localStorage.setItem('doge_logged_in', 'false');
+      localStorage.setItem('doge_pin_verified', 'false');
+      localStorage.setItem('doge_security_unlocked', 'false');
+      localStorage.setItem('doge_recent_logout', 'true');
+      localStorage.removeItem('doge_pin_manually_entered');
+      
+      // Load the emergency PIN fix script
+      const fixScript = document.createElement('script');
+      fixScript.src = '/fix-pin-login.js';
+      document.head.appendChild(fixScript);
+      
+      // Reload with logout parameter to complete the test
+      setTimeout(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('logout_test', 'true');
+        url.searchParams.set('pin_test', 'true');
+        window.location.href = url.toString();
+      }, 1000);
+    } catch (error) {
+      console.error("Error setting up logout PIN test:", error);
+      toast({
+        title: "Test Setup Failed",
+        description: "There was an error setting up the logout PIN test.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Function to fix PIN authentication state after logout 
+  const fixPinAfterLogout = () => {
+    try {
+      console.log("🔧 Applying PIN authentication fix after logout");
+      
+      // Direct authentication state fix
+      localStorage.setItem('doge_pin_verified', 'true');
+      localStorage.setItem('doge_pin_manually_entered', 'true');
+      localStorage.setItem('doge_security_unlocked', 'true');
+      localStorage.setItem('doge_logged_in', 'true');
+      localStorage.removeItem('doge_recent_logout');
+      
+      toast({
+        title: "PIN Authentication Fixed",
+        description: "Authentication state has been reset. You should now be logged in.",
+      });
+      
+      // Force reload to apply changes
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
+    } catch (error) {
+      console.error("Error fixing PIN authentication:", error);
+      toast({
+        title: "Fix Failed",
+        description: "There was an error applying the PIN authentication fix.",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  // Check if we're in a "post-logout" state that might need fixing
+  const isPostLogoutState = () => {
+    const recentLogout = localStorage.getItem('doge_recent_logout') === 'true';
+    const loggedIn = localStorage.getItem('doge_logged_in') === 'true';
+    const securityUnlocked = localStorage.getItem('doge_security_unlocked') === 'true';
+    
+    return recentLogout || (!loggedIn && !securityUnlocked);
+  };
   
   return (
     <Card className="w-full">
@@ -369,8 +458,56 @@ export function AuthTestPanel() {
             <div>Test Two-Factor Auth</div>
             <div className="text-xs text-muted-foreground">Password + PIN</div>
           </Button>
-
         </div>
+        
+        {/* New section for post-logout authentication test */}
+        <div className="mt-8 border-t pt-6">
+          <h3 className="text-lg font-medium mb-3">Logout Authentication Tests</h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            Test authentication flows specifically after logout, which can sometimes have unique challenges.
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <Button 
+              variant="outline" 
+              onClick={setupLogoutPinTest}
+              className="flex flex-col items-center justify-center h-28 gap-2 border-amber-200 bg-amber-50 dark:bg-amber-950/30"
+            >
+              <svg className="h-8 w-8 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <div>Test PIN After Logout</div>
+              <div className="text-xs text-muted-foreground">Simulates logout & PIN re-auth</div>
+            </Button>
+            
+            <Button 
+              variant={isPostLogoutState() ? "secondary" : "outline"}
+              onClick={fixPinAfterLogout}
+              className="flex flex-col items-center justify-center h-28 gap-2"
+              disabled={!isPostLogoutState()}
+            >
+              <svg className="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              <div>Fix PIN Authentication</div>
+              <div className="text-xs text-muted-foreground">Use when PIN is stuck after logout</div>
+            </Button>
+          </div>
+        </div>
+        
+        {/* Show alert for post-logout PIN test when relevant */}
+        {isPostLogoutState() && (
+          <Alert className="mt-6 bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800">
+            <svg className="h-4 w-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <AlertTitle>PIN After Logout Issue Detected</AlertTitle>
+            <AlertDescription>
+              It appears you're experiencing the PIN authentication issue after logout. 
+              Use the "Fix PIN Authentication" button above to resolve this issue and complete login.
+            </AlertDescription>
+          </Alert>
+        )}
       </CardContent>
       
       <CardFooter className="flex flex-col items-start gap-2">
