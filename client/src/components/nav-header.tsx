@@ -301,8 +301,28 @@ export default function NavHeader() {
                               localStorage.setItem("doge_post_logout_pin_auth", "true");
                               localStorage.setItem("doge_force_pin_tab", "true");
                               localStorage.setItem("doge_active_auth_tab", "pin");
+                              localStorage.setItem("doge_pin_auth_in_progress", "true");
                               // Mark password as already verified for PIN-only auth
                               localStorage.setItem("doge_password_verified", "true");
+                              // Set security settings to ensure PIN-only auth
+                              const securitySettings = localStorage.getItem("doge_security_settings");
+                              if (securitySettings) {
+                                try {
+                                  const settings = JSON.parse(securitySettings);
+                                  settings.passwordProtection = false;
+                                  settings.pinProtection = true;
+                                  settings.pin = "4269"; // Test PIN
+                                  localStorage.setItem("doge_security_settings", JSON.stringify(settings));
+                                  console.log("🔧 Updated security settings for PIN-only auth after logout");
+                                  
+                                  // Reset verification flags to ensure fresh verification
+                                  localStorage.removeItem("doge_pin_verified");
+                                  localStorage.removeItem("doge_pin_manually_entered");
+                                  localStorage.removeItem("doge_security_unlocked");
+                                } catch (error) {
+                                  console.error("Error updating security settings:", error);
+                                }
+                              }
                               console.log("🔧 Setting special flags for PIN-only auth after logout");
                             } 
                             else if (testAuthType === "two_factor") {

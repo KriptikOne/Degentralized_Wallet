@@ -101,8 +101,11 @@ export function fix2FA() {
     localStorage.setItem("doge_password_verified", "true");
     localStorage.setItem("doge_force_pin_tab", "true");
     localStorage.setItem("doge_active_auth_tab", "pin");
-    // For PIN auth, we only care about the PIN verification
-    localStorage.removeItem("doge_post_logout_pin_auth"); // Clear the flag after handling
+    
+    // CRITICAL FIX: Don't immediately clear the post-logout flag
+    // We need to keep it until the PIN verification completes
+    // localStorage.removeItem("doge_post_logout_pin_auth");
+    console.log("🔒 PIN AUTH FIX: Preserving post-logout PIN auth flag until PIN verification completes");
     
     // Set security settings to ensure PIN-only auth
     const securitySettings = localStorage.getItem("doge_security_settings");
@@ -114,10 +117,18 @@ export function fix2FA() {
         settings.pin = "4269"; // Test PIN
         localStorage.setItem("doge_security_settings", JSON.stringify(settings));
         console.log("🔧 Updated security settings for PIN-only auth");
+        
+        // CRITICAL FIX: Set test auth type to "pin" to ensure PIN-only flow
+        localStorage.setItem("doge_test_auth_type", "pin");
+        // Ensure we're in test mode
+        localStorage.setItem("doge_test_mode", "true");
       } catch (error) {
         console.error("Error updating security settings:", error);
       }
     }
+    
+    // CRITICAL FIX: Set the flag to preserve PIN tab until verification completes
+    localStorage.setItem("doge_pin_auth_in_progress", "true");
     
     // Return early after applying PIN auth fixes
     return true;

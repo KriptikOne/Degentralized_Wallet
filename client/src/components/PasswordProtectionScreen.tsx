@@ -1652,9 +1652,16 @@ export function PasswordProtectionScreen({
         setPin("");
         console.log("🧹 Cleared input fields after successful authentication");
         
-        // CRITICAL FIX: Clear out PIN-specific post-logout flags on successful verification
+        // CRITICAL FIX FOR PIN AUTHENTICATION: Set all required auth flags for PIN-only login
+        console.log("🔓 PIN VERIFICATION SUCCESSFUL - Setting all required security flags");
+        localStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_logged_in", "true");
+        
+        // CRITICAL FIX: Only clear PIN-specific post-logout flags AFTER setting security flags
         localStorage.removeItem("doge_force_pin_tab");
         localStorage.removeItem("doge_post_logout_pin_auth");
+        localStorage.removeItem("doge_pin_auth_in_progress");
+        localStorage.removeItem("doge_requires_auth");
         console.log("🧹 PIN AUTH FIX: Cleared PIN-specific post-logout authentication flags");
         
         // Check if this was a PIN-only authentication after logout
@@ -1662,10 +1669,18 @@ export function PasswordProtectionScreen({
           console.log("🧹 PIN AUTH FIX: Detected PIN-only auth after logout - clearing all post-logout flags");
           localStorage.removeItem("doge_post_logout_auth");
           localStorage.removeItem("doge_fresh_login_after_logout");
+          
+          // Force PIN authorization type in case it wasn't set properly
+          localStorage.setItem("doge_test_auth_type", "pin");
+          // Ensure we're in test mode
+          localStorage.setItem("doge_test_mode", "true");
+          
+          // Re-enforce security flags to ensure successful login
+          localStorage.setItem("doge_security_unlocked", "true");
+          localStorage.setItem("doge_logged_in", "true");
+          
+          console.log("👊 PIN AUTH FIX: Completed PIN authentication after logout");
         }
-        
-        // Mark user as fully logged in to prevent future authentication issues
-        localStorage.setItem("doge_logged_in", "true");
         
         // Call onUnlock with debug logging
         console.log("DEBUG: About to call onUnlock in handlePinSubmit for valid PIN");
