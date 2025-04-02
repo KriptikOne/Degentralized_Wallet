@@ -300,14 +300,14 @@ export default function Inscriptions() {
         {/* Balance Display with Refresh Button and Fee Rate */}
         <div className="text-center mb-2 relative">
           <div className="relative inline-block">
-            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary mb-2 doge-glow" />
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary mb-2 stable-gold-glow" />
             
             {/* Current Dogecoin Price */}
             <div 
               className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
               onClick={() => updateExchangeRate()}
             >
-              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 doge-glow" />
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 stable-gold-glow" />
               <span>${dogePrice.toFixed(4)}</span>
               {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1 doge-glow" />}
             </div>

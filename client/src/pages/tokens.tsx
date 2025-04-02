@@ -358,7 +358,7 @@ export default function Tokens() {
             {currentTokens.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="w-24 h-24 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center mb-4">
-                  <SiDogecoin className="w-16 h-16 text-primary animate-pulse" />
+                  <SiDogecoin className="w-16 h-16 text-primary stable-gold-glow" />
                 </div>
                 <h3 className="text-xl font-['CustomFont'] text-black dark:text-primary mb-2">Much empty, very wow!</h3>
                 <p className="text-sm text-black/70 dark:text-primary/70 max-w-xs">
@@ -370,7 +370,7 @@ export default function Tokens() {
                 <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
-                      <SiDogecoin className="w-5 h-5 text-primary" />
+                      <SiDogecoin className="w-5 h-5 text-primary stable-gold-glow" />
                     </div>
                     <div>
                       <h3 className="font-medium text-black dark:text-primary">{token.name}</h3>
