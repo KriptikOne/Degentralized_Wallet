@@ -519,31 +519,77 @@ export function PasswordProtectionScreen({
       return; // Skip the remaining tab logic
     }
     
-    // CRITICAL FIX: Check for stored active tab first - this has highest priority to prevent tab switching issues
-    const storedActiveTab = localStorage.getItem("doge_active_auth_tab");
-    if (storedActiveTab && (storedActiveTab === "password" || storedActiveTab === "pin")) {
-      console.log(`🔄 SETUP: Using stored active tab ${storedActiveTab} to prevent unwanted tab switches`);
-      setActiveTab(storedActiveTab);
-    } 
-    // For two-factor authentication, determine proper tab based on which factor is verified
-    else if (testAuthType === "two_factor") {
+    // SUPER CRITICAL FIX: First check if we're on the PIN tab and need to lock it
+    // to prevent ANY switching back to password tab
+    const checkForPinLock = () => {
       // Read verification state directly from localStorage
       const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-      const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+      const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+      const storedActiveTab = localStorage.getItem("doge_active_auth_tab");
       
-      if (passwordVerified && !pinVerified) {
-        console.log("🔄 SMART TAB: Password verified but PIN not - showing PIN tab");
-        setActiveTab("pin");
+      // If password is verified and the current tab is either PIN or we're trying to set it to PIN
+      if (passwordVerified && passwordManuallyEntered && 
+          (storedActiveTab === "pin" || activeTab === "pin")) {
+        console.log("🔒 PIN-LOCK SETUP: Password verified - strictly locking to PIN tab");
+        
+        // Apply all PIN locking mechanisms
+        localStorage.setItem("doge_force_pin_tab", "true");
         localStorage.setItem("doge_active_auth_tab", "pin");
-      } else if (!passwordVerified && pinVerified) {
-        console.log("🔄 SMART TAB: PIN verified but Password not - showing Password tab");
-        setActiveTab("password");
-        localStorage.setItem("doge_active_auth_tab", "password");
-      } else if (!passwordVerified && !pinVerified) {
-        // If neither is verified, ensure we start with password tab for 2FA
-        console.log("🔄 SMART TAB: Neither factor verified - starting with Password tab");
-        setActiveTab("password");
-        localStorage.setItem("doge_active_auth_tab", "password");
+        localStorage.setItem("doge_prevent_password_tab_switch", "true");
+        
+        // Force PIN tab active - overrides any other tab settings
+        setActiveTab("pin");
+        
+        // Apply a timeout force to ensure PIN tab stays active
+        setTimeout(() => {
+          // Double-check we're still in PIN tab and password is verified
+          if (localStorage.getItem("doge_password_verified") === "true" &&
+              !localStorage.getItem("doge_security_unlocked")) {
+            setActiveTab("pin");
+          }
+        }, 50);
+        
+        return true; // Signal that pin lock has been applied
+      }
+      
+      return false; // No pin lock was needed
+    };
+    
+    // Apply PIN lock first - if it returns true, we've locked to PIN tab
+    if (checkForPinLock()) {
+      // If PIN lock was applied, skip the rest of the tab setting code
+      console.log("🔄 SETUP: PIN lock was applied - skipping other tab logic");
+    }
+    // CRITICAL FIX: Check for stored active tab next - this has high priority
+    else {
+      const storedActiveTab = localStorage.getItem("doge_active_auth_tab");
+      if (storedActiveTab && (storedActiveTab === "password" || storedActiveTab === "pin")) {
+        console.log(`🔄 SETUP: Using stored active tab ${storedActiveTab} to prevent unwanted tab switches`);
+        setActiveTab(storedActiveTab);
+      } 
+      // For two-factor authentication, determine proper tab based on which factor is verified
+      else if (testAuthType === "two_factor") {
+        // Read verification state directly from localStorage
+        const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
+        const pinVerified = localStorage.getItem("doge_pin_verified") === "true";
+        
+        if (passwordVerified && !pinVerified) {
+          console.log("🔄 SMART TAB: Password verified but PIN not - showing PIN tab");
+          setActiveTab("pin");
+          localStorage.setItem("doge_active_auth_tab", "pin");
+          // Add PIN locking for this case
+          localStorage.setItem("doge_force_pin_tab", "true");
+          localStorage.setItem("doge_prevent_password_tab_switch", "true");
+        } else if (!passwordVerified && pinVerified) {
+          console.log("🔄 SMART TAB: PIN verified but Password not - showing Password tab");
+          setActiveTab("password");
+          localStorage.setItem("doge_active_auth_tab", "password");
+        } else if (!passwordVerified && !pinVerified) {
+          // If neither is verified, ensure we start with password tab for 2FA
+          console.log("🔄 SMART TAB: Neither factor verified - starting with Password tab");
+          setActiveTab("password");
+          localStorage.setItem("doge_active_auth_tab", "password");
+        }
       }
     }
     
@@ -1556,11 +1602,30 @@ export function PasswordProtectionScreen({
     const isPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
     const isPinCurrentlyVerified = localStorage.getItem("doge_pin_verified") === "true";
     
+    // CRITICAL BLOCKER: Once we've entered the password, NEVER switch back to the password tab
+    // regardless of the verification state
+    if (activeTab === "pin" && newTab === "password") {
+      console.log("🔒 PIN-LOCK CRITICAL FIX: Preventing ANY switch back to password tab once on PIN tab");
+      
+      // Force PIN tab to stay active with multiple redundant mechanisms
+      localStorage.setItem("doge_force_pin_tab", "true");
+      localStorage.setItem("doge_active_auth_tab", "pin");
+      localStorage.setItem("doge_prevent_password_tab_switch", "true");
+      
+      // Set this flag to ensure the tab stays consistent between renders
+      setTimeout(() => {
+        localStorage.setItem("doge_force_pin_tab", "true");
+        setActiveTab("pin"); // Force state update to pin tab
+      }, 50); // Small delay to ensure it persists
+      
+      return; // Block the tab change completely
+    }
+    
     // CRITICAL FIX for two-factor auth: If password has been verified and entered,
     // force the PIN tab to stay active and prevent accidentally switching back
     if (isCurrentTwoFactorTest && isPasswordCurrentlyVerified && isPasswordManuallyEntered && 
-        activeTab === "pin" && newTab === "password") {
-      console.log("🔒 CRITICAL FIX: Preventing switch back to password tab - keeping PIN tab active");
+        newTab === "password") {
+      console.log("🔒 CRITICAL FIX: Preventing any switch to password tab after password verified");
       
       // Force PIN tab to stay active
       localStorage.setItem("doge_force_pin_tab", "true");
@@ -1569,6 +1634,7 @@ export function PasswordProtectionScreen({
       // Set this flag to ensure the tab stays consistent between renders
       setTimeout(() => {
         localStorage.setItem("doge_force_pin_tab", "true");
+        setActiveTab("pin"); // Force state update to pin tab
       }, 50); // Small delay to ensure it persists
       
       return; // Block the tab change
@@ -1812,7 +1878,18 @@ export function PasswordProtectionScreen({
           </div>
           <Tabs 
             value={activeTab} 
-            onValueChange={(value) => handleTabChange(value as "password" | "pin" | "both")} 
+            onValueChange={(value) => {
+              // CRITICAL PIN LOCK: If PIN tab is active and someone tries to switch to password
+              // block the change completely before it even reaches the normal handler
+              if (activeTab === "pin" && value === "password" && 
+                  localStorage.getItem("doge_prevent_password_tab_switch") === "true") {
+                console.log("🔒 HARD BLOCK: Preventing tab change from PIN tab back to password");
+                return; // Do nothing - leave the tab unchanged
+              }
+              
+              // Normal handler if no PIN lock detected
+              handleTabChange(value as "password" | "pin" | "both");
+            }} 
             className="w-full" 
             defaultValue={activeTab} /* Use activeTab to ensure consistency with state */
           >
@@ -1950,6 +2027,11 @@ export function PasswordProtectionScreen({
               <TabsContent 
                 value="pin" 
                 className={`space-y-4 transition-all duration-200 transform ease-in-out ${isTransitioning ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}`}
+                /* Critical Fix: Force PIN tab to appear more quickly to prevent password tab flashing */
+                style={{ 
+                  transitionDuration: '50ms',
+                  animationDuration: '50ms'
+                }}
               >
                 <form onSubmit={handlePinSubmit} className="space-y-4">
                   <div className="space-y-2">
