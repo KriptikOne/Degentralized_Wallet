@@ -19,11 +19,6 @@ function resetPINState() {
   localStorage.removeItem("doge_pin_verified");
   localStorage.removeItem("doge_pin_manually_entered");
   localStorage.removeItem("doge_last_pin_entry");
-  localStorage.removeItem("doge_auth_completion_pending"); // Clear any pending auth states
-  
-  // Set these explicitly to false instead of removing them
-  localStorage.setItem("doge_security_unlocked", "false");
-  localStorage.setItem("doge_logged_in", "false");
   
   // Flag recent logout for special handling
   localStorage.setItem("doge_recent_logout", "true");
@@ -64,59 +59,30 @@ function setupPINVerificationListener() {
         for (let i = 0; i < mutation.addedNodes.length; i++) {
           const node = mutation.addedNodes[i];
           if (node.nodeType === Node.ELEMENT_NODE) {
-            // Look for verification success indicators
             const successMsg = node.querySelector('.success-message') || 
                               node.querySelector('[data-test="pin-success"]') ||
-                              node.querySelector('[data-test="auth-success"]') ||
-                              node.textContent?.includes('Test Authenticated') ||
-                              node.textContent?.includes('PIN verified');
+                              node.querySelector('[data-test="auth-success"]');
             
-            // Also check the node's text content directly
-            const hasSuccessText = node.textContent && (
-              node.textContent.includes('Test Authenticated') ||
-              node.textContent.includes('PIN verified') ||
-              node.textContent.includes('unlocked with test PIN') ||
-              node.textContent.includes('4269') && node.textContent.includes('test mode')
-            );
-            
-            if (successMsg || hasSuccessText) {
+            if (successMsg) {
               console.log("✅ PIN verification success detected! Completing login...");
               
               // Ensure all required flags are set for successful login
               localStorage.setItem("doge_pin_verified", "true");
-              localStorage.setItem("doge_password_verified", "true"); // Also mark password as verified
               localStorage.setItem("doge_security_unlocked", "true");
               localStorage.setItem("doge_logged_in", "true");
               localStorage.removeItem("doge_recent_logout");
-              localStorage.removeItem("doge_next_pin_is_manual");
               
-              // Set up staggered approach to ensure login completion
-              // First immediate action
-              completeLogin();
-              
-              // Second attempt after a short delay
+              // Force a page reload or redirect to complete login
               setTimeout(() => {
-                // Check if we're still on an auth screen
-                if (document.querySelector('.pin-input') || 
-                    document.querySelector('[data-auth-type="pin"]') ||
-                    document.querySelector('.auth-screen')) {
-                  console.log("⚠️ Still on auth screen after first attempt, trying again");
-                  completeLogin();
-                }
-              }, 500);
-              
-              // Final fallback attempt
-              setTimeout(() => {
+                console.log("🔄 Forcing navigation to complete login");
+                // Check current path and redirect appropriately
                 const currentPath = window.location.pathname;
-                const stillInAuthFlow = currentPath.includes('/auth') || 
-                                      currentPath.includes('/login') ||
-                                      document.querySelector('.auth-screen') !== null;
-                
-                if (stillInAuthFlow) {
-                  console.log("🚨 Still in auth flow after multiple attempts, forcing direct navigation");
+                if (currentPath.includes('/auth') || currentPath.includes('/login')) {
                   window.location.href = '/';
+                } else {
+                  window.location.reload();
                 }
-              }, 1500);
+              }, 1000);
             }
           }
         }
@@ -127,24 +93,6 @@ function setupPINVerificationListener() {
   // Start observing the document body for PIN verification success indicators
   observer.observe(document.body, { childList: true, subtree: true });
   console.log("👀 PIN verification success listener installed");
-  
-  // Also check for the verification state periodically
-  // This helps catch cases where DOM mutations might not trigger
-  setInterval(() => {
-    // Check if we're on a PIN screen
-    const onPINScreen = document.querySelector('.pin-input') || 
-                      document.querySelector('[data-test="pin-input"]') ||
-                      document.querySelector('[data-auth-type="pin"]');
-    
-    // Check if we have verified flags but are still on PIN screen
-    const isPINVerified = localStorage.getItem("doge_pin_verified") === "true";
-    const isSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
-    
-    if (onPINScreen && isPINVerified && isSecurityUnlocked) {
-      console.log("⚠️ Detected verified flags while still on PIN screen, forcing completion");
-      completeLogin();
-    }
-  }, 2000);
 }
 
 /**
@@ -204,42 +152,15 @@ function setupPINComponentObserver() {
                       const testMode = localStorage.getItem("doge_test_mode") === "true";
                       if (testMode && pinValue === "4269") {
                         console.log("🧪 Test PIN detected - forcing verification");
-                        
-                        // First, set all required flags immediately
-                        localStorage.setItem("doge_pin_verified", "true");
-                        localStorage.setItem("doge_security_unlocked", "true");
-                        localStorage.setItem("doge_logged_in", "true");
-                        localStorage.removeItem("doge_recent_logout");
-                        
-                        // Then set a more aggressive redirect
                         setTimeout(() => {
-                          // Check if we're still on the PIN screen (authentication didn't complete)
-                          const pinScreenPresent = document.querySelector('.pin-input') ||
-                                                 document.querySelector('[data-test="pin-input"]') ||
-                                                 document.querySelector('[data-auth-type="pin"]');
+                          localStorage.setItem("doge_pin_verified", "true");
+                          localStorage.setItem("doge_security_unlocked", "true");
+                          localStorage.setItem("doge_logged_in", "true");
+                          localStorage.removeItem("doge_recent_logout");
                           
-                          if (pinScreenPresent) {
-                            console.log("⚠️ Still on PIN screen after verification, forcing hard redirect");
-                            // Force a direct navigation to home instead of reload
-                            window.location.href = '/';
-                          } else {
-                            console.log("✅ PIN screen already dismissed, no additional redirect needed");
-                          }
-                        }, 300);
-                        
-                        // Set a backup forceful redirect as last resort
-                        setTimeout(() => {
-                          console.log("🔄 Final verification check - ensuring login completed");
-                          // Check if we're still in an authentication flow
-                          const inAuthFlow = window.location.pathname.includes('/auth') || 
-                                           window.location.pathname.includes('/login') ||
-                                           document.querySelector('.auth-screen') !== null;
-                          
-                          if (inAuthFlow) {
-                            console.log("⚠️ Still in auth flow after verification, forcing navigation to home");
-                            window.location.href = '/';
-                          }
-                        }, 2000);
+                          // Force reload to complete login
+                          window.location.reload();
+                        }, 1500);
                       }
                     }
                   });
@@ -312,34 +233,13 @@ function completeLogin() {
   
   // Set all required authentication flags
   localStorage.setItem("doge_pin_verified", "true");
-  localStorage.setItem("doge_password_verified", "true"); // Ensure password is also marked as verified
   localStorage.setItem("doge_security_unlocked", "true");
   localStorage.setItem("doge_logged_in", "true");
-  
-  // Clear any flags that might interfere with login completion
   localStorage.removeItem("doge_recent_logout");
   localStorage.removeItem("doge_next_pin_is_manual");
-  localStorage.removeItem("doge_auth_completion_pending");
-  localStorage.removeItem("doge_force_pin_tab");
-  localStorage.removeItem("doge_force_password_tab");
   
-  console.log("✅ Authentication flags set for successful login");
-  
-  // Use a more aggressive approach to complete login
-  setTimeout(() => {
-    // Check if we're still in an authentication flow
-    const inAuthFlow = window.location.pathname.includes('/auth') || 
-                     window.location.pathname.includes('/login') ||
-                     document.querySelector('.auth-screen') !== null;
-    
-    if (inAuthFlow) {
-      console.log("⚠️ Still in auth flow, forcing direct navigation to home");
-      window.location.href = '/';
-    } else {
-      console.log("🔄 Not in auth flow, reloading page to refresh app state");
-      window.location.reload();
-    }
-  }, 100);
+  // Redirect to home or reload
+  window.location.reload();
 }
 
 /**
