@@ -1682,14 +1682,60 @@ export function PasswordProtectionScreen({
           console.log("👊 PIN AUTH FIX: Completed PIN authentication after logout");
         }
         
-        // Call onUnlock with debug logging
+        // CRITICAL FIX: Use an immediate async approach to ensure redirect happens
         console.log("DEBUG: About to call onUnlock in handlePinSubmit for valid PIN");
-        try {
-          onUnlock();
-          console.log("DEBUG: onUnlock completed in handlePinSubmit");
-        } catch (error) {
-          console.error("ERROR in onUnlock (handlePinSubmit):", error);
-        }
+        
+        // Trigger a reload of the app state by dispatching a storage event
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: "doge_logged_in",
+            newValue: "true",
+          })
+        );
+        
+        // Create a small delay to ensure state is fully updated before navigation
+        setTimeout(() => {
+          try {
+            // Call onUnlock to trigger navigation
+            onUnlock();
+            console.log("DEBUG: onUnlock completed in handlePinSubmit");
+            
+            // Force additional onUnlock calls to ensure navigation happens
+            setTimeout(() => {
+              try {
+                console.log("DEBUG: Backup onUnlock call to ensure redirect");
+                onUnlock(); 
+                
+                // Last resort - if we're still on this screen after 500ms, force reload
+                setTimeout(() => {
+                  if (document.getElementById("unlock-pin") || document.getElementById("unlock-pin-both")) {
+                    console.log("EMERGENCY: Still on PIN screen after authentication - forcing redirect to wallet");
+                    
+                    // Add redirect flag to localStorage
+                    localStorage.setItem("doge_force_redirect_to_wallet", "true");
+                    localStorage.setItem("doge_redirect_timestamp", Date.now().toString());
+                    
+                    // Try direct navigation first - works better in some cases
+                    try {
+                      window.location.href = "/wallet";
+                      console.log("Direct redirect to /wallet triggered");
+                    } catch (err) {
+                      console.error("Failed to redirect directly to /wallet:", err);
+                      // Fallback: reload the page which will show the wallet due to login state
+                      window.location.reload();
+                    }
+                  }
+                }, 500);
+              } catch (error) {
+                console.error("ERROR in backup onUnlock:", error);
+              }
+            }, 300);
+          } catch (error) {
+            console.error("ERROR in onUnlock (handlePinSubmit):", error);
+            // If onUnlock fails, force reload as fallback
+            window.location.reload();
+          }
+        }, 100);
       } else {
         // If password is also required, switch to password tab
         setActiveTab("password");

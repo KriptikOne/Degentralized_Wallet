@@ -115,6 +115,47 @@ function App() {
     }
   }, []);
   
+  // Check for emergency navigation or PIN authentication redirect flags
+  useEffect(() => {
+    try {
+      // Check for any emergency navigation flags
+      const emergencyNavRequired = localStorage.getItem("doge_emergency_nav_required") === "true";
+      const forceRedirectToWallet = localStorage.getItem("doge_force_redirect_to_wallet") === "true";
+      
+      if (emergencyNavRequired || forceRedirectToWallet) {
+        console.log("🚨 Emergency navigation or forced redirect to wallet triggered");
+        
+        // Clear all flags
+        localStorage.removeItem("doge_emergency_nav_required");
+        localStorage.removeItem("doge_force_redirect_to_wallet");
+        
+        // Set core auth flags to ensure we're properly authenticated
+        localStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_logged_in", "true");
+        localStorage.removeItem("doge_requires_auth");
+        setIsLoggedIn(true);
+        setIsAuthenticated(true);
+        setRequiresAuth(false);
+        
+        // Force navigation to wallet
+        setTimeout(() => {
+          navigate("/wallet");
+          console.log("🚨 Redirected to wallet page");
+          
+          // Dispatch storage event to notify all components
+          window.dispatchEvent(
+            new StorageEvent("storage", {
+              key: "doge_logged_in",
+              newValue: "true",
+            })
+          );
+        }, 100);
+      }
+    } catch (error) {
+      console.error("Error checking emergency navigation flags:", error);
+    }
+  }, []);
+  
   // Then check if authentication is required based on security settings
   useEffect(() => {
     if (!isLoggedIn) {
