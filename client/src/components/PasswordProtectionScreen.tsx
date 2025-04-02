@@ -1714,52 +1714,66 @@ export function PasswordProtectionScreen({
         if (localStorage.getItem("doge_test_auth_type") === "pin" || localStorage.getItem("doge_fresh_logout") === "true") {
           console.log("🔄 ENHANCED PIN AUTH: Detected PIN-only auth after logout - applying comprehensive fixes");
           
-          // Clear all post-logout flags that could interfere with authentication
-          const postLogoutFlags = [
-            "doge_post_logout_auth",
-            "doge_fresh_login_after_logout",
-            "doge_fresh_logout",
-            "doge_post_logout_pin_auth"
-          ];
-          
-          postLogoutFlags.forEach(flag => {
-            localStorage.removeItem(flag);
-            sessionStorage.removeItem(flag);
-          });
-          
-          // Force PIN authorization type with redundancy
-          localStorage.setItem("doge_test_auth_type", "pin");
-          sessionStorage.setItem("doge_test_auth_type", "pin");
-          
-          // Ensure we're properly in test mode
-          localStorage.setItem("doge_test_mode", "true");
-          sessionStorage.setItem("doge_test_mode", "true");
-          
-          // Set all required security flags with redundancy (local + session storage)
-          const authFlags = [
-            "doge_security_unlocked",
-            "doge_logged_in",
-            "doge_pin_verified",
-            "doge_password_verified", // For PIN-only auth, password is considered verified
-            "doge_pin_manually_entered"
-          ];
-          
-          authFlags.forEach(flag => {
-            localStorage.setItem(flag, "true");
-            sessionStorage.setItem(flag, "true");
-          });
-          
-          // Force login state
-          window.dispatchEvent(
-            new StorageEvent("storage", {
-              key: "doge_logged_in",
-              newValue: "true",
-            })
-          );
-          
-          // Set emergency navigation flag with timestamp
-          localStorage.setItem("doge_force_redirect_to_wallet", "true");
-          localStorage.setItem("doge_redirect_timestamp", Date.now().toString());
+          // Import and apply the dedicated PIN auth fix (use dynamic import to avoid circular dependencies)
+          try {
+            import('../fix-pin-auth').then(module => {
+              module.fixPinAuth();
+              console.log("✅ Applied dedicated PIN auth fix module");
+            }).catch(err => {
+              console.error("Failed to load fix-pin-auth, falling back to inline fix:", err);
+              
+              // Fallback: perform fix directly here if module import fails
+              // Clear all post-logout flags that could interfere with authentication
+              const postLogoutFlags = [
+                "doge_post_logout_auth",
+                "doge_fresh_login_after_logout",
+                "doge_fresh_logout",
+                "doge_post_logout_pin_auth",
+                "doge_requires_auth"
+              ];
+              
+              postLogoutFlags.forEach(flag => {
+                localStorage.removeItem(flag);
+                sessionStorage.removeItem(flag);
+              });
+              
+              // Force PIN authorization type with redundancy
+              localStorage.setItem("doge_test_auth_type", "pin");
+              sessionStorage.setItem("doge_test_auth_type", "pin");
+              
+              // Ensure we're properly in test mode
+              localStorage.setItem("doge_test_mode", "true");
+              sessionStorage.setItem("doge_test_mode", "true");
+              
+              // Set all required security flags with redundancy (local + session storage)
+              const authFlags = [
+                "doge_security_unlocked",
+                "doge_logged_in",
+                "doge_pin_verified",
+                "doge_password_verified", // For PIN-only auth, password is considered verified
+                "doge_pin_manually_entered"
+              ];
+              
+              authFlags.forEach(flag => {
+                localStorage.setItem(flag, "true");
+                sessionStorage.setItem(flag, "true");
+              });
+              
+              // Force login state
+              window.dispatchEvent(
+                new StorageEvent("storage", {
+                  key: "doge_logged_in",
+                  newValue: "true",
+                })
+              );
+              
+              // Set emergency navigation flag with timestamp
+              localStorage.setItem("doge_force_redirect_to_wallet", "true");
+              localStorage.setItem("doge_redirect_timestamp", Date.now().toString());
+            });
+          } catch (error) {
+            console.error("Error applying PIN auth fix:", error);
+          }
           
           console.log("✅ ENHANCED PIN AUTH: Completed comprehensive PIN authentication fixes after logout");
         }

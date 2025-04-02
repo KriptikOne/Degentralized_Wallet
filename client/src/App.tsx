@@ -15,6 +15,8 @@ import { LoginScreen } from "@/components/LoginScreen";
 import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
 import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
+// Import PIN authentication fix
+import "./fix-pin-auth";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";

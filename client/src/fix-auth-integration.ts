@@ -5,7 +5,10 @@
  * two-factor authentication flows after logout in the main application.
  */
 
-// Function to fix PIN authentication after logout
+// Import our dedicated PIN auth fix (importing the type only to avoid circular dependencies)
+import type { fixPinAuth as FixPinAuthType } from './fix-pin-auth';
+
+// Function to fix PIN authentication after logout - now uses the enhanced fix-pin-auth module
 export function fixPINAuthentication(): boolean {
   console.log("🔧 Fixing PIN authentication flow...");
   
@@ -16,38 +19,60 @@ export function fixPINAuthentication(): boolean {
   if (isTestMode && testAuthType === "pin") {
     console.log("🔍 PIN authentication test detected");
     
-    // Clear any existing authentication state
-    localStorage.removeItem("doge_password_verified");
-    localStorage.removeItem("doge_pin_verified");
-    localStorage.removeItem("doge_security_unlocked");
-    
-    // Make sure PIN protection is enabled
-    localStorage.setItem("doge_pin_protection_enabled", "true");
-    localStorage.setItem("doge_password_protection_enabled", "false");
-    
-    // Force active auth tab to PIN
-    localStorage.setItem("doge_active_auth_tab", "pin");
-    
-    // Setup proper security settings for PIN-only mode
-    const securitySettings = {
-      passwordProtection: false,
-      pinProtection: true,
-      pin: "4269", // Test PIN
-      requireOnStartup: true,
-      autoLock: true,
-      inactivityTimeout: 15
-    };
-    
-    localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
-    
-    // Since we're using PIN only, set password as verified
-    localStorage.setItem("doge_password_verified", "true");
-    
-    console.log("✅ PIN authentication flow fixed");
-    return true;
+    // Use the enhanced PIN auth fix module if available
+    try {
+      // We can't use a direct import here (circular dependency risk), so use dynamic import
+      import('./fix-pin-auth').then(module => {
+        module.fixPinAuth();
+        console.log("✅ Using enhanced PIN auth fix module");
+      }).catch(err => {
+        console.error("Failed to load fix-pin-auth module, falling back to basic fix:", err);
+        applyBasicPinFix();
+      });
+      
+      return true;
+    } catch (error) {
+      console.error("Error applying enhanced PIN auth fix:", error);
+      // Fall back to basic fix
+      return applyBasicPinFix();
+    }
   }
   
   return false;
+}
+
+// Basic PIN authentication fix (used as fallback if enhanced module fails)
+function applyBasicPinFix(): boolean {
+  console.log("🔧 Applying basic PIN authentication flow fix...");
+  
+  // Clear any existing authentication state
+  localStorage.removeItem("doge_pin_verified");
+  localStorage.removeItem("doge_security_unlocked");
+  
+  // Make sure PIN protection is enabled
+  localStorage.setItem("doge_pin_protection_enabled", "true");
+  localStorage.setItem("doge_password_protection_enabled", "false");
+  
+  // Force active auth tab to PIN
+  localStorage.setItem("doge_active_auth_tab", "pin");
+  
+  // Setup proper security settings for PIN-only mode
+  const securitySettings = {
+    passwordProtection: false,
+    pinProtection: true,
+    pin: "4269", // Test PIN
+    requireOnStartup: true,
+    autoLock: true,
+    inactivityTimeout: 15
+  };
+  
+  localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+  
+  // Since we're using PIN only, set password as verified
+  localStorage.setItem("doge_password_verified", "true");
+  
+  console.log("✅ Basic PIN authentication flow fix applied");
+  return true;
 }
 
 // Function to fix two-factor authentication after logout
