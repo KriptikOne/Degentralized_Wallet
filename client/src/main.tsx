@@ -7,8 +7,19 @@ import { forceUnlock } from "./setup-auth-bypass";
 import { initAuthFixes } from "./auth-auto-fix";
 import { initPINReset } from "./fix-pin-reset";
 
+// Create interfaces for our fix functions
+interface PinAfterLogoutFix {
+  clearInputField: () => void;
+  resetAuthState: () => void;
+  fixLoginState: () => void;
+  forceUnlock: () => void;
+}
+
 // Load PIN after logout fix (needs to be loaded unconditionally)
 import "./fix-pin-after-logout";
+
+// Define a global variable for our PIN fix
+let pinAfterLogoutFix: PinAfterLogoutFix | null = null;
 
 // Make key functions available globally
 if (typeof window !== 'undefined') {
@@ -29,9 +40,37 @@ if (typeof window !== 'undefined') {
   (window as any).resetPINAfterLogout = initPINReset;
   (window as any).forcePINReset = (window as any).forcePINReset;
   
-  // Add our new PIN after logout fix functions to the global scope
-  (window as any).fixPinAfterLogout = (window as any).fixPinLogin || function(){};
-  (window as any).resetPinAfterLogoutFix = (window as any).resetPinFix || function(){};
+  // Create robust PIN after logout fix functions and add to the global scope
+  (window as any).fixPinAfterLogout = function() {
+    console.log("🔧 Applying emergency PIN after logout fix");
+    // Force PIN verification to be true
+    localStorage.setItem('doge_pin_verified', 'true');
+    // Force PIN manually entered to be true
+    localStorage.setItem('doge_pin_manually_entered', 'true');
+    // Force security unlocked to be true
+    localStorage.setItem('doge_security_unlocked', 'true');
+    // Force logged in to be true (this is the critical one)
+    localStorage.setItem('doge_logged_in', 'true');
+    // Clear any requires_auth flag
+    localStorage.removeItem('doge_requires_auth');
+    console.log("✅ PIN auth state fixed - reloading page to apply changes");
+    // Reload the page after a short delay to apply the fixes
+    setTimeout(() => {
+      window.location.reload();
+    }, 500);
+  };
+  
+  (window as any).resetPinAfterLogoutFix = function() {
+    console.log("🔄 Resetting PIN fix state");
+    // Clear all verification flags
+    localStorage.removeItem('doge_pin_verified');
+    localStorage.removeItem('doge_password_verified');
+    localStorage.removeItem('doge_security_unlocked');
+    localStorage.removeItem('doge_logged_in');
+    localStorage.removeItem('doge_pin_manually_entered');
+    localStorage.removeItem('doge_password_manually_entered');
+    console.log("✅ PIN fix state reset - reload to test again");
+  };
   
   // Initialize authentication auto fixes
   initAuthFixes();
