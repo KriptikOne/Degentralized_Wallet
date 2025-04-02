@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
-import { secureStorage } from './secure-storage';
+import { secureStorage, type SecureWallet } from './secure-storage';
 import { TransactionNotification, NotificationStatus, NotificationType } from './notifications-context';
+import { type Wallet } from '@shared/schema';
 
 // Timer for checking transactions
 let transactionCheckInterval: number | null = null;
@@ -66,19 +67,24 @@ export async function checkForPendingTransactions(
 /**
  * Generate a random notification based on type for demo mode
  */
-function generateRandomNotification(): Omit<TransactionNotification, 'seen'> {
+function generateRandomNotification(specificType?: NotificationType): Omit<TransactionNotification, 'seen'> {
   // Define all notification types
   const notificationTypes: NotificationType[] = [
     'transaction', 'invoice', 'payment-request', 'tip', 'store-payment', 'system'
   ];
   
-  // Select random type - make all types equally common for demo purposes
-  // This gives a better demonstration of all notification types
+  // Use specific type if provided, otherwise random
   let type: NotificationType;
   
-  // In demo mode, we want to make all notification types appear
-  // This ensures users can see all the different notification styles
-  type = notificationTypes[Math.floor(Math.random() * notificationTypes.length)];
+  if (specificType && notificationTypes.includes(specificType)) {
+    type = specificType;
+    console.log(`Generating notification with specific type: ${specificType}`);
+  } else {
+    // In demo mode, we want to make all notification types appear
+    // This ensures users can see all the different notification styles
+    type = notificationTypes[Math.floor(Math.random() * notificationTypes.length)];
+    console.log(`Generating notification with random type: ${type}`);
+  }
 
   // Generate random TXID
   const txid = 'tx_' + Math.random().toString(36).substring(2, 15);
@@ -155,7 +161,8 @@ function generateRandomNotification(): Omit<TransactionNotification, 'seen'> {
 }
 
 function simulateTransactionConfirmation(
-  addNotification: (notification: Omit<TransactionNotification, 'seen'>) => void
+  addNotification: (notification: Omit<TransactionNotification, 'seen'>) => void,
+  specificType?: NotificationType
 ): void {
   // Check operational mode
   const isTestMode = localStorage.getItem('doge_test_mode') === 'true';
@@ -169,13 +176,32 @@ function simulateTransactionConfirmation(
   
   // Get current wallet
   const currentWalletId = secureStorage.getCurrentWallet();
-  if (!currentWalletId) return;
+  if (!currentWalletId) {
+    console.log("No current wallet found, creating a dummy one for demo mode");
+    // In demo mode, we'll create a dummy wallet if one doesn't exist
+    if (isDemoMode) {
+      const dummyWallet = {
+        id: 1,
+        name: "Demo Wallet",
+        address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
+        balance: 14250.75,
+        createdAt: new Date().toISOString(),
+        isDemo: true,
+        encryptedKey: "encrypted-demo-key", // Add this for SecureWallet compatibility
+        privateKey: "dummy-private-key-for-demo-not-real", // Use a string for SecureWallet compatibility
+        seedPhrase: "wow such dogecoin very wallet much secure", // Demo seed phrase
+        encryptedSeedPhrase: "encrypted-demo-phrase" // Encrypted version for SecureWallet
+      };
+      
+      secureStorage.saveWallets([dummyWallet]);
+      secureStorage.setCurrentWallet(1);
+    } else {
+      return;
+    }
+  }
   
-  // Always generate a notification in this function
-  // We control frequency with the interval and probability in startTransactionMonitoring
-  
-  // Generate a random notification
-  const notification = generateRandomNotification();
+  // Generate a notification, using specific type if requested
+  const notification = generateRandomNotification(specificType);
   
   // For transactions, store in pending transactions for later "confirmation"
   if (notification.type === 'transaction') {
@@ -183,6 +209,8 @@ function simulateTransactionConfirmation(
     pendingTxs.push(notification.txid);
     localStorage.setItem('pendingTransactions', JSON.stringify(pendingTxs));
   }
+  
+  console.log(`Adding ${notification.type} notification to the system`);
   
   // Add notification
   addNotification(notification);
@@ -241,20 +269,39 @@ export function startTransactionMonitoring(
   
   // For demo mode, create notifications with specified timing
   if (isDemoMode) {
+    console.log("Setting up demo mode notification cycle");
+
+    // Define all notification types to cycle through
+    const allNotificationTypes: NotificationType[] = [
+      'transaction', 'invoice', 'payment-request', 'tip', 'store-payment', 'system'
+    ];
+    
+    // Create a counter to track which type we're showing
+    let notificationTypeIndex = 0;
+    
+    // Initialize our tracking set
+    const sentNotificationTypes = new Set<NotificationType>();
+    
     // Generate the first notification after a 15-second delay to demonstrate functionality
     setTimeout(() => {
       console.log("Generating initial demo notification (15-second delay)");
-      simulateTransactionConfirmation(addNotification);
       
-      // Store notifications we've sent to avoid repeating them
-      const sentNotificationTypes = new Set<NotificationType>();
-      sentNotificationTypes.add(generateRandomNotification().type);
+      // Get the first notification type
+      const firstType = allNotificationTypes[notificationTypeIndex];
+      notificationTypeIndex = (notificationTypeIndex + 1) % allNotificationTypes.length;
+      
+      // Add to sent list
+      sentNotificationTypes.add(firstType);
+      
+      // Create the notification with the specific type
+      simulateTransactionConfirmation(addNotification, firstType);
+      console.log(`Demo mode - notification types shown: ${sentNotificationTypes.size}/6 (${firstType})`);
       
       // Set up a dedicated interval specifically for demo mode to ensure consistent notifications
       // Show one notification every 45 seconds
       const notificationInterval = window.setInterval(() => {
         // If we've cycled through all notification types, don't send more
-        if (sentNotificationTypes.size >= 6) {
+        if (sentNotificationTypes.size >= allNotificationTypes.length) {
           console.log("Demo mode - all notification types have been shown, stopping demo notifications");
           if (demoNotificationInterval) {
             window.clearInterval(demoNotificationInterval);
@@ -265,22 +312,17 @@ export function startTransactionMonitoring(
         
         console.log("Demo mode - generating scheduled notification (45-second interval)");
         
-        // Generate a new notification and ensure we cycle through all types
-        let notification = generateRandomNotification();
+        // Get the next type in the sequence
+        const nextType = allNotificationTypes[notificationTypeIndex];
+        notificationTypeIndex = (notificationTypeIndex + 1) % allNotificationTypes.length;
         
-        // If we've already shown this type, keep generating until we get a new one
-        // This ensures we cycle through all types
-        while (sentNotificationTypes.has(notification.type) && sentNotificationTypes.size < 6) {
-          notification = generateRandomNotification();
-        }
+        // Add to sent list
+        sentNotificationTypes.add(nextType);
         
-        // Add this type to our sent list
-        sentNotificationTypes.add(notification.type);
+        // Create notification of that specific type
+        simulateTransactionConfirmation(addNotification, nextType);
         
-        // Add the notification
-        addNotification(notification);
-        
-        console.log(`Demo mode - notification types shown: ${sentNotificationTypes.size}/6`);
+        console.log(`Demo mode - notification types shown: ${sentNotificationTypes.size}/6 (${nextType})`);
       }, 45000);
       
       // Store this interval so it can be cleaned up
