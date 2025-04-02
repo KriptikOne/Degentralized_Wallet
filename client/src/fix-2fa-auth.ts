@@ -146,15 +146,20 @@ export function fix2FA() {
   });
   
   // ENHANCEMENT: If we have password or PIN entries but verification flags aren't set,
-  // it could indicate a state sync issue during tab switching - fix that first
+  // it could indicate a state sync issue during tab switching - fix only the password verification
+  // CRITICAL FIX: Only auto-verify password, never auto-verify PIN to maintain 2FA security
   if ((testPasswordValue || savedPasswordEntry) && !passwordVerified) {
     console.log("🔄 Found password entry but verification flag is not set - fixing");
     localStorage.setItem("doge_password_verified", "true");
   }
   
-  if ((testPinValue || savedPinEntry) && !pinVerified) {
-    console.log("🔄 Found PIN entry but verification flag is not set - fixing");
+  // Do NOT auto-verify PIN - it must be manually entered by the user for true 2FA
+  // This modification ensures the PIN code is always required to be entered manually
+  if ((testPinValue || savedPinEntry) && !pinVerified && testType !== "two_factor") {
+    console.log("🔄 Found PIN entry but verification flag is not set - fixing (non-two-factor auth only)");
     localStorage.setItem("doge_pin_verified", "true");
+  } else if ((testPinValue || savedPinEntry) && !pinVerified && testType === "two_factor") {
+    console.log("🔒 Two-factor auth detected - NOT auto-verifying PIN, requiring manual entry");
   }
   
   // Re-check verification state after possible fixes above
@@ -171,6 +176,7 @@ export function fix2FA() {
       
       // ENHANCEMENT: More aggressively ensure credentials are duplicated in all storage locations
       // This helps ensure tab switching preserves user input
+      // Only preserve password entry, not PIN for two-factor auth
       if (testPasswordValue) {
         localStorage.setItem("doge_last_password_entry", testPasswordValue);
         localStorage.setItem("doge_test_password_value", testPasswordValue);
@@ -180,13 +186,22 @@ export function fix2FA() {
         localStorage.setItem("doge_test_password_value", savedPasswordEntry);
       }
       
-      if (testPinValue) {
-        localStorage.setItem("doge_last_pin_entry", testPinValue);
-        localStorage.setItem("doge_test_pin_value", testPinValue);
+      // For two-factor auth, CLEAR PIN values to prevent auto-verification
+      if (testType === "two_factor") {
+        console.log("🔒 Two-factor auth - clearing saved PIN entries to prevent auto-verification");
+        localStorage.removeItem("doge_last_pin_entry");
+        localStorage.removeItem("doge_test_pin_value");
       }
-      if (savedPinEntry) {
-        localStorage.setItem("doge_last_pin_entry", savedPinEntry);
-        localStorage.setItem("doge_test_pin_value", savedPinEntry);
+      // For non-two-factor auth, preserve PIN values
+      else {
+        if (testPinValue) {
+          localStorage.setItem("doge_last_pin_entry", testPinValue);
+          localStorage.setItem("doge_test_pin_value", testPinValue);
+        }
+        if (savedPinEntry) {
+          localStorage.setItem("doge_last_pin_entry", savedPinEntry);
+          localStorage.setItem("doge_test_pin_value", savedPinEntry);
+        }
       }
     }
     
@@ -272,10 +287,20 @@ export function fix2FA() {
     else if (!updatedPasswordVerified || !updatedPinVerified) {
       if (securityUnlocked) {
         console.log("⚠️ Security unlocked but verification flags not set - fixing inconsistency");
-        // Either set both verification flags to true, or set security_unlocked to false
-        // We choose to set both verification flags to true because this ensures a smooth UX
+        
+        // CRITICAL: For 2FA, we DO NOT automatically verify both factors
+        // We only verify password automatically, PIN must be manually entered
         localStorage.setItem("doge_password_verified", "true");
-        localStorage.setItem("doge_pin_verified", "true");
+        
+        // Only auto-verify PIN for non-two-factor auth
+        if (testType !== "two_factor") {
+          console.log("🔄 Non-two-factor auth - auto-verifying PIN");
+          localStorage.setItem("doge_pin_verified", "true");
+        } else {
+          console.log("🔒 Two-factor auth - NOT auto-verifying PIN, requiring manual entry");
+          // Reset security_unlocked since PIN verification is missing
+          localStorage.removeItem("doge_security_unlocked");
+        }
       }
     }
     
@@ -402,14 +427,31 @@ export function resetTwoFactorTest() {
   localStorage.removeItem("doge_last_password_entry");
   localStorage.removeItem("doge_last_pin_entry");
   
+  // Clear session storage as well to prevent cross-storage persistence issues
+  sessionStorage.removeItem("doge_password_verified");
+  sessionStorage.removeItem("doge_pin_verified");
+  sessionStorage.removeItem("doge_password_manually_entered");
+  sessionStorage.removeItem("doge_pin_manually_entered");
+  sessionStorage.removeItem("doge_security_unlocked");
+  sessionStorage.removeItem("doge_logged_in");
+  sessionStorage.removeItem("doge_test_password_value");
+  sessionStorage.removeItem("doge_test_pin_value");
+  sessionStorage.removeItem("doge_last_password_entry");
+  sessionStorage.removeItem("doge_last_pin_entry");
+  
   // CRITICAL: Remove the test in progress flag
   localStorage.removeItem("doge_test_in_progress");
+  sessionStorage.removeItem("doge_test_in_progress");
   
   // Clear any ongoing auth flags
   localStorage.removeItem("doge_auth_fixed_timestamp");
   localStorage.removeItem("doge_auth_reason");
   localStorage.removeItem("doge_auth_completion_pending");
   localStorage.removeItem("doge_auth_completion_timestamp");
+  sessionStorage.removeItem("doge_auth_fixed_timestamp");
+  sessionStorage.removeItem("doge_auth_reason");
+  sessionStorage.removeItem("doge_auth_completion_pending");
+  sessionStorage.removeItem("doge_auth_completion_timestamp");
   
   // Ensure we're in test mode
   localStorage.setItem("doge_test_mode", "true");
