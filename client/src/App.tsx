@@ -55,7 +55,7 @@ function Router() {
   
   return (
     <div className="min-h-screen bg-background">
-      <NavHeader setShowGuide={setShowGuide} />
+      <NavHeader />
       <main className="container mx-auto px-4 py-8 dark:bg-black">
         <Suspense fallback={<div className="flex justify-center items-center h-[60vh]"><p>Loading...</p></div>}>
           <Switch>

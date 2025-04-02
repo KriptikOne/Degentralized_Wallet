@@ -1,6 +1,5 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
 import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LogOut, User } from "lucide-react";
 import {
@@ -22,11 +21,6 @@ import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationIcon } from "./NotificationIcon";
 
-// Define the interface for props
-interface NavHeaderProps {
-  setShowGuide?: React.Dispatch<React.SetStateAction<boolean>>;
-}
-
 // Define the security settings type for use throughout the component
 interface SecuritySettings {
   passwordProtection: boolean;
@@ -38,7 +32,7 @@ interface SecuritySettings {
   inactivityTimeout: number;
 }
 
-export default function NavHeader({ setShowGuide }: NavHeaderProps) {
+export default function NavHeader() {
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
@@ -142,9 +136,13 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
               className="flex items-center gap-1 sm:gap-2 text-base sm:text-xl font-bold text-primary p-0 hover:bg-transparent"
               onClick={() => navigate("/")}
             >
-              <SiDogecoin className="h-5 w-5 sm:h-6 sm:w-6" />
-              <span className="hidden sm:inline">Degentralized Wallet</span>
-              <span className="sm:hidden">Degentralized Wallet</span>
+              <img 
+                src="/DogeWallet_icon.png" 
+                alt="DogeWallet Logo" 
+                className="h-5 w-5 sm:h-6 sm:w-6" 
+              />
+              <span className="hidden sm:inline">DogeWallet</span>
+              <span className="sm:hidden">DogeWallet</span>
             </Button>
           </div>
 
@@ -430,19 +428,6 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
             </DropdownMenu>
             
             <NotificationIcon />
-            
-            {/* AI Assistant Button */}
-            {setShowGuide && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 sm:h-9 sm:w-9"
-                onClick={() => setShowGuide(prev => !prev)}
-                title="AI Guide"
-              >
-                <SiDogecoin className="h-4 w-4 sm:h-5 sm:w-5" />
-              </Button>
-            )}
           </div>
         </nav>
       </div>

@@ -239,23 +239,53 @@ export function startTransactionMonitoring(
   
   console.log(`Notification simulation active: ${isDemoMode ? 'Demo' : 'Test'} mode (${checkInterval/1000}s interval)`);
   
-  // For demo mode, create just one immediate notification to show functionality
+  // For demo mode, create notifications with specified timing
   if (isDemoMode) {
-    // Generate a single notification after a 9-second delay to demonstrate functionality
+    // Generate the first notification after a 15-second delay to demonstrate functionality
     setTimeout(() => {
-      console.log("Generating initial demo notification (9-second delay)");
+      console.log("Generating initial demo notification (15-second delay)");
       simulateTransactionConfirmation(addNotification);
       
+      // Store notifications we've sent to avoid repeating them
+      const sentNotificationTypes = new Set<NotificationType>();
+      sentNotificationTypes.add(generateRandomNotification().type);
+      
       // Set up a dedicated interval specifically for demo mode to ensure consistent notifications
-      // This ensures notifications appear exactly every 30 seconds without fail
+      // Show one notification every 45 seconds
       const notificationInterval = window.setInterval(() => {
-        console.log("Demo mode - generating scheduled notification (30-second interval)");
-        simulateTransactionConfirmation(addNotification);
-      }, 30000);
+        // If we've cycled through all notification types, don't send more
+        if (sentNotificationTypes.size >= 6) {
+          console.log("Demo mode - all notification types have been shown, stopping demo notifications");
+          if (demoNotificationInterval) {
+            window.clearInterval(demoNotificationInterval);
+            demoNotificationInterval = null;
+          }
+          return;
+        }
+        
+        console.log("Demo mode - generating scheduled notification (45-second interval)");
+        
+        // Generate a new notification and ensure we cycle through all types
+        let notification = generateRandomNotification();
+        
+        // If we've already shown this type, keep generating until we get a new one
+        // This ensures we cycle through all types
+        while (sentNotificationTypes.has(notification.type) && sentNotificationTypes.size < 6) {
+          notification = generateRandomNotification();
+        }
+        
+        // Add this type to our sent list
+        sentNotificationTypes.add(notification.type);
+        
+        // Add the notification
+        addNotification(notification);
+        
+        console.log(`Demo mode - notification types shown: ${sentNotificationTypes.size}/6`);
+      }, 45000);
       
       // Store this interval so it can be cleaned up
       demoNotificationInterval = notificationInterval;
-    }, 9000);
+    }, 15000);
   }
   
   // Set up the interval for checking pending transactions (confirmations)
