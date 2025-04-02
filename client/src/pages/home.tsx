@@ -79,7 +79,7 @@ export default function Home({ setShowGuide }: HomeProps) {
       <div className="flex-1 max-w-md w-full mx-auto px-3 sm:px-4 space-y-6 sm:space-y-8 mb-20 pt-4">
         <div className="text-center space-y-3 sm:space-y-4">
           <div className="relative">
-            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary doge-glow-pulse" />
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary doge-glow-pulse-slow" />
             
             {/* Current Dogecoin Price */}
             <div 

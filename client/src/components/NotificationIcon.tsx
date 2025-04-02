@@ -18,17 +18,17 @@ import { Badge } from '@/components/ui/badge';
 const getNotificationIcon = (type: NotificationType) => {
   switch (type) {
     case 'transaction':
-      return <ArrowDownCircle className="h-4 w-4 mr-2 doge-glow-strong" />;
+      return <ArrowDownCircle className="h-4 w-4 mr-2 doge-glow-red" />;
     case 'invoice':
-      return <ReceiptText className="h-4 w-4 mr-2 doge-glow-strong" />;
+      return <ReceiptText className="h-4 w-4 mr-2 doge-glow-red" />;
     case 'payment-request':
-      return <CreditCard className="h-4 w-4 mr-2 doge-glow-strong" />;
+      return <CreditCard className="h-4 w-4 mr-2 doge-glow-red" />;
     case 'tip':
-      return <DollarSign className="h-4 w-4 mr-2 doge-glow-strong" />;
+      return <DollarSign className="h-4 w-4 mr-2 doge-glow-red" />;
     case 'store-payment':
-      return <Store className="h-4 w-4 mr-2 doge-glow-strong" />;
+      return <Store className="h-4 w-4 mr-2 doge-glow-red" />;
     default:
-      return <Bell className="h-4 w-4 mr-2 doge-glow-strong" />;
+      return <Bell className="h-4 w-4 mr-2 doge-glow-red" />;
   }
 };
 
@@ -100,7 +100,7 @@ export function NotificationIcon() {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" className="relative p-0 h-10 w-10">
-          <Bell className="h-5 w-5 doge-glow-strong" />
+          <Bell className="h-5 w-5 doge-glow-red-pulse" />
           
           {/* Yellow indicator for pending transactions */}
           {pendingCount > 0 && (
@@ -114,7 +114,7 @@ export function NotificationIcon() {
           
           {/* Badge for notification count */}
           {totalCount > 0 && (
-            <Badge variant="destructive" className="absolute -bottom-1 -right-1 h-5 min-w-5 flex items-center justify-center rounded-full p-0 text-[10px] doge-glow-pulse">
+            <Badge variant="destructive" className="absolute -bottom-1 -right-1 h-5 min-w-5 flex items-center justify-center rounded-full p-0 text-[10px] doge-glow-red-pulse">
               {totalCount}
             </Badge>
           )}
@@ -136,7 +136,7 @@ export function NotificationIcon() {
             className="text-xs" 
             onClick={clearNotifications}
           >
-            <Trash2 className="h-3 w-3 mr-1 doge-glow-strong" />
+            <Trash2 className="h-3 w-3 mr-1 doge-glow-red" />
             Clear All
           </Button>
         </div>
