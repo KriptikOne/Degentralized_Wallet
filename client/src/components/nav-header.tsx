@@ -138,11 +138,11 @@ export default function NavHeader() {
             >
               <img 
                 src="/DogeWallet_icon.png" 
-                alt="DogeWallet Logo" 
+                alt="Đecentralized Wallet Logo" 
                 className="h-5 w-5 sm:h-6 sm:w-6" 
               />
-              <span className="hidden sm:inline">DogeWallet</span>
-              <span className="sm:hidden">DogeWallet</span>
+              <span className="hidden sm:inline">Đecentralized Wallet</span>
+              <span className="sm:hidden">Đecentralized Wallet</span>
             </Button>
           </div>
 
