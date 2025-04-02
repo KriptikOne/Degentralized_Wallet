@@ -11,6 +11,7 @@ import { useExchangeRate } from "@/lib/rate-service";
 import { RateDisplayDemo } from "@/components/RateDisplayDemo";
 import { DogeThinking } from "@/components/DogeLoader";
 import { useWallet } from "@/contexts/wallet-context";
+import { useNotifications } from "@/lib/notifications-context";
 
 interface HomeProps {
   setShowGuide: (show: boolean) => void;
@@ -35,6 +36,9 @@ export default function Home({ setShowGuide }: HomeProps) {
   
   // Use our rate service hook instead of manual state
   const { rate: dogePrice, isLoading: isRateLoading, update: updateExchangeRate } = useExchangeRate();
+  
+  // Get notification count for conditional pulsing
+  const { totalCount } = useNotifications();
 
   // Function to refresh wallet data
   const handleRefresh = async () => {
@@ -79,7 +83,7 @@ export default function Home({ setShowGuide }: HomeProps) {
       <div className="flex-1 max-w-md w-full mx-auto px-3 sm:px-4 space-y-6 sm:space-y-8 mb-20 pt-4">
         <div className="text-center space-y-3 sm:space-y-4">
           <div className="relative">
-            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary doge-glow-pulse-slow" />
+            <SiDogecoin className={`h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary ${totalCount > 0 ? 'doge-glow-pulse-slow' : 'doge-glow-strong'}`} />
             
             {/* Current Dogecoin Price */}
             <div 
