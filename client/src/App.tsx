@@ -429,20 +429,45 @@ function App() {
     // Set authentication flags
     localStorage.setItem('doge_security_unlocked', 'true');
     
+    // Also ensure PIN is marked as verified for test mode (if applicable)
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    if (isTestMode && testAuthType === "pin") {
+      localStorage.setItem('doge_pin_verified', 'true');
+      localStorage.setItem('doge_auth_complete', 'true');
+      console.log(`DEBUG: PIN verification flag explicitly set for test mode`);
+    }
+    
     // Update state
     setIsAuthenticated(true);
     
     // Reset activity timer
     localStorage.setItem("doge_last_activity", Date.now().toString());
     
-    // Check if we're in test mode
-    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-    const testAuthType = localStorage.getItem("doge_test_auth_type");
+    // Check if we're in test mode for redirection
     
-    // For all auth tests, redirect to auth-test page
+    // For all auth tests, redirect to auth-test page with enhanced reliability
     if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
       console.log(`DEBUG: Test auth completed for ${testAuthType}, redirecting to auth-test page`);
-      navigate("/auth-test");
+      
+      // Add a flag to prevent redirect loops
+      if (localStorage.getItem("doge_redirect_in_progress") !== "true") {
+        localStorage.setItem("doge_redirect_in_progress", "true");
+        
+        // For PIN authentication, ensure we have a small delay to allow state to update
+        if (testAuthType === "pin") {
+          console.log("DEBUG: Using delayed redirect for PIN authentication");
+          setTimeout(() => {
+            navigate("/auth-test");
+            // Clear redirect flag after navigation
+            setTimeout(() => localStorage.removeItem("doge_redirect_in_progress"), 1000);
+          }, 50);
+        } else {
+          navigate("/auth-test");
+          // Clear redirect flag after navigation
+          setTimeout(() => localStorage.removeItem("doge_redirect_in_progress"), 1000);
+        }
+      }
       return;
     }
     
