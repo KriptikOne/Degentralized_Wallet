@@ -7,6 +7,9 @@ import { forceUnlock } from "./setup-auth-bypass";
 import { initAuthFixes } from "./auth-auto-fix";
 import { initPINReset } from "./fix-pin-reset";
 
+// Load PIN after logout fix (needs to be loaded unconditionally)
+import "./fix-pin-after-logout";
+
 // Make key functions available globally
 if (typeof window !== 'undefined') {
   // Functions from setup-2fa-test.ts
@@ -26,6 +29,10 @@ if (typeof window !== 'undefined') {
   (window as any).resetPINAfterLogout = initPINReset;
   (window as any).forcePINReset = (window as any).forcePINReset;
   
+  // Add our new PIN after logout fix functions to the global scope
+  (window as any).fixPinAfterLogout = (window as any).fixPinLogin || function(){};
+  (window as any).resetPinAfterLogoutFix = (window as any).resetPinFix || function(){};
+  
   // Initialize authentication auto fixes
   initAuthFixes();
   
@@ -42,6 +49,8 @@ if (typeof window !== 'undefined') {
   console.log("- window.restoreSecuritySettings() - Restore default security settings");
   console.log("- window.resetPINAfterLogout() - Fix PIN authentication after logout");
   console.log("- window.forcePINReset() - Force reset PIN component state");
+  console.log("- window.fixPinAfterLogout() - Fix PIN auth when stuck after logout");
+  console.log("- window.resetPinAfterLogoutFix() - Reset the logout PIN fix state");
   console.log("- window.forceUnlock() - Force unlock the wallet (emergency bypass)");
   console.log("- window.emergencyUnlock() - Emergency escape hatch for stuck authentication");
   console.log("- window.superOverride() - Super override to forcibly reset all auth state and redirect home");
