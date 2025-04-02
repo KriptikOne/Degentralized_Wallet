@@ -15,6 +15,7 @@ import { LoginScreen } from "@/components/LoginScreen";
 import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
 import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
+import { initLogoutHandlers, wasRecentlyLoggedOut, clearLogoutFlags, clearPostLogoutFlags } from "./logout-handler";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
@@ -240,6 +241,26 @@ function App() {
       localStorage.setItem("doge_security_unlocked", "true");
     }
   }, [isLoggedIn]);
+  
+  // Initialize logout handlers
+  useEffect(() => {
+    // Set up comprehensive logout handlers
+    const cleanupLogoutHandlers = initLogoutHandlers();
+    
+    // Check if user was recently logged out and clear flags if needed
+    if (wasRecentlyLoggedOut()) {
+      console.log("Detected recent logout, clearing temporary flags");
+      clearLogoutFlags();
+    }
+    
+    // Always check for post-logout flags on app initialization
+    clearPostLogoutFlags();
+    
+    // Clean up on component unmount
+    return () => {
+      cleanupLogoutHandlers();
+    };
+  }, []);
 
   // Initialize rate service and apply custom cursor when the app loads
   useEffect(() => {
