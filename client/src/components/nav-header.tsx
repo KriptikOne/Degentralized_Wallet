@@ -139,7 +139,7 @@ export default function NavHeader() {
               <img 
                 src="/DogeWallet_icon.png" 
                 alt="Đegentralized Logo" 
-                className="h-5 w-5 sm:h-6 sm:w-6 doge-glow-strong" 
+                className="h-5 w-5 sm:h-6 sm:w-6 doge-logo-glow" 
               />
               <span className="hidden sm:inline doge-glow-text-strong">Đegentralized</span>
               <span className="sm:hidden doge-glow-text-strong">Đegentralized</span>
