@@ -144,8 +144,8 @@ export function applyEmergencyTabSwitchingFix(targetTab: string = "pin") {
       
       // Direct DOM manipulation to force PIN tab active
       try {
-        const passwordTabs = document.querySelectorAll('[data-value="password"], [value="password"]');
-        const pinTabs = document.querySelectorAll('[data-value="pin"], [value="pin"]');
+        const passwordTabs = document.querySelectorAll('[data-value="password"], [value="password"], [data-tab-value="password"], [data-tab-button="password"]');
+        const pinTabs = document.querySelectorAll('[data-value="pin"], [value="pin"], [data-tab-value="pin"], [data-tab-button="pin"]');
         
         // Deactivate password tabs
         passwordTabs.forEach(tab => {
@@ -153,6 +153,13 @@ export function applyEmergencyTabSwitchingFix(targetTab: string = "pin") {
             tab.setAttribute("data-state", "inactive");
             tab.setAttribute("aria-selected", "false");
             tab.style.pointerEvents = "none";
+            tab.style.opacity = "0.5";
+            
+            // CRITICAL: Replace with a clone to remove all event listeners that might cause switching
+            const clone = tab.cloneNode(true);
+            if (tab.parentNode) {
+              tab.parentNode.replaceChild(clone, tab);
+            }
           }
         });
         
@@ -162,6 +169,7 @@ export function applyEmergencyTabSwitchingFix(targetTab: string = "pin") {
             tab.setAttribute("data-state", "active"); 
             tab.setAttribute("aria-selected", "true");
             tab.style.pointerEvents = "auto";
+            tab.style.opacity = "1";
           }
         });
         
@@ -172,27 +180,66 @@ export function applyEmergencyTabSwitchingFix(targetTab: string = "pin") {
       
       // Show PIN tab content and hide password tab content
       try {
-        const passwordContent = document.querySelector('[role="tabpanel"][data-value="password"], [role="tabpanel"][value="password"]');
-        const pinContent = document.querySelector('[role="tabpanel"][data-value="pin"], [role="tabpanel"][value="pin"]');
+        const passwordContent = document.querySelector('[role="tabpanel"][data-value="password"], [role="tabpanel"][value="password"], [data-tab-value="password"]');
+        const pinContent = document.querySelector('[role="tabpanel"][data-value="pin"], [role="tabpanel"][value="pin"], [data-tab-value="pin"]');
         
         if (passwordContent instanceof HTMLElement) {
           passwordContent.style.display = "none";
+          passwordContent.style.position = "absolute";
+          passwordContent.style.top = "-9999px";
+          passwordContent.style.left = "-9999px";
+          passwordContent.style.pointerEvents = "none";
+          passwordContent.style.visibility = "hidden";
+          passwordContent.style.opacity = "0";
         }
         
         if (pinContent instanceof HTMLElement) {
           pinContent.style.display = "block";
           pinContent.style.visibility = "visible";
           pinContent.style.opacity = "1";
+          pinContent.style.position = "relative";
+          pinContent.style.top = "auto";
+          pinContent.style.left = "auto";
+          pinContent.style.pointerEvents = "auto";
         }
         
         console.log("🎯 Tab content visibility forced: PIN visible, password hidden");
       } catch (error) {
         console.error("❌ Tab content manipulation failed:", error);
       }
+      
+      // SUPER AGGRESSIVE CLICK INTERCEPTOR: Block any clicks on password tab elements
+      const clickBlocker = (e: MouseEvent) => {
+        const clickedElement = e.target as HTMLElement;
+        if (clickedElement.closest && (
+            clickedElement.closest('[data-value="password"]') || 
+            clickedElement.closest('[value="password"]') ||
+            clickedElement.closest('[data-tab-value="password"]') ||
+            clickedElement.closest('[data-tab-button="password"]')
+        )) {
+          console.log("🛑 BLOCKED: Click on password tab element intercepted");
+          e.stopPropagation();
+          e.preventDefault();
+          return false;
+        }
+      };
+      
+      // Add capture-phase listener to intercept clicks before they bubble
+      document.addEventListener('click', clickBlocker, true);
+      document.addEventListener('mousedown', clickBlocker, true);
+      
+      console.log("🔒 Click interception installed for password tab elements");
     }
   }, 0);
   
-  return true;
+  return {
+    cleanup: () => {
+      console.log("🧹 Cleaning up emergency tab switching fix");
+      document.body.removeAttribute("data-pin-tab-active");
+      localStorage.removeItem("doge_force_pin_tab");
+      localStorage.removeItem("doge_disable_tab_switching");
+    }
+  };
 }
 
 // Initialize the emergency fix on module load

@@ -1351,6 +1351,11 @@ export function PasswordProtectionScreen({
       // CRITICAL: Clear the pending completion flag now that we're handling it
       localStorage.removeItem("doge_auth_completion_pending");
       
+      // IMPORTANT: Clear input fields for security and to reset component state for next login
+      setPassword("");
+      setPin("");
+      console.log("🧹 Cleared input fields after successful authentication");
+      
       // Apply the fix2FA module to ensure state consistency
       try {
         // Import and run the fix module
@@ -1558,6 +1563,11 @@ export function PasswordProtectionScreen({
         
         console.log(`DEBUG: Set all authentication flags for test PIN in ${isTestMode ? 'test' : 'demo'} mode`);
         
+        // Clear input fields for next authentication attempt
+        setPassword("");
+        setPin("");
+        console.log("🧹 Cleared input fields after successful authentication");
+        
         try {
           onUnlock();
           console.log(`DEBUG: onUnlock completed successfully for test PIN credentials`);
@@ -1619,6 +1629,11 @@ export function PasswordProtectionScreen({
         
         // Set the security_unlocked flag for complete authentication
         localStorage.setItem("doge_security_unlocked", "true");
+        
+        // Clear input fields for security and next login
+        setPassword("");
+        setPin("");
+        console.log("🧹 Cleared input fields after successful authentication");
         
         // Call onUnlock with debug logging
         console.log("DEBUG: About to call onUnlock in handlePinSubmit for valid PIN");
