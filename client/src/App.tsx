@@ -12,6 +12,7 @@ import { rateService } from "@/lib/rate-service";
 import { secureStorage } from "@/lib/secure-storage";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import { LoginScreen } from "@/components/LoginScreen";
+import { PINLoginScreen } from "@/components/PINLoginScreen";
 import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
 import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
@@ -841,7 +842,7 @@ function App() {
                     );
                   } 
                   else if (testAuthType === "pin") {
-                    console.log("Auth Debug - Rendering: PIN Protection Screen (PIN Test)");
+                    console.log("Auth Debug - Rendering: PIN-only Login Screen (PIN Test)");
                     
                     // Update security settings in localStorage for PIN test
                     const pinTestSettings = {
@@ -860,11 +861,10 @@ function App() {
                     // Set password as verified since we're testing PIN only
                     localStorage.setItem('doge_password_verified', 'true');
                     
-                    // Use LoginScreen component instead of PasswordProtectionScreen for PIN test
-                    // This matches the behavior of password tests and fixes redirection issues
-                    console.log("⚠️ Using LoginScreen component for PIN test instead of PasswordProtectionScreen");
+                    // Use PINLoginScreen component which is specifically designed for PIN authentication
+                    console.log("⚠️ Using PINLoginScreen component for PIN test");
                     return (
-                      <LoginScreen 
+                      <PINLoginScreen 
                         onLogin={handleUnlock}
                         testMode={true}
                       />
@@ -923,14 +923,13 @@ function App() {
                     
                     console.log(`Standard auth - Password: ${passwordEnabled ? 'ENABLED' : 'disabled'}, PIN: ${pinEnabled ? 'ENABLED' : 'disabled'}, 2FA: ${twoFactorEnabled ? 'ENABLED' : 'disabled'}`);
                     
-                    // For PIN-only authentication, force the PIN tab
+                    // For PIN-only authentication, use our dedicated PINLoginScreen
                     if (!passwordEnabled && pinEnabled) {
-                      console.log("DEBUG: PIN-only authentication detected, showing PIN tab");
+                      console.log("DEBUG: PIN-only authentication detected, using PINLoginScreen");
                       return (
-                        <PasswordProtectionScreen 
-                          onUnlock={handleUnlock}
-                          reason="startup"
-                          initialTab="pin"
+                        <PINLoginScreen 
+                          onLogin={handleUnlock}
+                          testMode={false}
                         />
                       );
                     }
