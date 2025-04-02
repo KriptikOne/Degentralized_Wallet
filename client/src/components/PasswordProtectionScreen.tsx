@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Shield, Eye, EyeOff, Clock, Lock } from "lucide-react";
+// Import emergency tab switching fix
+import { applyEmergencyTabSwitchingFix } from "../emergency-auth-fix";
 
 interface PasswordProtectionScreenProps {
   onUnlock: () => void;
@@ -1088,9 +1090,18 @@ export function PasswordProtectionScreen({
         // CRITICAL FIX: Use same protection mechanism as in test mode to prevent tab switching
         localStorage.setItem("doge_force_pin_tab", "true");
         localStorage.setItem("doge_prevent_password_tab_return", "true");
+        localStorage.setItem("doge_prevent_password_tab_switch", "true");
         localStorage.setItem("doge_tab_switch_timestamp", Date.now().toString());
         
+        // Apply our emergency tab switching fix to prevent any tab flickering
+        applyEmergencyTabSwitchingFix();
+        
         setActiveTab("pin");
+        
+        // Apply the fix again after the tab change for extra protection
+        setTimeout(() => {
+          applyEmergencyTabSwitchingFix();
+        }, 50);
         // Also save in localStorage to ensure tab persistence
         localStorage.setItem("doge_active_auth_tab", "pin");
         
@@ -1612,10 +1623,16 @@ export function PasswordProtectionScreen({
       localStorage.setItem("doge_active_auth_tab", "pin");
       localStorage.setItem("doge_prevent_password_tab_switch", "true");
       
+      // Apply emergency tab switching fix to prevent flickering
+      applyEmergencyTabSwitchingFix();
+      
       // Set this flag to ensure the tab stays consistent between renders
       setTimeout(() => {
         localStorage.setItem("doge_force_pin_tab", "true");
         setActiveTab("pin"); // Force state update to pin tab
+        
+        // Apply emergency fix again after the timeout
+        applyEmergencyTabSwitchingFix();
       }, 50); // Small delay to ensure it persists
       
       return; // Block the tab change completely
@@ -1631,10 +1648,16 @@ export function PasswordProtectionScreen({
       localStorage.setItem("doge_force_pin_tab", "true");
       localStorage.setItem("doge_active_auth_tab", "pin");
       
+      // Apply our emergency tab switching fix to make it permanent
+      applyEmergencyTabSwitchingFix();
+      
       // Set this flag to ensure the tab stays consistent between renders
       setTimeout(() => {
         localStorage.setItem("doge_force_pin_tab", "true");
         setActiveTab("pin"); // Force state update to pin tab
+        
+        // Apply emergency fix again after the timeout
+        applyEmergencyTabSwitchingFix();
       }, 50); // Small delay to ensure it persists
       
       return; // Block the tab change
@@ -1884,6 +1907,10 @@ export function PasswordProtectionScreen({
               if (activeTab === "pin" && value === "password" && 
                   localStorage.getItem("doge_prevent_password_tab_switch") === "true") {
                 console.log("🔒 HARD BLOCK: Preventing tab change from PIN tab back to password");
+                
+                // Apply emergency tab switching fix when someone tries to switch back to password
+                applyEmergencyTabSwitchingFix();
+                
                 return; // Do nothing - leave the tab unchanged
               }
               
