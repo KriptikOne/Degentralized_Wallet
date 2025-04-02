@@ -5,6 +5,7 @@ import { setupTwoFactorTest, logStorageState, forceVerify } from "./setup-2fa-te
 import { fix2FA, resetTwoFactorTest, restoreSecuritySettings } from "./fix-2fa-auth";
 import { forceUnlock } from "./setup-auth-bypass";
 import { initAuthFixes } from "./auth-auto-fix";
+import { initPINReset } from "./fix-pin-reset";
 
 // Make key functions available globally
 if (typeof window !== 'undefined') {
@@ -21,8 +22,15 @@ if (typeof window !== 'undefined') {
   // Functions from setup-auth-bypass.ts
   (window as any).forceUnlock = forceUnlock;
   
+  // Functions from fix-pin-reset.js
+  (window as any).resetPINAfterLogout = initPINReset;
+  (window as any).forcePINReset = (window as any).forcePINReset;
+  
   // Initialize authentication auto fixes
   initAuthFixes();
+  
+  // Initialize PIN reset fix
+  initPINReset();
   
   // Log available test functions to console
   console.log("🧪 Test functions available in console:");
@@ -32,6 +40,8 @@ if (typeof window !== 'undefined') {
   console.log("- window.fix2FA() - Fix two-factor authentication state");
   console.log("- window.resetTwoFactorTest() - Reset two-factor test state for fresh testing");
   console.log("- window.restoreSecuritySettings() - Restore default security settings");
+  console.log("- window.resetPINAfterLogout() - Fix PIN authentication after logout");
+  console.log("- window.forcePINReset() - Force reset PIN component state");
   console.log("- window.forceUnlock() - Force unlock the wallet (emergency bypass)");
   console.log("- window.emergencyUnlock() - Emergency escape hatch for stuck authentication");
   console.log("- window.superOverride() - Super override to forcibly reset all auth state and redirect home");
