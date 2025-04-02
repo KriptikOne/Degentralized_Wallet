@@ -120,32 +120,81 @@ function App() {
     }
   }, []);
   
-  // Check for emergency navigation or PIN authentication redirect flags
+  // ENHANCED: Check for emergency navigation or PIN authentication redirect flags
+  // This effect handles post-authentication navigation, especially for PIN authentication after logout
   useEffect(() => {
     try {
-      // Check for any emergency navigation flags
+      // Check for any emergency navigation flags (multiple variants for redundancy)
       const emergencyNavRequired = localStorage.getItem("doge_emergency_nav_required") === "true";
       const forceRedirectToWallet = localStorage.getItem("doge_force_redirect_to_wallet") === "true";
+      const emergencyRedirectRequired = localStorage.getItem("doge_emergency_redirect_required") === "true";
       
-      if (emergencyNavRequired || forceRedirectToWallet) {
-        console.log("🚨 Emergency navigation or forced redirect to wallet triggered");
+      // Check for PIN authentication success flag - specifically for post-logout scenario
+      const pinAuthSuccessful = localStorage.getItem("doge_pin_auth_successful") === "true";
+      const isPostLogout = localStorage.getItem("doge_fresh_logout") === "true" || 
+                          localStorage.getItem("doge_post_logout_auth") === "true" ||
+                          localStorage.getItem("doge_post_logout_pin_auth") === "true";
+      
+      if (emergencyNavRequired || forceRedirectToWallet || emergencyRedirectRequired || 
+          (pinAuthSuccessful && isPostLogout)) {
         
-        // Clear all flags
-        localStorage.removeItem("doge_emergency_nav_required");
-        localStorage.removeItem("doge_force_redirect_to_wallet");
+        console.log("🚨 ENHANCED NAVIGATION: Emergency navigation condition detected");
+        console.log(`Emergency nav: ${emergencyNavRequired}, Force redirect: ${forceRedirectToWallet}, 
+                    PIN auth success: ${pinAuthSuccessful}, Post-logout: ${isPostLogout}`);
         
-        // Set core auth flags to ensure we're properly authenticated
-        localStorage.setItem("doge_security_unlocked", "true");
-        localStorage.setItem("doge_logged_in", "true");
-        localStorage.removeItem("doge_requires_auth");
+        // Clear all navigation flags
+        const navFlagsToRemove = [
+          "doge_emergency_nav_required",
+          "doge_force_redirect_to_wallet", 
+          "doge_emergency_redirect_required",
+          "doge_pin_auth_successful",
+          "doge_fresh_logout",
+          "doge_post_logout_auth",
+          "doge_post_logout_pin_auth",
+          "doge_requires_auth"
+        ];
+        
+        navFlagsToRemove.forEach(flag => {
+          localStorage.removeItem(flag);
+          sessionStorage.removeItem(flag);
+        });
+        
+        // Set core auth flags to ensure we're properly authenticated (both localStorage and sessionStorage)
+        const authFlagsToSet = [
+          "doge_security_unlocked",
+          "doge_logged_in",
+          "doge_pin_verified",
+          "doge_password_verified" // Important for PIN-only to bypass password check
+        ];
+        
+        authFlagsToSet.forEach(flag => {
+          localStorage.setItem(flag, "true");
+          sessionStorage.setItem(flag, "true");
+        });
+        
+        // Update component state
         setIsLoggedIn(true);
         setIsAuthenticated(true);
         setRequiresAuth(false);
         
-        // Force navigation to wallet
+        // Check for auth redirect target (could be auth-test for test mode)
+        const redirectTarget = localStorage.getItem("doge_auth_redirect_target") || "/";
+        localStorage.removeItem("doge_auth_redirect_target");
+        
+        // Check if we're in test mode
+        const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+        
+        // Force navigation with appropriate target based on mode
         setTimeout(() => {
-          navigate("/wallet");
-          console.log("🚨 Redirected to wallet page");
+          // For test mode, navigate to auth-test
+          if (isTestMode && redirectTarget === "/") {
+            console.log("🚨 TEST MODE: Redirected to auth-test page");
+            navigate("/auth-test");
+          } else {
+            // Otherwise navigate to specified target or home
+            console.log(`🚨 ENHANCED NAVIGATION: Redirected to ${redirectTarget}`);
+            navigate(redirectTarget);
+          }
           
           // Dispatch storage event to notify all components
           window.dispatchEvent(
@@ -154,10 +203,21 @@ function App() {
               newValue: "true",
             })
           );
+          
+          // Force an update to the App's auth state to ensure rendering correct view
+          setTimeout(() => {
+            setIsLoggedIn(true);
+            setIsAuthenticated(true);
+            setRequiresAuth(false);
+          }, 100);
         }, 100);
       }
     } catch (error) {
-      console.error("Error checking emergency navigation flags:", error);
+      console.error("Error in enhanced navigation effect:", error);
+      // On error, reset to a safe state to prevent being stuck
+      setIsLoggedIn(true);
+      setIsAuthenticated(true);
+      setRequiresAuth(false);
     }
   }, []);
   

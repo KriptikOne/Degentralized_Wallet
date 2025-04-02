@@ -9,6 +9,7 @@
 import type { fixPinAuth as FixPinAuthType } from './fix-pin-auth';
 
 // Function to fix PIN authentication after logout - now uses the enhanced fix-pin-auth module
+// This version specifically detects post-logout PIN authentication scenarios
 export function fixPINAuthentication(): boolean {
   console.log("🔧 Fixing PIN authentication flow...");
   
@@ -16,15 +17,101 @@ export function fixPINAuthentication(): boolean {
   const isTestMode = localStorage.getItem("doge_test_mode") === "true";
   const testAuthType = localStorage.getItem("doge_test_auth_type");
   
+  // ENHANCEMENT: Check if this is specifically a post-logout scenario
+  const isPostLogout = localStorage.getItem("doge_fresh_logout") === "true" || 
+                      localStorage.getItem("doge_post_logout_auth") === "true" ||
+                      localStorage.getItem("doge_post_logout_pin_auth") === "true";
+  
+  if (isPostLogout) {
+    console.log("🚨 POST-LOGOUT DETECTED: Setting up special post-logout PIN auth handling");
+    localStorage.setItem("doge_post_logout_pin_auth", "true");
+  }
+  
   if (isTestMode && testAuthType === "pin") {
     console.log("🔍 PIN authentication test detected");
     
-    // Use the enhanced PIN auth fix module if available
+    // ENHANCEMENT: Apply special DOM manipulation to ensure PIN tab is shown
+    // This works even if the component state is inconsistent
+    try {
+      console.log("🚨 EMERGENCY: Applying critical tab switching fix");
+      
+      // Use a combination of approach to ensure PIN tab is active
+      // 1. Force PIN tab via localStorage (already part of module)
+      localStorage.setItem("doge_active_auth_tab", "pin");
+      localStorage.setItem("doge_force_pin_tab", "true");
+      
+      // 2. Direct DOM manipulation to select PIN tab and ensure it's visible
+      setTimeout(() => {
+        try {
+          // Force PIN tab selection in DOM
+          const pinTabTrigger = document.querySelector('[data-value="pin"]');
+          if (pinTabTrigger) {
+            (pinTabTrigger as HTMLElement).click();
+            console.log("🎯 Direct DOM manipulation applied to force PIN tab active");
+          }
+          
+          // Force PIN content visible and hide password content
+          const pinContent = document.querySelector('[data-value="pin"]');
+          const passwordContent = document.querySelector('[data-value="password"]');
+          
+          if (pinContent) {
+            (pinContent as HTMLElement).style.display = 'block';
+          }
+          
+          if (passwordContent) {
+            (passwordContent as HTMLElement).style.display = 'none';
+          }
+          
+          console.log("🎯 Tab content visibility forced: PIN visible, password hidden");
+          
+          // Add click interceptor to prevent password tab selection
+          const passwordTab = document.querySelector('[data-value="password"]');
+          if (passwordTab) {
+            passwordTab.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              return false;
+            }, true);
+            console.log("🔒 Click interception installed for password tab elements");
+          }
+        } catch (error) {
+          console.error("Error applying emergency DOM fixes:", error);
+        }
+      }, 200);
+    } catch (domError) {
+      console.error("Failed to apply direct DOM manipulation:", domError);
+    }
+    
+    // Use the enhanced PIN auth fix module with extra post-logout detection
     try {
       // We can't use a direct import here (circular dependency risk), so use dynamic import
       import('./fix-pin-auth').then(module => {
         module.fixPinAuth();
         console.log("✅ Using enhanced PIN auth fix module");
+        
+        // For post-logout, set an additional flag and trigger a second fix call after a delay
+        if (isPostLogout) {
+          // Repeat the fix application after a short delay to ensure it takes effect
+          setTimeout(() => {
+            module.fixPinAuth();
+            console.log("✅ Applied second pass of PIN auth fix for post-logout scenario");
+            
+            // Additional measure: store current state to sessionStorage for extra persistence
+            const pinAuthKeys = [
+              "doge_pin_verified",
+              "doge_pin_manually_entered", 
+              "doge_security_unlocked",
+              "doge_logged_in"
+            ];
+            
+            pinAuthKeys.forEach(key => {
+              const value = localStorage.getItem(key);
+              if (value) {
+                sessionStorage.setItem(key, value);
+              }
+            });
+          }, 500);
+        }
       }).catch(err => {
         console.error("Failed to load fix-pin-auth module, falling back to basic fix:", err);
         applyBasicPinFix();
