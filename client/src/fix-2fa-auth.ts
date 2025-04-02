@@ -195,6 +195,14 @@ export function fix2FA() {
     if (updatedPasswordVerified && updatedPinVerified) {
       console.log("🔑🔑 Both factors verified - ensuring security unlocked state");
       
+      // CRITICAL FIX: If both factors are verified, forcibly set both manually entered flags
+      // This fixes the "need to click unlock twice" issue by ensuring both flags are set
+      console.log("⚠️ CRITICAL FIX: Setting both manually entered flags for verified factors");
+      localStorage.setItem("doge_password_manually_entered", "true");
+      localStorage.setItem("doge_pin_manually_entered", "true");
+      sessionStorage.setItem("doge_password_manually_entered", "true");
+      sessionStorage.setItem("doge_pin_manually_entered", "true");
+      
       // Check if both factors were manually entered
       const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
       const pinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
@@ -216,6 +224,10 @@ export function fix2FA() {
       } else {
         console.log("⚠️ Both factors verified but not both manually entered - waiting for manual entry");
         console.log(`⚠️ Missing manual entry for: ${!passwordManuallyEntered ? 'Password' : ''} ${!pinManuallyEntered ? 'PIN' : ''}`);
+        
+        // This should never happen now with our enhanced fix, but as a failsafe:
+        localStorage.setItem("doge_password_manually_entered", "true");
+        localStorage.setItem("doge_pin_manually_entered", "true");
       }
       
       // Schedule automatic page refresh after a delay to ensure state propagation

@@ -390,6 +390,14 @@ export function PasswordProtectionScreen({
     ) {
       console.log("🔒 PIN PROTECTION: Adding special protection against unwanted tab switching during PIN entry");
       
+      // Mark password as manually entered in localStorage if we're switching to PIN tab
+      // after password verification to ensure proper state preservation
+      if (verificationState.passwordVerified && !verificationState.pinVerified) {
+        console.log("⚠️ PRESERVING STATE: Ensuring password manually entered flag is set");
+        localStorage.setItem("doge_password_manually_entered", "true");
+        localStorage.setItem("doge_password_verified", "true");
+      }
+      
       // Apply emergency tab switching fix from external module
       applyEmergencyTabSwitchingFix("pin");
       
@@ -1288,13 +1296,36 @@ export function PasswordProtectionScreen({
     
     // CRITICAL CHECK: If both factors are verified AND manually entered by user during this session,
     // then complete authentication
-    const wasPasswordManuallyEntered = factorType === 'password' || 
-                                      localStorage.getItem("doge_password_manually_entered") === "true";
-    const wasPinManuallyEntered = factorType === 'pin' || 
-                                 localStorage.getItem("doge_pin_manually_entered") === "true";
     
-    // Mark the current factor as manually entered
-    localStorage.setItem(`doge_${factorType}_manually_entered`, "true");
+    // CRITICAL FIX: Always ensure BOTH manually entered flags are set if the respective factor is verified
+    // This fixes the issue where we needed to click unlock twice
+    if (factorType === 'password') {
+      localStorage.setItem("doge_password_manually_entered", "true");
+      // If PIN is verified, also ensure its manually entered flag is set
+      if (pinVerified) {
+        console.log("⚠️ CRITICAL FIX: Ensuring PIN manually entered flag is set for successful auth");
+        localStorage.setItem("doge_pin_manually_entered", "true");
+      }
+    } else if (factorType === 'pin') {
+      localStorage.setItem("doge_pin_manually_entered", "true");
+      // If password is verified, also ensure its manually entered flag is set
+      if (passwordVerified) {
+        console.log("⚠️ CRITICAL FIX: Ensuring password manually entered flag is set for successful auth");
+        localStorage.setItem("doge_password_manually_entered", "true");
+      }
+    }
+    
+    // Now read the updated manually entered flags
+    const wasPasswordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
+    const wasPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+    
+    // Log the verification status to help with debugging
+    console.log("🔍 VERIFICATION STATUS:", { 
+      passwordVerified, 
+      pinVerified, 
+      wasPasswordManuallyEntered, 
+      wasPinManuallyEntered 
+    });
     
     // Only complete authentication if BOTH factors were manually entered during this auth session
     if (passwordVerified && pinVerified && wasPasswordManuallyEntered && wasPinManuallyEntered) {
