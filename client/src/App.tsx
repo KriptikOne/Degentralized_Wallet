@@ -12,7 +12,6 @@ import { rateService } from "@/lib/rate-service";
 import { secureStorage } from "@/lib/secure-storage";
 import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen";
 import { LoginScreen } from "@/components/LoginScreen";
-import { PINLoginScreen } from "@/components/PINLoginScreen";
 import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
 import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
@@ -430,45 +429,20 @@ function App() {
     // Set authentication flags
     localStorage.setItem('doge_security_unlocked', 'true');
     
-    // Also ensure PIN is marked as verified for test mode (if applicable)
-    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-    const testAuthType = localStorage.getItem("doge_test_auth_type");
-    if (isTestMode && testAuthType === "pin") {
-      localStorage.setItem('doge_pin_verified', 'true');
-      localStorage.setItem('doge_auth_complete', 'true');
-      console.log(`DEBUG: PIN verification flag explicitly set for test mode`);
-    }
-    
     // Update state
     setIsAuthenticated(true);
     
     // Reset activity timer
     localStorage.setItem("doge_last_activity", Date.now().toString());
     
-    // Check if we're in test mode for redirection
+    // Check if we're in test mode
+    const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+    const testAuthType = localStorage.getItem("doge_test_auth_type");
     
-    // For all auth tests, redirect to auth-test page with enhanced reliability
+    // For all auth tests, redirect to auth-test page
     if (isTestMode && (testAuthType === "password" || testAuthType === "pin" || testAuthType === "two_factor")) {
       console.log(`DEBUG: Test auth completed for ${testAuthType}, redirecting to auth-test page`);
-      
-      // Add a flag to prevent redirect loops
-      if (localStorage.getItem("doge_redirect_in_progress") !== "true") {
-        localStorage.setItem("doge_redirect_in_progress", "true");
-        
-        // For PIN authentication, ensure we have a small delay to allow state to update
-        if (testAuthType === "pin") {
-          console.log("DEBUG: Using delayed redirect for PIN authentication");
-          setTimeout(() => {
-            navigate("/auth-test");
-            // Clear redirect flag after navigation
-            setTimeout(() => localStorage.removeItem("doge_redirect_in_progress"), 1000);
-          }, 50);
-        } else {
-          navigate("/auth-test");
-          // Clear redirect flag after navigation
-          setTimeout(() => localStorage.removeItem("doge_redirect_in_progress"), 1000);
-        }
-      }
+      navigate("/auth-test");
       return;
     }
     
@@ -842,7 +816,7 @@ function App() {
                     );
                   } 
                   else if (testAuthType === "pin") {
-                    console.log("Auth Debug - Rendering: PIN-only Login Screen (PIN Test)");
+                    console.log("Auth Debug - Rendering: PIN Protection Screen (PIN Test)");
                     
                     // Update security settings in localStorage for PIN test
                     const pinTestSettings = {
@@ -861,12 +835,12 @@ function App() {
                     // Set password as verified since we're testing PIN only
                     localStorage.setItem('doge_password_verified', 'true');
                     
-                    // Use PINLoginScreen component which is specifically designed for PIN authentication
-                    console.log("⚠️ Using PINLoginScreen component for PIN test");
+                    // Directly render the password protection screen in PIN mode
                     return (
-                      <PINLoginScreen 
-                        onLogin={handleUnlock}
-                        testMode={true}
+                      <PasswordProtectionScreen 
+                        onUnlock={handleUnlock}
+                        reason="pin_test"
+                        initialTab="pin"
                       />
                     );
                   }
@@ -923,13 +897,14 @@ function App() {
                     
                     console.log(`Standard auth - Password: ${passwordEnabled ? 'ENABLED' : 'disabled'}, PIN: ${pinEnabled ? 'ENABLED' : 'disabled'}, 2FA: ${twoFactorEnabled ? 'ENABLED' : 'disabled'}`);
                     
-                    // For PIN-only authentication, use our dedicated PINLoginScreen
+                    // For PIN-only authentication, force the PIN tab
                     if (!passwordEnabled && pinEnabled) {
-                      console.log("DEBUG: PIN-only authentication detected, using PINLoginScreen");
+                      console.log("DEBUG: PIN-only authentication detected, showing PIN tab");
                       return (
-                        <PINLoginScreen 
-                          onLogin={handleUnlock}
-                          testMode={false}
+                        <PasswordProtectionScreen 
+                          onUnlock={handleUnlock}
+                          reason="startup"
+                          initialTab="pin"
                         />
                       );
                     }

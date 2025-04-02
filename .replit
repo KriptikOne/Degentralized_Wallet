@@ -35,7 +35,7 @@ task = "packager.installForAll"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm run dev"
-waitForPort = 8080
+waitForPort = 5000
 
 [[workflows.workflow]]
 name = "Start app"
@@ -47,9 +47,5 @@ task = "shell.exec"
 args = "npm run dev"
 
 [[ports]]
-localPort = 8080
+localPort = 5000
 externalPort = 8080
-
-[[ports]]
-localPort = 8080
-externalPort = 80

@@ -45,10 +45,8 @@ export function initAuthFixes() {
   // Make core functions available globally
   (window as any).forceAuthentication = forceAuthentication;
   
-  // Check if we're in a two-factor test or PIN-only test
-  const testAuthType = localStorage.getItem("doge_test_auth_type");
-  const isTwoFactorTest = testAuthType === "two_factor";
-  const isPinOnlyTest = testAuthType === "pin";
+  // Check if we're in a two-factor test
+  const isTwoFactorTest = localStorage.getItem("doge_test_auth_type") === "two_factor";
   const isSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
   
   // Check for pending authentication completion flag
@@ -59,13 +57,9 @@ export function initAuthFixes() {
     return true;
   }
   
-  // Only apply fix if we're in a test mode and not already unlocked
-  if ((isTwoFactorTest || isPinOnlyTest) && !isSecurityUnlocked) {
-    if (isTwoFactorTest) {
-      console.log("🔍 Two-factor authentication test detected");
-    } else if (isPinOnlyTest) {
-      console.log("🔍 PIN-only authentication test detected");
-    }
+  // Only apply fix if we're in a two-factor test and not already unlocked
+  if (isTwoFactorTest && !isSecurityUnlocked) {
+    console.log("🔍 Two-factor authentication test detected");
     
     // Wait for DOM to be fully loaded before applying fix
     setTimeout(() => {
@@ -93,54 +87,10 @@ export function initAuthFixes() {
   // Add other global fixers
   setupEmergencyEscapeHatch();
   
-  // Load specialized auth fixes that are especially important for PIN authentication
-  window.addEventListener('load', function() {
-    console.log("🔄 Auto-loading specialized auth fixes on window load for auth type:", testAuthType);
-    
-    try {
-      // Instead of loading all these scripts individually, we'll use our
-      // consolidated fix-pin-logout-flow.js which contains all the fixes
-      // and is already an IIFE (immediately invoked function expression)
-      const pinLogoutFixScript = document.createElement('script');
-      pinLogoutFixScript.src = '/fix-pin-logout-flow.js';
-      pinLogoutFixScript.async = true;
-      pinLogoutFixScript.onload = function() {
-        console.log("✅ Loaded consolidated PIN logout flow fix script");
-        
-        // If the window function exists, call it
-        if (typeof (window as any).fixPINLogoutFlow === 'function') {
-          (window as any).fixPINLogoutFlow();
-        }
-      };
-      document.head.appendChild(pinLogoutFixScript);
-    } catch (error) {
-      console.error("Error applying specialized authentication fixes:", error);
-    }
-    
-    console.log("✅ Applied all specialized authentication fixes");
-  });
-  
   console.log("🔧 Authentication auto-fixes initialized");
   
   // Return true for initialization success 
   return true;
-}
-
-/**
- * Helper function to dynamically load a script
- */
-function loadScript(src: string, callback?: Function) {
-  const script = document.createElement('script');
-  script.src = src;
-  script.async = true;
-  
-  if (callback) {
-    script.onload = function() {
-      callback();
-    };
-  }
-  
-  document.head.appendChild(script);
 }
 
 /**

@@ -405,13 +405,6 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                         localStorage.removeItem("doge_password_verified");
                         localStorage.removeItem("doge_pin_verified");
                         
-                        // Clear any auto-fill values to ensure manual entry after logout
-                        localStorage.removeItem("doge_last_password_entry");
-                        localStorage.removeItem("doge_last_pin_entry");
-                        localStorage.removeItem("doge_pin_manually_entered");
-                        localStorage.removeItem("doge_password_manually_entered");
-                        localStorage.removeItem("doge_auth_completion_pending");
-                        
                         // Always preserve all user credentials and security settings
                         // This ensures users can log back in with these credentials in any mode
                         if (username) localStorage.setItem("doge_username", username);

@@ -165,18 +165,6 @@ export function AuthTestPanel() {
       localStorage.removeItem('doge_security_unlocked');
       localStorage.removeItem('doge_pin_verified');
       
-      // Add helper function to force complete PIN authentication
-      (window as any).fixPINAuth = function() {
-        console.log("🔧 Fixing PIN authentication state...");
-        localStorage.setItem('doge_pin_manually_entered', 'true');
-        localStorage.setItem('doge_pin_verified', 'true');
-        localStorage.setItem('doge_security_unlocked', 'true');
-        localStorage.setItem('doge_logged_in', 'true');
-        localStorage.removeItem('doge_requires_auth');
-        console.log("✅ PIN authentication state fixed - should now be logged in");
-        return true;
-      };
-      
       toast({
         title: "PIN Protection Test Ready",
         description: "App has been configured for PIN-only protection. You'll be redirected to the PIN screen...",

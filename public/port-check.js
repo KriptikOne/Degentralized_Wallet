@@ -57,7 +57,7 @@ async function checkAllPorts() {
     console.log("🔧 Troubleshooting tips:");
     console.log("1. Check if the server is running ('npm run dev')");
     console.log("2. Check if there are any error messages in the server console");
-    console.log("3. Verify the server is using port 8080 in server/index.ts");
+    console.log("3. Verify the server is using port 5000 in server/index.ts");
     console.log("4. Check the .replit configuration for port mapping");
     
     return [];

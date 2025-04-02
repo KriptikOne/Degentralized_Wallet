@@ -10,7 +10,7 @@ interface PasswordProtectionScreenProps {
   onUnlock: () => void;
   onCancel?: () => void;
   reason?: "startup" | "timeout" | "transaction" | "sensitive" | "two_factor_test" | "pin_test" | "password_test";
-  initialTab?: "password" | "pin"; // New prop to control which tab is initially active
+  initialTab?: "password" | "pin" | "both"; // Added "both" option for combined password/PIN screen
 }
 
 interface SecuritySettings {
@@ -33,9 +33,6 @@ export function PasswordProtectionScreen({
   reason = "startup",
   initialTab = "password"
 }: PasswordProtectionScreenProps) {
-  // Record mount time immediately for auto-fill detection
-  localStorage.setItem("doge_component_mount_time", Date.now().toString());
-  
   console.log(`DEBUG: PasswordProtectionScreen initialized with tab: ${initialTab}`); // Debug initial tab
   const [settings, setSettings] = useState<SecuritySettings | null>(null);
   const [password, setPassword] = useState("");
@@ -43,10 +40,21 @@ export function PasswordProtectionScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   // More robust tab initialization to handle all test cases
-  const [activeTab, setActiveTab] = useState<string>(() => {
+  const [activeTab, setActiveTab] = useState<"password" | "pin" | "both">(() => {
     // Check URL parameters first (highest priority)
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = urlParams.get('tab');
+    
+    // CRITICAL FIX: Check for force tab combo flag - highest priority
+    // This flag is set after logout to ensure the user sees the combined screen directly
+    if (localStorage.getItem("doge_force_tab_combo") === "true") {
+      console.log("🔒 FORCE TAB COMBO FLAG DETECTED: Showing combined password/PIN screen");
+      // Set a 5-second timeout to remove this flag to prevent interfering with future logins
+      setTimeout(() => {
+        localStorage.removeItem("doge_force_tab_combo");
+      }, 5000);
+      return "both";
+    }
     
     // Next check for pin_test parameter or auth_reason in localStorage
     const isPinTest = urlParams.has('pin_test') || 
@@ -58,6 +66,18 @@ export function PasswordProtectionScreen({
     if (isPinTest || tabParam === 'pin') {
       console.log("🔒 PIN TEST DETECTED: Forcing initial tab to PIN");
       return "pin";
+    }
+    
+    // Check for fresh 2FA session flag which indicates we're right after logout
+    // This is our clue that we should show the combined password/PIN screen
+    const isFresh2FASession = localStorage.getItem("doge_fresh_2fa_session") === "true";
+    if (isFresh2FASession) {
+      console.log("🔒 FRESH 2FA SESSION DETECTED: Showing combined password/PIN screen");
+      // Set a 5-second timeout to remove this flag to prevent interfering with future logins
+      setTimeout(() => {
+        localStorage.removeItem("doge_fresh_2fa_session");
+      }, 5000);
+      return "both";
     }
     
     // Check security settings for PIN-only mode in live mode
@@ -79,6 +99,14 @@ export function PasswordProtectionScreen({
         if (!passwordEnabled && pinEnabled) {
           console.log("🔒 PIN-ONLY MODE DETECTED: Forcing initial tab to PIN based on security settings");
           return "pin";
+        }
+        
+        // Check for special "both" tab which shows password and PIN together
+        const showTabCombo = localStorage.getItem("doge_show_tab_combo") === "true";
+        if (initialTab === "both" || localStorage.getItem("doge_active_auth_tab") === "both" || showTabCombo) {
+          console.log(`🔒 Using special "both" tab to show combined password/PIN screen`);
+          localStorage.removeItem("doge_show_tab_combo"); // Clear flag after use
+          return "both";
         }
         
         // Honor explicit initialTab value when provided (and both auth methods are enabled)
@@ -112,21 +140,9 @@ export function PasswordProtectionScreen({
       // Reset manually entered flags to ensure we require fresh verification each time
       localStorage.removeItem("doge_password_manually_entered");
       localStorage.removeItem("doge_pin_manually_entered");
-      
-      // Clear cached PIN values that might cause autofill issues after logout
-      localStorage.removeItem("doge_last_pin_entry");
-      localStorage.removeItem("doge_test_pin_value");
-      localStorage.removeItem("doge_pin_auto_entry");
-      
-      // Set the next PIN entry as manual to help with verification
-      localStorage.setItem("doge_next_pin_is_manual", "true");
-      
-      console.log("🔄 Fresh authentication session - cleared manual entry and autofill flags");
+      console.log("🔄 Fresh authentication session - cleared manual entry flags");
     } else {
       console.log("⚠️ Authentication in progress - preserving manual entry flags");
-      
-      // Even in auth progress, ensure next pin is treated as manual
-      localStorage.setItem("doge_next_pin_is_manual", "true");
     }
     
     // This effect runs once on component mount to immediately check for verified state
@@ -451,6 +467,58 @@ export function PasswordProtectionScreen({
       console.log(`DEBUG: PasswordProtectionScreen loaded in test mode: ${testAuthType}`);
     }
     
+    // Check for fresh two-factor session flag right after logout
+    const isFresh2FASession = localStorage.getItem("doge_fresh_2fa_session") === "true";
+    const showTabCombo = localStorage.getItem("doge_show_tab_combo") === "true";
+    
+    if (isFresh2FASession && testAuthType === "two_factor") {
+      console.log("🔄 DETECTED FRESH 2FA SESSION AFTER LOGOUT");
+      // Clear the flag to prevent loops
+      localStorage.removeItem("doge_fresh_2fa_session");
+      
+      // Set active tab to "both" to show the combined password/PIN screen directly
+      if (showTabCombo) {
+        console.log("🔄 SETUP: Using combined password/PIN tab to show both factors at once");
+        setActiveTab("both");
+        localStorage.removeItem("doge_show_tab_combo");
+      }
+      
+      // Remove any auto-fill or manual entry flags to ensure user has to enter credentials
+      localStorage.removeItem("doge_password_manually_entered");
+      localStorage.removeItem("doge_pin_manually_entered");
+      localStorage.removeItem("doge_last_password_entry");
+      localStorage.removeItem("doge_last_pin_entry");
+      localStorage.removeItem("doge_test_password_value");
+      localStorage.removeItem("doge_test_pin_value");
+      
+      // Clear verification states
+      localStorage.removeItem("doge_password_verified");
+      localStorage.removeItem("doge_pin_verified");
+      
+      // Force active tab to Password for the first factor
+      setActiveTab("password");
+      localStorage.setItem("doge_active_auth_tab", "password");
+      
+      // Clear existing inputs
+      setPassword("");
+      setPin("");
+      
+      // Reset verification state
+      setVerificationState({
+        passwordVerified: false,
+        pinVerified: false
+      });
+      
+      // Show notification to user
+      toast({
+        title: "Two-Factor Authentication Required",
+        description: "Please enter your password first, then your PIN.",
+        variant: "default"
+      });
+      
+      return; // Skip the remaining tab logic
+    }
+    
     // CRITICAL FIX: Check for stored active tab first - this has highest priority to prevent tab switching issues
     const storedActiveTab = localStorage.getItem("doge_active_auth_tab");
     if (storedActiveTab && (storedActiveTab === "password" || storedActiveTab === "pin")) {
@@ -469,6 +537,11 @@ export function PasswordProtectionScreen({
         localStorage.setItem("doge_active_auth_tab", "pin");
       } else if (!passwordVerified && pinVerified) {
         console.log("🔄 SMART TAB: PIN verified but Password not - showing Password tab");
+        setActiveTab("password");
+        localStorage.setItem("doge_active_auth_tab", "password");
+      } else if (!passwordVerified && !pinVerified) {
+        // If neither is verified, ensure we start with password tab for 2FA
+        console.log("🔄 SMART TAB: Neither factor verified - starting with Password tab");
         setActiveTab("password");
         localStorage.setItem("doge_active_auth_tab", "password");
       }
@@ -763,6 +836,14 @@ export function PasswordProtectionScreen({
     localStorage.setItem("doge_password_manually_entered", "true");
     localStorage.setItem("doge_password_manually_entered_timestamp", Date.now().toString());
     console.log("🔐 Password marked as manually entered");
+    
+    // CRITICAL FIX: Check if we're on the combined tab mode (both password and PIN)
+    if (activeTab === "both") {
+      // We should stay on this tab for PIN entry rather than switching tabs
+      console.log("🔒 Currently on combined tab - password verified but staying on the same tab");
+      // Don't automatically switch to the PIN tab, let the user enter PIN on this same screen
+      localStorage.setItem("doge_prevent_tab_switching", "true");
+    }
     
     // CRITICAL FIX: Preserve manually entered state using multiple approaches
     // 1. One-time persistent storage
@@ -1207,11 +1288,6 @@ export function PasswordProtectionScreen({
     // Mark PIN as manually entered - this is critical for enforcing two-factor auth
     localStorage.setItem("doge_pin_manually_entered", "true");
     localStorage.setItem("doge_pin_manually_entered_timestamp", Date.now().toString());
-    
-    // Remove any flag suggesting this was auto-filled 
-    localStorage.removeItem("doge_pin_auto_entry");
-    localStorage.removeItem("doge_next_pin_is_manual");
-    
     console.log("🔐 PIN marked as manually entered");
     
     // CRITICAL FIX: Preserve manually entered state using multiple approaches
@@ -1298,14 +1374,6 @@ export function PasswordProtectionScreen({
       console.log(`Test PIN credentials detected and accepted (${credentialDesc}) - in ${isTestMode ? 'test' : 'demo'} mode`);
       setError("");
       
-      // Mark PIN as manually entered always to work around autofill issues
-      localStorage.setItem("doge_pin_manually_entered", "true");
-      console.log("🔐 PIN marked as manually entered");
-      
-      // Save the PIN for persistence between verification steps
-      localStorage.setItem("doge_last_pin_entry", pin);
-      console.log("Saved PIN input for persistence between verification steps");
-      
       toast({
         title: "Test Authentication Successful",
         description: `Unlocked with test PIN (${credentialDesc}) in ${isTestMode ? 'test' : 'demo'} mode.`,
@@ -1317,9 +1385,6 @@ export function PasswordProtectionScreen({
       
       // Check if this is a two-factor test
       const testAuthType = localStorage.getItem("doge_test_auth_type");
-      
-      // Set flag to indicate test in progress
-      localStorage.setItem("doge_test_in_progress", "true");
       
       // CRITICAL: For two-factor tests, we need to check if password is also verified
       if (testAuthType === "two_factor") {
@@ -1352,28 +1417,6 @@ export function PasswordProtectionScreen({
         }
         
         return;
-      } else if (testAuthType === "pin") {
-        // For PIN-only tests, set all necessary flags
-        localStorage.setItem("doge_security_unlocked", "true");
-        localStorage.setItem("doge_pin_verified", "true");
-        localStorage.setItem("doge_password_verified", "true"); // Also verify password to bypass dual-auth
-        localStorage.setItem("doge_logged_in", "true");
-        localStorage.removeItem("doge_requires_auth"); // Remove the requires_auth flag
-        
-        // Update verification state
-        setVerificationState({
-          passwordVerified: true,
-          pinVerified: true
-        });
-        
-        console.log(`DEBUG: Set all authentication flags for test PIN in ${isTestMode ? 'test' : 'demo'} mode`);
-        
-        try {
-          onUnlock();
-          console.log(`DEBUG: onUnlock completed successfully for test PIN credentials`);
-        } catch (error) {
-          console.error("ERROR in onUnlock:", error);
-        }
       } else {
         // For other tests, set all auth flags
         localStorage.setItem("doge_security_unlocked", "true");
@@ -1499,15 +1542,37 @@ export function PasswordProtectionScreen({
 
   // Handle tab changes - always check verification state when switching tabs
   const handleTabChange = (newTab: string) => {
+    // Cast the newTab to our valid tab types
+    const validTab = newTab as "password" | "pin" | "both";
     // Skip if we're already on this tab or in transition
     if (newTab === activeTab || isTransitioning) {
       return;
+    }
+    
+    // CRITICAL FIX: Check if we should prevent tab switching entirely
+    // This flag is set after logout to keep the user on the combined tab
+    if (localStorage.getItem("doge_prevent_tab_switching") === "true") {
+      console.log("🔒 CRITICAL FLOW: Tab switching is disabled - staying on combined tab");
+      // Since we're trying to switch tabs, the user has interacted with the UI,
+      // so it's safe to remove this flag
+      localStorage.removeItem("doge_prevent_tab_switching");
+      // Force the active tab to stay on "both"
+      if (activeTab === "both") {
+        return;
+      }
     }
     
     // SUPER CRITICAL FIX: Check if we have any force_tab flags active
     // These flags prevent unwanted tab switching in the two-factor flow
     const forcePinTab = localStorage.getItem("doge_force_pin_tab") === "true";
     const forcePasswordTab = localStorage.getItem("doge_force_password_tab") === "true";
+    const forceTabCombo = localStorage.getItem("doge_force_tab_combo") === "true";
+    
+    // Handle tab combo lock (highest priority)
+    if (forceTabCombo && activeTab === "both" && newTab !== "both") {
+      console.log("🔒 CRITICAL FLOW: Blocking tab change away from combined tab due to force_tab_combo flag");
+      return;
+    }
     
     // Handle PIN tab lock
     if (forcePinTab && activeTab === "pin" && newTab !== "pin") {
@@ -1684,7 +1749,7 @@ export function PasswordProtectionScreen({
     // FIX: Use a consistent setTimeout for better reliability with the transition effect
     setTimeout(() => {
       // Change tab after fade out effect
-      setActiveTab(newTab);
+      setActiveTab(newTab as "password" | "pin" | "both");
       // Also store tab state in localStorage for persistence across remounts
       localStorage.setItem("doge_active_auth_tab", newTab);
       
@@ -1722,7 +1787,7 @@ export function PasswordProtectionScreen({
           </div>
           <Tabs 
             value={activeTab} 
-            onValueChange={handleTabChange} 
+            onValueChange={(value) => handleTabChange(value as "password" | "pin" | "both")} 
             className="w-full" 
             defaultValue={activeTab} /* Use activeTab to ensure consistency with state */
           >
@@ -1870,43 +1935,7 @@ export function PasswordProtectionScreen({
                       pattern="[0-9]*"
                       maxLength={4}
                       value={pin}
-                      onChange={(e) => {
-                        const newValue = e.target.value.replace(/[^0-9]/g, '');
-                        setPin(newValue);
-                        
-                        // Save entered PIN for two-factor auth persistence
-                        if (newValue && newValue.length > 0) {
-                          localStorage.setItem("doge_last_pin_entry", newValue);
-                          
-                          // Check if this is the first change after mount, which might indicate autofill
-                          // If the next pin flag is set, this is considered a manual entry
-                          if (localStorage.getItem("doge_next_pin_is_manual") === "true") {
-                            console.log("🔄 PIN input detected with next_pin_is_manual flag - treating as manual entry");
-                            localStorage.setItem("doge_pin_manually_entered", "true");
-                            localStorage.removeItem("doge_pin_auto_entry");
-                            localStorage.removeItem("doge_next_pin_is_manual");
-                          } else {
-                            // Store timestamp of when the PIN was changed
-                            const pinChangeTime = Date.now();
-                            const mountTime = parseInt(localStorage.getItem("doge_component_mount_time") || "0");
-                            
-                            // If PIN was changed very quickly after mount (< 100ms), likely autofill
-                            if (mountTime > 0 && (pinChangeTime - mountTime) < 100) {
-                              console.log("⚠️ PIN autofill detected - input too fast after mount");
-                              localStorage.setItem("doge_pin_auto_entry", "true");
-                            } else {
-                              console.log("👤 Manual PIN entry detected based on timing");
-                              localStorage.removeItem("doge_pin_auto_entry");
-                              localStorage.setItem("doge_pin_manually_entered", "true");
-                            }
-                          }
-                        }
-                        
-                        // Clear errors when changing PIN
-                        if (error) {
-                          setError("");
-                        }
-                      }}
+                      onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
                       className="text-center text-2xl letter-spacing-wider"
                       placeholder="••••"
                       autoFocus={activeTab === "pin"}
@@ -1928,6 +1957,121 @@ export function PasswordProtectionScreen({
                     </Button>
                   </div>
                 </form>
+              </TabsContent>
+            )}
+            
+            {/* Combined Password/PIN screen for two-factor auth after logout */}
+            {settings.passwordProtection && settings.pinProtection && (
+              <TabsContent 
+                value="both" 
+                className="space-y-6 transition-all duration-200 transform ease-in-out"
+              >
+                <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg border border-green-100 dark:border-green-800 text-center mb-4">
+                  <h3 className="text-lg font-semibold mb-1">Two-Factor Authentication</h3>
+                  <p className="text-sm text-muted-foreground">Please enter both your password and PIN to unlock your wallet.</p>
+                </div>
+                
+                <div className="grid grid-cols-1 gap-8">
+                  {/* Password Section */}
+                  <div className="space-y-4 border-b pb-6 border-dashed">
+                    <h3 className="font-medium text-center">Step 1: Password Authentication</h3>
+                    <form onSubmit={(e) => { e.preventDefault(); handlePasswordSubmit(e); }} className="space-y-4">
+                      <div className="space-y-2">
+                        <div className="relative">
+                          <Input
+                            id="unlock-password-both"
+                            type={showPassword ? "text" : "password"}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className={verificationState.passwordVerified ? "border-green-500 bg-green-50 dark:bg-green-900/20" : ""}
+                            placeholder="Enter your password"
+                            autoFocus
+                            disabled={verificationState.passwordVerified}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword(!showPassword)}
+                            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-500"
+                          >
+                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                          </button>
+                        </div>
+                      </div>
+                      
+                      {error && activeTab === "both" && !verificationState.passwordVerified && (
+                        <p className="text-sm text-red-500">{error}</p>
+                      )}
+                      
+                      <div className="flex gap-2 justify-end">
+                        <Button 
+                          type="submit" 
+                          variant={verificationState.passwordVerified ? "outline" : "default"}
+                          disabled={verificationState.passwordVerified}
+                        >
+                          {verificationState.passwordVerified ? "Password Verified ✓" : "Verify Password"}
+                        </Button>
+                      </div>
+                    </form>
+                  </div>
+                  
+                  {/* PIN Section */}
+                  <div className="space-y-4">
+                    <h3 className="font-medium text-center">Step 2: PIN Authentication</h3>
+                    <form onSubmit={(e) => { e.preventDefault(); handlePinSubmit(e); }} className="space-y-4">
+                      <div className="space-y-2">
+                        <Input
+                          id="unlock-pin-both"
+                          type="password"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={4}
+                          value={pin}
+                          onChange={(e) => setPin(e.target.value.replace(/[^0-9]/g, ''))}
+                          className={`text-center text-2xl letter-spacing-wider ${verificationState.pinVerified ? "border-green-500 bg-green-50 dark:bg-green-900/20" : ""}`}
+                          placeholder="••••"
+                          disabled={verificationState.pinVerified}
+                        />
+                      </div>
+                      
+                      {error && activeTab === "both" && !verificationState.pinVerified && (
+                        <p className="text-sm text-red-500">{error}</p>
+                      )}
+                      
+                      <div className="flex gap-2 justify-end">
+                        <Button 
+                          type="submit" 
+                          variant={verificationState.pinVerified ? "outline" : "default"}
+                          disabled={verificationState.pinVerified}
+                        >
+                          {verificationState.pinVerified ? "PIN Verified ✓" : "Verify PIN"}
+                        </Button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+                
+                {/* Final unlock button - only enabled when both are verified */}
+                <div className="mt-8">
+                  <Button 
+                    onClick={() => {
+                      // Make sure both factors are verified
+                      if (verificationState.passwordVerified && verificationState.pinVerified) {
+                        // Set security flags
+                        localStorage.setItem("doge_security_unlocked", "true");
+                        localStorage.setItem("doge_logged_in", "true");
+                        // Call onUnlock to unlock the wallet
+                        onUnlock();
+                      }
+                    }} 
+                    className="w-full" 
+                    disabled={!verificationState.passwordVerified || !verificationState.pinVerified}
+                    size="lg"
+                  >
+                    {verificationState.passwordVerified && verificationState.pinVerified 
+                      ? "Unlock Wallet" 
+                      : `Verify ${!verificationState.passwordVerified ? 'Password' : 'PIN'} First`}
+                  </Button>
+                </div>
               </TabsContent>
             )}
           </Tabs>
