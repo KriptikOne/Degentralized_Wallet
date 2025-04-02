@@ -20,6 +20,10 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
   // Function to enter test/demo mode
   const setupTestMode = () => {
     try {
+      // Clear existing notifications to prevent buildup
+      localStorage.removeItem("doge_notifications");
+      localStorage.removeItem("pendingTransactions");
+      
       // Show a selection dialog for the type of test/demo mode
       const testOptions = [
         { label: "Demo Mode", value: "demo" },
@@ -241,6 +245,10 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                   } else {
                     // Regular flow - call the onCreateNew function for live mode only
                     onCreateNew();
+                    
+                    // Clear existing notifications to prevent buildup
+                    localStorage.removeItem("doge_notifications");
+                    localStorage.removeItem("pendingTransactions");
                     
                     // Make sure test/demo flags are off
                     localStorage.removeItem('doge_demo_mode');

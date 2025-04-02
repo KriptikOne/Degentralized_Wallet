@@ -657,6 +657,10 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
               variant="link" 
               className="p-0 h-auto" 
               onClick={() => {
+                // Clear existing data to prevent buildup
+                localStorage.removeItem("doge_notifications");
+                localStorage.removeItem("pendingTransactions");
+                
                 // Set up demo mode with sample wallet data
                 localStorage.setItem("doge_logged_in", "true");
                 localStorage.setItem("doge_demo_mode", "true");
@@ -680,6 +684,14 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
                   title: "Demo Mode Enabled",
                   description: "You're now using the app in demo mode with sample data.",
                 });
+                
+                // Force UI update by dispatching storage event
+                window.dispatchEvent(
+                  new StorageEvent("storage", {
+                    key: "doge_notifications",
+                    newValue: JSON.stringify([]),
+                  })
+                );
                 
                 onLogin();
               }}

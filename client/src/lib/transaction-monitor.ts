@@ -258,6 +258,21 @@ export function startTransactionMonitoring(
     return;
   }
   
+  // Clear existing notifications when starting demo mode to prevent buildup
+  if (isDemoMode) {
+    console.log("Demo mode - clearing existing notifications to prevent buildup");
+    localStorage.removeItem('doge_notifications');
+    localStorage.removeItem('pendingTransactions');
+    
+    // Force UI update by dispatching storage event
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: "doge_notifications",
+        newValue: JSON.stringify([]),
+      })
+    );
+  }
+  
   // In test/demo mode, check for pending transactions immediately
   checkForPendingTransactions(updateNotification);
   
