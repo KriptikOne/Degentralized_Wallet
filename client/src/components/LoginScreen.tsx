@@ -458,7 +458,7 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       <Card className="max-w-md w-full">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex items-center justify-center">
-            <img src="/Degentralized_icon.png" alt="Đegentralized Logo" className="h-16 w-16" />
+            <img src="/DogeWallet_icon.png" alt="Đegentralized Logo" className="h-16 w-16" />
           </div>
           <div className="flex justify-center items-center gap-2">
             <CardTitle className="text-2xl">Đegentralized</CardTitle>

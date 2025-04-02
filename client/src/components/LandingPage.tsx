@@ -168,7 +168,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       <div className="flex flex-col items-center mb-8">
         <div className="mb-4">
           <img 
-            src="/Degentralized_icon.png" 
+            src="/DogeWallet_icon.png" 
             alt="Đegentralized Logo" 
             className="w-24 h-24 object-cover animate-pulse" 
           />
