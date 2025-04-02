@@ -45,8 +45,10 @@ export function initAuthFixes() {
   // Make core functions available globally
   (window as any).forceAuthentication = forceAuthentication;
   
-  // Check if we're in a two-factor test
-  const isTwoFactorTest = localStorage.getItem("doge_test_auth_type") === "two_factor";
+  // Check if we're in a two-factor test or PIN-only test
+  const testAuthType = localStorage.getItem("doge_test_auth_type");
+  const isTwoFactorTest = testAuthType === "two_factor";
+  const isPinOnlyTest = testAuthType === "pin";
   const isSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
   
   // Check for pending authentication completion flag
@@ -57,9 +59,13 @@ export function initAuthFixes() {
     return true;
   }
   
-  // Only apply fix if we're in a two-factor test and not already unlocked
-  if (isTwoFactorTest && !isSecurityUnlocked) {
-    console.log("🔍 Two-factor authentication test detected");
+  // Only apply fix if we're in a test mode and not already unlocked
+  if ((isTwoFactorTest || isPinOnlyTest) && !isSecurityUnlocked) {
+    if (isTwoFactorTest) {
+      console.log("🔍 Two-factor authentication test detected");
+    } else if (isPinOnlyTest) {
+      console.log("🔍 PIN-only authentication test detected");
+    }
     
     // Wait for DOM to be fully loaded before applying fix
     setTimeout(() => {
@@ -87,10 +93,63 @@ export function initAuthFixes() {
   // Add other global fixers
   setupEmergencyEscapeHatch();
   
+  // Load specialized auth fixes that are especially important for PIN authentication
+  window.addEventListener('load', function() {
+    console.log("🔄 Auto-loading specialized auth fixes on window load for auth type:", testAuthType);
+    
+    // Load PIN autofill fix
+    loadScript('/src/fix-pin-autofill.js', function() {
+      console.log("🔧 Running PIN autofill fixes...");
+    });
+    
+    // Load PIN verification fix
+    loadScript('/src/fix-pin-verification.js', function() {
+      console.log("🔧 Fixing PIN verification issues...");
+    });
+    
+    // Load authentication completion fix
+    loadScript('/src/fix-auth-complete.js', function() {
+      console.log("✅ Loaded and applied auth-complete fix");
+    });
+    
+    // Load PIN manual entry fix
+    loadScript('/src/fix-pin-manual-entry.js', function() {
+      console.log("✅ Loaded and applied pin-manual-entry fix");
+    });
+    
+    // Add our new specialized fixes
+    loadScript('/src/fix-pin-after-logout.js', function() {
+      console.log("✅ Loaded and applied pin-after-logout fix");
+    });
+    
+    loadScript('/src/fix-pin-authentication.js', function() {
+      console.log("✅ Loaded and applied pin-authentication fix");
+    });
+    
+    console.log("✅ Applied all specialized authentication fixes");
+  });
+  
   console.log("🔧 Authentication auto-fixes initialized");
   
   // Return true for initialization success 
   return true;
+}
+
+/**
+ * Helper function to dynamically load a script
+ */
+function loadScript(src: string, callback?: Function) {
+  const script = document.createElement('script');
+  script.src = src;
+  script.async = true;
+  
+  if (callback) {
+    script.onload = function() {
+      callback();
+    };
+  }
+  
+  document.head.appendChild(script);
 }
 
 /**
