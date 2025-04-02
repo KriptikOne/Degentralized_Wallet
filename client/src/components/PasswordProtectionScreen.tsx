@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { Shield, Eye, EyeOff, Clock, Lock } from "lucide-react";
 // Import emergency tab switching fix
-import { applyEmergencyTabSwitchingFix, forcePinVerification } from "../emergency-auth-fix";
+import { applyEmergencyTabSwitchingFix } from "../emergency-auth-fix";
 
 interface PasswordProtectionScreenProps {
   onUnlock: () => void;
@@ -145,20 +145,6 @@ export function PasswordProtectionScreen({
   });
   
   useEffect(() => {
-    // ENHANCED: Check for PIN-only authentication and post-logout conditions
-    // Apply emergency tab switching fix if needed
-    const testAuthType = localStorage.getItem("doge_test_auth_type");
-    const isPostLogout = localStorage.getItem("doge_fresh_logout") === "true" || 
-                         localStorage.getItem("doge_post_logout_auth") === "true" ||
-                         localStorage.getItem("doge_post_logout_pin_auth") === "true";
-                         
-    // If we detect PIN-only mode or post-logout PIN test, apply emergency tab fixes
-    if (testAuthType === "pin" && (isPostLogout || localStorage.getItem("doge_force_pin_tab") === "true")) {
-      console.log("🚨 POST-LOGOUT PIN AUTH DETECTED: Applying emergency tab switching fix");
-      // Run the emergency tab switching fix to ensure PIN tab is selected and properly displayed
-      applyEmergencyTabSwitchingFix();
-    }
-  
     // CRITICAL FIX: Only reset manually entered flags if there's no authentication in progress
     // This prevents losing state when switching between password and PIN tabs
     if (localStorage.getItem("doge_test_in_progress") !== "true" && 

@@ -1,216 +1,246 @@
 /**
- * Emergency Authentication Tab Switching & Navigation Fix
- * 
- * This module provides emergency fixes for critical authentication issues,
- * especially for PIN authentication after logout where the UI state becomes
- * inconsistent with the authentication state.
+ * Emergency Authentication Fix for Critical Tab Switching Issue
+ * This module provides a forceful fix for the two-factor authentication tab switching issue
+ * by directly intercepting and preventing tab switches from PIN back to password.
  */
 
-// Flag to prevent multiple applications of the fix
-let emergencyFixApplied = false;
-
-/**
- * Applies an emergency fix for tab switching issues in the authentication flow
- * This is particularly needed for PIN-only authentication after logout
- * 
- * @param targetTab Optional parameter to specify which tab should be forced active
- */
-export function applyEmergencyTabSwitchingFix(targetTab?: string): boolean {
-  // Prevent multiple applications
-  if (emergencyFixApplied) {
-    console.log("⚠️ Emergency auth fix already applied");
-    return false;
+// Install the emergency tab switching interceptor
+export function installEmergencyAuthFix() {
+  console.log("🚨 Installing emergency authentication tab switching fix");
+  
+  // Track original tab value in localStorage to prevent overrides
+  let originalTab = localStorage.getItem("doge_active_auth_tab");
+  console.log("📝 Original tab value:", originalTab);
+  
+  // Critical flag to disable all tab switching after password verification
+  const pinTabActive = localStorage.getItem("doge_password_verified") === "true" &&
+    localStorage.getItem("doge_test_auth_type") === "two_factor";
+  
+  if (pinTabActive) {
+    console.log("🔒 PIN tab should be active - applying emergency lock");
+    localStorage.setItem("doge_active_auth_tab", "pin");
+    localStorage.setItem("doge_force_pin_tab", "true");
+    localStorage.setItem("doge_disable_tab_switching", "true");
   }
   
-  console.log("🚨 EMERGENCY AUTH FIX: Applying critical auth flow fixes");
+  // Create a more aggressive solution by intercepting setAttribute and localStorage
+  const originalSetAttribute = Element.prototype.setAttribute;
   
-  try {
-    // Set critical flags to ensure proper authentication state
-    const authFlags = [
-      "doge_pin_verified",
-      "doge_password_verified", // For PIN-only auth, password is considered verified
-      "doge_security_unlocked",
-      "doge_logged_in"
-    ];
-    
-    // First check what mode we're in
-    const authType = localStorage.getItem("doge_test_auth_type") || "pin";
-    const isPostLogout = localStorage.getItem("doge_fresh_logout") === "true" || 
-                        localStorage.getItem("doge_post_logout_auth") === "true";
-    
-    console.log(`Emergency auth fix checking auth type: ${authType}, post-logout: ${isPostLogout}`);
-    
-    // For PIN authentication or post-logout, set all critical flags
-    if (authType === "pin" || isPostLogout) {
-      // Set all auth flags to ensure PIN authentication completes
-      authFlags.forEach(flag => {
-        localStorage.setItem(flag, "true");
-      });
-      
-      // Clear any requires_auth flag
-      localStorage.removeItem("doge_requires_auth");
-      
-      // Use a direct force redirect flag that the App component will detect
-      localStorage.setItem("doge_force_redirect_to_wallet", "true");
-      localStorage.setItem("doge_emergency_nav_required", "true");
-      
-      // Set timestamp for debugging
-      localStorage.setItem("doge_auth_fix_timestamp", Date.now().toString());
-      
-      console.log("✅ Set all critical authentication flags for PIN auth");
+  // Override setAttribute to prevent tab changes in the DOM
+  Element.prototype.setAttribute = function(name: string, value: string) {
+    // Block changes to data-state and aria-selected on tab elements when we should be in PIN tab
+    if (pinTabActive && 
+        (this.getAttribute("data-value") === "password" || this.getAttribute("value") === "password") && 
+        (name === "data-state" || name === "aria-selected") && 
+        value === "active") {
+      console.log("🛑 Blocked tab switch to password tab via DOM attribute");
+      // Force PIN tab active instead
+      const pinTabTrigger = document.querySelector('[data-value="pin"], [value="pin"]');
+      if (pinTabTrigger) {
+        console.log("🎯 Force-activating PIN tab in DOM");
+        originalSetAttribute.call(pinTabTrigger, "data-state", "active");
+        originalSetAttribute.call(pinTabTrigger, "aria-selected", "true");
+      }
+      return;
     }
     
-    // Apply DOM fixes to force tab active state
-    setTimeout(() => {
-      try {
-        // Determine which tab to select based on provided parameter or default to PIN
-        const tabToSelect = targetTab || "pin";
-        
-        // Force tab selection through DOM
-        const tabTrigger = document.querySelector(`[data-value="${tabToSelect}"]`);
-        if (tabTrigger) {
-          (tabTrigger as HTMLElement).click();
-          console.log(`🎯 Forced ${tabToSelect} tab active via direct DOM click`);
-        }
-        
-        // Force tab visibility through direct style manipulation
-        const activeTabContent = document.querySelector('[data-state="active"][role="tabpanel"]');
-        if (activeTabContent) {
-          (activeTabContent as HTMLElement).style.display = 'block';
-          console.log(`🎯 Forced ${tabToSelect} content visible via direct style manipulation`);
-        }
-        
-        // Trick UI by dispatching storage events
-        window.dispatchEvent(
-          new StorageEvent("storage", {
-            key: "doge_pin_verified",
-            newValue: "true"
-          })
-        );
-        
-        window.dispatchEvent(
-          new StorageEvent("storage", {
-            key: "doge_security_unlocked",
-            newValue: "true"
-          })
-        );
-        
-        // For post-logout PIN auth, attempt direct navigation
-        if (authType === "pin" && isPostLogout) {
-          try {
-            // Additional measures for consistent post-logout navigation
-            setTimeout(() => {
-              if (document.getElementById("unlock-pin") || document.getElementById("pin-input")) {
-                console.log("⚠️ Still on PIN screen - forcing navigation");
-                
-                const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-                if (isTestMode) {
-                  window.location.href = "/auth-test";
-                } else {
-                  window.location.href = "/";
-                }
-                
-                console.log("🔄 Emergency navigation triggered");
-              }
-            }, 500);
-          } catch (navError) {
-            console.error("Error during emergency navigation:", navError);
-          }
-        }
-      } catch (domError) {
-        console.error("Error applying DOM fixes:", domError);
-      }
-    }, 200);
+    // Allow all other attribute changes
+    return originalSetAttribute.apply(this, [name, value]);
+  };
+  
+  // Intercept localStorage setItem to prevent tab switching via storage
+  const originalSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(key: string, value: string) {
+    // Block changes to doge_active_auth_tab when it's trying to switch back to password
+    if (pinTabActive && key === "doge_active_auth_tab" && value === "password") {
+      console.log("🛑 Blocked tab switch to password via localStorage");
+      // Force PIN tab instead
+      originalSetItem.call(this, "doge_active_auth_tab", "pin");
+      return;
+    }
     
-    // Mark this fix as applied
-    emergencyFixApplied = true;
+    // Allow all other localStorage operations
+    return originalSetItem.call(this, key, value);
+  };
+  
+  // Install CSS override to ensure PIN tab content is visible
+  installCSSOverrides();
+  
+  console.log("✅ Emergency authentication fix installed successfully");
+  return true;
+}
+
+// Install CSS overrides to force PIN tab content visible
+function installCSSOverrides() {
+  try {
+    // Create a style element
+    const style = document.createElement('style');
+    style.id = 'emergency-auth-fix-styles';
+    
+    // Add styles that force PIN tab content to be visible when needed
+    style.textContent = `
+      /* Critical fix for PIN tab visibility */
+      [data-value="pin"], [value="pin"] {
+        pointer-events: auto !important;
+      }
+      
+      /* When password is verified, force PIN tab to be active and password tab inactive */
+      body[data-pin-tab-active="true"] [data-value="password"],
+      body[data-pin-tab-active="true"] [value="password"] {
+        opacity: 0.5 !important;
+        pointer-events: none !important;
+      }
+      
+      body[data-pin-tab-active="true"] [data-value="pin"],
+      body[data-pin-tab-active="true"] [value="pin"] {
+        opacity: 1 !important;
+        font-weight: bold !important;
+      }
+      
+      /* Critical: Ensure PIN tab content is always visible when it should be */
+      body[data-pin-tab-active="true"] [data-value="pin"] > *,
+      body[data-pin-tab-active="true"] [value="pin"] > * {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+      }
+    `;
+    
+    // Add the style element to the document head
+    document.head.appendChild(style);
+    
+    // Set body attribute to trigger the CSS rules when needed
+    if (localStorage.getItem("doge_password_verified") === "true" &&
+        localStorage.getItem("doge_test_auth_type") === "two_factor") {
+      document.body.setAttribute("data-pin-tab-active", "true");
+    }
+    
+    console.log("🎨 CSS overrides installed for emergency auth fix");
     return true;
   } catch (error) {
-    console.error("Error applying emergency tab switching fix:", error);
+    console.error("❌ Failed to install CSS overrides:", error);
     return false;
   }
 }
 
-/**
- * Global helper to fix authentication issues from the console
- */
-export function emergencyUnlock(): void {
-  console.log("🔓 EMERGENCY UNLOCK: Forcing authentication unlock");
-  
-  // Set all key authentication flags
-  localStorage.setItem("doge_pin_verified", "true");
-  localStorage.setItem("doge_password_verified", "true");
-  localStorage.setItem("doge_security_unlocked", "true");
-  localStorage.setItem("doge_logged_in", "true");
-  
-  // Clear any requires_auth flag
-  localStorage.removeItem("doge_requires_auth");
-  
-  // Set flags for emergency navigation
-  localStorage.setItem("doge_force_redirect_to_wallet", "true");
-  localStorage.setItem("doge_emergency_nav_required", "true");
-  
-  // Trigger storage events
-  window.dispatchEvent(
-    new StorageEvent("storage", {
-      key: "doge_security_unlocked",
-      newValue: "true"
-    })
-  );
-  
-  // Force page reload after a small delay
+// Apply the emergency fix specifically for the tab switching issue
+export function applyEmergencyTabSwitchingFix(targetTab: string = "pin") {
+  // Always run this immediately to prevent tab switching issues
   setTimeout(() => {
-    window.location.reload();
-  }, 300);
+    // Allow forcing to pin tab directly or check verification state
+    const forcePin = targetTab === "pin" || (
+      localStorage.getItem("doge_password_verified") === "true" &&
+      localStorage.getItem("doge_test_auth_type") === "two_factor"
+    );
+    
+    if (forcePin) {
+      console.log("🚨 EMERGENCY: Applying critical tab switching fix");
+      
+      // Apply all possible tab locking mechanisms
+      localStorage.setItem("doge_active_auth_tab", "pin");
+      localStorage.setItem("doge_force_pin_tab", "true");
+      localStorage.setItem("doge_disable_tab_switching", "true");
+      document.body.setAttribute("data-pin-tab-active", "true");
+      
+      // Direct DOM manipulation to force PIN tab active
+      try {
+        const passwordTabs = document.querySelectorAll('[data-value="password"], [value="password"], [data-tab-value="password"], [data-tab-button="password"]');
+        const pinTabs = document.querySelectorAll('[data-value="pin"], [value="pin"], [data-tab-value="pin"], [data-tab-button="pin"]');
+        
+        // Deactivate password tabs
+        passwordTabs.forEach(tab => {
+          if (tab instanceof HTMLElement) {
+            tab.setAttribute("data-state", "inactive");
+            tab.setAttribute("aria-selected", "false");
+            tab.style.pointerEvents = "none";
+            tab.style.opacity = "0.5";
+            
+            // CRITICAL: Replace with a clone to remove all event listeners that might cause switching
+            const clone = tab.cloneNode(true);
+            if (tab.parentNode) {
+              tab.parentNode.replaceChild(clone, tab);
+            }
+          }
+        });
+        
+        // Activate PIN tabs
+        pinTabs.forEach(tab => {
+          if (tab instanceof HTMLElement) {
+            tab.setAttribute("data-state", "active"); 
+            tab.setAttribute("aria-selected", "true");
+            tab.style.pointerEvents = "auto";
+            tab.style.opacity = "1";
+          }
+        });
+        
+        console.log("🎯 Direct DOM manipulation applied to force PIN tab active");
+      } catch (error) {
+        console.error("❌ DOM manipulation failed:", error);
+      }
+      
+      // Show PIN tab content and hide password tab content
+      try {
+        const passwordContent = document.querySelector('[role="tabpanel"][data-value="password"], [role="tabpanel"][value="password"], [data-tab-value="password"]');
+        const pinContent = document.querySelector('[role="tabpanel"][data-value="pin"], [role="tabpanel"][value="pin"], [data-tab-value="pin"]');
+        
+        if (passwordContent instanceof HTMLElement) {
+          passwordContent.style.display = "none";
+          passwordContent.style.position = "absolute";
+          passwordContent.style.top = "-9999px";
+          passwordContent.style.left = "-9999px";
+          passwordContent.style.pointerEvents = "none";
+          passwordContent.style.visibility = "hidden";
+          passwordContent.style.opacity = "0";
+        }
+        
+        if (pinContent instanceof HTMLElement) {
+          pinContent.style.display = "block";
+          pinContent.style.visibility = "visible";
+          pinContent.style.opacity = "1";
+          pinContent.style.position = "relative";
+          pinContent.style.top = "auto";
+          pinContent.style.left = "auto";
+          pinContent.style.pointerEvents = "auto";
+        }
+        
+        console.log("🎯 Tab content visibility forced: PIN visible, password hidden");
+      } catch (error) {
+        console.error("❌ Tab content manipulation failed:", error);
+      }
+      
+      // SUPER AGGRESSIVE CLICK INTERCEPTOR: Block any clicks on password tab elements
+      const clickBlocker = (e: MouseEvent) => {
+        const clickedElement = e.target as HTMLElement;
+        if (clickedElement.closest && (
+            clickedElement.closest('[data-value="password"]') || 
+            clickedElement.closest('[value="password"]') ||
+            clickedElement.closest('[data-tab-value="password"]') ||
+            clickedElement.closest('[data-tab-button="password"]')
+        )) {
+          console.log("🛑 BLOCKED: Click on password tab element intercepted");
+          e.stopPropagation();
+          e.preventDefault();
+          return false;
+        }
+      };
+      
+      // Add capture-phase listener to intercept clicks before they bubble
+      document.addEventListener('click', clickBlocker, true);
+      document.addEventListener('mousedown', clickBlocker, true);
+      
+      console.log("🔒 Click interception installed for password tab elements");
+    }
+  }, 0);
+  
+  return {
+    cleanup: () => {
+      console.log("🧹 Cleaning up emergency tab switching fix");
+      document.body.removeAttribute("data-pin-tab-active");
+      localStorage.removeItem("doge_force_pin_tab");
+      localStorage.removeItem("doge_disable_tab_switching");
+    }
+  };
 }
 
-/**
- * Helper to force PIN verification to complete
- */
-export function forcePinVerification(): void {
-  console.log("🔢 FORCE PIN: Setting all PIN verification flags");
-  
-  // Set PIN verification flags
-  localStorage.setItem("doge_pin_verified", "true");
-  localStorage.setItem("doge_pin_manually_entered", "true");
-  localStorage.setItem("doge_password_verified", "true");
-  localStorage.setItem("doge_security_unlocked", "true");
-  localStorage.setItem("doge_logged_in", "true");
-  
-  // Set navigation flags
-  localStorage.setItem("doge_force_redirect_to_wallet", "true");
-  
-  // Dispatch events
-  window.dispatchEvent(
-    new StorageEvent("storage", {
-      key: "doge_security_unlocked",
-      newValue: "true"
-    })
-  );
-  
-  window.dispatchEvent(
-    new StorageEvent("storage", {
-      key: "doge_logged_in",
-      newValue: "true"
-    })
-  );
-  
-  // Reload the page after a small delay
-  setTimeout(() => {
-    window.location.reload();
-  }, 300);
-}
-
-// Export functions to global scope for console access
-if (typeof window !== 'undefined') {
-  (window as any).applyEmergencyTabSwitchingFix = applyEmergencyTabSwitchingFix;
-  (window as any).emergencyUnlock = emergencyUnlock;
-  (window as any).forcePinVerification = forcePinVerification;
-  
-  // Automatically run fix if URL includes emergency parameter
-  if (window.location.search.includes('emergency_fix=true') || 
-      window.location.search.includes('fix_pin=true')) {
-    console.log("🚨 Emergency fix parameter detected - applying fixes automatically");
-    setTimeout(applyEmergencyTabSwitchingFix, 300);
-  }
-}
+// Initialize the emergency fix on module load
+installEmergencyAuthFix();

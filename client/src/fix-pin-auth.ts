@@ -101,17 +101,9 @@ function monitorPinAuthState() {
 
 /**
  * Completes the authentication process after PIN verification
- * Enhanced version with improved redirection after logout
  */
 function completeAuthentication() {
-  console.log("🔓 Completing PIN authentication process - ENHANCED POST-LOGOUT HANDLER");
-  
-  // CRITICAL: Check if this is a post-logout scenario
-  const isPostLogout = localStorage.getItem("doge_fresh_logout") === "true" || 
-                      localStorage.getItem("doge_post_logout_auth") === "true" ||
-                      localStorage.getItem("doge_post_logout_pin_auth") === "true";
-                      
-  console.log(`⚠️ POST-LOGOUT CHECK: Is post-logout scenario: ${isPostLogout}`);
+  console.log("🔓 Completing PIN authentication process");
   
   // First, clear any PIN input fields to prevent prefill on subsequent logins
   try {
@@ -122,73 +114,31 @@ function completeAuthentication() {
       inputElement.value = '';
     });
     
-    // Also clear all saved PIN values
-    const pinKeysToRemove = [
-      "doge_saved_pin_input",
-      "doge_last_pin_input",
-      "doge_pin_pre_value",
-      "doge_last_pin_entry",
-      "doge_test_pin_value",
-      "doge_saved_pin"
-    ];
-    
-    pinKeysToRemove.forEach(key => {
-      localStorage.removeItem(key);
-      sessionStorage.removeItem(key);
-    });
-    
-    console.log("🧹 Cleared all PIN input fields and saved values");
+    // Also clear any saved PIN values
+    localStorage.removeItem("doge_saved_pin_input");
+    localStorage.removeItem("doge_last_pin_input");
+    localStorage.removeItem("doge_pin_pre_value");
   } catch (e) {
     console.error("Error clearing PIN input fields:", e);
   }
   
   // Set all required flags for successful authentication in specific order
-  // Using both localStorage and sessionStorage for redundancy
-  const authFlags = [
-    "doge_pin_verified",
-    "doge_pin_manually_entered",
-    "doge_auth_complete",
-    "doge_security_unlocked",
-    "doge_logged_in"
-  ];
-  
-  authFlags.forEach(flag => {
-    localStorage.setItem(flag, "true");
-    sessionStorage.setItem(flag, "true");
-    console.log(`🔐 Set authentication flag: ${flag}`);
-  });
-  
-  // Clear any requires_auth flag
+  localStorage.setItem("doge_pin_verified", "true"); 
+  localStorage.setItem("doge_pin_manually_entered", "true");
+  localStorage.setItem("doge_auth_complete", "true");
+  localStorage.setItem("doge_security_unlocked", "true");
+  localStorage.setItem("doge_logged_in", "true");
   localStorage.removeItem("doge_requires_auth");
-  sessionStorage.removeItem("doge_requires_auth");
   
-  // Clear all post-logout flags that might interfere
-  const logoutFlagsToRemove = [
-    "doge_fresh_logout",
-    "doge_post_logout_auth",
-    "doge_post_logout_pin_auth",
-    "doge_pin_auth_pending",
-    "doge_pin_prefill",
-    "doge_test_in_progress",
-    "doge_auth_completion_pending"
-  ];
+  // Clear any post-logout flags that might interfere
+  localStorage.removeItem("doge_fresh_logout");
+  localStorage.removeItem("doge_post_logout_auth");
+  localStorage.removeItem("doge_post_logout_pin_auth");
+  localStorage.removeItem("doge_pin_auth_pending");
+  localStorage.removeItem("doge_pin_prefill");
   
-  logoutFlagsToRemove.forEach(flag => {
-    localStorage.removeItem(flag);
-    sessionStorage.removeItem(flag);
-  });
-  
-  console.log("🧹 Cleared all post-logout authentication flags");
-  
-  // Set critical navigation flags to force redirection
-  localStorage.setItem("doge_force_redirect_to_wallet", "true");
-  localStorage.setItem("doge_emergency_nav_required", "true");
-  localStorage.setItem("doge_auth_success_timestamp", Date.now().toString());
-  
-  // ENHANCED POST-LOGOUT: Dispatch multiple storage events with increasing delays
-  // to ensure any listening components respond to the authentication state change
-  
-  // Stage 1: PIN verified
+  // Dispatch events in specific order with delays to ensure proper propagation
+  // First, dispatch PIN verified
   window.dispatchEvent(
     new StorageEvent("storage", {
       key: "doge_pin_verified",
@@ -196,7 +146,7 @@ function completeAuthentication() {
     })
   );
   
-  // Stage 2: Security unlocked - after short delay
+  // Then dispatch security unlocked after a short delay
   setTimeout(() => {
     window.dispatchEvent(
       new StorageEvent("storage", {
@@ -205,7 +155,7 @@ function completeAuthentication() {
       })
     );
     
-    // Stage 3: Logged in - after another delay
+    // Finally dispatch logged in
     setTimeout(() => {
       window.dispatchEvent(
         new StorageEvent("storage", {
@@ -214,78 +164,42 @@ function completeAuthentication() {
         })
       );
       
-      // Stage 4: Custom auth success event - helps any components listening for auth changes
-      window.dispatchEvent(
-        new CustomEvent("doge_auth_success", {
-          detail: {
-            type: "pin",
-            timestamp: Date.now()
-          }
-        })
-      );
+      // Multiple fallback mechanisms for navigation
       
-      // ENHANCED POST-LOGOUT: Multiple navigation attempts with progressive fallbacks
-      
-      // 1. Direct application routing based on context (more reliable than window.location)
-      try {
-        // First check if we're in test mode or regular mode
-        const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-        
-        if (isTestMode && isPostLogout) {
-          // For test mode post-logout, redirect to auth-test page
-          console.log("🔄 POST-LOGOUT TEST: Redirecting to /auth-test after PIN verification");
-          
-          // Try multiple redirect approaches
-          try {
-            window.location.href = "/auth-test";
-            return; // Exit if successful
-          } catch (err) {
-            console.error("Direct navigation failed, trying alternative approaches:", err);
-          }
-          
-          // Alternative: force App component to update by simulating URL change
-          try {
-            const navEvent = new PopStateEvent('popstate');
-            window.history.pushState({}, "", "/auth-test");
-            window.dispatchEvent(navEvent);
-            console.log("Applied history API navigation to /auth-test");
-          } catch (err) {
-            console.error("History API navigation failed:", err);
-          }
-        } else {
-          // For regular flow, try multiple redirect paths with fallbacks
-          console.log("🔄 POST-LOGOUT: Redirecting to main application after PIN verification");
-          
-          // Set flags for App component to handle redirect
-          localStorage.setItem("doge_force_redirect_to_wallet", "true");
-          localStorage.setItem("doge_auth_redirect_target", "/");
-          
-          // Try direct navigation
-          setTimeout(() => {
-            try {
-              window.location.href = "/";
-              console.log("Direct navigation to home page triggered");
-            } catch (err) {
-              console.error("Direct navigation failed:", err);
-              
-              // Try reloading as last resort
-              setTimeout(() => {
-                window.location.reload();
-              }, 200);
-            }
-          }, 150);
+      // 1. First, try to redirect to auth-test page for test flows
+      const isTestMode = localStorage.getItem("doge_test_mode") === "true";
+      if (isTestMode) {
+        try {
+          window.location.href = "/auth-test";
+          console.log("🔄 Redirecting to auth-test page after successful PIN verification");
+          return; // Stop further execution if this succeeds
+        } catch (error) {
+          console.error("Navigation to auth-test failed:", error);
         }
-      } catch (error) {
-        console.error("Error during navigation:", error);
-        
-        // Last resort emergency redirect
-        localStorage.setItem("doge_emergency_redirect_required", "true");
-        window.location.reload();
       }
       
-      console.log("✅ ENHANCED POST-LOGOUT: PIN authentication process completed");
-    }, 150); // Longer delay between logged_in and navigation attempts
-  }, 150); // Longer delay between security_unlocked and logged_in
+      // 2. Try direct navigation to home page
+      try {
+        window.location.href = "/";
+      } catch (error) {
+        console.error("Direct navigation failed:", error);
+      }
+      
+      // 3. Set emergency navigation flag as fallback
+      localStorage.setItem("doge_emergency_nav_required", "true");
+      localStorage.setItem("doge_force_redirect_to_wallet", "true");
+      
+      // 4. Try history API as another fallback
+      try {
+        window.history.pushState({}, "", "/");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      } catch (error) {
+        console.error("History API navigation failed:", error);
+      }
+      
+      console.log("✅ PIN authentication process completed");
+    }, 100);
+  }, 100);
 }
 
 /**
