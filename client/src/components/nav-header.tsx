@@ -125,7 +125,7 @@ export default function NavHeader() {
               title="Settings"
               className="h-8 w-8 sm:h-9 sm:w-9"
             >
-              <Settings className="h-4 w-4 sm:h-5 sm:w-5 doge-glow" />
+              <Settings className="h-4 w-4 sm:h-5 sm:w-5 doge-glow-strong" />
             </Button>
           </div>
 
@@ -170,7 +170,7 @@ export default function NavHeader() {
                     localStorage.getItem("doge_current_user") !== "null") && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                   )}
-                  <User className="h-4 w-4 sm:h-5 sm:w-5 doge-glow" />
+                  <User className="h-4 w-4 sm:h-5 sm:w-5 doge-glow-strong" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -178,15 +178,15 @@ export default function NavHeader() {
                   <>
                     <DropdownMenuLabel>User Account</DropdownMenuLabel>
                     <DropdownMenuItem onClick={() => navigate("/profile")}>
-                      <User className="mr-2 h-4 w-4 doge-glow" />
+                      <User className="mr-2 h-4 w-4 doge-glow-strong" />
                       View Profile
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
-                      <Edit2 className="mr-2 h-4 w-4 doge-glow" />
+                      <Edit2 className="mr-2 h-4 w-4 doge-glow-strong" />
                       Edit Profile
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/signup")}>
-                      <User className="mr-2 h-4 w-4 doge-glow" />
+                      <User className="mr-2 h-4 w-4 doge-glow-strong" />
                       Create New Profile
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -301,7 +301,7 @@ export default function NavHeader() {
                       }}
                       className="text-red-500 focus:text-red-500 hover:text-red-600"
                     >
-                      <LogOut className="mr-2 h-4 w-4 doge-glow" />
+                      <LogOut className="mr-2 h-4 w-4 doge-glow-strong" />
                       Log Out
                     </DropdownMenuItem>
                   </>
@@ -403,11 +403,11 @@ export default function NavHeader() {
                         window.location.reload();
                       }, 200);
                     }}>
-                      <LogOut className="mr-2 h-4 w-4 doge-glow" />
+                      <LogOut className="mr-2 h-4 w-4 doge-glow-strong" />
                       Log In
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/signup")}>
-                      <User className="mr-2 h-4 w-4 doge-glow" />
+                      <User className="mr-2 h-4 w-4 doge-glow-strong" />
                       Create New Profile
                     </DropdownMenuItem>
                   </>
@@ -434,7 +434,7 @@ export default function NavHeader() {
                    localStorage.getItem("doge_demo_mode") === "true") && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                   )}
-                  <Wallet className="h-4 w-4 sm:h-5 sm:w-5 doge-glow" />
+                  <Wallet className="h-4 w-4 sm:h-5 sm:w-5 doge-glow-strong" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
@@ -464,7 +464,7 @@ export default function NavHeader() {
                         <div className="flex items-center gap-2 flex-1">
                           <span className="truncate">{wallet.name}</span>
                           {currentWalletId === wallet.id && (
-                            <ChevronRight className="h-4 w-4 doge-glow" />
+                            <ChevronRight className="h-4 w-4 doge-glow-strong" />
                           )}
                         </div>
                         <Button
@@ -475,7 +475,7 @@ export default function NavHeader() {
                             handleRenameWallet(wallet.id, wallet.name);
                           }}
                         >
-                          <Edit2 className="h-4 w-4 doge-glow" />
+                          <Edit2 className="h-4 w-4 doge-glow-strong" />
                         </Button>
                       </DropdownMenuItem>
                     ))}
@@ -484,18 +484,18 @@ export default function NavHeader() {
                 )}
 
                 <DropdownMenuItem onClick={() => navigate("/connect")}>
-                  <Wallet className="mr-2 h-4 w-4 doge-glow" />
+                  <Wallet className="mr-2 h-4 w-4 doge-glow-strong" />
                   Connect MetaMask Snap
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/import")}>
-                  <Upload className="mr-2 h-4 w-4 doge-glow" />
+                  <Upload className="mr-2 h-4 w-4 doge-glow-strong" />
                   Import Wallet
                 </DropdownMenuItem>
                 <DropdownMenuItem 
                   onClick={() => navigate("/create")}
                   disabled={wallets.length >= 9}
                 >
-                  <Plus className="mr-2 h-4 w-4 doge-glow" />
+                  <Plus className="mr-2 h-4 w-4 doge-glow-strong" />
                   Create New Wallet
                   {wallets.length >= 9 && (
                     <span className="ml-2 text-xs text-muted-foreground">

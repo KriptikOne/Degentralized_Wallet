@@ -23,21 +23,22 @@
 
 /* Yellow glow effects */
 @keyframes pulse-glow {
-  0% { filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.7)); }
-  50% { filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.9)); }
-  100% { filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.7)); }
+  0% { filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.8)); }
+  50% { filter: drop-shadow(0 0 15px rgba(255, 215, 0, 1)) drop-shadow(0 0 5px rgba(255, 215, 0, 0.9)); }
+  100% { filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.8)); }
 }
 
+/* Enhanced icon glow for header and bottom navigation */
 .doge-glow {
-  filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.7));
-}
-
-.doge-glow-strong {
   filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.9));
 }
 
+.doge-glow-strong {
+  filter: drop-shadow(0 0 12px rgba(255, 215, 0, 1)) drop-shadow(0 0 6px rgba(255, 215, 0, 0.8));
+}
+
 .doge-glow-text {
-  text-shadow: 0 0 10px rgba(255, 215, 0, 0.9);
+  text-shadow: 0 0 15px rgba(255, 215, 0, 1), 0 0 8px rgba(255, 215, 0, 0.8);
 }
 
 .doge-glow-pulse {
@@ -45,7 +46,7 @@
 }
 
 .doge-glow-border {
-  box-shadow: 0 0 8px 2px rgba(255, 215, 0, 0.6);
+  box-shadow: 0 0 10px 3px rgba(255, 215, 0, 0.8), 0 0 5px 1px rgba(255, 215, 0, 0.6) inset;
 }
 
 .doge-gradient-text {

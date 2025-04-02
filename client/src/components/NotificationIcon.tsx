@@ -18,17 +18,17 @@ import { Badge } from '@/components/ui/badge';
 const getNotificationIcon = (type: NotificationType) => {
   switch (type) {
     case 'transaction':
-      return <ArrowDownCircle className="h-4 w-4 mr-2 doge-glow" />;
+      return <ArrowDownCircle className="h-4 w-4 mr-2 doge-glow-strong" />;
     case 'invoice':
-      return <ReceiptText className="h-4 w-4 mr-2 doge-glow" />;
+      return <ReceiptText className="h-4 w-4 mr-2 doge-glow-strong" />;
     case 'payment-request':
-      return <CreditCard className="h-4 w-4 mr-2 doge-glow" />;
+      return <CreditCard className="h-4 w-4 mr-2 doge-glow-strong" />;
     case 'tip':
-      return <DollarSign className="h-4 w-4 mr-2 doge-glow" />;
+      return <DollarSign className="h-4 w-4 mr-2 doge-glow-strong" />;
     case 'store-payment':
-      return <Store className="h-4 w-4 mr-2 doge-glow" />;
+      return <Store className="h-4 w-4 mr-2 doge-glow-strong" />;
     default:
-      return <Bell className="h-4 w-4 mr-2 doge-glow" />;
+      return <Bell className="h-4 w-4 mr-2 doge-glow-strong" />;
   }
 };
 
@@ -100,7 +100,7 @@ export function NotificationIcon() {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" className="relative p-0 h-10 w-10">
-          <Bell className="h-5 w-5 doge-glow" />
+          <Bell className="h-5 w-5 doge-glow-strong" />
           
           {/* Yellow indicator for pending transactions */}
           {pendingCount > 0 && (
@@ -136,7 +136,7 @@ export function NotificationIcon() {
             className="text-xs" 
             onClick={clearNotifications}
           >
-            <Trash2 className="h-3 w-3 mr-1 doge-glow" />
+            <Trash2 className="h-3 w-3 mr-1 doge-glow-strong" />
             Clear All
           </Button>
         </div>
