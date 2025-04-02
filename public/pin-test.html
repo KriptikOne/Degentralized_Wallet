@@ -6,166 +6,202 @@
   <title>PIN Authentication Test</title>
   <style>
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       margin: 0;
       padding: 20px;
-      background-color: #f4f4f4;
+      background-color: #f7f7f7;
+      color: #333;
     }
     .container {
-      max-width: 600px;
+      max-width: 800px;
       margin: 0 auto;
-      background: white;
+      background-color: white;
       padding: 20px;
       border-radius: 10px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
     }
     h1 {
-      color: #333;
-      margin-top: 0;
+      color: #f4ae01;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .button-panel {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
     }
     button {
-      background-color: #4a7dff;
+      background-color: #f4ae01;
       color: white;
       border: none;
-      padding: 10px 20px;
+      padding: 10px 15px;
       border-radius: 5px;
       cursor: pointer;
-      font-size: 16px;
-      margin: 10px 10px 10px 0;
+      font-weight: bold;
+      flex: 1;
+      min-width: 200px;
     }
     button:hover {
-      background-color: #3a6ae8;
+      background-color: #e29900;
     }
-    .result {
-      margin-top: 20px;
+    .log-container {
+      background-color: #1e1e1e;
+      color: #d4d4d4;
       padding: 15px;
-      border-radius: 5px;
-      background: #f8f8f8;
-      border-left: 4px solid #4a7dff;
-    }
-    .log {
-      margin-top: 20px;
-      padding: 15px;
-      background: #333;
-      color: #eee;
       border-radius: 5px;
       font-family: monospace;
-      height: 200px;
+      height: 300px;
       overflow-y: auto;
     }
-    .log p {
-      margin: 5px 0;
+    .status-bar {
+      margin-top: 20px;
+      padding: 10px;
+      border-radius: 5px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .status-authenticated {
+      background-color: #d4edda;
+      color: #155724;
+    }
+    .status-unauthenticated {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
+    .status-testing {
+      background-color: #fff3cd;
+      color: #856404;
+    }
+    .instructions {
+      background-color: #e7f3ff;
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+      border-left: 4px solid #007bff;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>PIN Authentication Test</h1>
-    <p>This page helps test the PIN authentication screen of DogeWallet.</p>
+    <h1>DogeWallet PIN Authentication Test</h1>
     
-    <div>
-      <button id="resetButton">Reset Auth State</button>
-      <button id="testPinButton">Test PIN Screen</button>
-      <button id="goHomeButton">Go to Home</button>
+    <div class="instructions">
+      <h3>Testing Instructions</h3>
+      <p>This page allows you to test the PIN authentication fix after logout. Use the buttons below to:</p>
+      <ol>
+        <li>Set up a PIN-only test environment with PIN "4269"</li>
+        <li>Simulate logout to test the authentication flow</li>
+        <li>Verify PIN authentication after logout</li>
+        <li>Run the complete test cycle</li>
+      </ol>
+      <p><strong>Note:</strong> Each action will reload the page to apply changes.</p>
     </div>
     
-    <div class="result" id="result">
-      Current state: Not tested
+    <div class="button-panel">
+      <button id="setup-test">1. Setup PIN Test</button>
+      <button id="simulate-logout">2. Simulate Logout</button>
+      <button id="verify-pin">3. Verify PIN Authentication</button>
+      <button id="run-test">Run Complete Test</button>
     </div>
     
-    <div class="log" id="log">
-      <p>Logs will appear here...</p>
+    <div id="status-bar" class="status-bar">
+      Checking authentication status...
     </div>
+    
+    <h3>Console Log</h3>
+    <div id="log-container" class="log-container"></div>
   </div>
-
+  
+  <!-- Load the test script -->
+  <script src="/test-pin-fix.js"></script>
+  
+  <!-- Test page script -->
   <script>
-    // Helper function to log to the console and UI
-    function log(message) {
-      console.log(message);
-      const logElement = document.getElementById('log');
-      const entry = document.createElement('p');
-      entry.textContent = message;
-      logElement.appendChild(entry);
-      logElement.scrollTop = logElement.scrollHeight;
+    // Function to update the status bar
+    function updateStatus() {
+      const statusBar = document.getElementById('status-bar');
+      const isLoggedIn = localStorage.getItem("doge_logged_in") === "true";
+      const isPINVerified = localStorage.getItem("doge_pin_verified") === "true";
+      const isSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+      
+      if (isLoggedIn && isPINVerified && isSecurityUnlocked) {
+        statusBar.textContent = "Status: Authenticated ✅";
+        statusBar.className = "status-bar status-authenticated";
+      } else if (!isLoggedIn && !isPINVerified) {
+        statusBar.textContent = "Status: Logged out (Authentication required) ❌";
+        statusBar.className = "status-bar status-unauthenticated";
+      } else {
+        statusBar.textContent = "Status: Partial authentication state (Inconsistent) ⚠️";
+        statusBar.className = "status-bar status-testing";
+      }
     }
     
-    // Helper function to update result
-    function updateResult(message) {
-      document.getElementById('result').textContent = message;
+    // Function to add log message
+    function addLog(message) {
+      const logContainer = document.getElementById('log-container');
+      const timestamp = new Date().toLocaleTimeString();
+      logContainer.innerHTML += `<div>[${timestamp}] ${message}</div>`;
+      logContainer.scrollTop = logContainer.scrollHeight;
     }
     
-    // Reset authentication state
-    document.getElementById('resetButton').addEventListener('click', function() {
-      log('Resetting authentication state...');
+    // Override console.log to capture output
+    const originalConsoleLog = console.log;
+    console.log = function() {
+      // Call the original console.log
+      originalConsoleLog.apply(console, arguments);
       
-      // Clear all auth-related localStorage items
-      localStorage.removeItem('doge_test_mode');
-      localStorage.removeItem('doge_test_auth_type');
-      localStorage.removeItem('doge_security_unlocked');
-      localStorage.removeItem('doge_password_verified');
-      localStorage.removeItem('doge_pin_verified');
-      localStorage.removeItem('doge_logged_in');
-      localStorage.removeItem('doge_requires_auth');
-      
-      log('Auth state reset complete.');
-      updateResult('Current state: Reset complete');
+      // Add to our log container
+      const message = Array.from(arguments).join(' ');
+      addLog(message);
+    };
+    
+    // Setup button handlers
+    document.getElementById('setup-test').addEventListener('click', () => {
+      console.log("🔄 Setting up PIN test environment");
+      window.setupPINTest();
     });
     
-    // Test PIN authentication
-    document.getElementById('testPinButton').addEventListener('click', function() {
-      log('Setting up PIN authentication test...');
+    document.getElementById('simulate-logout').addEventListener('click', () => {
+      console.log("🔄 Simulating logout");
+      window.simulateLogout();
+    });
+    
+    document.getElementById('verify-pin').addEventListener('click', () => {
+      console.log("🔄 Verifying PIN authentication");
+      window.autoVerifyPIN();
+    });
+    
+    document.getElementById('run-test').addEventListener('click', () => {
+      console.log("🔄 Running complete PIN test cycle");
+      window.runFullTest();
+    });
+    
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', () => {
+      console.log("📋 PIN Authentication Test Page Loaded");
+      updateStatus();
       
-      // Clear existing auth state
-      localStorage.removeItem('doge_security_unlocked');
-      localStorage.removeItem('doge_password_verified');
-      localStorage.removeItem('doge_pin_verified');
+      // Log initial authentication state
+      const isLoggedIn = localStorage.getItem("doge_logged_in") === "true";
+      const isPINVerified = localStorage.getItem("doge_pin_verified") === "true";
+      const isSecurityUnlocked = localStorage.getItem("doge_security_unlocked") === "true";
+      const testMode = localStorage.getItem("doge_test_mode") === "true";
       
-      // Set test mode to PIN-only
-      localStorage.setItem('doge_test_mode', 'true');
-      localStorage.setItem('doge_test_auth_type', 'pin');
+      console.log("🔍 Current Authentication State:");
+      console.log(`- Logged in: ${isLoggedIn}`);
+      console.log(`- PIN verified: ${isPINVerified}`);
+      console.log(`- Security unlocked: ${isSecurityUnlocked}`);
+      console.log(`- Test mode: ${testMode}`);
       
-      // Set up PIN-only security settings
-      const securitySettings = {
-        passwordProtection: false,
-        pinProtection: true,
-        password: '',
-        pin: '4269',
-        requireOnStartup: true,
-        autoLock: true,
-        inactivityTimeout: 15
-      };
-      localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
-      
-      // Force authentication screen to show
-      localStorage.setItem('doge_logged_in', 'true');  
-      localStorage.setItem('doge_requires_auth', 'true');
-      
-      log('PIN authentication test setup complete.');
-      updateResult('Current state: PIN test ready, redirecting to app...');
-      
-      // Redirect to main app to test PIN authentication
+      // Check for PIN fix script
       setTimeout(() => {
-        window.location.href = '/';
+        if (window.completePINLogin) {
+          console.log("✅ PIN fix script loaded successfully");
+        } else {
+          console.log("⚠️ PIN fix script not detected - some functionality may be limited");
+        }
       }, 1000);
-    });
-    
-    // Go to home page
-    document.getElementById('goHomeButton').addEventListener('click', function() {
-      log('Navigating to home page...');
-      window.location.href = '/';
-    });
-    
-    // Log initial state
-    window.addEventListener('load', function() {
-      log('Page loaded.');
-      log('Current auth state:');
-      log('- Test mode: ' + localStorage.getItem('doge_test_mode'));
-      log('- Auth type: ' + localStorage.getItem('doge_test_auth_type'));
-      log('- Logged in: ' + localStorage.getItem('doge_logged_in'));
-      log('- Requires auth: ' + localStorage.getItem('doge_requires_auth'));
-      log('- Security unlocked: ' + localStorage.getItem('doge_security_unlocked'));
-      log('- Password verified: ' + localStorage.getItem('doge_password_verified'));
-      log('- PIN verified: ' + localStorage.getItem('doge_pin_verified'));
     });
   </script>
 </body>
