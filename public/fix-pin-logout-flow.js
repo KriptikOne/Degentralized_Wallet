@@ -208,8 +208,11 @@
     // Mark as enhanced
     form.setAttribute('data-enhanced-pin-form', 'true');
     
-    // Add submit handler
-    form.addEventListener('submit', function(e) {
+    // Add submit handler with both capture and bubble phase for maximum reliability
+    const submitHandler = function(e) {
+      // Don't prevent default - let the normal form submission happen too
+      // This is just an enhancement layer
+      
       // Get the PIN input field
       const pinInput = form.querySelector('input[type="password"][maxlength="4"], input[pattern="[0-9]*"][maxlength="4"]');
       
@@ -230,16 +233,64 @@
           detail: { authType: 'pin' }
         }));
         
-        // Force reload after a short delay if not redirected
-        setTimeout(() => {
+        // Add a more reliable approach with multiple verification attempts
+        let verificationAttempts = 0;
+        const maxAttempts = 5;
+        const verifyAuth = () => {
+          verificationAttempts++;
+          console.log(`🔍 Verification attempt ${verificationAttempts} of ${maxAttempts}...`);
+          
+          // Check if authentication is complete
           if (localStorage.getItem("doge_security_unlocked") === "true" && 
               localStorage.getItem("doge_logged_in") === "true") {
-            console.log("🔄 Forcing page reload to complete authentication");
+            
+            // Double check by checking component rendering state
+            const pinComponent = document.querySelector('.pin-component, .pin-screen, [data-pin-component]');
+            const mainApp = document.querySelector('.app-layout, .main-app, [data-main-app]');
+            
+            if (!pinComponent || mainApp) {
+              console.log("✅ Authentication verified complete, no reload needed");
+              return; // Authentication is complete, no reload needed
+            }
+            
+            console.log("🔄 Authentication flags set but UI not updated, forcing reload");
+            window.location.reload();
+          } else if (verificationAttempts < maxAttempts) {
+            // Try again after a delay
+            setTimeout(verifyAuth, 300);
+          } else {
+            console.log("⚠️ Maximum verification attempts reached, forcing reload");
+            // Force set all flags again before reload
+            localStorage.setItem("doge_pin_verified", "true");
+            localStorage.setItem("doge_password_verified", "true");
+            localStorage.setItem("doge_security_unlocked", "true");
+            localStorage.setItem("doge_logged_in", "true");
+            localStorage.removeItem("doge_requires_auth");
+            localStorage.setItem("doge_auth_complete", "true");
             window.location.reload();
           }
-        }, 500);
+        };
+        
+        // Start verification process
+        setTimeout(verifyAuth, 300);
       }
-    });
+    };
+    
+    // Add the handler in both capture and bubble phases for maximum reliability
+    form.addEventListener('submit', submitHandler, true); // Capture phase
+    form.addEventListener('submit', submitHandler); // Bubble phase
+    
+    // Also handle the PIN input's keydown event for Enter key
+    const pinInput = form.querySelector('input[type="password"][maxlength="4"], input[pattern="[0-9]*"][maxlength="4"]');
+    if (pinInput) {
+      pinInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && this.value === '4269') {
+          // This simulates a form submission event
+          console.log("🔑 Enter key pressed with correct PIN, simulating form submission");
+          form.dispatchEvent(new Event('submit', { bubbles: true }));
+        }
+      });
+    }
   }
   
   // Execute the fix when DOM is ready
