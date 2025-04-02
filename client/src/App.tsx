@@ -860,12 +860,13 @@ function App() {
                     // Set password as verified since we're testing PIN only
                     localStorage.setItem('doge_password_verified', 'true');
                     
-                    // Directly render the password protection screen in PIN mode
+                    // Use LoginScreen component instead of PasswordProtectionScreen for PIN test
+                    // This matches the behavior of password tests and fixes redirection issues
+                    console.log("⚠️ Using LoginScreen component for PIN test instead of PasswordProtectionScreen");
                     return (
-                      <PasswordProtectionScreen 
-                        onUnlock={handleUnlock}
-                        reason="pin_test"
-                        initialTab="pin"
+                      <LoginScreen 
+                        onLogin={handleUnlock}
+                        testMode={true}
                       />
                     );
                   }
