@@ -131,32 +131,15 @@ app.use((req, res, next) => {
   });
 
   // Use port 5000 as the primary port for compatibility with Replit workflows
-  const PORT = process.env.PORT || 5000;
-  const ALTERNATIVE_PORT = 8080;
+  const PORT = process.env.PORT ? parseInt(process.env.PORT) : 5000;
 
   // Simple server startup function
   async function startServer() {
-    // Listen on PORT 5000 first (for Replit workflow compatibility)
-    server.listen(PORT, '0.0.0.0', () => {
+    // Listen on PORT 5000 for Replit workflow compatibility
+    server.listen(PORT, () => {
       log(`serving on port ${PORT}`);
-      console.log(`Server running at http://0.0.0.0:${PORT}/`);
+      console.log(`Server running at http://localhost:${PORT}/`);
       console.log(`✅ Server startup completed, listening on port ${PORT}`);
-      
-      // Create a redirect server on 8080 that points to the main server
-      const http = await import('http');
-      const redirectServer = http.createServer((req, res) => {
-        res.writeHead(302, { 'Location': `http://${req.headers.host?.replace(String(ALTERNATIVE_PORT), String(PORT))}${req.url}` });
-        res.end();
-      });
-      
-      // Start the redirect server (non-blocking)
-      redirectServer.listen(ALTERNATIVE_PORT, '0.0.0.0', () => {
-        console.log(`📌 Redirect server running on port ${ALTERNATIVE_PORT} -> ${PORT}`);
-      });
-      
-      redirectServer.on('error', (err) => {
-        console.log(`⚠️ Could not start redirect server: ${err.message}`);
-      });
     });
 
     server.on('error', (error: any) => {
