@@ -51,6 +51,8 @@ declare global {
 // Import signup page
 import SignupPage from "./pages/SignupPage";
 
+// Auth test components are imported above
+
 function Router() {
   const [showGuide, setShowGuide] = useState(false);
   const [_, navigate] = useLocation();
@@ -81,6 +83,7 @@ function Router() {
             <Route path="/receive" component={Receive} />
             <Route path="/loading-demo" component={LoadingDemo} />
             <Route path="/rate-test" component={RateTest} />
+            {/* Auth test routes */}
             <Route path="/auth-test" component={AuthTest} />
             <Route path="/profile" component={ViewProfile} />
             <Route component={NotFound} />
