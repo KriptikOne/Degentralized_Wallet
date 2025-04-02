@@ -1,7 +1,8 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { SiDogecoin } from "react-icons/si";
 import { ThemeToggle } from "./theme-toggle";
-import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate, LogOut, User, Trash2 } from "lucide-react";
+import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LogOut, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,31 +21,35 @@ import { Label } from "@/components/ui/label";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationIcon } from "./NotificationIcon";
-import { useNotifications } from "@/lib/notifications-context";
-import { ConnectionSourceDialog } from "./ConnectionSourceDialog";
 
+// Define the interface for props
 interface NavHeaderProps {
   setShowGuide?: React.Dispatch<React.SetStateAction<boolean>>;
+}
+
+// Define the security settings type for use throughout the component
+interface SecuritySettings {
+  passwordProtection: boolean;
+  pinProtection: boolean;
+  password?: string;
+  pin?: string;
+  requireOnStartup: boolean;
+  autoLock: boolean;
+  inactivityTimeout: number;
 }
 
 export default function NavHeader({ setShowGuide }: NavHeaderProps) {
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
-  const metamaskSnap = useMetaMaskSnap();
-  const [isConnected, setIsConnected] = useState(false);
+  const { isConnected, disconnectSnap } = useMetaMaskSnap();
   const [renameOpen, setRenameOpen] = useState(false);
   const [currentWalletName, setCurrentWalletName] = useState("");
   const [selectedWallet, setSelectedWallet] = useState<number | null>(null);
   const { toast } = useToast();
   const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
-  const [connectionSourceDialogOpen, setConnectionSourceDialogOpen] = useState(false);
-  const { notifications } = useNotifications();
-  const hasPendingTransactions = notifications.some(n => n.status === 'pending');
 
-  // Load wallets from storage
   useEffect(() => {
     const loadWallets = () => {
       setWallets(secureStorage.getWallets());
@@ -56,56 +61,20 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
     return () => window.removeEventListener('storage', loadWallets);
   }, []);
 
-  // Check connection status regularly and when dropdown is opened
   useEffect(() => {
-    // Always check on render to ensure we have accurate connection status
-    metamaskSnap.checkStatus().then((status) => {
-      setIsConnected(status.isConnected);
-      
-      // If connected, fetch the address as well
-      if (status.isConnected) {
-        snapService.getAddress().then(address => {
+    const fetchConnectedAddress = async () => {
+      if (isConnected) {
+        try {
+          const address = await snapService.getAddress();
           setConnectedAddress(address);
-        }).catch(error => {
-          console.error('Error fetching connected address on initial load:', error);
-        });
+        } catch (error) {
+          console.error('Error fetching connected address:', error);
+        }
+      } else {
+        setConnectedAddress(null);
       }
-    });
-    
-    // Check when dropdown is opened for real-time status
-    if (isDropdownOpen) {
-      metamaskSnap.checkStatus().then((status) => {
-        setIsConnected(status.isConnected);
-      });
-    }
-    
-    // Set up a regular check every 30 seconds to keep connection status updated
-    const intervalId = setInterval(() => {
-      metamaskSnap.checkStatus().then((status) => {
-        setIsConnected(status.isConnected);
-      });
-    }, 30000);
-    
-    return () => clearInterval(intervalId);
-  }, [isDropdownOpen, metamaskSnap]);
-  
-  // Update connected address state when connection status changes
-  useEffect(() => {
-    if (!isConnected) {
-      setConnectedAddress(null);
-    }
-  }, [isConnected]);
-  
-  // Check if we should show the connection source dialog on startup
-  useEffect(() => {
-    // Only show the dialog if both node and snap caches exist
-    const hasNodeCache = localStorage.getItem('doge_node_cache') === 'true';
-    const hasSnapCache = localStorage.getItem('doge_snap_cache') === 'true';
-    
-    // If both cache types exist and we're not currently connected, show the dialog
-    if (hasNodeCache && hasSnapCache && !isConnected) {
-      setConnectionSourceDialogOpen(true);
-    }
+    };
+    fetchConnectedAddress();
   }, [isConnected]);
 
   const handleSwitchWallet = (walletId: number) => {
@@ -121,22 +90,13 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
 
   const handleDisconnectWallet = async () => {
     try {
-      // First check the status, then disconnect
-      await metamaskSnap.checkStatus();
-      await metamaskSnap.disconnectSnap();
+      await disconnectSnap();
       setDisconnectDialogOpen(false);
-      setConnectedAddress(null);
-      setIsConnected(false);
       toast({
         title: "Success",
         description: "Wallet disconnected successfully",
       });
-      
-      // Navigate to the connect page with details=true to show the cached address view
-      // This ensures consistent behavior with the red disconnect button
-      navigate("/connect?details=true");
     } catch (error) {
-      console.error("Disconnect error:", error);
       toast({
         title: "Error",
         description: "Failed to disconnect wallet",
@@ -164,28 +124,15 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
           {/* Left side - Theme Toggle and Settings */}
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  title="Settings"
-                  className="h-8 w-8 sm:h-9 sm:w-9"
-                >
-                  <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem onClick={() => navigate("/settings")}>
-                  <Settings className="mr-2 h-4 w-4" />
-                  Settings
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/loading-demo")}>
-                  <LayoutTemplate className="mr-2 h-4 w-4" />
-                  Loading Demo
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={() => navigate("/settings")}
+              title="Settings"
+              className="h-8 w-8 sm:h-9 sm:w-9"
+            >
+              <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
+            </Button>
           </div>
 
           {/* Center - Logo and Name */}
@@ -195,19 +142,15 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
               className="flex items-center gap-1 sm:gap-2 text-base sm:text-xl font-bold text-primary p-0 hover:bg-transparent"
               onClick={() => navigate("/")}
             >
-              <img 
-                src="/DogeWallet_icon.png" 
-                alt="DogeWallet Logo" 
-                className="h-7 w-7 sm:h-8 sm:w-8" 
-              />
-              <span className="hidden sm:inline">DogeWallet</span>
-              <span className="sm:hidden">DogeWallet</span>
+              <SiDogecoin className="h-5 w-5 sm:h-6 sm:w-6" />
+              <span className="hidden sm:inline">Degentralized Wallet</span>
+              <span className="sm:hidden">Degentralized Wallet</span>
             </Button>
           </div>
 
           {/* Right side - Wallet and Notifications */}
           <div className="flex items-center gap-1 sm:gap-4">
-            <DropdownMenu onOpenChange={setIsDropdownOpen}>
+            <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="ghost" 
@@ -215,32 +158,13 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   title="Wallet Options" 
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
-                  {/* Connection status indicator with multiple modes */}
-                  <div className={`w-2 h-2 rounded-full absolute top-2 right-2 ${
-                    // Demo and test modes - purple indicator
-                    localStorage.getItem('doge_demo_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'demo' || 
-                    localStorage.getItem('doge_test_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'test'
-                      ? 'bg-purple-500' 
-                    // Has pending transactions - yellow indicator
-                    : hasPendingTransactions 
-                      ? 'bg-yellow-400'
-                    // Connected via metamask directly - green indicator  
-                    : isConnected && localStorage.getItem('doge_metamask_direct') === 'true' 
-                      ? 'bg-green-500'
-                    // Previously connected - blue indicator  
-                    : isConnected || localStorage.getItem('doge_wallet_connection') === 'restored'
-                      ? 'bg-blue-500'
-                    // Default - no indicator (transparent)  
-                    : 'bg-transparent'
-                  }`} />
-                  
+                  {isConnected && (
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                  )}
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72" onCloseAutoFocus={(e) => {
-                  // This prevents the auto focus when closing
-                  e.preventDefault();
-                }}>
+              <DropdownMenuContent align="end" className="w-72">
                 {isConnected && connectedAddress && (
                   <>
                     <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
@@ -286,26 +210,8 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   </>
                 )}
 
-                <DropdownMenuItem 
-                  onClick={() => {
-                    // Always navigate to the connect page with the ?details=true parameter to ensure
-                    // we always show the detailed view with balance and address info
-                    navigate("/connect?details=true");
-                  }}
-                >
-                  <svg width="16" height="16" viewBox="0 0 35 33" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2">
-                    <path d="M32.9582 1L19.8241 10.7183L22.2667 5.09833L32.9582 1Z" fill="#E17726" stroke="#E17726" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M2.65881 1L15.6674 10.809L13.3471 5.09833L2.65881 1Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M28.2021 23.5091L24.7046 28.795L32.223 30.8167L34.3612 23.6283L28.2021 23.5091Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M1.25946 23.6283L3.38612 30.8167L10.8934 28.795L7.40737 23.5091L1.25946 23.6283Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M10.4704 14.5149L8.39037 17.6092L15.82 17.9283L15.5663 9.96582L10.4704 14.5149Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M25.1411 14.5149L19.9766 9.87332L19.8241 17.9283L27.2426 17.6092L25.1411 14.5149Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M10.8935 28.795L15.3758 26.6367L11.4889 23.6733L10.8935 28.795Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M20.2148 26.6367L24.7047 28.795L24.0983 23.6733L20.2148 26.6367Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M24.7047 28.7949L20.2148 26.6366L20.5813 29.4833L20.5501 30.7249L24.7047 28.7949Z" fill="#D5BFB2" stroke="#D5BFB2" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M10.8936 28.7949L15.0482 30.7249L15.0294 29.4833L15.3759 26.6366L10.8936 28.7949Z" fill="#D5BFB2" stroke="#D5BFB2" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M19.8241 17.9283L20.2148 10.3991L22.2667 5.09833H13.3471L15.3758 10.3991L15.8201 17.9283L15.9527 20.3749L15.964 26.1874H19.6265L19.6452 20.3749L19.8241 17.9283Z" fill="#F5841F" stroke="#F5841F" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
+                <DropdownMenuItem onClick={() => navigate("/connect")}>
+                  <Wallet className="mr-2 h-4 w-4" />
                   Connect MetaMask Snap
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/import")}>
@@ -327,36 +233,15 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <NotificationIcon />
-            
-            {/* AI Assistant Button */}
-            {setShowGuide && (
-              <Button
-                variant="ghost"
-                size="icon"
-                title="DogeSeekAI Assistant"
-                className="h-8 w-8 sm:h-9 sm:w-9"
-                onClick={() => setShowGuide(true)}
-              >
-                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="ml-0.5">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="16" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-              </Button>
-            )}
-            
-            {/* User profile and logout dropdown */}
+            {/* User Profile Button with Login/Logout */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="ghost" 
-                  size="icon"
-                  title="User Profile" 
-                  className="h-8 w-8 sm:h-9 sm:w-9 relative"
+                  size="icon" 
+                  title="User Account" 
+                  className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
-                  {/* Only show green indicator if user actually has a profile and is logged in,
-                      not just when clicking "Continue to App" in live mode */}
                   {localStorage.getItem("doge_logged_in") === "true" && 
                    (localStorage.getItem("doge_test_mode") === "true" || 
                     localStorage.getItem("doge_demo_mode") === "true" || 
@@ -389,138 +274,29 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                         // Check if we're in test or demo mode
                         const isTestMode = localStorage.getItem("doge_test_mode") === "true";
                         const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
-
-                        // Capture the current user data and credentials before logout
-                        const currentUser = localStorage.getItem("doge_current_user");
-                        const username = localStorage.getItem("doge_username");
-                        const passwordHash = localStorage.getItem("doge_password_hash");
-                        const pin = localStorage.getItem("doge_pin");
-                        const securitySettings = localStorage.getItem("doge_security_settings");
-
-                        // Use the enhanced logout functionality if available
-                        if (typeof (window as any).performLogout === 'function') {
-                          console.log("🔒 Using enhanced logout functionality");
-                          // Don't redirect, but do preserve test mode if applicable
-                          (window as any).performLogout(undefined, isTestMode || isDemoMode);
-                        } 
-                        // Fallback to our own implementation for consistency
-                        else {
-                          // Import the enhanced logout module
-                          import('../enhanced-logout').then(module => {
-                            console.log("🔒 Dynamically imported enhanced logout functionality");
-                            module.performLogout(undefined, isTestMode || isDemoMode);
-                          }).catch(error => {
-                            console.error("❌ Error importing enhanced logout module:", error);
-                            // Fallback to legacy logout implementation
-                            legacyLogout();
-                          });
-                        }
                         
-                        // Legacy logout implementation (used as fallback only)
-                        function legacyLogout() {
-                          console.log("⚠️ Using legacy logout implementation");
-                        
-                          // Log the user out regardless of mode
-                          localStorage.setItem("doge_logged_in", "false");
-                          localStorage.setItem("doge_security_unlocked", "false");
-                          
-                          // Reset verification status while preserving credentials
-                          localStorage.removeItem("doge_password_verified");
-                          localStorage.removeItem("doge_pin_verified");
-                          localStorage.removeItem("doge_password_manually_entered");
-                          localStorage.removeItem("doge_pin_manually_entered");
-                          localStorage.setItem("doge_requires_auth", "true");
-                          
-                          // Always preserve all user credentials and security settings
-                          // This ensures users can log back in with their credentials
-                          if (username) localStorage.setItem("doge_username", username);
-                          if (passwordHash) localStorage.setItem("doge_password_hash", passwordHash);
-                          if (pin) localStorage.setItem("doge_pin", pin);
-                          if (securitySettings) localStorage.setItem("doge_security_settings", securitySettings);
-                          
-                          // Additional handling for test/demo mode
-                          if (isTestMode || isDemoMode) {
-                            // Save the current test/demo specific settings
-                            const testAuthType = localStorage.getItem("doge_test_auth_type");
-                            
-                            // Make sure we have consistent test user credentials
-                            localStorage.setItem("doge_username", "DeezNuts");
-                            
-                            // Save the test auth type to ensure it's preserved during logout
-                            if (testAuthType) {
-                              localStorage.setItem("doge_test_auth_type", testAuthType);
-                              
-                              // Interface definition for security settings
-                              interface SecuritySettings {
-                                passwordProtection: boolean;
-                                pinProtection: boolean;
-                                password?: string;
-                                pin?: string;
-                                requireOnStartup: boolean;
-                                autoLock: boolean;
-                                inactivityTimeout: number;
-                              }
-                              
-                              // Create or update security settings based on auth type
-                              let securitySettings: SecuritySettings = {
-                                passwordProtection: false,
-                                pinProtection: false,
-                                requireOnStartup: true,
-                                autoLock: true,
-                                inactivityTimeout: 15
-                              };
-                              
-                              try {
-                                // Attempt to parse existing settings
-                                const existingSettings = localStorage.getItem("doge_security_settings");
-                                if (existingSettings) {
-                                  securitySettings = {
-                                    ...securitySettings,
-                                    ...JSON.parse(existingSettings)
-                                  };
-                                }
-                              } catch (e) {
-                                console.error("Failed to parse security settings:", e);
-                                // Keep the default settings object if parsing fails
-                              }
-                              
-                              // Update security settings based on auth type
-                              if (testAuthType === "password") {
-                                securitySettings.passwordProtection = true;
-                                securitySettings.pinProtection = false;
-                                securitySettings.password = "DOGECOIN";
-                                localStorage.setItem("doge_active_auth_tab", "password");
-                              } else if (testAuthType === "pin") {
-                                securitySettings.passwordProtection = false;
-                                securitySettings.pinProtection = true;
-                                securitySettings.pin = "4269";
-                                localStorage.setItem("doge_active_auth_tab", "pin");
-                              } else if (testAuthType === "two_factor") {
-                                securitySettings.passwordProtection = true;
-                                securitySettings.pinProtection = true;
-                                securitySettings.password = "DOGECOIN";
-                                securitySettings.pin = "4269";
-                                
-                                // Default to password tab first for two-factor
-                                localStorage.setItem("doge_active_auth_tab", "password");
-                              }
-                              
-                              // Make sure common settings are present
-                              securitySettings.requireOnStartup = true;
-                              securitySettings.autoLock = true;
-                              securitySettings.inactivityTimeout = 15;
-                              
-                              // Update settings
-                              localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
-                              console.log(`Updated security settings during logout for auth type: ${testAuthType}`);
-                            }
-                            
-                            // In test/demo mode, log that we're preserving special settings
+                        // If in test/demo mode, preserve the auth type for login tests
+                        if (isTestMode || isDemoMode) {
+                          const testAuthType = localStorage.getItem("doge_test_auth_type");
+                          if (testAuthType) {
+                            // Store this so it persists across logout/login
+                            localStorage.setItem("doge_test_auth_type", testAuthType);
                             console.log(`Preserving test/demo mode settings during logout - Auth type: ${testAuthType}`);
                           } else {
                             console.log("Preserving user credentials during logout for later login");
                           }
                         }
+                        
+                        // Set logged out state
+                        localStorage.setItem("doge_logged_in", "false");
+                        localStorage.setItem("doge_security_unlocked", "false");
+                        
+                        // Reset verification status while preserving credentials
+                        localStorage.removeItem("doge_password_verified");
+                        localStorage.removeItem("doge_pin_verified");
+                        localStorage.removeItem("doge_password_manually_entered");
+                        localStorage.removeItem("doge_pin_manually_entered");
+                        localStorage.setItem("doge_requires_auth", "true");
                         
                         // Dispatch storage event to notify other components
                         window.dispatchEvent(
@@ -569,17 +345,6 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                           // Get security settings if they exist
                           const securitySettings = localStorage.getItem("doge_security_settings");
                           const parsedSettings = securitySettings ? JSON.parse(securitySettings) : null;
-                          
-                          // Define the security settings type 
-                          interface SecuritySettings {
-                            passwordProtection: boolean;
-                            pinProtection: boolean;
-                            password?: string;
-                            pin?: string;
-                            requireOnStartup: boolean;
-                            autoLock: boolean;
-                            inactivityTimeout: number;
-                          }
                           
                           // Create or update security settings based on auth type
                           let updatedSettings: SecuritySettings = parsedSettings || {
@@ -663,6 +428,21 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+            
+            <NotificationIcon />
+            
+            {/* AI Assistant Button */}
+            {setShowGuide && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 sm:h-9 sm:w-9"
+                onClick={() => setShowGuide(prev => !prev)}
+                title="AI Guide"
+              >
+                <SiDogecoin className="h-4 w-4 sm:h-5 sm:w-5" />
+              </Button>
+            )}
           </div>
         </nav>
       </div>
@@ -717,44 +497,6 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Connection Source Dialog */}
-      <ConnectionSourceDialog 
-        isOpen={connectionSourceDialogOpen}
-        onOpenChange={setConnectionSourceDialogOpen}
-        onSelectSource={(source) => {
-          switch(source) {
-            case 'node':
-              // Use Node cached data
-              localStorage.setItem('doge_connection_source', 'node');
-              localStorage.setItem('doge_metamask_direct', 'false');
-              // Set connected state with cached data
-              setIsConnected(true);
-              // Try to get cached address
-              const cachedNodeAddress = localStorage.getItem('doge_node_address');
-              if (cachedNodeAddress) {
-                setConnectedAddress(cachedNodeAddress);
-              }
-              break;
-            case 'snap':
-              // Use Snap cached data
-              localStorage.setItem('doge_connection_source', 'snap');
-              localStorage.setItem('doge_metamask_direct', 'false');
-              // Set connected state with cached data
-              setIsConnected(true);
-              // Try to get cached address
-              const cachedSnapAddress = localStorage.getItem('doge_snap_address');
-              if (cachedSnapAddress) {
-                setConnectedAddress(cachedSnapAddress);
-              }
-              break;
-            case 'reconnect':
-              // Navigate to connect page for fresh connection
-              navigate("/connect");
-              break;
-          }
-        }}
-      />
     </header>
   );
 }
