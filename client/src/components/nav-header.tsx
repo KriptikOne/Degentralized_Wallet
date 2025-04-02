@@ -141,8 +141,8 @@ export default function NavHeader() {
                 alt="Đegentralized Logo" 
                 className="h-5 w-5 sm:h-6 sm:w-6 doge-glow-strong" 
               />
-              <span className="hidden sm:inline doge-gradient-text doge-glow-text doge-glow-pulse-slow">Đegentralized</span>
-              <span className="sm:hidden doge-gradient-text doge-glow-text doge-glow-pulse-slow">Đegentralized</span>
+              <span className="hidden sm:inline doge-gradient-text doge-glow-text-strong">Đegentralized</span>
+              <span className="sm:hidden doge-gradient-text doge-glow-text-strong">Đegentralized</span>
             </Button>
           </div>
 
