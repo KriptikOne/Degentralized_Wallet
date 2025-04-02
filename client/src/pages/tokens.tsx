@@ -267,14 +267,14 @@ export default function Tokens() {
         {/* Balance Display with Refresh Button */}
         <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg">
           <div className="relative">
-            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary stable-gold-glow" />
             
             {/* Current Dogecoin Price */}
             <div 
               className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
               onClick={() => updateExchangeRate()}
             >
-              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 stable-gold-glow" />
               <span>${dogePrice.toFixed(4)}</span>
               {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
             </div>
