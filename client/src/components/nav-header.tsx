@@ -156,7 +156,14 @@ export default function NavHeader() {
                   title="Wallet Options" 
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
-                  {isConnected && (
+                  {/* Show demo/test mode indicator with purple color */}
+                  {(localStorage.getItem("doge_test_mode") === "true" || 
+                   localStorage.getItem("doge_demo_mode") === "true") && (
+                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-2 right-2" />
+                  )}
+                  {/* Show MetaMask connection indicator with green color */}
+                  {isConnected && !(localStorage.getItem("doge_test_mode") === "true" || 
+                   localStorage.getItem("doge_demo_mode") === "true") && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
                   )}
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -240,11 +247,18 @@ export default function NavHeader() {
                   title="User Account" 
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
+                  {/* Show test mode user with purple indicator */}
                   {localStorage.getItem("doge_logged_in") === "true" && 
                    (localStorage.getItem("doge_test_mode") === "true" || 
-                    localStorage.getItem("doge_demo_mode") === "true" || 
-                    (localStorage.getItem("doge_current_user") !== null && 
-                     localStorage.getItem("doge_current_user") !== "null")) && (
+                    localStorage.getItem("doge_demo_mode") === "true") && (
+                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-2 right-2" />
+                  )}
+                  {/* Show regular user with green indicator */}
+                  {localStorage.getItem("doge_logged_in") === "true" && 
+                   !(localStorage.getItem("doge_test_mode") === "true" || 
+                     localStorage.getItem("doge_demo_mode") === "true") && 
+                   (localStorage.getItem("doge_current_user") !== null && 
+                    localStorage.getItem("doge_current_user") !== "null") && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
                   )}
                   <User className="h-4 w-4 sm:h-5 sm:w-5" />
