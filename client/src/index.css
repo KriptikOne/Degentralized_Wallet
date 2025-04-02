@@ -78,10 +78,10 @@
 
 @keyframes pulse-glow {
   0%, 100% {
-    filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.8)) drop-shadow(0 0 5px rgba(255, 215, 0, 0.6));
+    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.6)) drop-shadow(0 0 3px rgba(255, 215, 0, 0.4));
   }
   50% {
-    filter: drop-shadow(0 0 20px rgba(255, 215, 0, 1)) drop-shadow(0 0 10px rgba(255, 215, 0, 0.8));
+    filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.8)) drop-shadow(0 0 6px rgba(255, 215, 0, 0.6));
   }
 }
 
@@ -91,14 +91,14 @@
 
 @keyframes slow-pulse-glow {
   0%, 100% {
-    filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.9)) drop-shadow(0 0 5px rgba(255, 215, 0, 0.7));
-    text-shadow: 0 0 20px rgba(255, 215, 0, 0.9), 0 0 12px rgba(255, 215, 0, 0.8), 0 0 8px rgba(255, 215, 0, 0.7);
+    filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.7)) drop-shadow(0 0 3px rgba(255, 215, 0, 0.5));
+    text-shadow: 0 0 15px rgba(255, 215, 0, 0.7), 0 0 8px rgba(255, 215, 0, 0.6), 0 0 5px rgba(255, 215, 0, 0.5);
     color: #e6b800;
   }
   50% {
-    filter: drop-shadow(0 0 25px rgba(255, 215, 0, 1)) drop-shadow(0 0 15px rgba(255, 215, 0, 0.9));
-    text-shadow: 0 0 30px rgba(255, 215, 0, 1), 0 0 20px rgba(255, 215, 0, 1), 0 0 10px rgba(255, 215, 0, 0.9);
-    color: #d9ae00; /* Even darker at peak glow for better contrast */
+    filter: drop-shadow(0 0 16px rgba(255, 215, 0, 0.9)) drop-shadow(0 0 8px rgba(255, 215, 0, 0.7));
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.9), 0 0 12px rgba(255, 215, 0, 0.8), 0 0 6px rgba(255, 215, 0, 0.7);
+    color: #d9ae00;
   }
 }
 
@@ -125,7 +125,7 @@
 }
 
 .doge-glow-border {
-  box-shadow: 0 0 10px 3px rgba(255, 215, 0, 0.8), 0 0 5px 1px rgba(255, 215, 0, 0.6) inset;
+  box-shadow: 0 0 8px 2px rgba(255, 215, 0, 0.6), 0 0 3px 1px rgba(255, 215, 0, 0.4) inset;
 }
 
 .doge-gradient-text {
@@ -133,7 +133,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+  text-shadow: 0 0 5px rgba(255, 215, 0, 0.4);
 }
 
 /* Darker gradient text version for better visibility */
@@ -142,17 +142,17 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: 0 0 8px rgba(230, 194, 0, 0.6);
+  text-shadow: 0 0 6px rgba(230, 194, 0, 0.5);
 }
 
 /* Component-specific glow effects */
 .card-glow {
-  box-shadow: 0 4px 14px 0 rgba(255, 215, 0, 0.2);
+  box-shadow: 0 3px 10px 0 rgba(255, 215, 0, 0.15);
   transition: all 0.3s ease;
 }
 
 .card-glow:hover {
-  box-shadow: 0 8px 20px 0 rgba(255, 215, 0, 0.4);
+  box-shadow: 0 6px 16px 0 rgba(255, 215, 0, 0.25);
 }
 
 /* Custom Wonky Font */
