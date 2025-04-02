@@ -342,15 +342,38 @@ export default function NavHeader() {
                         localStorage.setItem("doge_logged_in", "false");
                         localStorage.setItem("doge_security_unlocked", "false");
                         
-                        // Reset verification status while preserving credentials
-                        // FIXED: Don't remove password_verified for PIN-only auth
-                        if (localStorage.getItem("doge_test_auth_type") !== "pin") {
-                          localStorage.removeItem("doge_password_verified");
-                        }
-                        localStorage.removeItem("doge_pin_verified");
-                        localStorage.removeItem("doge_password_manually_entered");
-                        localStorage.removeItem("doge_pin_manually_entered");
+                        // IMPROVED CLEANUP: Perform a more thorough cleanup of auth state
+                        // Create a list of core authentication flags that should be reset
+                        const authFlags = [
+                          "doge_password_verified",
+                          "doge_pin_verified",
+                          "doge_password_manually_entered",
+                          "doge_pin_manually_entered",
+                          "doge_security_unlocked",
+                          "doge_auth_completion_pending",
+                          "doge_auth_completion_timestamp",
+                          "doge_pin_auth_in_progress",
+                          "doge_emergency_nav_required",
+                          "doge_force_redirect_to_wallet",
+                          "doge_fresh_login_after_logout"
+                        ];
+                        
+                        // Clear all auth flags except when explicitly preserving for PIN-only auth
+                        authFlags.forEach(flag => {
+                          if (flag === "doge_password_verified" && localStorage.getItem("doge_test_auth_type") === "pin") {
+                            // Preserve password_verified for PIN-only auth
+                            console.log("🔒 Preserving password_verified flag for PIN-only auth");
+                          } else {
+                            localStorage.removeItem(flag);
+                          }
+                        });
+                        
+                        // Set flag to indicate authentication is required
                         localStorage.setItem("doge_requires_auth", "true");
+                        localStorage.setItem("doge_fresh_logout", "true");
+                        
+                        // Record logout timestamp for security check
+                        localStorage.setItem("doge_last_logout_time", Date.now().toString());
                         
                         // Dispatch storage event to notify other components
                         window.dispatchEvent(
