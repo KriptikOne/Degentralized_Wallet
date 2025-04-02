@@ -174,10 +174,10 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
           <img 
             src="/DogeWallet_icon.png" 
             alt="Đegentralized Logo" 
-            className="w-24 h-24 object-cover animate-pulse" 
+            className="w-24 h-24 object-cover doge-glow-pulse" 
           />
         </div>
-        <h1 className="text-4xl font-bold text-center bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
+        <h1 className="text-4xl font-bold text-center doge-gradient-text doge-glow-text">
           Đegentralized
         </h1>
         <p className="text-center text-muted-foreground mt-2 max-w-md">
@@ -185,7 +185,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
         </p>
       </div>
       
-      <Card className="w-full max-w-md mx-auto shadow-lg border-primary/20">
+      <Card className="w-full max-w-md mx-auto card-glow border-amber-400/30 doge-glow-border">
         <CardHeader>
           <h2 className="text-xl font-semibold text-center">Welcome to Đegentralized</h2>
           <p className="text-center text-muted-foreground">
@@ -278,7 +278,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                     })
                   );
                 }}
-                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6"
+                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6 doge-glow-pulse"
               >
                 Continue to App
               </Button>

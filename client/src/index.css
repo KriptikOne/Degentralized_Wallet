@@ -21,6 +21,51 @@
   animation: scan 2s ease-in-out infinite;
 }
 
+/* Yellow glow effects */
+@keyframes pulse-glow {
+  0% { filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.7)); }
+  50% { filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.9)); }
+  100% { filter: drop-shadow(0 0 2px rgba(255, 215, 0, 0.7)); }
+}
+
+.doge-glow {
+  filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.7));
+}
+
+.doge-glow-strong {
+  filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.9));
+}
+
+.doge-glow-text {
+  text-shadow: 0 0 10px rgba(255, 215, 0, 0.9);
+}
+
+.doge-glow-pulse {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.doge-glow-border {
+  box-shadow: 0 0 8px 2px rgba(255, 215, 0, 0.6);
+}
+
+.doge-gradient-text {
+  background: linear-gradient(45deg, #ffd700, #ffa500);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+}
+
+/* Component-specific glow effects */
+.card-glow {
+  box-shadow: 0 4px 14px 0 rgba(255, 215, 0, 0.2);
+  transition: all 0.3s ease;
+}
+
+.card-glow:hover {
+  box-shadow: 0 8px 20px 0 rgba(255, 215, 0, 0.4);
+}
+
 /* Custom Wonky Font */
 @font-face {
   font-family: 'CustomFont';

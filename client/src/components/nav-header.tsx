@@ -125,7 +125,7 @@ export default function NavHeader() {
               title="Settings"
               className="h-8 w-8 sm:h-9 sm:w-9"
             >
-              <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
+              <Settings className="h-4 w-4 sm:h-5 sm:w-5 doge-glow" />
             </Button>
           </div>
 
@@ -139,10 +139,10 @@ export default function NavHeader() {
               <img 
                 src="/DogeWallet_icon.png" 
                 alt="Đegentralized Logo" 
-                className="h-5 w-5 sm:h-6 sm:w-6" 
+                className="h-5 w-5 sm:h-6 sm:w-6 doge-glow-pulse" 
               />
-              <span className="hidden sm:inline">Đegentralized</span>
-              <span className="sm:hidden">Đegentralized</span>
+              <span className="hidden sm:inline doge-gradient-text doge-glow-text">Đegentralized</span>
+              <span className="sm:hidden doge-gradient-text doge-glow-text">Đegentralized</span>
             </Button>
           </div>
 
@@ -170,7 +170,7 @@ export default function NavHeader() {
                     localStorage.getItem("doge_current_user") !== "null") && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
                   )}
-                  <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <User className="h-4 w-4 sm:h-5 sm:w-5 doge-glow" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

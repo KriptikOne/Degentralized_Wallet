@@ -100,21 +100,21 @@ export function NotificationIcon() {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" className="relative p-0 h-10 w-10">
-          <Bell className="h-5 w-5" />
+          <Bell className="h-5 w-5 doge-glow" />
           
           {/* Yellow indicator for pending transactions */}
           {pendingCount > 0 && (
-            <span className="absolute top-1 right-1 h-3 w-3 rounded-full bg-yellow-400 animate-pulse" />
+            <span className="absolute top-1 right-1 h-3 w-3 rounded-full bg-yellow-400 animate-pulse doge-glow-strong" />
           )}
           
           {/* Green indicator for confirmed transactions */}
           {pendingCount === 0 && totalCount > 0 && (
-            <span className="absolute top-1 right-1 h-3 w-3 rounded-full bg-green-500" />
+            <span className="absolute top-1 right-1 h-3 w-3 rounded-full bg-green-500 doge-glow" />
           )}
           
           {/* Badge for notification count */}
           {totalCount > 0 && (
-            <Badge variant="destructive" className="absolute -bottom-1 -right-1 h-5 min-w-5 flex items-center justify-center rounded-full p-0 text-[10px]">
+            <Badge variant="destructive" className="absolute -bottom-1 -right-1 h-5 min-w-5 flex items-center justify-center rounded-full p-0 text-[10px] doge-glow-pulse">
               {totalCount}
             </Badge>
           )}
