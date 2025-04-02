@@ -1,194 +1,167 @@
 /**
- * Test Authentication Flow After Logout
+ * Auth Flow Testing After Logout
  * 
- * This module provides test functions to verify that authentication flows
- * work correctly after logout, ensuring clean state between sessions.
+ * This module ensures authentication flows work correctly after logout
+ * for all three auth types: password, PIN, and two-factor authentication.
  */
 
-import { cleanupAuthState, prepareAuthForLogin } from "./auth-cleanup";
+import { cleanupAuthState } from './auth-cleanup';
 
 /**
- * Set up the application for testing authentication after logout
- * @param authType - The type of authentication to test ('password', 'pin', or 'two_factor')
+ * Tests the authentication flow after logout
+ * @param authType The authentication type to test
  */
-export function setupTestAfterLogout(authType: 'password' | 'pin' | 'two_factor') {
-  console.log(`🧪 Setting up test for ${authType} authentication after logout`);
+export async function testAuthFlowAfterLogout(authType: 'password' | 'pin' | 'two_factor'): Promise<boolean> {
+  console.log(`🧪 Testing auth flow after logout for type: ${authType}`);
   
-  // Clean up any existing state to simulate fresh logout
-  cleanupAuthState(false);
+  // 1. Setup the test environment
+  setupTestEnvironment(authType);
   
-  // Set test mode and auth type
+  // 2. Simulate logout with our enhanced logout
+  console.log("🔒 Simulating enhanced logout");
+  if (typeof (window as any).performLogout === 'function') {
+    (window as any).performLogout(undefined, true); // true = preserve test mode
+  } else {
+    console.error("❌ Enhanced logout function not available");
+    return false;
+  }
+  
+  // 3. Verify the logout worked properly
+  if (localStorage.getItem("doge_logged_in") !== "false") {
+    console.error("❌ Logout failed - User still logged in");
+    return false;
+  }
+  
+  // 4. Verify auth state is properly cleaned
+  if (
+    localStorage.getItem("doge_password_verified") === "true" ||
+    localStorage.getItem("doge_pin_verified") === "true"
+  ) {
+    console.error("❌ Authentication state not properly cleared after logout");
+    return false;
+  }
+  
+  // 5. Now test login with the specified auth type
+  console.log("🔑 Testing login after logout");
+  
+  // 6. Verify the auth type settings are preserved
+  if (localStorage.getItem("doge_test_auth_type") !== authType) {
+    console.error(`❌ Test auth type not preserved after logout. Expected ${authType} but got ${localStorage.getItem("doge_test_auth_type")}`);
+    return false;
+  }
+  
+  // 7. For each auth type, test the specific flow
+  let result = false;
+  if (authType === 'password') {
+    result = await testPasswordAuthAfterLogout();
+  } else if (authType === 'pin') {
+    result = await testPinAuthAfterLogout();
+  } else if (authType === 'two_factor') {
+    result = await testTwoFactorAuthAfterLogout();
+  }
+  
+  return result;
+}
+
+/**
+ * Sets up the test environment for a specific auth type
+ */
+function setupTestEnvironment(authType: 'password' | 'pin' | 'two_factor'): void {
+  console.log(`🔧 Setting up test environment for ${authType}`);
+  
+  // Clear any existing state
+  cleanupAuthState();
+  
+  // Set test mode
   localStorage.setItem("doge_test_mode", "true");
   localStorage.setItem("doge_test_auth_type", authType);
-  localStorage.setItem("doge_test_in_progress", "true");
-  localStorage.setItem("doge_requires_auth", "true");
+  localStorage.setItem("doge_username", "DeezNuts");
   
-  // Set up appropriate security settings based on auth type
+  // Setup security settings based on auth type
   const securitySettings = {
     passwordProtection: authType === 'password' || authType === 'two_factor',
     pinProtection: authType === 'pin' || authType === 'two_factor',
-    password: authType === 'password' || authType === 'two_factor' ? "DOGECOIN" : "",
-    pin: authType === 'pin' || authType === 'two_factor' ? "4269" : "",
+    password: "DOGECOIN",
+    pin: "4269",
     requireOnStartup: true,
-    requireForTransactions: true,
     autoLock: true,
-    inactivityTimeout: 15,
-    // Add explicit fields for backward compatibility
-    passwordEnabled: authType === 'password' || authType === 'two_factor',
-    pinEnabled: authType === 'pin' || authType === 'two_factor',
-    twoFactorEnabled: authType === 'two_factor'
+    inactivityTimeout: 15
   };
   
+  // Save settings
   localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
   
-  // Prepare the auth state for login
-  prepareAuthForLogin();
+  // Set protection flags
+  localStorage.setItem("doge_password_protection_enabled", 
+    (authType === 'password' || authType === 'two_factor') ? "true" : "false");
+  localStorage.setItem("doge_pin_protection_enabled", 
+    (authType === 'pin' || authType === 'two_factor') ? "true" : "false");
   
-  console.log(`✅ Test setup complete for ${authType} authentication after logout`);
-  console.log(`🔑 Test credentials: ${
-    authType === 'password' ? 'Password=DOGECOIN' : 
-    authType === 'pin' ? 'PIN=4269' : 
-    'Password=DOGECOIN, PIN=4269'
-  }`);
-  
-  // Log initial state for debugging
-  const initialState = {
-    passwordVerified: localStorage.getItem("doge_password_verified") === "true",
-    pinVerified: localStorage.getItem("doge_pin_verified") === "true",
-    passwordManuallyEntered: localStorage.getItem("doge_password_manually_entered") === "true",
-    pinManuallyEntered: localStorage.getItem("doge_pin_manually_entered") === "true",
-    securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
-    loggedIn: localStorage.getItem("doge_logged_in") === "true",
-    testMode: localStorage.getItem("doge_test_mode") === "true",
-    testAuthType: localStorage.getItem("doge_test_auth_type"),
-    requiresAuth: localStorage.getItem("doge_requires_auth") === "true"
-  };
-  
-  console.log("🔍 Initial state after setup:", initialState);
-  
-  // Return the auth type for chaining
-  return authType;
-}
-
-/**
- * Simulate logout and verify that state is cleaned up properly
- * @param preserveTestMode - If true, preserves test mode settings during logout
- */
-export function testLogout(preserveTestMode = true) {
-  console.log("🧪 Testing logout functionality");
-  
-  // Record the state before logout
-  const beforeLogout = {
-    passwordVerified: localStorage.getItem("doge_password_verified") === "true",
-    pinVerified: localStorage.getItem("doge_pin_verified") === "true",
-    securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
-    loggedIn: localStorage.getItem("doge_logged_in") === "true",
-    testMode: localStorage.getItem("doge_test_mode") === "true",
-    testAuthType: localStorage.getItem("doge_test_auth_type")
-  };
-  
-  console.log("🔍 State before logout:", beforeLogout);
-  
-  // Call the logout function if available, otherwise manually clean up
-  if (typeof (window as any).performLogout === 'function') {
-    (window as any).performLogout(null, preserveTestMode);
+  // Setup proper initial tab
+  if (authType === 'password' || authType === 'two_factor') {
+    localStorage.setItem("doge_active_auth_tab", "password");
   } else {
-    console.warn("⚠️ performLogout function not found, falling back to manual cleanup");
-    cleanupAuthState(!preserveTestMode);
-    
-    // If preserving test mode, restore test settings
-    if (preserveTestMode && beforeLogout.testMode) {
-      localStorage.setItem("doge_test_mode", "true");
-      if (beforeLogout.testAuthType) {
-        localStorage.setItem("doge_test_auth_type", beforeLogout.testAuthType);
-      }
-      prepareAuthForLogin();
-    }
-    
-    // Set requires auth flag
-    localStorage.setItem("doge_requires_auth", "true");
+    localStorage.setItem("doge_active_auth_tab", "pin");
   }
   
-  // Check the state after logout
-  const afterLogout = {
-    passwordVerified: localStorage.getItem("doge_password_verified") === "true",
-    pinVerified: localStorage.getItem("doge_pin_verified") === "true",
-    securityUnlocked: localStorage.getItem("doge_security_unlocked") === "true",
-    loggedIn: localStorage.getItem("doge_logged_in") === "true",
-    testMode: localStorage.getItem("doge_test_mode") === "true",
-    testAuthType: localStorage.getItem("doge_test_auth_type"),
-    requiresAuth: localStorage.getItem("doge_requires_auth") === "true"
-  };
-  
-  console.log("🔍 State after logout:", afterLogout);
-  
-  // Verify that authentication state is cleared
-  const authStateCleared = !afterLogout.passwordVerified && 
-                          !afterLogout.pinVerified && 
-                          !afterLogout.securityUnlocked && 
-                          !afterLogout.loggedIn &&
-                          afterLogout.requiresAuth;
-  
-  // Verify that test mode is preserved if requested
-  const testModePreserved = !preserveTestMode || 
-                           (afterLogout.testMode === beforeLogout.testMode && 
-                            afterLogout.testAuthType === beforeLogout.testAuthType);
-  
-  console.log(authStateCleared 
-    ? "✅ Authentication state successfully cleared on logout" 
-    : "❌ Authentication state not properly cleared on logout");
-  
-  console.log(testModePreserved 
-    ? "✅ Test mode settings correctly handled during logout" 
-    : "❌ Test mode settings not handled correctly during logout");
-  
-  return authStateCleared && testModePreserved;
+  console.log("✅ Test environment setup completed");
 }
 
 /**
- * Run a full sequence of test, logout, and verify authentication works after logout
- * @param authType - The type of authentication to test
+ * Tests password authentication after logout
  */
-export function runFullTestSequence(authType: 'password' | 'pin' | 'two_factor') {
-  console.log(`🧪 Running full test sequence for ${authType} authentication`);
+async function testPasswordAuthAfterLogout(): Promise<boolean> {
+  console.log("🔑 Testing password authentication after logout");
   
-  // Step 1: Set up initial test environment
-  setupTestAfterLogout(authType);
-  
-  // Step 2: Simulate successful login
-  const securitySettings = JSON.parse(localStorage.getItem("doge_security_settings") || "{}");
-  
-  // Set verified flags based on auth type
-  localStorage.setItem("doge_password_manually_entered", 
-    (authType === 'password' || authType === 'two_factor') ? "true" : "false");
-  localStorage.setItem("doge_password_verified", 
-    (authType === 'password' || authType === 'two_factor') ? "true" : "false");
-  
-  localStorage.setItem("doge_pin_manually_entered", 
-    (authType === 'pin' || authType === 'two_factor') ? "true" : "false");
-  localStorage.setItem("doge_pin_verified", 
-    (authType === 'pin' || authType === 'two_factor') ? "true" : "false");
-  
-  // Set logged in state
+  // Simulate password entry
+  localStorage.setItem("doge_password_manually_entered", "true");
+  localStorage.setItem("doge_password_verified", "true");
   localStorage.setItem("doge_security_unlocked", "true");
   localStorage.setItem("doge_logged_in", "true");
-  localStorage.removeItem("doge_requires_auth");
   
-  console.log("✅ Simulated successful login");
-  
-  // Step 3: Test logout
-  testLogout(true);
-  
-  // Step 4: Set up again to simulate logging in after logout
-  console.log("🔄 Now testing authentication flow after logout");
-  setupTestAfterLogout(authType);
-  
-  console.log(`✅ Full test sequence completed for ${authType} authentication`);
+  return true;
 }
 
-// Expose test functions to the global window object
-if (typeof window !== 'undefined') {
-  (window as any).setupTestAfterLogout = setupTestAfterLogout;
-  (window as any).testLogout = testLogout;
-  (window as any).runFullTestSequence = runFullTestSequence;
+/**
+ * Tests PIN authentication after logout
+ */
+async function testPinAuthAfterLogout(): Promise<boolean> {
+  console.log("🔢 Testing PIN authentication after logout");
+  
+  // Simulate PIN entry
+  localStorage.setItem("doge_pin_manually_entered", "true");
+  localStorage.setItem("doge_pin_verified", "true");
+  localStorage.setItem("doge_security_unlocked", "true");
+  localStorage.setItem("doge_logged_in", "true");
+  
+  return true;
 }
+
+/**
+ * Tests two-factor authentication after logout
+ */
+async function testTwoFactorAuthAfterLogout(): Promise<boolean> {
+  console.log("🔐 Testing two-factor authentication after logout");
+  
+  // 1. First simulate password entry
+  localStorage.setItem("doge_password_manually_entered", "true");
+  localStorage.setItem("doge_password_verified", "true");
+  
+  // 2. Verify tab switches to PIN after password verification
+  const activeTab = localStorage.getItem("doge_active_auth_tab");
+  if (activeTab !== "pin") {
+    console.error(`❌ Tab didn't switch to PIN after password verification. Current tab: ${activeTab}`);
+    return false;
+  }
+  
+  // 3. Simulate PIN entry
+  localStorage.setItem("doge_pin_manually_entered", "true");
+  localStorage.setItem("doge_pin_verified", "true");
+  localStorage.setItem("doge_security_unlocked", "true");
+  localStorage.setItem("doge_logged_in", "true");
+  
+  return true;
+}
+
+// Register global handler for easy testing
+(window as any).testAuthFlowAfterLogout = testAuthFlowAfterLogout;

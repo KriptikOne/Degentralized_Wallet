@@ -1,183 +1,102 @@
 /**
- * Authentication State Cleanup
+ * Authentication State Cleanup Utility
  * 
- * This module provides comprehensive authentication state cleanup functions
- * to ensure all authentication-related state is properly cleared during logout.
+ * This utility provides thorough cleanup of authentication state
+ * to ensure proper handling of authentication flows after logout.
  * 
- * This helps prevent authentication state persistence issues between sessions
- * and fixes potential security vulnerabilities where authentication flags 
- * could persist after logout.
+ * It addresses issues where authentication flags were persisting
+ * between sessions, particularly affecting PIN and two-factor authentication.
  */
 
 /**
- * Thoroughly clean all authentication-related state from localStorage and sessionStorage
- * @param preserveSettings - If true, preserves security settings but clears verification flags
+ * Cleans up all authentication state flags
+ * This is more thorough than just removing a few keys
  */
-export function cleanupAuthState(preserveSettings = false) {
+export function cleanupAuthState(): void {
   console.log("🧹 Performing thorough authentication state cleanup");
   
-  // Clear all verification flags
+  // Authentication state flags
   localStorage.removeItem("doge_password_verified");
   localStorage.removeItem("doge_pin_verified");
-  sessionStorage.removeItem("doge_password_verified");
-  sessionStorage.removeItem("doge_pin_verified");
-
-  // Clear manually entered flags
   localStorage.removeItem("doge_password_manually_entered");
   localStorage.removeItem("doge_pin_manually_entered");
+  localStorage.removeItem("doge_two_factor_in_progress");
+  localStorage.removeItem("doge_two_factor_completed");
+  
+  // Clear session storage flags as well
+  sessionStorage.removeItem("doge_password_verified");
+  sessionStorage.removeItem("doge_pin_verified");
   sessionStorage.removeItem("doge_password_manually_entered");
   sessionStorage.removeItem("doge_pin_manually_entered");
+  sessionStorage.removeItem("doge_two_factor_in_progress");
+  sessionStorage.removeItem("doge_two_factor_completed");
   
-  // Clear timestamps
-  localStorage.removeItem("doge_password_manually_entered_timestamp");
-  localStorage.removeItem("doge_pin_manually_entered_timestamp");
-  localStorage.removeItem("doge_auth_completion_timestamp");
-  sessionStorage.removeItem("doge_password_manually_entered_timestamp");
-  sessionStorage.removeItem("doge_pin_manually_entered_timestamp");
-  sessionStorage.removeItem("doge_auth_completion_timestamp");
+  // Security flags
+  localStorage.setItem("doge_security_unlocked", "false");
+  localStorage.setItem("doge_requires_auth", "true");
   
-  // Clear authentication flags
-  localStorage.removeItem("doge_security_unlocked");
-  localStorage.removeItem("doge_logged_in");
-  localStorage.removeItem("doge_requires_auth");
-  localStorage.removeItem("doge_auth_pending");
-  localStorage.removeItem("doge_auth_completion_pending");
-  localStorage.removeItem("doge_auth_fixed_timestamp");
-  localStorage.removeItem("doge_auth_reason");
+  // PIN verification specific flags
+  localStorage.removeItem("doge_pin_verification_attempts");
+  localStorage.removeItem("doge_pin_verification_timeout");
+  localStorage.removeItem("doge_pin_verification_locked");
+  sessionStorage.removeItem("doge_pin_verification_attempts");
+  sessionStorage.removeItem("doge_pin_verification_timeout");
+  sessionStorage.removeItem("doge_pin_verification_locked");
   
-  // Also clear in sessionStorage
-  sessionStorage.removeItem("doge_security_unlocked");
-  sessionStorage.removeItem("doge_logged_in");
-  sessionStorage.removeItem("doge_requires_auth");
-  sessionStorage.removeItem("doge_auth_pending");
-  sessionStorage.removeItem("doge_auth_completion_pending");
-  sessionStorage.removeItem("doge_auth_fixed_timestamp");
-  sessionStorage.removeItem("doge_auth_reason");
+  // Tab state cleanup
+  localStorage.removeItem("doge_auth_tab_switched");
+  sessionStorage.removeItem("doge_auth_tab_switched");
   
-  // Clear saved entries
-  localStorage.removeItem("doge_last_password_entry");
-  localStorage.removeItem("doge_last_pin_entry");
-  sessionStorage.removeItem("doge_last_password_entry");
-  sessionStorage.removeItem("doge_last_pin_entry");
+  // Temporary auth flow flags
+  localStorage.removeItem("doge_auth_flow_step");
+  localStorage.removeItem("doge_auth_flow_completed");
+  sessionStorage.removeItem("doge_auth_flow_step");
+  sessionStorage.removeItem("doge_auth_flow_completed");
   
-  // Clear tab state
-  localStorage.removeItem("doge_active_auth_tab");
-  localStorage.removeItem("doge_force_pin_tab");
-  localStorage.removeItem("doge_force_password_tab");
-  sessionStorage.removeItem("doge_active_auth_tab");
-  sessionStorage.removeItem("doge_force_pin_tab");
-  sessionStorage.removeItem("doge_force_password_tab");
+  // Auto verification flags (potentially problematic for security)
+  localStorage.removeItem("doge_auto_verify_password");
+  localStorage.removeItem("doge_auto_verify_pin");
+  sessionStorage.removeItem("doge_auto_verify_password");
+  sessionStorage.removeItem("doge_auto_verify_pin");
   
-  // Clear test mode if not preserving settings
-  if (!preserveSettings) {
-    localStorage.removeItem("doge_test_mode");
-    localStorage.removeItem("doge_test_auth_type");
-    localStorage.removeItem("doge_test_in_progress");
-    localStorage.removeItem("doge_test_password_value");
-    localStorage.removeItem("doge_test_pin_value");
-    sessionStorage.removeItem("doge_test_mode");
-    sessionStorage.removeItem("doge_test_auth_type");
-    sessionStorage.removeItem("doge_test_in_progress");
-    sessionStorage.removeItem("doge_test_password_value");
-    sessionStorage.removeItem("doge_test_pin_value");
-  }
-  
-  console.log("✅ Authentication state cleanup complete");
-  return true;
+  console.log("✅ Authentication state cleanup completed");
 }
 
 /**
- * Prepare authentication state for login after logout
- * Ensures the proper test credentials are available if in test mode
+ * Deeply cleans all authentication state and completely resets the app
+ * This is more aggressive than cleanupAuthState() and should be used
+ * as a last resort for stubborn authentication issues
  */
-export function prepareAuthForLogin() {
-  console.log("🔄 Preparing authentication state for login after logout");
+export function deepCleanAuthState(): void {
+  console.log("🧨 Performing deep authentication state cleanup");
   
-  // Check if we're in test or demo mode
-  const isTestMode = localStorage.getItem("doge_test_mode") === "true";
-  const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
-  const testAuthType = localStorage.getItem("doge_test_auth_type");
+  // First do a standard cleanup
+  cleanupAuthState();
   
-  if (isTestMode || isDemoMode) {
-    console.log(`🧪 Restoring test credentials for ${isTestMode ? 'test' : 'demo'} mode (${testAuthType || 'unknown auth type'})`);
-    
-    // Ensure security settings are properly configured based on auth type
-    let securitySettings;
-    
-    if (testAuthType === "password") {
-      // Password-only authentication
-      securitySettings = {
-        passwordProtection: true,
-        pinProtection: false,
-        password: "DOGECOIN", 
-        pin: "",
-        requireOnStartup: true,
-        requireForTransactions: true,
-        autoLock: true,
-        inactivityTimeout: 15,
-        // Add explicit fields for backward compatibility
-        passwordEnabled: true,
-        pinEnabled: false,
-        twoFactorEnabled: false
-      };
-      
-      console.log("🔐 Restored password-only test authentication settings");
-    } 
-    else if (testAuthType === "pin") {
-      // PIN-only authentication
-      securitySettings = {
-        passwordProtection: false,
-        pinProtection: true,
-        password: "",
-        pin: "4269",
-        requireOnStartup: true,
-        requireForTransactions: true,
-        autoLock: true,
-        inactivityTimeout: 15,
-        // Add explicit fields for backward compatibility
-        passwordEnabled: false,
-        pinEnabled: true,
-        twoFactorEnabled: false
-      };
-      
-      console.log("🔐 Restored PIN-only test authentication settings");
-    }
-    else {
-      // Default to two-factor authentication
-      securitySettings = {
-        passwordProtection: true,
-        pinProtection: true,
-        password: "DOGECOIN",
-        pin: "4269",
-        requireOnStartup: true,
-        requireForTransactions: true,
-        autoLock: true,
-        inactivityTimeout: 15,
-        // Add explicit fields for backward compatibility
-        passwordEnabled: true,
-        pinEnabled: true,
-        twoFactorEnabled: true
-      };
-      
-      console.log("🔐 Restored two-factor test authentication settings");
-    }
-    
-    // Save the security settings
-    localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
-    
-    // Mark that we require authentication
-    localStorage.setItem("doge_requires_auth", "true");
-    
-    // Set that we're in a test session
-    localStorage.setItem("doge_test_in_progress", "true");
-  }
+  // Then more aggressive cleanup
+  localStorage.setItem("doge_logged_in", "false");
   
-  console.log("✅ Authentication state prepared for login after logout");
-  return true;
+  // Protection settings
+  localStorage.removeItem("doge_password_protection_enabled");
+  localStorage.removeItem("doge_pin_protection_enabled");
+  
+  // Active tab state
+  localStorage.removeItem("doge_active_auth_tab");
+  sessionStorage.removeItem("doge_active_auth_tab");
+  
+  // Device-specific security state
+  localStorage.removeItem("doge_device_verified");
+  localStorage.removeItem("doge_device_trusted");
+  sessionStorage.removeItem("doge_device_verified");
+  sessionStorage.removeItem("doge_device_trusted");
+  
+  // Any session tokens
+  localStorage.removeItem("doge_auth_token");
+  sessionStorage.removeItem("doge_auth_token");
+  
+  console.log("🔥 Deep authentication state cleanup completed");
 }
 
-// Expose these functions to the global window object for testing
-if (typeof window !== 'undefined') {
-  (window as any).cleanupAuthState = cleanupAuthState;
-  (window as any).prepareAuthForLogin = prepareAuthForLogin;
-}
+// Register global handler for easy access
+(window as any).cleanupAuthState = cleanupAuthState;
+(window as any).deepCleanAuthState = deepCleanAuthState;

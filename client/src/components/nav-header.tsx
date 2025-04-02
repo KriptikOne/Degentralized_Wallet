@@ -397,108 +397,129 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                         const pin = localStorage.getItem("doge_pin");
                         const securitySettings = localStorage.getItem("doge_security_settings");
 
-                        // Log the user out regardless of mode
-                        localStorage.setItem("doge_logged_in", "false");
-                        localStorage.setItem("doge_security_unlocked", "false");
+                        // Use the enhanced logout functionality if available
+                        if (typeof (window as any).performLogout === 'function') {
+                          console.log("🔒 Using enhanced logout functionality");
+                          // Don't redirect, but do preserve test mode if applicable
+                          (window as any).performLogout(undefined, isTestMode || isDemoMode);
+                        } 
+                        // Fallback to our own implementation for consistency
+                        else {
+                          // Import the enhanced logout module
+                          import('../enhanced-logout').then(module => {
+                            console.log("🔒 Dynamically imported enhanced logout functionality");
+                            module.performLogout(undefined, isTestMode || isDemoMode);
+                          }).catch(error => {
+                            console.error("❌ Error importing enhanced logout module:", error);
+                            // Fallback to legacy logout implementation
+                            legacyLogout();
+                          });
+                        }
                         
-                        // Reset verification status but preserve all credentials
-                        localStorage.removeItem("doge_password_verified");
-                        localStorage.removeItem("doge_pin_verified");
+                        // Legacy logout implementation (used as fallback only)
+                        function legacyLogout() {
+                          console.log("⚠️ Using legacy logout implementation");
                         
-                        // Always preserve all user credentials and security settings
-                        // This ensures users can log back in with these credentials in any mode
-                        if (username) localStorage.setItem("doge_username", username);
-                        if (passwordHash) localStorage.setItem("doge_password_hash", passwordHash);
-                        if (pin) localStorage.setItem("doge_pin", pin);
-                        if (securitySettings) localStorage.setItem("doge_security_settings", securitySettings);
-                        
-                        // Additional handling for test/demo mode
-                        if (isTestMode || isDemoMode) {
-                          // Save the current test/demo specific settings
-                          const testAuthType = localStorage.getItem("doge_test_auth_type");
-                          const activeAuthTab = localStorage.getItem("doge_active_auth_tab");
+                          // Log the user out regardless of mode
+                          localStorage.setItem("doge_logged_in", "false");
+                          localStorage.setItem("doge_security_unlocked", "false");
                           
-                          // Make sure we have consistent test user credentials
-                          localStorage.setItem("doge_username", "DeezNuts");
+                          // Reset verification status while preserving credentials
+                          localStorage.removeItem("doge_password_verified");
+                          localStorage.removeItem("doge_pin_verified");
+                          localStorage.removeItem("doge_password_manually_entered");
+                          localStorage.removeItem("doge_pin_manually_entered");
+                          localStorage.setItem("doge_requires_auth", "true");
                           
-                          // Save the test auth type to ensure it's preserved during logout
-                          if (testAuthType) {
-                            localStorage.setItem("doge_test_auth_type", testAuthType);
+                          // Always preserve all user credentials and security settings
+                          // This ensures users can log back in with their credentials
+                          if (username) localStorage.setItem("doge_username", username);
+                          if (passwordHash) localStorage.setItem("doge_password_hash", passwordHash);
+                          if (pin) localStorage.setItem("doge_pin", pin);
+                          if (securitySettings) localStorage.setItem("doge_security_settings", securitySettings);
+                          
+                          // Additional handling for test/demo mode
+                          if (isTestMode || isDemoMode) {
+                            // Save the current test/demo specific settings
+                            const testAuthType = localStorage.getItem("doge_test_auth_type");
                             
-                            // Interface definition for security settings
-                            interface SecuritySettings {
-                              passwordProtection: boolean;
-                              pinProtection: boolean;
-                              password?: string;
-                              pin?: string;
-                              requireOnStartup: boolean;
-                              autoLock: boolean;
-                              inactivityTimeout: number;
-                            }
+                            // Make sure we have consistent test user credentials
+                            localStorage.setItem("doge_username", "DeezNuts");
                             
-                            // Create or update security settings based on auth type
-                            let securitySettings: SecuritySettings = {
-                              passwordProtection: false,
-                              pinProtection: false,
-                              requireOnStartup: true,
-                              autoLock: true,
-                              inactivityTimeout: 15
-                            };
-                            
-                            try {
-                              // Attempt to parse existing settings
-                              const existingSettings = localStorage.getItem("doge_security_settings");
-                              if (existingSettings) {
-                                securitySettings = {
-                                  ...securitySettings,
-                                  ...JSON.parse(existingSettings)
-                                };
-                              }
-                            } catch (e) {
-                              console.error("Failed to parse security settings:", e);
-                              // Keep the default settings object if parsing fails
-                            }
-                            
-                            // Update security settings based on auth type
-                            if (testAuthType === "password") {
-                              securitySettings.passwordProtection = true;
-                              securitySettings.pinProtection = false;
-                              securitySettings.password = "DOGECOIN";
-                              localStorage.setItem("doge_active_auth_tab", "password");
-                            } else if (testAuthType === "pin") {
-                              securitySettings.passwordProtection = false;
-                              securitySettings.pinProtection = true;
-                              securitySettings.pin = "4269";
-                              localStorage.setItem("doge_active_auth_tab", "pin");
-                            } else if (testAuthType === "two_factor") {
-                              securitySettings.passwordProtection = true;
-                              securitySettings.pinProtection = true;
-                              securitySettings.password = "DOGECOIN";
-                              securitySettings.pin = "4269";
+                            // Save the test auth type to ensure it's preserved during logout
+                            if (testAuthType) {
+                              localStorage.setItem("doge_test_auth_type", testAuthType);
                               
-                              // For two factor, set tab based on what's not verified yet
-                              const passwordVerified = localStorage.getItem("doge_password_verified") === "true";
-                              if (passwordVerified) {
+                              // Interface definition for security settings
+                              interface SecuritySettings {
+                                passwordProtection: boolean;
+                                pinProtection: boolean;
+                                password?: string;
+                                pin?: string;
+                                requireOnStartup: boolean;
+                                autoLock: boolean;
+                                inactivityTimeout: number;
+                              }
+                              
+                              // Create or update security settings based on auth type
+                              let securitySettings: SecuritySettings = {
+                                passwordProtection: false,
+                                pinProtection: false,
+                                requireOnStartup: true,
+                                autoLock: true,
+                                inactivityTimeout: 15
+                              };
+                              
+                              try {
+                                // Attempt to parse existing settings
+                                const existingSettings = localStorage.getItem("doge_security_settings");
+                                if (existingSettings) {
+                                  securitySettings = {
+                                    ...securitySettings,
+                                    ...JSON.parse(existingSettings)
+                                  };
+                                }
+                              } catch (e) {
+                                console.error("Failed to parse security settings:", e);
+                                // Keep the default settings object if parsing fails
+                              }
+                              
+                              // Update security settings based on auth type
+                              if (testAuthType === "password") {
+                                securitySettings.passwordProtection = true;
+                                securitySettings.pinProtection = false;
+                                securitySettings.password = "DOGECOIN";
+                                localStorage.setItem("doge_active_auth_tab", "password");
+                              } else if (testAuthType === "pin") {
+                                securitySettings.passwordProtection = false;
+                                securitySettings.pinProtection = true;
+                                securitySettings.pin = "4269";
                                 localStorage.setItem("doge_active_auth_tab", "pin");
-                              } else {
+                              } else if (testAuthType === "two_factor") {
+                                securitySettings.passwordProtection = true;
+                                securitySettings.pinProtection = true;
+                                securitySettings.password = "DOGECOIN";
+                                securitySettings.pin = "4269";
+                                
+                                // Default to password tab first for two-factor
                                 localStorage.setItem("doge_active_auth_tab", "password");
                               }
+                              
+                              // Make sure common settings are present
+                              securitySettings.requireOnStartup = true;
+                              securitySettings.autoLock = true;
+                              securitySettings.inactivityTimeout = 15;
+                              
+                              // Update settings
+                              localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
+                              console.log(`Updated security settings during logout for auth type: ${testAuthType}`);
                             }
                             
-                            // Make sure common settings are present
-                            securitySettings.requireOnStartup = true;
-                            securitySettings.autoLock = true;
-                            securitySettings.inactivityTimeout = 15;
-                            
-                            // Update settings
-                            localStorage.setItem("doge_security_settings", JSON.stringify(securitySettings));
-                            console.log(`Updated security settings during logout for auth type: ${testAuthType}`);
+                            // In test/demo mode, log that we're preserving special settings
+                            console.log(`Preserving test/demo mode settings during logout - Auth type: ${testAuthType}`);
+                          } else {
+                            console.log("Preserving user credentials during logout for later login");
                           }
-                          
-                          // In test/demo mode, log that we're preserving special settings
-                          console.log(`Preserving test/demo mode settings during logout - Auth type: ${testAuthType}`);
-                        } else {
-                          console.log("Preserving user credentials during logout for later login");
                         }
                         
                         // Dispatch storage event to notify other components
