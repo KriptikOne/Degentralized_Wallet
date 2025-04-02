@@ -137,7 +137,7 @@ export default function NavHeader() {
               onClick={() => navigate("/")}
             >
               <img 
-                src="/Degentralized_icon.png" 
+                src="/DogeWallet_icon.png" 
                 alt="Đegentralized Logo" 
                 className="h-5 w-5 sm:h-6 sm:w-6" 
               />
