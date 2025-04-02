@@ -2197,8 +2197,8 @@ export function PasswordProtectionScreen({
     <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center p-4 overflow-y-auto">
       <Card className="max-w-md w-full">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Lock className="h-5 w-5 text-primary" />
+          <CardTitle className="flex items-center gap-2 doge-glow-text">
+            <Lock className="h-5 w-5 text-primary doge-glow" />
             <span>Unlock Wallet</span>
           </CardTitle>
           <CardDescription>

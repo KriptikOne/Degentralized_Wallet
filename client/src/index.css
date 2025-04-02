@@ -44,7 +44,17 @@
 
 /* Enhanced icon glow for header and bottom navigation */
 .doge-glow {
-  filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.9));
+  filter: drop-shadow(0 0 7px rgba(255, 215, 0, 0.7));
+}
+
+.doge-glow-medium {
+  filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.8));
+}
+
+/* Stable, non-pulsing gold glow for consistent UI elements */
+.stable-gold-glow {
+  filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.7));
+  transition: filter 0.3s ease;
 }
 
 .doge-glow-strong {
