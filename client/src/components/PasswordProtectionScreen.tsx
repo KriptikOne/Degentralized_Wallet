@@ -1139,8 +1139,54 @@ export function PasswordProtectionScreen({
           description: "Your wallet has been unlocked successfully.",
         });
         
-        // Set the security_unlocked flag for complete authentication
+        // ENHANCED: Set the security_unlocked flag with redundancy
         localStorage.setItem("doge_security_unlocked", "true");
+        sessionStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_logged_in", "true");
+        sessionStorage.setItem("doge_logged_in", "true");
+        
+        // ENHANCED: Check if this was a password authentication after logout
+        const isPostLogout = localStorage.getItem("doge_fresh_logout") === "true" ||
+                            sessionStorage.getItem("doge_fresh_logout") === "true";
+                            
+        if (isPostLogout || localStorage.getItem("doge_test_auth_type") === "password") {
+          console.log("🔄 ENHANCED PASSWORD AUTH: Detected password auth after logout - applying fixes");
+          
+          // Clear all post-logout flags that could interfere with authentication
+          const postLogoutFlags = [
+            "doge_post_logout_auth",
+            "doge_fresh_login_after_logout",
+            "doge_fresh_logout",
+            "doge_post_logout_password_auth"
+          ];
+          
+          postLogoutFlags.forEach(flag => {
+            localStorage.removeItem(flag);
+            sessionStorage.removeItem(flag);
+          });
+          
+          // Force password authorization type with redundancy
+          localStorage.setItem("doge_test_auth_type", "password");
+          sessionStorage.setItem("doge_test_auth_type", "password");
+          
+          // Ensure we're properly in test mode
+          localStorage.setItem("doge_test_mode", "true");
+          sessionStorage.setItem("doge_test_mode", "true");
+          
+          // Set emergency navigation flag with timestamp
+          localStorage.setItem("doge_force_redirect_to_wallet", "true");
+          localStorage.setItem("doge_redirect_timestamp", Date.now().toString());
+          
+          console.log("✅ ENHANCED PASSWORD AUTH: Completed fixes for post-logout authentication");
+        }
+        
+        // Trigger a reload of the app state by dispatching a storage event
+        window.dispatchEvent(
+          new StorageEvent("storage", {
+            key: "doge_logged_in",
+            newValue: "true",
+          })
+        );
         
         // Call onUnlock with debug logging
         console.log("DEBUG: About to call onUnlock in handlePasswordSubmit for valid password");
@@ -1664,22 +1710,58 @@ export function PasswordProtectionScreen({
         localStorage.removeItem("doge_requires_auth");
         console.log("🧹 PIN AUTH FIX: Cleared PIN-specific post-logout authentication flags");
         
-        // Check if this was a PIN-only authentication after logout
-        if (localStorage.getItem("doge_test_auth_type") === "pin") {
-          console.log("🧹 PIN AUTH FIX: Detected PIN-only auth after logout - clearing all post-logout flags");
-          localStorage.removeItem("doge_post_logout_auth");
-          localStorage.removeItem("doge_fresh_login_after_logout");
+        // COMPLETELY REWRITTEN: Handle PIN-only authentication after logout
+        if (localStorage.getItem("doge_test_auth_type") === "pin" || localStorage.getItem("doge_fresh_logout") === "true") {
+          console.log("🔄 ENHANCED PIN AUTH: Detected PIN-only auth after logout - applying comprehensive fixes");
           
-          // Force PIN authorization type in case it wasn't set properly
+          // Clear all post-logout flags that could interfere with authentication
+          const postLogoutFlags = [
+            "doge_post_logout_auth",
+            "doge_fresh_login_after_logout",
+            "doge_fresh_logout",
+            "doge_post_logout_pin_auth"
+          ];
+          
+          postLogoutFlags.forEach(flag => {
+            localStorage.removeItem(flag);
+            sessionStorage.removeItem(flag);
+          });
+          
+          // Force PIN authorization type with redundancy
           localStorage.setItem("doge_test_auth_type", "pin");
-          // Ensure we're in test mode
+          sessionStorage.setItem("doge_test_auth_type", "pin");
+          
+          // Ensure we're properly in test mode
           localStorage.setItem("doge_test_mode", "true");
+          sessionStorage.setItem("doge_test_mode", "true");
           
-          // Re-enforce security flags to ensure successful login
-          localStorage.setItem("doge_security_unlocked", "true");
-          localStorage.setItem("doge_logged_in", "true");
+          // Set all required security flags with redundancy (local + session storage)
+          const authFlags = [
+            "doge_security_unlocked",
+            "doge_logged_in",
+            "doge_pin_verified",
+            "doge_password_verified", // For PIN-only auth, password is considered verified
+            "doge_pin_manually_entered"
+          ];
           
-          console.log("👊 PIN AUTH FIX: Completed PIN authentication after logout");
+          authFlags.forEach(flag => {
+            localStorage.setItem(flag, "true");
+            sessionStorage.setItem(flag, "true");
+          });
+          
+          // Force login state
+          window.dispatchEvent(
+            new StorageEvent("storage", {
+              key: "doge_logged_in",
+              newValue: "true",
+            })
+          );
+          
+          // Set emergency navigation flag with timestamp
+          localStorage.setItem("doge_force_redirect_to_wallet", "true");
+          localStorage.setItem("doge_redirect_timestamp", Date.now().toString());
+          
+          console.log("✅ ENHANCED PIN AUTH: Completed comprehensive PIN authentication fixes after logout");
         }
         
         // CRITICAL FIX: Use an immediate async approach to ensure redirect happens
@@ -1728,12 +1810,26 @@ export function PasswordProtectionScreen({
                 }, 500);
               } catch (error) {
                 console.error("ERROR in backup onUnlock:", error);
+                // Try direct navigation as fallback
+                try {
+                  window.location.href = "/wallet";
+                } catch (navError) {
+                  console.error("Failed navigation after error:", navError);
+                  window.location.reload();
+                }
               }
             }, 300);
           } catch (error) {
             console.error("ERROR in onUnlock (handlePinSubmit):", error);
-            // If onUnlock fails, force reload as fallback
-            window.location.reload();
+            // If onUnlock fails, try direct navigation first
+            try {
+              window.location.href = "/wallet";
+              console.log("Direct redirect to /wallet after onUnlock error");
+            } catch (navError) {
+              console.error("Failed navigation after error:", navError);
+              // Last resort - force reload
+              window.location.reload();
+            }
           }
         }, 100);
       } else {
