@@ -177,7 +177,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
             className="w-24 h-24 object-cover doge-glow-pulse" 
           />
         </div>
-        <h1 className="text-4xl font-bold text-center doge-gradient-text doge-glow-text-strong doge-glow-pulse-slow -mt-2">
+        <h1 className="text-4xl font-bold text-center doge-gradient-text-dark doge-glow-text-strong-dark doge-glow-pulse-slow -mt-2">
           Đegentralized
         </h1>
         <p className="text-center text-muted-foreground mt-2 max-w-md">

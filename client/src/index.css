@@ -66,6 +66,12 @@
   color: #ffd700;
 }
 
+/* Stronger text glow with darker text color for better visibility */
+.doge-glow-text-strong-dark {
+  text-shadow: 0 0 20px rgba(255, 215, 0, 1), 0 0 12px rgba(255, 215, 0, 0.9), 0 0 8px rgba(255, 215, 0, 0.8);
+  color: #e6b800; /* Darker gold color for better visibility */
+}
+
 .doge-glow-pulse {
   animation: pulse-glow 3s ease-in-out infinite;
 }
@@ -87,10 +93,12 @@
   0%, 100% {
     filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.9)) drop-shadow(0 0 5px rgba(255, 215, 0, 0.7));
     text-shadow: 0 0 20px rgba(255, 215, 0, 0.9), 0 0 12px rgba(255, 215, 0, 0.8), 0 0 8px rgba(255, 215, 0, 0.7);
+    color: #e6b800;
   }
   50% {
     filter: drop-shadow(0 0 25px rgba(255, 215, 0, 1)) drop-shadow(0 0 15px rgba(255, 215, 0, 0.9));
     text-shadow: 0 0 30px rgba(255, 215, 0, 1), 0 0 20px rgba(255, 215, 0, 1), 0 0 10px rgba(255, 215, 0, 0.9);
+    color: #d9ae00; /* Even darker at peak glow for better contrast */
   }
 }
 
@@ -126,6 +134,15 @@
   background-clip: text;
   color: transparent;
   text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+}
+
+/* Darker gradient text version for better visibility */
+.doge-gradient-text-dark {
+  background: linear-gradient(45deg, #e6c200, #e69500);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 8px rgba(230, 194, 0, 0.6);
 }
 
 /* Component-specific glow effects */
