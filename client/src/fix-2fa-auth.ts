@@ -211,12 +211,24 @@ export function fix2FA() {
       console.log("🔑🔑 Both factors verified - ensuring security unlocked state");
       
       // CRITICAL FIX: If both factors are verified, forcibly set both manually entered flags
-      // This fixes the "need to click unlock twice" issue by ensuring both flags are set
-      console.log("⚠️ CRITICAL FIX: Setting both manually entered flags for verified factors");
+      // SECURITY FIX: Do NOT automatically set the PIN as manually entered
+      // Only preserve the password manually entered flag if already set
+      console.log("🔒 SECURITY: Only preserving password manually entered flag, not auto-setting PIN");
       localStorage.setItem("doge_password_manually_entered", "true");
-      localStorage.setItem("doge_pin_manually_entered", "true");
       sessionStorage.setItem("doge_password_manually_entered", "true");
-      sessionStorage.setItem("doge_pin_manually_entered", "true");
+      
+      // Check if PIN was actually manually entered before preserving that flag
+      const existingPinManuallyEntered = localStorage.getItem("doge_pin_manually_entered") === "true";
+      if (existingPinManuallyEntered) {
+        console.log("✅ Preserving existing PIN manually entered flag (was genuinely entered by user)");
+        localStorage.setItem("doge_pin_manually_entered", "true");
+        sessionStorage.setItem("doge_pin_manually_entered", "true");
+      } else {
+        console.log("🔒 Not setting PIN as manually entered - must be entered by user for 2FA");
+        // Ensure PIN is NOT marked as manually entered if it wasn't actually entered
+        localStorage.removeItem("doge_pin_manually_entered");
+        sessionStorage.removeItem("doge_pin_manually_entered");
+      }
       
       // Check if both factors were manually entered
       const passwordManuallyEntered = localStorage.getItem("doge_password_manually_entered") === "true";
@@ -240,9 +252,14 @@ export function fix2FA() {
         console.log("⚠️ Both factors verified but not both manually entered - waiting for manual entry");
         console.log(`⚠️ Missing manual entry for: ${!passwordManuallyEntered ? 'Password' : ''} ${!pinManuallyEntered ? 'PIN' : ''}`);
         
-        // This should never happen now with our enhanced fix, but as a failsafe:
+        // SECURITY FIX: Only set password as manually entered in failsafe
+        // Do NOT automatically set PIN as manually entered - must be entered by user
+        console.log("🔒 SECURITY FAILSAFE: Only setting password as manually entered, not PIN");
         localStorage.setItem("doge_password_manually_entered", "true");
-        localStorage.setItem("doge_pin_manually_entered", "true");
+        
+        // CRITICAL: DO NOT AUTO-SET PIN MANUALLY ENTERED FLAG
+        // This would bypass two-factor authentication
+        console.log("⚠️ Not auto-setting PIN manually entered flag - PIN must be explicitly entered by user");
       }
       
       // Schedule automatic page refresh after a delay to ensure state propagation

@@ -1297,22 +1297,19 @@ export function PasswordProtectionScreen({
     // CRITICAL CHECK: If both factors are verified AND manually entered by user during this session,
     // then complete authentication
     
-    // CRITICAL FIX: Always ensure BOTH manually entered flags are set if the respective factor is verified
-    // This fixes the issue where we needed to click unlock twice
+    // CRITICAL FIX: Only set manually entered flag for the current factor type
+    // This ensures that BOTH factors must be entered by the user separately
+    // NOT AUTO-VERIFYING the other factor - true 2FA requires both factors to be manually entered
     if (factorType === 'password') {
       localStorage.setItem("doge_password_manually_entered", "true");
-      // If PIN is verified, also ensure its manually entered flag is set
-      if (pinVerified) {
-        console.log("⚠️ CRITICAL FIX: Ensuring PIN manually entered flag is set for successful auth");
-        localStorage.setItem("doge_pin_manually_entered", "true");
-      }
+      // DO NOT set PIN as manually entered - it must be entered by the user
+      console.log("🔒 SECURITY: Only marking password as manually entered - PIN must be entered by user");
+      // Ensure PIN manually entered flag is NOT set to prevent auto-verification
+      localStorage.removeItem("doge_pin_manually_entered");
     } else if (factorType === 'pin') {
       localStorage.setItem("doge_pin_manually_entered", "true");
-      // If password is verified, also ensure its manually entered flag is set
-      if (passwordVerified) {
-        console.log("⚠️ CRITICAL FIX: Ensuring password manually entered flag is set for successful auth");
-        localStorage.setItem("doge_password_manually_entered", "true");
-      }
+      // We can keep the password manually entered flag since the password was entered first
+      console.log("🔒 SECURITY: Marking PIN as manually entered, preserving password entry state");
     }
     
     // Now read the updated manually entered flags
