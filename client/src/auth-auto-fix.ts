@@ -97,34 +97,25 @@ export function initAuthFixes() {
   window.addEventListener('load', function() {
     console.log("🔄 Auto-loading specialized auth fixes on window load for auth type:", testAuthType);
     
-    // Load PIN autofill fix
-    loadScript('/src/fix-pin-autofill.js', function() {
-      console.log("🔧 Running PIN autofill fixes...");
-    });
-    
-    // Load PIN verification fix
-    loadScript('/src/fix-pin-verification.js', function() {
-      console.log("🔧 Fixing PIN verification issues...");
-    });
-    
-    // Load authentication completion fix
-    loadScript('/src/fix-auth-complete.js', function() {
-      console.log("✅ Loaded and applied auth-complete fix");
-    });
-    
-    // Load PIN manual entry fix
-    loadScript('/src/fix-pin-manual-entry.js', function() {
-      console.log("✅ Loaded and applied pin-manual-entry fix");
-    });
-    
-    // Add our new specialized fixes
-    loadScript('/src/fix-pin-after-logout.js', function() {
-      console.log("✅ Loaded and applied pin-after-logout fix");
-    });
-    
-    loadScript('/src/fix-pin-authentication.js', function() {
-      console.log("✅ Loaded and applied pin-authentication fix");
-    });
+    try {
+      // Instead of loading all these scripts individually, we'll use our
+      // consolidated fix-pin-logout-flow.js which contains all the fixes
+      // and is already an IIFE (immediately invoked function expression)
+      const pinLogoutFixScript = document.createElement('script');
+      pinLogoutFixScript.src = '/fix-pin-logout-flow.js';
+      pinLogoutFixScript.async = true;
+      pinLogoutFixScript.onload = function() {
+        console.log("✅ Loaded consolidated PIN logout flow fix script");
+        
+        // If the window function exists, call it
+        if (typeof (window as any).fixPINLogoutFlow === 'function') {
+          (window as any).fixPINLogoutFlow();
+        }
+      };
+      document.head.appendChild(pinLogoutFixScript);
+    } catch (error) {
+      console.error("Error applying specialized authentication fixes:", error);
+    }
     
     console.log("✅ Applied all specialized authentication fixes");
   });

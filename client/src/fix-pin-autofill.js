@@ -5,7 +5,9 @@
  * in the PIN component after logout but still don't allow login.
  */
 
-export function fixPINAutofill() {
+(function() {
+
+function fixPINAutofill() {
   console.log("🔧 Running PIN autofill fixes...");
   
   // Check if we need to apply fixes
@@ -189,3 +191,5 @@ if (typeof window !== 'undefined') {
   // Add to window for direct access
   window.fixPINAutofill = fixPINAutofill;
 }
+
+})();
