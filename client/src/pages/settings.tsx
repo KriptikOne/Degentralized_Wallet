@@ -1109,7 +1109,7 @@ export default function Settings() {
             <CardHeader>
               <CardTitle>Customize App</CardTitle>
               <CardDescription>
-                Personalize your DogeWallet experience with custom cursors and visual themes
+                Personalize your Đegentralized experience with custom cursors and visual themes
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">

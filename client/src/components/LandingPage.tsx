@@ -168,24 +168,24 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       <div className="flex flex-col items-center mb-8">
         <div className="mb-4">
           <img 
-            src="/DogeWallet_icon.png" 
-            alt="DogeWallet Logo" 
+            src="/Degentralized_icon.png" 
+            alt="Đegentralized Logo" 
             className="w-24 h-24 object-cover animate-pulse" 
           />
         </div>
         <h1 className="text-4xl font-bold text-center bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
-          DogeWallet
+          Đegentralized
         </h1>
         <p className="text-center text-muted-foreground mt-2 max-w-md">
-          A cutting-edge Dogecoin wallet with DRC-20 token support and AI-assistance
+          A cutting-edge blockchain wallet with DRC-20 token support and AI-assistance
         </p>
       </div>
       
       <Card className="w-full max-w-md mx-auto shadow-lg border-primary/20">
         <CardHeader>
-          <h2 className="text-xl font-semibold text-center">Welcome to DogeWallet</h2>
+          <h2 className="text-xl font-semibold text-center">Welcome to Đegentralized</h2>
           <p className="text-center text-muted-foreground">
-            Your gateway to the Dogecoin ecosystem
+            Your gateway to the blockchain ecosystem
           </p>
         </CardHeader>
         
@@ -257,7 +257,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                     navigate("/");
                     
                     toast({
-                      title: "Welcome to DogeWallet",
+                      title: "Welcome to Đegentralized",
                       description: "You're now using live mode. Create a profile to get started.",
                     });
                   }
@@ -294,7 +294,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       </Card>
       
       <div className="mt-8 text-center text-xs text-muted-foreground">
-        © 2025 DogeWallet
+        © 2025 Đegentralized
       </div>
     </div>
   );

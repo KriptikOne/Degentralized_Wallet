@@ -417,7 +417,7 @@ export default function ContactsPage() {
                 How to Use the QR Scanner
               </h3>
               <p className="mt-1 text-amber-700 dark:text-amber-300">
-                Position a DogeWallet profile QR code in view of your camera. The scanner will automatically detect and process the contact information.
+                Position a Đegentralized profile QR code in view of your camera. The scanner will automatically detect and process the contact information.
               </p>
             </div>
           </CardContent>

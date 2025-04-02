@@ -137,12 +137,12 @@ export default function NavHeader() {
               onClick={() => navigate("/")}
             >
               <img 
-                src="/DogeWallet_icon.png" 
-                alt="Đecentralized Wallet Logo" 
+                src="/Degentralized_icon.png" 
+                alt="Đegentralized Logo" 
                 className="h-5 w-5 sm:h-6 sm:w-6" 
               />
-              <span className="hidden sm:inline">Đecentralized Wallet</span>
-              <span className="sm:hidden">Đecentralized Wallet</span>
+              <span className="hidden sm:inline">Đegentralized</span>
+              <span className="sm:hidden">Đegentralized</span>
             </Button>
           </div>
 

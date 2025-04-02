@@ -12,9 +12,9 @@ import { Separator } from '@/components/ui/separator';
 export default function AuthTest() {
   // Set page title programmatically
   React.useEffect(() => {
-    document.title = 'Auth Test | DogeWallet';
+    document.title = 'Auth Test | Đegentralized';
     return () => {
-      document.title = 'DogeWallet'; // Restore original title on unmount
+      document.title = 'Đegentralized'; // Restore original title on unmount
     };
   }, []);
   
@@ -47,7 +47,7 @@ export default function AuthTest() {
             <CardHeader>
               <CardTitle>Authentication Flow Guide</CardTitle>
               <CardDescription>
-                Understanding the auth flow in DogeWallet
+                Understanding the auth flow in Đegentralized
               </CardDescription>
             </CardHeader>
             <CardContent className="prose dark:prose-invert">
