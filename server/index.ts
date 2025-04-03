@@ -44,16 +44,6 @@ app.get('/auth-test.html', (req, res) => {
   }
 });
 
-// Serve background remover tool
-app.get('/background-remover', (req, res) => {
-  const filePath = path.join(process.cwd(), 'background-remover.html');
-  if (fs.existsSync(filePath)) {
-    res.sendFile(filePath);
-  } else {
-    res.status(404).send('Background remover tool not found');
-  }
-});
-
 // Serve test scripts from root directory
 app.get('/test-auth-flow-script.js', (req, res) => {
   const filePath = path.join(process.cwd(), 'test-auth-flow-script.js');
