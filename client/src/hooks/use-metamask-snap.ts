@@ -40,6 +40,13 @@ export function useMetaMaskSnap() {
     typeof window !== 'undefined' ? 
     localStorage.getItem('doge_metamask_connected') === 'true' : false
   );
+  
+  // Track if we have ever attempted to connect - this is used to show connection status appropriately
+  const [hasAttemptedConnection, setHasAttemptedConnection] = useState(
+    typeof window !== 'undefined' ?
+    localStorage.getItem('doge_connection_state') === 'attempted' ||
+    localStorage.getItem('doge_connection_state') === 'connected' : false
+  );
 
   // Initialize device detection on mount
   useEffect(() => {
@@ -677,8 +684,7 @@ export function useMetaMaskSnap() {
     }
   }, [isMetaMaskAvailable, cleanupState]);
 
-  // Track whether a connection has been attempted
-  const [hasAttemptedConnection, setHasAttemptedConnection] = useState(false);
+  // We already have hasAttemptedConnection defined above, so update it with localStorage values in this effect
   
   // Check connection state from localStorage
   useEffect(() => {

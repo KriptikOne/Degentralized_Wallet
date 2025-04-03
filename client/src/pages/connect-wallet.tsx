@@ -252,8 +252,8 @@ export default function ConnectWallet() {
                       localStorage.removeItem('doge_using_cached_address');
                       localStorage.removeItem('doge_cached_address');
                       
-                      // Mark as connecting
-                      localStorage.setItem('doge_metamask_connected', 'true');
+                      // Mark as attempting to connect (but not fully connected yet)
+                      localStorage.setItem('doge_connection_state', 'attempted');
                       
                       // Also trigger a connection event for components listening
                       window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
@@ -373,8 +373,8 @@ export default function ConnectWallet() {
                     localStorage.removeItem('doge_using_cached_address');
                     localStorage.removeItem('doge_cached_address');
                     
-                    // Mark as connecting
-                    localStorage.setItem('doge_metamask_connected', 'true');
+                    // Mark as attempting to connect (but not fully connected yet)
+                    localStorage.setItem('doge_connection_state', 'attempted');
                     
                     // Also trigger a connection event for components listening
                     window.dispatchEvent(new CustomEvent('metamask_connection_updated', {

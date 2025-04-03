@@ -744,6 +744,13 @@ export function notifyMobileConnectionFailed(message?: string, error?: string): 
 export function notifyMobileConnectionSuccess(message?: string): void {
   const defaultMessage = 'Successfully connected to MetaMask mobile app.';
   
+  // Also update connection status in localStorage for indicators
+  localStorage.setItem('doge_metamask_connected', 'true');
+  localStorage.setItem('doge_connection_state', 'connected');
+  
+  // Remove any connection pending flags since we're now connected
+  localStorage.removeItem('doge_pending_connection');
+  
   // Dispatch both event naming conventions for compatibility
   // 1. With underscores (older convention)
   window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
@@ -756,6 +763,14 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   window.dispatchEvent(new CustomEvent('metamaskMobileConnected', {
     detail: {
       message: message || defaultMessage
+    }
+  }));
+  
+  // Also dispatch generic connection update event for other components
+  window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+    detail: { 
+      connected: true,
+      source: 'mobile'
     }
   }));
 }

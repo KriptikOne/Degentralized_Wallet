@@ -202,6 +202,7 @@ export default function NavHeader() {
       
       // Mark as disconnected in any case
       localStorage.setItem('doge_metamask_connected', 'false');
+      localStorage.setItem('doge_connection_state', 'disconnected');
       
       // Dispatch wallet disconnection event
       window.dispatchEvent(new CustomEvent('wallet_disconnected', {
