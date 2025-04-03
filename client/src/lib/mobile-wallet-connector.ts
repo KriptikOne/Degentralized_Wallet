@@ -165,77 +165,102 @@ export function openMetaMaskMobileForSnap(snapId: string = 'npm:@doggyfi-officia
   
   console.log('Attempting to directly open MetaMask for snap connection');
   
-  // Get the direct snap links
-  const snapLink = createSnapDeepLink(snapId, version);
-  
   // Record attempt timestamp
   setConnectionAttemptTimestamp();
   
-  // Try all possible formats to maximize success chance
-  const snapLinks = {
-    // Universal links for direct snap installation
-    universal: snapLink,
-    universalAlt: `${MM_SNAP_LINK_ALT}${encodeURIComponent(snapId)}/${version}`,
-    
-    // Protocol handlers
-    protocol: `${MM_SNAP_DEEP_LINK}${encodeURIComponent(snapId)}/${version}`,
-    
-    // Fallbacks with different formatting
-    fallback1: `${MM_UNIVERSAL_LINK}?snapId=${encodeURIComponent(snapId)}&snapVersion=${version}`,
-    fallback2: `${MM_DEEP_LINK}?snapId=${encodeURIComponent(snapId)}&snapVersion=${version}`
-  };
+  // Based on DoggyFi documentation, they recommend using the specific npm package ID
+  // and the following specific URL format for MetaMask mobile deep links
+  const encodedSnapId = encodeURIComponent(snapId);
   
-  // Create a hidden iframe for each link to maximize chances
-  const createHiddenIframe = (src: string) => {
-    const iframe = document.createElement('iframe');
-    iframe.style.width = '1px';
-    iframe.style.height = '1px';
-    iframe.style.position = 'absolute';
-    iframe.style.top = '-100px';
-    iframe.style.left = '-100px';
-    iframe.style.border = 'none';
-    iframe.style.visibility = 'hidden';
-    iframe.src = src;
-    document.body.appendChild(iframe);
-    
-    // Clean up after delay
-    setTimeout(() => document.body.removeChild(iframe), 3000);
-    return iframe;
-  };
+  // MetaMask's documented format for snap-specific deep links
+  // This directly prompts the user to install the snap in the MetaMask mobile app
+  const primarySnapLink = `${MM_SNAP_LINK}${encodedSnapId}/${version}`;
   
-  // Try multiple approaches in parallel
-  Object.values(snapLinks).forEach(link => {
-    createHiddenIframe(link);
+  // Show friendly message to the user
+  notifyMobileOpening('Opening MetaMask to connect the Dogecoin snap. Please approve the connection and return here.');
+  
+  // Primary navigation approach - direct change to the universal link
+  // This is most reliable on modern mobile browsers
+  try {
+    console.log('Attempting primary deep link navigation:', primarySnapLink);
+    window.location.href = primarySnapLink;
+    return true;
+  } catch (e) {
+    console.warn('Primary deep link navigation failed:', e);
+  }
+  
+  // Fallback approach using multiple methods
+  const snapLinks = [
+    // Universal links (preferred format for iOS)
+    primarySnapLink,
+    `${MM_SNAP_LINK_ALT}${encodedSnapId}/${version}`,
     
-    // Also try as link and direct click
-    try {
-      const a = document.createElement('a');
-      a.href = link;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => document.body.removeChild(a), 1000);
-    } catch (e) {
-      console.log(`Link click failed for ${link}:`, e);
-    }
+    // Protocol handlers (better for Android)
+    `${MM_SNAP_DEEP_LINK}${encodedSnapId}/${version}`,
     
-    // Try window.open
-    try {
-      const popup = window.open(link, '_blank');
-      if (popup) setTimeout(() => popup.close(), 500);
-    } catch (e) {
-      console.log(`Window.open failed for ${link}:`, e);
-    }
+    // Additional fallbacks with different parameter formats
+    `${MM_UNIVERSAL_LINK}?snapId=${encodedSnapId}&snapVersion=${version}&action=connect`, 
+    `${MM_DEEP_LINK}?snapId=${encodedSnapId}&snapVersion=${version}&action=connect`
+  ];
+  
+  // Try each approach in sequence with small delays between them
+  snapLinks.forEach((link, index) => {
+    setTimeout(() => {
+      console.log(`Trying alternative link format #${index + 1}:`, link);
+      
+      // Try multiple methods for each link
+      try {
+        // Method 1: Create and click a link
+        const a = document.createElement('a');
+        a.href = link;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => document.body.removeChild(a), 500);
+      } catch (e) {
+        console.warn(`Link click approach failed for ${link}:`, e);
+      }
+      
+      try {
+        // Method 2: Use window.open for more reliable deep link handling
+        const newWindow = window.open(link, '_blank');
+        if (newWindow) {
+          setTimeout(() => {
+            try {
+              newWindow.close();
+            } catch {
+              // Ignore close errors
+            }
+          }, 500);
+        }
+      } catch (e) {
+        console.warn(`Window.open approach failed for ${link}:`, e);
+      }
+      
+      try {
+        // Method 3: Create a hidden iframe (works on some browsers)
+        const iframe = document.createElement('iframe');
+        iframe.style.width = '1px';
+        iframe.style.height = '1px';
+        iframe.style.position = 'absolute';
+        iframe.style.top = '-100px';
+        iframe.style.left = '-100px'; 
+        iframe.style.border = 'none';
+        iframe.style.visibility = 'hidden';
+        iframe.src = link;
+        document.body.appendChild(iframe);
+        setTimeout(() => {
+          try {
+            document.body.removeChild(iframe);
+          } catch {
+            // Ignore removal errors
+          }
+        }, 1000);
+      } catch (e) {
+        console.warn(`Iframe approach failed for ${link}:`, e);
+      }
+    }, index * 300); // Stagger attempts with 300ms delays
   });
-  
-  // As last resort, try direct location change
-  setTimeout(() => {
-    try {
-      window.location.href = snapLinks.universal;
-    } catch (e) {
-      console.log('Direct navigation failed:', e);
-    }
-  }, 1000);
   
   // Set up visibility handler to detect when user returns from MetaMask
   const visibilityHandler = () => {
@@ -248,8 +273,16 @@ export function openMetaMaskMobileForSnap(snapId: string = 'npm:@doggyfi-officia
   
   document.addEventListener('visibilitychange', visibilityHandler);
   
-  // Notify UI about the operation
-  notifyMobileOpening('Opening MetaMask to connect the Dogecoin snap. Please approve the connection and return here.');
+  // Last resort: direct navigation with timeout
+  // This ensures at least one approach works even if others fail
+  setTimeout(() => {
+    try {
+      console.log('Attempting last-resort direct navigation');
+      window.location.href = primarySnapLink;
+    } catch (e) {
+      console.warn('Last-resort navigation failed:', e);
+    }
+  }, 1500); // Allow time for other methods to work first
   
   return true;
 }
