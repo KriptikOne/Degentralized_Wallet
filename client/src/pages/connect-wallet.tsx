@@ -375,13 +375,34 @@ export default function ConnectWallet() {
                     
                     // Mark as attempting to connect (but not fully connected yet)
                     localStorage.setItem('doge_connection_state', 'attempted');
+                    // Set active connection flag for indicators
+                    localStorage.setItem('doge_metamask_connected', 'true');
                     
                     // Also trigger a connection event for components listening
                     window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
                       detail: { connectionAttempted: true }
                     }));
                     
-                    connectSnap();
+                    // Set connection status
+                    setConnectionStatus('connecting');
+                    
+                    // Connect to MetaMask snap
+                    connectSnap()
+                      .then(() => {
+                        setConnectionStatus('connected');
+                        console.log("Successfully connected to MetaMask");
+                      })
+                      .catch((err) => {
+                        console.error("Error connecting to MetaMask:", err);
+                        setConnectionStatus('error');
+                        if (typeof err === 'string') {
+                          setLocalError(err);
+                        } else if (err instanceof Error) {
+                          setLocalError(err.message);
+                        } else {
+                          setLocalError("Unknown error connecting to MetaMask");
+                        }
+                      });
                   }}
                   disabled={isInitializing || isReconnecting} 
                   variant="default"

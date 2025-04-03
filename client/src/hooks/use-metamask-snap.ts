@@ -684,8 +684,6 @@ export function useMetaMaskSnap() {
     }
   }, [isMetaMaskAvailable, cleanupState]);
 
-  // We already have hasAttemptedConnection defined above, so update it with localStorage values in this effect
-  
   // Check connection state from localStorage
   useEffect(() => {
     function checkConnectionState() {
@@ -696,6 +694,9 @@ export function useMetaMaskSnap() {
         connectionState === 'connected' || 
         isMetaMaskConnected
       );
+      
+      // Also update the direct connection status for indicator
+      setIsConnectedFromMetaMask(isMetaMaskConnected);
     }
     
     // Check state immediately
@@ -703,7 +704,17 @@ export function useMetaMaskSnap() {
     
     // Listen for storage events
     window.addEventListener('storage', checkConnectionState);
-    return () => window.removeEventListener('storage', checkConnectionState);
+    
+    // Also listen for custom events
+    const handleConnectionUpdate = () => {
+      setTimeout(checkConnectionState, 50);
+    };
+    window.addEventListener('metamask_connection_updated', handleConnectionUpdate);
+    
+    return () => {
+      window.removeEventListener('storage', checkConnectionState);
+      window.removeEventListener('metamask_connection_updated', handleConnectionUpdate);
+    };
   }, [isConnected]);
 
   return {

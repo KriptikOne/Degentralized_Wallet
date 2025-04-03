@@ -750,6 +750,13 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   
   // Remove any connection pending flags since we're now connected
   localStorage.removeItem('doge_pending_connection');
+  localStorage.removeItem('doge_using_cached_address');
+  localStorage.removeItem('doge_cached_address');
+  
+  // Dispatch generic connection event for all components
+  window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+    detail: { connected: true }
+  }));
   
   // Dispatch both event naming conventions for compatibility
   // 1. With underscores (older convention)
@@ -766,13 +773,12 @@ export function notifyMobileConnectionSuccess(message?: string): void {
     }
   }));
   
-  // Also dispatch generic connection update event for other components
-  window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-    detail: { 
-      connected: true,
-      source: 'mobile'
-    }
-  }));
+  console.log('Mobile connection successful - flags and events set up');
+  
+  // Force reload after a short delay to ensure all components recognize the connection
+  setTimeout(() => {
+    window.location.reload();
+  }, 500);
 }
 
 /**

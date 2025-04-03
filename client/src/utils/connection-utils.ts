@@ -47,3 +47,29 @@ export function wasRecentConnectionAttempt(): boolean {
   
   return now - timestamp < fiveMinutesMs;
 }
+
+/**
+ * Mark a successful mobile connection
+ * This sets the various connection flags consistently
+ */
+export function notifyMobileConnectionSuccess() {
+  // Set connection flags
+  localStorage.setItem('doge_connection_state', 'connected');
+  localStorage.setItem('doge_metamask_connected', 'true');
+  
+  // Clear cached flags that might be present
+  localStorage.removeItem('doge_using_cached_address');
+  localStorage.removeItem('doge_cached_address');
+
+  console.log('Mobile connection success - settings flags and dispatching event');
+
+  // Dispatch a custom event to notify the UI
+  window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+    detail: { connection: 'connected' }
+  }));
+  
+  // Force reload the page to ensure all components recognize the connected state
+  setTimeout(() => {
+    window.location.reload();
+  }, 500);
+}

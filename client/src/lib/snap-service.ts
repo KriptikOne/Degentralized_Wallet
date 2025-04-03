@@ -271,16 +271,21 @@ export class SnapService {
     this.connected = false;
     
     // Mark as disconnected and completely clear the cache
-    localStorage.setItem('doge_metamask_connected', 'false');
+    localStorage.removeItem('doge_metamask_connected');
+    localStorage.setItem('doge_connection_state', 'disconnected');
     localStorage.removeItem('doge_cached_address');
+    localStorage.removeItem('doge_using_cached_address');
     
     // Clear all cached data
     this.cache = {};
     
     console.log("Disconnected from MetaMask Snap");
     
-    // Dispatch disconnection event so other components can react
+    // Dispatch disconnection events so all components can react
     window.dispatchEvent(new CustomEvent('metamaskDisconnected'));
+    window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+      detail: { connected: false }
+    }));
   }
 
   async importWallet(seedPhrase: string): Promise<void> {
