@@ -342,7 +342,7 @@ export default function Inscriptions() {
         <div className="flex justify-center gap-4">
           <Button 
             variant="outline" 
-            className="flex-1 max-w-[120px] flex items-center gap-1"
+            className="flex-1 max-w-[120px] flex items-center gap-1 border-[#E6C388] dark:border-primary doge-button-glow"
             onClick={() => setSendDialogOpen(true)}
           >
             <Send className="h-4 w-4 doge-glow" />
@@ -350,7 +350,7 @@ export default function Inscriptions() {
           </Button>
           <Button 
             variant="outline" 
-            className="flex-1 max-w-[120px] flex items-center gap-1"
+            className="flex-1 max-w-[120px] flex items-center gap-1 border-[#E6C388] dark:border-primary doge-button-glow"
             onClick={() => setInscribeDialogOpen(true)}
           >
             <FileUp className="h-4 w-4 doge-glow" />
@@ -366,7 +366,7 @@ export default function Inscriptions() {
               className={cn(
                 "flex-1 pb-2 text-sm font-medium border-b-2 transition-colors",
                 activeView.toLowerCase() === view.toLowerCase()
-                  ? "border-primary text-primary"
+                  ? "border-primary text-primary stable-gold-glow"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
               onClick={() => setActiveView(view.toLowerCase() as View)}
@@ -404,7 +404,7 @@ export default function Inscriptions() {
                         </div>
                       </AspectRatio>
                       <div className="p-2">
-                        <h3 className="text-sm font-medium truncate">
+                        <h3 className="text-sm font-medium truncate stable-gold-glow">
                           {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
                         </h3>
                       </div>
@@ -416,13 +416,14 @@ export default function Inscriptions() {
               // Empty state for inscriptions
               <div className="p-8 text-center border rounded-lg bg-muted/10">
                 <FileUp className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4 doge-glow" />
-                <h3 className="text-lg font-medium mb-2">No Inscriptions Yet</h3>
+                <h3 className="text-lg font-medium mb-2 stable-gold-glow">No Inscriptions Yet</h3>
                 <p className="text-muted-foreground mb-4">
                   Such empty! Create your first inscription to see it here.
                 </p>
                 <Button 
                   variant="outline" 
                   size="sm" 
+                  className="border-[#E6C388] dark:border-primary doge-button-glow"
                   onClick={() => setInscribeDialogOpen(true)}
                 >
                   <FileUp className="h-4 w-4 mr-2 doge-glow" />
@@ -437,19 +438,21 @@ export default function Inscriptions() {
                 <Button
                   variant="outline"
                   size="sm"
+                  className="border-[#E6C388] dark:border-primary doge-button-glow"
                   onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                   disabled={currentPage === 1}
                 >
                   Previous
                 </Button>
                 <div className="flex items-center">
-                  <span className="text-sm">
+                  <span className="text-sm stable-gold-glow">
                     Page {currentPage} of {totalPages}
                   </span>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
+                  className="border-[#E6C388] dark:border-primary doge-button-glow"
                   onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                   disabled={currentPage === totalPages}
                 >
@@ -465,7 +468,7 @@ export default function Inscriptions() {
             {/* Empty state for listings */}
             <div className="p-8 text-center border rounded-lg bg-muted/10">
               <ShoppingCart className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4 doge-glow" />
-              <h3 className="text-lg font-medium mb-2">No Listings Yet</h3>
+              <h3 className="text-lg font-medium mb-2 stable-gold-glow">No Listings Yet</h3>
               <p className="text-muted-foreground mb-4">
                 No inscriptions are currently listed for sale. Check back later!
               </p>
@@ -478,7 +481,7 @@ export default function Inscriptions() {
             {/* Empty state for history */}
             <div className="p-8 text-center border rounded-lg bg-muted/10">
               <History className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4 doge-glow" />
-              <h3 className="text-lg font-medium mb-2">No Transaction History</h3>
+              <h3 className="text-lg font-medium mb-2 stable-gold-glow">No Transaction History</h3>
               <p className="text-muted-foreground mb-4">
                 Your inscription transaction history will appear here once you create or receive some inscriptions.
               </p>
@@ -491,7 +494,7 @@ export default function Inscriptions() {
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background">
         <div className="flex justify-center p-2">
           <button 
-            className="flex flex-col items-center p-2"
+            className="flex flex-col items-center p-2 stable-gold-glow"
             onClick={() => navigate("/")}
           >
             <Home className="h-5 w-5 mb-1 doge-glow" />
