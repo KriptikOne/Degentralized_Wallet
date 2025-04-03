@@ -737,8 +737,8 @@ export function notifyMobileConnectionFailed(message?: string, error?: string): 
   }));
 }
 
-// Import the wallet indicator update utility
-import { updateWalletIndicator } from '../components/nav-header';
+// Use the global window function for updating wallet indicators
+// This avoids circular imports between components/nav-header and lib/mobile-wallet-connector
 
 /**
  * Notify UI that the mobile connection was successful
