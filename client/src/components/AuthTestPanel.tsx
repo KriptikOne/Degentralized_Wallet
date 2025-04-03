@@ -52,9 +52,14 @@ export function AuthTestPanel() {
       localStorage.setItem('doge_username', testUsername);
       
       // Set password protection with consistent test password "DOGECOIN"
+      // Also allow "test" as an alternative password for simpler testing
       const testPassword = "DOGECOIN";
+      const alternativePassword = "test";
+      
+      // Store both passwords for validation
       localStorage.setItem('doge_password_hash', btoa(testPassword + "salt123")); // Simple encoding for testing
       localStorage.setItem('doge_test_password', testPassword); // Store for reference
+      localStorage.setItem('doge_alt_password', alternativePassword); // Store alternative password
       
       // Set auth type flag for single-factor password
       localStorage.setItem('doge_test_auth_type', 'password');
@@ -65,7 +70,9 @@ export function AuthTestPanel() {
         autoLock: true,
         lockTimeout: 15, // minutes
         requireOnStartup: true,
-        inactivityTimeout: 15 // minutes
+        inactivityTimeout: 15, // minutes
+        password: testPassword, // Store actual password in settings
+        altPassword: alternativePassword // Store alternative password in settings
       }));
       
       // Add test mode flag to indicate we're testing password authentication
@@ -82,7 +89,7 @@ export function AuthTestPanel() {
       
       toast({
         title: "Password Protection Enabled",
-        description: "App has been configured with password protection. Reloading page...",
+        description: "App has been configured with password protection. Use 'DOGECOIN' or 'test' as the password. Reloading page...",
       });
       
       // Reload the page after a brief delay
@@ -335,7 +342,7 @@ export function AuthTestPanel() {
           <AlertTitle className="stable-gold-glow">Test Information</AlertTitle>
           <AlertDescription>
             These tests will reset the application state and configure various authentication methods. 
-            Use the password "DOGECOIN" and PIN "4269" for testing.
+            Use the password "DOGECOIN" or "test" and PIN "4269" for testing.
           </AlertDescription>
         </Alert>
         
@@ -347,7 +354,7 @@ export function AuthTestPanel() {
           >
             <Key className="h-8 w-8 doge-glow" />
             <div>Test Password Protection</div>
-            <div className="text-xs text-muted-foreground">Password: DOGECOIN</div>
+            <div className="text-xs text-muted-foreground">Password: DOGECOIN or test</div>
           </Button>
           
           <Button 
