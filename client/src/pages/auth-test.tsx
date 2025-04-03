@@ -53,9 +53,8 @@ export default function AuthTest() {
             <CardContent className="prose dark:prose-invert">
               <h3>Expected Authentication Flow</h3>
               <ol>
-                <li>First load directs to LoginScreen when no authentication exists</li>
-                <li>Authentication with password/PIN when enabled</li>
-                <li>Home page with wallet data after successful login</li>
+                <li>First load directs to home page when no authentication exists</li>
+                <li>If Authentication exist e.g. protection enabled for Password, PIN, or Password/PIN combo when enabled directs to the correct login component for selected Authentication method enabled, user inputs credentials, after accepted directs to Home page with last saved cached wallet data after successful login</li>
               </ol>
               
               <h3>Authentication Testing Options</h3>
