@@ -1,10 +1,17 @@
 import { useState, useCallback, useEffect } from 'react';
 import { snapService } from '@/lib/snap-service';
+import { 
+  isMobileDevice, 
+  hasMetaMaskExtension, 
+  isInAppBrowser,
+  openMetaMaskMobile
+} from '@/lib/mobile-wallet-connector';
 
 /**
  * Simplified hook for interacting with MetaMask Snap
  * - Uses snapService for all direct MetaMask interactions
  * - Manages local state for UI purposes
+ * - Handles mobile devices with MetaMask deep linking
  */
 export function useMetaMaskSnap() {
   const [isConnected, setIsConnected] = useState(false);
@@ -12,6 +19,14 @@ export function useMetaMaskSnap() {
   const [error, setError] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [isInAppBrowserState, setIsInAppBrowserState] = useState(false);
+
+  // Initialize device detection on mount
+  useEffect(() => {
+    setIsMobile(isMobileDevice());
+    setIsInAppBrowserState(isInAppBrowser());
+  }, []);
 
   // Check if MetaMask is available
   const isMetaMaskAvailable = typeof window !== 'undefined' && !!window.ethereum;
@@ -181,8 +196,47 @@ export function useMetaMaskSnap() {
    * Connect to MetaMask and install the Snap
    */
   const connectSnap = useCallback(async () => {
+    // Check for mobile device first
+    if (isMobile && !isMetaMaskAvailable) {
+      console.log("Mobile device detected without MetaMask, trying deep linking...");
+      
+      // If we're in an in-app browser on mobile, show a different error
+      if (isInAppBrowserState) {
+        setError('Please open this page in your device\'s web browser (Chrome, Safari, etc.) to connect to MetaMask.');
+        return;
+      }
+      
+      // Set connecting state
+      setIsInitializing(true);
+      
+      try {
+        // Get the current URL to use as return URL after connecting in MetaMask app
+        const currentUrl = window.location.href;
+        
+        // Attempt to open MetaMask mobile app via deep link
+        const opened = openMetaMaskMobile(currentUrl);
+        
+        if (opened) {
+          setError('Redirecting to MetaMask app. Please approve the connection request.');
+          // We need to keep the initializing state since we're redirecting away
+          // The user will come back to this page after connecting in MetaMask
+          return;
+        } else {
+          // If deep linking failed, suggest installing MetaMask
+          setError('MetaMask mobile app not detected. Please install MetaMask from your app store.');
+        }
+      } catch (e) {
+        console.error('Error opening MetaMask mobile:', e);
+        setError('Failed to open MetaMask. Please install the MetaMask app from your app store.');
+      } finally {
+        setIsInitializing(false);
+      }
+      return;
+    }
+    
+    // Standard browser extension flow for desktop or mobile with MetaMask extension
     if (!isMetaMaskAvailable) {
-      setError('MetaMask is not installed');
+      setError('MetaMask is not installed. Please install the MetaMask extension for your browser.');
       return;
     }
     
@@ -243,7 +297,7 @@ export function useMetaMaskSnap() {
     } finally {
       setIsInitializing(false);
     }
-  }, [isMetaMaskAvailable]);
+  }, [isMetaMaskAvailable, isMobile, isInAppBrowserState]);
 
   /**
    * Disconnect from MetaMask and remove the Snap
@@ -335,6 +389,8 @@ export function useMetaMaskSnap() {
     error,
     isInitializing,
     isInitialized,
+    isMobile,
+    isInAppBrowser: isInAppBrowserState,
     connectSnap,
     disconnectSnap,
     checkStatus
