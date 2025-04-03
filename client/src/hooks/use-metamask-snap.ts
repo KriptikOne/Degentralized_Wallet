@@ -81,14 +81,6 @@ export function useMetaMaskSnap() {
     } else {
       // Keep the cached address since user has a profile/wallet
       console.log('Profile or wallets exist - keeping cached address for later use');
-      
-      // Get the current address to save explicitly as cached
-      const currentAddress = localStorage.getItem('doge_active_address');
-      if (currentAddress) {
-        console.log('Saving address to cache for yellow indicator:', currentAddress);
-        localStorage.setItem('doge_cached_address', currentAddress);
-      }
-      
       // Mark as using cached instead of active connection
       localStorage.setItem('doge_using_cached_address', 'true');
     }
