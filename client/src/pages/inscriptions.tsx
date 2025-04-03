@@ -297,31 +297,32 @@ export default function Inscriptions() {
   return (
     <div className="flex flex-col min-h-screen">
       <div className="flex-1 space-y-6 mb-16">
-        {/* Balance Display with Refresh Button and Fee Rate */}
+        {/* Balance Display with Fee Rate */}
         <div className="text-center mb-2 relative">
           <div className="relative inline-block">
             <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary mb-2 stable-gold-glow" />
-            
-            {/* Current Dogecoin Price */}
-            <div 
-              className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
-              onClick={() => updateExchangeRate()}
-            >
-              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 stable-gold-glow" />
-              <span>${dogePrice.toFixed(4)}</span>
-              {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1 doge-glow" />}
-            </div>
-            
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
-              onClick={() => refreshFeeRate()}
-              disabled={isRefreshingFee}
-            >
-              <RefreshCw className={`h-4 w-4 ${isRefreshingFee ? 'animate-spin' : ''} doge-glow`} />
-            </Button>
           </div>
+          
+          {/* Current Dogecoin Price - moved to top right */}
+          <div 
+            className="absolute top-0 right-0 sm:right-4 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+            onClick={() => updateExchangeRate()}
+          >
+            <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 stable-gold-glow" />
+            <span>${dogePrice.toFixed(4)}</span>
+            {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1 doge-glow" />}
+          </div>
+          
+          {/* Refresh Button - moved next to exchange rate */}
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="absolute top-0 right-24 sm:right-28 text-primary h-8 w-8" 
+            onClick={() => refreshFeeRate()}
+            disabled={isRefreshingFee}
+          >
+            <RefreshCw className={`h-4 w-4 ${isRefreshingFee ? 'animate-spin' : ''} doge-glow`} />
+          </Button>
           <h1 
             className={cn(
               "text-4xl font-bold transition-colors",
