@@ -94,44 +94,46 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   // If using a mobile browser that has MetaMask extension, don't deep link
   if (hasMetaMaskExtension()) return false;
   
-  // Create deep links
+  // Create deep links - use both formats for maximum compatibility
   const universalLink = MM_UNIVERSAL_LINK;
   const deepLink = MM_DEEP_LINK;
   
-  // For security, we don't want to do this in an in-app browser
-  if (isInAppBrowser()) {
-    // If we're in an in-app browser, inform the user to open in their regular browser
-    // NOTE: We're just informing, but still allowing the attempt for testing purposes
-    console.log('In-app browser detected. Opening MetaMask may not work correctly.');
-    // Don't return here so we still try to open MetaMask even in in-app browsers
-  }
+  console.log('Attempting to open MetaMask on mobile device');
   
-  // Try to open the MetaMask app
-  setTimeout(() => {
-    // After a delay, check if we need to redirect to fallback
-    const redirectToFallback = () => {
-      if (fallbackUrl) {
-        window.location.href = fallbackUrl;
-      }
-    };
-    
-    // Set a timeout to redirect to fallback if the app doesn't open
-    setTimeout(redirectToFallback, 2500);
-  }, 100);
-  
-  // Try deep linking - first with universal link, then with deep link as fallback
+  // Create an invisible iframe to attempt to launch the app without navigating away
+  // This is a common technique for deep linking that doesn't navigate away from the current page
   try {
-    console.log('Attempting to open MetaMask via Universal Link:', universalLink);
-    window.location.href = universalLink;
+    // First try with the deep link protocol which is more direct
+    console.log('Attempting direct protocol link:', deepLink);
+    
+    // Create hidden iframe
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.src = deepLink;
+    document.body.appendChild(iframe);
+    
+    // Remove iframe after a short delay
+    setTimeout(() => {
+      document.body.removeChild(iframe);
+      
+      // If we're still here, try the universal link as a backup in a new window/tab
+      // This keeps our app open while still trying to launch MetaMask
+      console.log('Attempting universal link as backup:', universalLink);
+      window.open(universalLink, '_blank');
+    }, 500);
+    
     return true;
   } catch (e) {
-    console.error('Universal link failed:', e);
+    console.error('Initial deep link approach failed:', e);
+    
+    // Fallback to direct location change as last resort
     try {
-      console.log('Attempting to open MetaMask via deep link:', deepLink);
-      window.location.href = deepLink;
+      console.log('Falling back to direct location change');
+      // Try universal link first as it works better on iOS
+      window.location.href = universalLink;
       return true;
     } catch (e2) {
-      console.error('Failed to open MetaMask app:', e2);
+      console.error('All deep linking attempts failed:', e2);
       return false;
     }
   }
@@ -143,11 +145,11 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
  */
 export function getMobileWalletConnectionMessage(): string {
   if (isInAppBrowser()) {
-    return 'Please open this page in your device\'s regular browser (Safari, Chrome, etc.) to connect to MetaMask.';
+    return 'Click the button to open the MetaMask app. If it doesn\'t work, try opening this page in your device\'s regular browser.';
   }
   
   if (isMobileDevice()) {
-    return 'You\'ll be redirected to the MetaMask app to approve the connection.';
+    return 'Click the button to directly launch the MetaMask app from here.';
   }
   
   return '';

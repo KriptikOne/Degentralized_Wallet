@@ -475,8 +475,8 @@ export default function ConnectWallet() {
                   <AlertTitle className="text-blue-700 dark:text-blue-300">Mobile Device Detected</AlertTitle>
                   <AlertDescription className="text-blue-600 dark:text-blue-400 text-sm">
                     {isInAppBrowser ? 
-                      "You're using an in-app browser. Please open this page in your device's regular browser (Safari, Chrome, etc.) to connect to MetaMask." :
-                      "You'll be redirected to the MetaMask app. If you don't have MetaMask installed, you'll be prompted to download it."}
+                      "Click the button below to launch MetaMask directly. If it doesn't open, you may need to install the MetaMask app first." :
+                      "Click the button below to directly launch the MetaMask app from here. No need to switch browsers."}
                   </AlertDescription>
                 </Alert>
               )}
@@ -557,9 +557,9 @@ export default function ConnectWallet() {
                 {isMobile && !isMetaMaskAvailable ? (
                   <>
                     <li>Make sure you have the MetaMask app installed on your device</li>
-                    <li>Ensure you're using a regular browser (not an in-app browser)</li>
-                    <li>If the app doesn't open, try manually installing MetaMask from your app store</li>
-                    <li>After connecting in MetaMask app, return to this browser window</li>
+                    <li>If the app doesn't open when you click the button, install MetaMask first</li>
+                    <li>The button should directly launch MetaMask without leaving this app</li>
+                    <li>After connecting in MetaMask, switch back to this app</li>
                   </>
                 ) : (
                   <>
