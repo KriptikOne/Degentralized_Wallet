@@ -454,7 +454,7 @@ export default function NavHeader() {
 
                 {wallets.length > 0 && (
                   <>
-                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
+                    <DropdownMenuLabel>Name your wallet</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {wallets.map((wallet) => (
                       <DropdownMenuItem
@@ -487,22 +487,35 @@ export default function NavHeader() {
                   <Wallet className="mr-2 h-4 w-4 doge-glow-strong" />
                   Connect MetaMask Snap
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/import")}>
-                  <Upload className="mr-2 h-4 w-4 doge-glow-strong" />
-                  Import Wallet
+                <DropdownMenuItem onClick={() => navigate("/connect-node")}>
+                  <Wallet className="mr-2 h-4 w-4 doge-glow-strong" />
+                  Connect With Node
                 </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => navigate("/create")}
-                  disabled={wallets.length >= 9}
-                >
-                  <Plus className="mr-2 h-4 w-4 doge-glow-strong" />
-                  Create New Wallet
-                  {wallets.length >= 9 && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      (Max 9)
-                    </span>
-                  )}
-                </DropdownMenuItem>
+                
+                {/* Only show Import/Create wallet options if a connection is established */}
+                {(isConnected || localStorage.getItem("doge_test_mode") === "true" || 
+                  localStorage.getItem("doge_demo_mode") === "true" || 
+                  localStorage.getItem("doge_node_connected") === "true") && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate("/import")}>
+                      <Upload className="mr-2 h-4 w-4 doge-glow-strong" />
+                      Import Wallet
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => navigate("/create")}
+                      disabled={wallets.length >= 9}
+                    >
+                      <Plus className="mr-2 h-4 w-4 doge-glow-strong" />
+                      Create New Wallet
+                      {wallets.length >= 9 && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          (Max 9)
+                        </span>
+                      )}
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
             

@@ -23,6 +23,7 @@ import CreateWallet from "@/pages/create-wallet";
 import ImportWallet from "@/pages/import-wallet";
 import Inscriptions from "@/pages/inscriptions";
 import ConnectWallet from "@/pages/connect-wallet";
+import ConnectNode from "@/pages/connect-node";
 import AIChat from "@/pages/ai-chat";
 import Settings from "@/pages/settings";
 import SettingsProfile from "@/pages/settings-profile";
@@ -70,6 +71,7 @@ function Router() {
             <Route path="/import" component={ImportWallet} />
             <Route path="/inscriptions" component={Inscriptions} />
             <Route path="/connect" component={ConnectWallet} />
+            <Route path="/connect-node" component={ConnectNode} />
             <Route path="/ai-chat" component={AIChat} />
             <Route path="/tokens" component={Tokens} />
             <Route path="/dunes" component={Dunes} />
