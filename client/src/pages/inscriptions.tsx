@@ -305,7 +305,7 @@ export default function Inscriptions() {
           
           {/* Current Dogecoin Price - moved to top right */}
           <div 
-            className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+            className="absolute top-0 right-0 sm:right-4 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
             onClick={() => updateExchangeRate()}
           >
             <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 stable-gold-glow" />
@@ -313,11 +313,11 @@ export default function Inscriptions() {
             {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1 doge-glow" />}
           </div>
           
-          {/* Refresh Button - positioned like in tokens page */}
+          {/* Refresh Button - moved below exchange rate */}
           <Button 
             variant="ghost" 
             size="sm" 
-            className="absolute top-0 right-1 sm:right-4 text-primary h-8 w-8" 
+            className="absolute top-12 right-0 sm:right-4 text-primary h-8 w-8" 
             onClick={() => refreshFeeRate()}
             disabled={isRefreshingFee}
           >
