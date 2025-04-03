@@ -207,13 +207,13 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       return;
     }
     
-    // Check for test credentials (DeezNuts username and 42069 PIN)
-    if (loginUsername === "DeezNuts" && loginPassword === "42069") {
-      console.log("Test credentials accepted: Using DeezNuts/42069 PIN combo");
+    // Check for test credentials (DeezNuts username and 4269 PIN)
+    if (loginUsername === "DeezNuts" && loginPassword === "4269") {
+      console.log("Test credentials accepted: Using DeezNuts/4269 PIN combo");
       
       // Set up test wallet with PIN protection
       localStorage.setItem("doge_username", "DeezNuts");
-      localStorage.setItem("doge_pin", "42069");
+      localStorage.setItem("doge_pin", "4269");
       
       // Set test mode
       localStorage.setItem("doge_test_mode", "true");
@@ -235,20 +235,20 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       
       toast({
         title: "Test Authentication Successful",
-        description: "Logged in with DeezNuts/42069 PIN. Test wallet activated.",
+        description: "Logged in with DeezNuts/4269 PIN. Test wallet activated.",
       });
       
       // Call the onLogin callback
       onLogin();
       return;
     }
-    // Check for test credentials (42069 PIN only)
-    else if (loginPassword === "42069") {
-      console.log("Test credentials accepted: Using 42069 PIN");
+    // Check for test credentials (4269 PIN only)
+    else if (loginPassword === "4269") {
+      console.log("Test credentials accepted: Using 4269 PIN");
       
       // Set up test wallet with PIN protection
       localStorage.setItem("doge_username", loginUsername || "TestUser");
-      localStorage.setItem("doge_pin", "42069");
+      localStorage.setItem("doge_pin", "4269");
       
       // Set test mode
       localStorage.setItem("doge_test_mode", "true");
@@ -270,7 +270,7 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       
       toast({
         title: "Test Authentication Successful",
-        description: "Logged in with test PIN (42069). Test wallet activated.",
+        description: "Logged in with test PIN (4269). Test wallet activated.",
       });
       
       // Call the onLogin callback

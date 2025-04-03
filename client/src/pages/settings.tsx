@@ -2564,11 +2564,11 @@ export default function Settings() {
                       </div>
                       <div className="flex items-center">
                         <span className="font-medium min-w-[120px]">Test Password:</span>
-                        <code className="bg-muted p-1 rounded">DOGECOIN</code>
+                        <code className="bg-muted p-1 rounded">DOGECOIN</code> or <code className="bg-muted p-1 rounded">test</code>
                       </div>
                       <div className="flex items-center">
                         <span className="font-medium min-w-[120px]">Test PIN:</span>
-                        <code className="bg-muted p-1 rounded">42069</code>
+                        <code className="bg-muted p-1 rounded">4269</code> or <code className="bg-muted p-1 rounded">test</code>
                       </div>
                     </div>
                   </div>
