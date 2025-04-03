@@ -13,6 +13,24 @@
  * 6. Direct browser redirect into MetaMask's built-in browser when needed
  */
 
+// Import connection-checker functions
+import { 
+  markConnectionPending, 
+  markConnectionFailed, 
+  markConnectionSuccessful,
+  hasPendingConnection,
+  clearPendingConnection,
+  getConnectionState
+} from './connection-checker';
+
+// Import shared connection utilities
+import {
+  setConnectionAttemptTimestamp,
+  getConnectionAttemptTimestamp,
+  clearConnectionAttemptState,
+  wasRecentConnectionAttempt
+} from '../utils/connection-utils';
+
 // MetaMask deep links - multiple formats for different device types
 const MM_UNIVERSAL_LINK = 'https://metamask.app.link/dapp/';
 const MM_UNIVERSAL_LINK_ALT = 'https://metamask.io/dapp/';  // Alternative universal link format 
@@ -619,38 +637,6 @@ export function getMobileWalletConnectionMessage(): string {
 }
 
 /**
- * Sets the connection attempt timestamp in localStorage
- * This is used to track when a mobile connection attempt was made
- */
-export function setConnectionAttemptTimestamp(): void {
-  localStorage.setItem(STORAGE_KEYS.CONNECTION_ATTEMPT, Date.now().toString());
-}
-
-/**
- * Gets the connection attempt timestamp from localStorage
- * @returns The timestamp as a number, or null if not found
- */
-export function getConnectionAttemptTimestamp(): number | null {
-  const timestamp = localStorage.getItem(STORAGE_KEYS.CONNECTION_ATTEMPT);
-  if (!timestamp) return null;
-  
-  try {
-    return parseInt(timestamp, 10);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Clears the connection attempt state from localStorage
- */
-export function clearConnectionAttemptState(): void {
-  localStorage.removeItem(STORAGE_KEYS.CONNECTION_ATTEMPT);
-  localStorage.removeItem(STORAGE_KEYS.RECONNECTING);
-  localStorage.removeItem(STORAGE_KEYS.LAST_FAILURE);
-}
-
-/**
  * Checks if there's an active connection attempt
  * @returns true if there's a recent connection attempt
  */
@@ -748,52 +734,69 @@ export function notifyMobileConnectionSuccess(message?: string): void {
  */
 export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kobosu'): boolean {
   // Only proceed if this is a mobile device
-  if (!isMobileDevice()) return false;
+  if (!isMobileDevice()) {
+    console.log('Not a mobile device, skipping mobile connection flow');
+    return false;
+  }
   
   // If using a mobile browser that has MetaMask extension, don't use mobile flow
-  if (hasMetaMaskExtension()) return false;
+  if (hasMetaMaskExtension()) {
+    console.log('MetaMask extension detected in browser, using standard extension flow');
+    return false;
+  }
   
-  console.log('Initiating smart MetaMask connection flow');
+  console.log('Initiating smart MetaMask connection flow for mobile');
   
   // Mark connection as pending for verification after return
   setConnectionAttemptTimestamp();
   
-  // Notify the UI that we're opening MetaMask
+  // Notify the UI that we're opening MetaMask (sends both event types for compatibility)
   notifyMobileOpening('Opening MetaMask. Approve connection requests to enable DogeWallet.');
+  
+  // Mark the connection explicitly as pending for state tracking
+  markConnectionPending();
   
   // The most direct approach is to use the snap-specific link format
   const encodedSnapId = encodeURIComponent(snapId);
   const snapLink = `${MM_SNAP_LINK}${encodedSnapId}/latest`;
   
+  console.log('Opening MetaMask with direct snap link:', snapLink);
+  
   // Try to open MetaMask directly with the snap link
-  try {
-    console.log('Opening MetaMask with direct snap link:', snapLink);
-    window.location.href = snapLink;
-    return true;
-  } catch (error) {
-    console.error('Error opening MetaMask:', error);
-    
-    // Fallback to a simpler approach
+  // Using setTimeout to ensure UI updates before navigation
+  setTimeout(() => {
     try {
-      window.open('https://metamask.app.link', '_blank');
+      // Use window.location for most reliable deep linking on mobile
+      window.location.href = snapLink;
       return true;
-    } catch (fallbackError) {
-      console.error('Fallback also failed:', fallbackError);
-      return false;
+    } catch (error) {
+      console.error('Error opening MetaMask primary method:', error);
+      
+      // Fallback to a simpler approach with window.open
+      try {
+        window.open('https://metamask.app.link', '_blank');
+        return true;
+      } catch (fallbackError) {
+        console.error('Fallback method also failed:', fallbackError);
+        
+        // Ultimate fallback - use a simple link
+        try {
+          // Create and click a link as final fallback method
+          const link = document.createElement('a');
+          link.href = 'https://metamask.app.link';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.click();
+          return true;
+        } catch (ultimateFallbackError) {
+          console.error('All connection methods failed:', ultimateFallbackError);
+          notifyMobileConnectionFailed('Could not open MetaMask app. Please install MetaMask and try again.');
+          return false;
+        }
+      }
     }
-  }
-}
-
-/**
- * Check if a connection attempt was made recently (within the last 5 minutes)
- * @returns true if a recent connection attempt was detected
- */
-export function wasRecentConnectionAttempt(): boolean {
-  const timestamp = getConnectionAttemptTimestamp();
-  if (!timestamp) return false;
+  }, 100);
   
-  const now = Date.now();
-  const fiveMinutesMs = 5 * 60 * 1000;
-  
-  return now - timestamp < fiveMinutesMs;
+  // Return true since we've started the process
+  return true;
 }

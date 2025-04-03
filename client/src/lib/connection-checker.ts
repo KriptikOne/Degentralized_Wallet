@@ -7,7 +7,7 @@
  */
 
 import { snapService } from './snap-service';
-import { wasRecentConnectionAttempt } from './mobile-wallet-connector';
+import { wasRecentConnectionAttempt } from '../utils/connection-utils';
 
 // Event types for connection events
 export type ConnectionEvent = 'connected' | 'pending' | 'failed' | 'verified';
@@ -117,6 +117,15 @@ export async function verifyConnection(): Promise<boolean> {
     // Try to get MetaMask state - this will throw if not connected
     // We'll use a simple check for now - attempt to get state from MetaMask
     try {
+      console.log('Starting connection verification check...');
+      
+      // First check if window.ethereum exists (desktop/extension case)
+      if (typeof window.ethereum !== 'undefined') {
+        console.log('window.ethereum is available, using standard flow');
+      } else {
+        console.log('window.ethereum is not available, likely on mobile');
+      }
+      
       // Check if MetaMask is connected by attempting to get state
       const state = await snapService.getState();
       
@@ -125,9 +134,11 @@ export async function verifyConnection(): Promise<boolean> {
       if (state) {
         markConnectionSuccessful();
         return true;
+      } else {
+        console.warn('State exists but is falsy:', state);
       }
     } catch (e) {
-      console.warn('State check failed:', e);
+      console.warn('State check failed with error:', e);
     }
     
     // If on 3rd attempt and still not connected, consider it failed

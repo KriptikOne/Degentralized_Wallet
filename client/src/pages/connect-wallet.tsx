@@ -107,21 +107,24 @@ export default function ConnectWallet() {
     const cleanupConnectionChecker = initConnectionChecker();
     
     // Mobile app return handler for universal links
-    const handleMobileOpening = (event: CustomEvent) => {
-      console.log("MetaMask mobile opening detected");
+    const handleMobileOpening = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log("MetaMask mobile opening detected", customEvent.detail?.message || '');
       markConnectionPending();
     };
 
     // Mobile connection failed handler
-    const handleMobileReturnFailed = (event: CustomEvent) => {
-      console.log("MetaMask mobile return failed");
+    const handleMobileReturnFailed = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log("MetaMask mobile return failed", customEvent.detail?.message || '', customEvent.detail?.error || '');
       clearPendingConnection();
-      setLocalError("Connection to MetaMask mobile failed. Please try again or use manual steps.");
+      setLocalError(customEvent.detail?.message || "Connection to MetaMask mobile failed. Please try again or use manual steps.");
     };
 
     // Mobile connection successful handler
-    const handleMobileConnected = (event: CustomEvent) => {
-      console.log("MetaMask mobile connected");
+    const handleMobileConnected = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log("MetaMask mobile connected", customEvent.detail?.message || '');
       
       // Verify the connection after the user returns
       verifyConnection().then(verified => {

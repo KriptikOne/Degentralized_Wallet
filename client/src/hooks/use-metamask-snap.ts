@@ -7,13 +7,17 @@ import {
   openMetaMaskMobile,
   openMetaMaskMobileForSnap,
   hasActiveConnectionAttempt,
-  clearConnectionAttemptState,
   notifyMobileConnectionSuccess,
   notifyMobileConnectionFailed,
   notifyMobileOpening,
-  setConnectionAttemptTimestamp,
   createSnapDeepLink
 } from '@/lib/mobile-wallet-connector';
+
+// Import shared connection utilities
+import {
+  setConnectionAttemptTimestamp,
+  clearConnectionAttemptState
+} from '@/utils/connection-utils';
 
 /**
  * Simplified hook for interacting with MetaMask Snap
