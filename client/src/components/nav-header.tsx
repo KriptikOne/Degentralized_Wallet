@@ -61,16 +61,50 @@ export default function NavHeader() {
     const fetchConnectedAddress = async () => {
       if (isConnected) {
         try {
+          console.log('Fetching connected address - isConnected state:', isConnected);
           const address = await snapService.getAddress();
           setConnectedAddress(address);
+          
+          // Also ensure this address is stored in localStorage for other components
+          if (address) {
+            localStorage.setItem('doge_cached_address', address);
+            localStorage.setItem('doge_metamask_connected', 'true');
+            
+            // Manual dispatch of event for connected components that might need to update
+            window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+              detail: { connected: true, address }
+            }));
+          }
         } catch (error) {
           console.error('Error fetching connected address:', error);
+          
+          // Try to recover by checking localStorage for cached address
+          const cachedAddress = localStorage.getItem('doge_cached_address');
+          if (cachedAddress && cachedAddress.startsWith('D')) {
+            console.log('Using cached address as fallback:', cachedAddress);
+            setConnectedAddress(cachedAddress);
+          }
         }
       } else {
         setConnectedAddress(null);
       }
     };
     fetchConnectedAddress();
+    
+    // Set up listener for connection events from mobile connector
+    const handleConnectionUpdated = () => {
+      console.log('Connection event detected, refreshing address');
+      fetchConnectedAddress();
+    };
+    
+    // Listen for both event naming conventions
+    window.addEventListener('metamask_mobile_connected', handleConnectionUpdated);
+    window.addEventListener('metamaskMobileConnected', handleConnectionUpdated);
+    
+    return () => {
+      window.removeEventListener('metamask_mobile_connected', handleConnectionUpdated);
+      window.removeEventListener('metamaskMobileConnected', handleConnectionUpdated);
+    };
   }, [isConnected]);
 
   const handleSwitchWallet = (walletId: number) => {
@@ -431,8 +465,9 @@ export default function NavHeader() {
                    localStorage.getItem("doge_demo_mode") === "true") && (
                     <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-0 right-0" />
                   )}
-                  {/* Show MetaMask connection indicator with green color */}
-                  {isConnected && !(localStorage.getItem("doge_test_mode") === "true" || 
+                  {/* Show MetaMask connection indicator with green color - Enhanced detection */}
+                  {(isConnected || localStorage.getItem("doge_metamask_connected") === "true") && 
+                   !(localStorage.getItem("doge_test_mode") === "true" || 
                    localStorage.getItem("doge_demo_mode") === "true") && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                   )}
@@ -440,14 +475,18 @@ export default function NavHeader() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
-                {isConnected && connectedAddress && (
+                {/* Show connected MetaMask wallet with enhanced detection */}
+                {(isConnected || localStorage.getItem("doge_metamask_connected") === "true") && 
+                  (connectedAddress || localStorage.getItem("doge_cached_address")) && (
                   <>
                     <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
                     <DropdownMenuItem 
                       className="flex items-center justify-between cursor-pointer"
                       onClick={() => setDisconnectDialogOpen(true)}
                     >
-                      <span className="font-mono text-sm truncate">{connectedAddress}</span>
+                      <span className="font-mono text-sm truncate">
+                        {connectedAddress || localStorage.getItem("doge_cached_address")}
+                      </span>
                       <span className="text-sm text-muted-foreground">(Click to disconnect)</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -702,7 +741,8 @@ export default function NavHeader() {
                 </DropdownMenuItem>
                 
                 {/* Only show Import/Create wallet options if a connection is established */}
-                {(isConnected || localStorage.getItem("doge_test_mode") === "true" || 
+                {(isConnected || localStorage.getItem("doge_metamask_connected") === "true" ||
+                  localStorage.getItem("doge_test_mode") === "true" || 
                   localStorage.getItem("doge_demo_mode") === "true" || 
                   localStorage.getItem("doge_node_connected") === "true") && (
                   <>

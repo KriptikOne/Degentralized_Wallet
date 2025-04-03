@@ -532,6 +532,21 @@ export function useMetaMaskSnap() {
    * Disconnect from MetaMask and remove the Snap
    */
   const disconnectSnap = useCallback(async () => {
+    // Clear connection flags from localStorage first - do this regardless of whether MetaMask is available
+    // This ensures the UI updates immediately even if the actual disconnection has issues
+    localStorage.removeItem('doge_metamask_connected');
+    localStorage.removeItem('doge_cached_address');
+    localStorage.setItem('doge_connection_state', 'disconnected');
+    
+    // Dispatch event to notify components of disconnection
+    try {
+      window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+        detail: { connected: false }
+      }));
+    } catch (e) {
+      console.warn('Error dispatching disconnection event:', e);
+    }
+    
     if (!isMetaMaskAvailable) {
       cleanupState();
       return;
@@ -543,6 +558,7 @@ export function useMetaMaskSnap() {
       // First use our snap service to handle disconnection properly
       try {
         await snapService.disconnectSnap();
+        console.log('Successfully disconnected via snap service');
       } catch (snapError) {
         console.warn('Error disconnecting via snap service:', snapError);
       }
@@ -556,6 +572,7 @@ export function useMetaMaskSnap() {
             method: 'wallet_revokePermissions',
             params: [{ eth_accounts: {} }],
           });
+          console.log('Successfully revoked site permissions');
         } catch (permError) {
           console.warn('Error revoking permissions:', permError);
         }

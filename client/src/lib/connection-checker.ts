@@ -55,18 +55,43 @@ export function markConnectionFailed(errorMessage?: string): void {
   localStorage.removeItem(STORAGE_KEYS.PENDING_CONNECTION);
   localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'failed');
   
+  // Clear the connection indicator flag
+  localStorage.removeItem('doge_metamask_connected');
+  
   if (errorMessage) {
     localStorage.setItem(STORAGE_KEYS.CONNECTION_ERROR, errorMessage);
+  }
+  
+  // Dispatch an event to notify UI components about the connection failure
+  try {
+    window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+      detail: { connected: false, error: errorMessage }
+    }));
+  } catch (e) {
+    console.warn('Error dispatching connection event:', e);
   }
 }
 
 /**
  * Mark the connection as successful
+ * Sets both the connection state and the metamask_connected flag for UI indicators
  */
 export function markConnectionSuccessful(): void {
   localStorage.removeItem(STORAGE_KEYS.PENDING_CONNECTION);
   localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'connected');
   localStorage.removeItem(STORAGE_KEYS.CONNECTION_ERROR);
+  
+  // Set the flag used by nav-header for the connection indicator
+  localStorage.setItem('doge_metamask_connected', 'true');
+  
+  // Dispatch an event to notify UI components about the connection
+  try {
+    window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+      detail: { connected: true }
+    }));
+  } catch (e) {
+    console.warn('Error dispatching connection event:', e);
+  }
 }
 
 /**
