@@ -16,6 +16,15 @@ import {
   isMobileDevice,
   hasMetaMaskExtension
 } from "@/lib/mobile-wallet-connector";
+import {
+  markConnectionPending,
+  clearPendingConnection,
+  hasPendingConnection,
+  getConnectionState,
+  getLastConnectionError,
+  verifyConnection,
+  initConnectionChecker
+} from "@/lib/connection-checker";
 
 /**
  * Helper function to get search params from URL
@@ -91,23 +100,41 @@ export default function ConnectWallet() {
     }
   };
 
-  // Listen for mobile MetaMask events
+  // Set up connection verification and event listeners 
   useEffect(() => {
+    // Initialize the connection checker
+    const cleanupConnectionChecker = initConnectionChecker();
+    
     // Mobile app return handler for universal links
     const handleMobileOpening = (event: CustomEvent) => {
       console.log("MetaMask mobile opening detected");
+      markConnectionPending();
     };
 
     // Mobile connection failed handler
     const handleMobileReturnFailed = (event: CustomEvent) => {
       console.log("MetaMask mobile return failed");
+      clearPendingConnection();
       setLocalError("Connection to MetaMask mobile failed. Please try again or use manual steps.");
     };
 
     // Mobile connection successful handler
     const handleMobileConnected = (event: CustomEvent) => {
       console.log("MetaMask mobile connected");
-      checkStatus();
+      
+      // Verify the connection after the user returns
+      verifyConnection().then(verified => {
+        if (verified) {
+          console.log("Connection verified successfully!");
+          checkStatus();
+        } else {
+          console.log("Connection verification failed");
+          const error = getLastConnectionError();
+          if (error) {
+            setLocalError(error);
+          }
+        }
+      });
     };
 
     // Add event listeners
@@ -115,8 +142,20 @@ export default function ConnectWallet() {
     window.addEventListener('metamask_mobile_return_failed', handleMobileReturnFailed as EventListener);
     window.addEventListener('metamask_mobile_connected', handleMobileConnected as EventListener);
 
-    // Clean up event listeners
+    // Also automatically check for pending connections on page load
+    if (hasPendingConnection()) {
+      console.log("Found pending connection on page load, verifying...");
+      verifyConnection().then(verified => {
+        if (verified) {
+          console.log("Connection verified successfully on page load!");
+          checkStatus();
+        }
+      });
+    }
+
+    // Clean up event listeners and connection checker
     return () => {
+      cleanupConnectionChecker();
       window.removeEventListener('metamask_mobile_opening', handleMobileOpening as EventListener);
       window.removeEventListener('metamask_mobile_return_failed', handleMobileReturnFailed as EventListener);
       window.removeEventListener('metamask_mobile_connected', handleMobileConnected as EventListener);
@@ -143,7 +182,7 @@ export default function ConnectWallet() {
         <CardContent className="space-y-4">
           {isConnected ? (
             <div className="space-y-2">
-              <Alert variant="success" className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-900">
+              <Alert variant="default" className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-900">
                 <Shield className="h-4 w-4 text-green-500" />
                 <AlertTitle className="text-green-700 dark:text-green-300">Connected Successfully</AlertTitle>
                 <AlertDescription className="text-green-600 dark:text-green-400 text-sm">
@@ -189,7 +228,11 @@ export default function ConnectWallet() {
                   <Button
                     className="w-full mt-2 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-black font-medium text-base py-6"
                     onClick={() => {
-                      // Simply open MetaMask app - no deep linking
+                      // Mark connection as pending before opening MetaMask
+                      markConnectionPending();
+                      // Trigger custom event
+                      window.dispatchEvent(new CustomEvent('metamask_mobile_opening'));
+                      // Simply open MetaMask app - no deep linking for now
                       window.open("https://metamask.app.link");
                     }}
                     variant="default"
@@ -204,10 +247,44 @@ export default function ConnectWallet() {
                       <li>Click the button above to open MetaMask</li>
                       <li>In MetaMask, tap the three dots in top-right</li>
                       <li>Select "Browser" or "Browser Tab"</li>
-                      <li>Navigate to this site or paste URL</li>
+                      <li>Navigate to this site or paste current URL</li>
                       <li>Return here after connecting</li>
+                      <li>If connection fails, refresh page and try again</li>
                     </ol>
                   </div>
+                  
+                  {hasPendingConnection() && (
+                    <div className="mt-3 border rounded-md p-3 bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900">
+                      <h3 className="font-medium mb-2 text-amber-800 dark:text-amber-300">Connection Status</h3>
+                      <p className="text-sm text-amber-700 dark:text-amber-400">
+                        We detected you're returning from MetaMask. Checking connection status...
+                      </p>
+                      <Button 
+                        className="w-full mt-2 border-amber-300 bg-amber-100 hover:bg-amber-200 text-amber-900 dark:border-amber-800 dark:bg-amber-900 dark:hover:bg-amber-800 dark:text-amber-50"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          verifyConnection().then(verified => {
+                            if (verified) {
+                              console.log("Manual connection verified successfully!");
+                              checkStatus();
+                              window.dispatchEvent(new CustomEvent('metamask_mobile_connected'));
+                            } else {
+                              const error = getLastConnectionError();
+                              if (error) {
+                                setLocalError(error);
+                              } else {
+                                setLocalError("Connection verification failed. Please try again following the manual steps.");
+                              }
+                            }
+                          });
+                        }}
+                      >
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Verify Connection
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <Button

@@ -306,6 +306,45 @@ export class SnapService {
   }
 
   // Account and transaction methods
+  /**
+   * Get the snap's current state - useful for checking if connected
+   * @returns The current state of the snap or undefined if not connected
+   */
+  async getState(): Promise<any | undefined> {
+    const { ethereum } = window;
+    if (!ethereum) {
+      throw new Error('MetaMask is not installed');
+    }
+    
+    try {
+      // First check if the snap is installed
+      const snaps: any = await ethereum.request({
+        method: 'wallet_getSnaps'
+      });
+      
+      // If snap is not installed, return undefined
+      if (!snaps || !(SNAP_ID in snaps)) {
+        return undefined;
+      }
+      
+      // Try to get state from the snap
+      const state = await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: 'doge_getState'
+          }
+        }
+      });
+      
+      return state;
+    } catch (error) {
+      console.warn('Error getting snap state:', error);
+      return undefined;
+    }
+  }
+  
   async getAddress(addressIndex: number = 0): Promise<string> {
     // Always check for localStorage cached address first, regardless of internal cache
     const localStorageAddress = localStorage.getItem('doge_cached_address');
