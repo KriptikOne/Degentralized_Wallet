@@ -587,7 +587,31 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   // Function to try the next method in the sequence
   const tryNextMethod = () => {
     if (currentMethodIndex < methods.length) {
+      // Log the method we're trying
+      console.log(`Trying connection method ${currentMethodIndex + 1} of ${methods.length}`);
+      
+      // Execute the method
       methods[currentMethodIndex]();
+      
+      // Mark the connection as pending with higher priority for snap-specific ones
+      markConnectionPending();
+      
+      // For most impactful methods (direct protocol handlers), try the snap link first
+      if (currentMethodIndex <= 2) {
+        // Immediately try the dedicated snap deep link in parallel
+        setTimeout(() => {
+          console.log('Adding dedicated snap protocol handler attempt for higher success rate');
+          
+          // Try the direct snap handler
+          try {
+            window.location.href = MM_SNAP_DEEP_LINK + encodeURIComponent('npm:@doggyfi-official/kobosu') + '/latest';
+          } catch (e) {
+            console.warn('Dedicated snap deep link failed:', e);
+          }
+        }, 100);
+      }
+      
+      // Move to next method
       currentMethodIndex++;
     }
   };
@@ -596,7 +620,7 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   tryNextMethod();
   
   // Set up visibilitychange event to detect if user switched to MetaMask and back
-  const visibilityHandler = () => {
+  const visibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
       console.log('User returned to app, considering MetaMask opened successfully');
       hasOpened = true;
@@ -605,7 +629,23 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
         launchTimeout = null;
       }
       
-      // Remove this handler after successful detection
+      // On return from mobile app, immediately try to connect the snap
+      try {
+        console.log('User returned from MetaMask, trying direct snap connection');
+        
+        // Import the snap service
+        const { snapService } = await import('./snap-service');
+        await snapService.connectSnap();
+        console.log('Direct snap connection on mobile return succeeded!');
+        
+        // Mark connection as successful
+        notifyMobileConnectionSuccess('Successfully connected to MetaMask');
+      } catch (error) {
+        console.warn('Unable to directly connect snap on return:', error);
+        // Don't show failure yet, let the connection-checker retry
+      }
+      
+      // Remove this handler after detection to avoid duplicate attempts
       document.removeEventListener('visibilitychange', visibilityHandler);
     }
   };
@@ -764,22 +804,58 @@ export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kob
   
   console.log('Opening MetaMask with direct universal link to our dapp:', universalLink);
   
+  // Set up visibility listener for when user returns from MetaMask
+  const returnVisibilityHandler = async () => {
+    if (document.visibilityState === 'visible') {
+      console.log('User returned from MetaMask in smartConnect flow');
+      
+      // Directly try to connect the snap for better success rate
+      try {
+        console.log('User returned from MetaMask, trying direct snap connection in smartConnect');
+        
+        // Import the snap service
+        const { snapService } = await import('./snap-service');
+        await snapService.connectSnap();
+        console.log('Direct snap connection on mobile return succeeded in smartConnect!');
+        
+        // Mark connection as successful
+        notifyMobileConnectionSuccess('Successfully connected to MetaMask');
+      } catch (error) {
+        console.warn('Unable to directly connect snap on return in smartConnect:', error);
+        // The visibility handler in connection-checker will try again
+      }
+      
+      // Remove handler after first return
+      document.removeEventListener('visibilitychange', returnVisibilityHandler);
+    }
+  };
+  
+  // Add visibility handler for return detection
+  document.addEventListener('visibilitychange', returnVisibilityHandler);
+  
   // Array of methods to try in order
   const linkMethods = [
-    // Method 1: Direct deep link - best for launching the app
+    // Method 1: Direct SNAP deep link - best for connecting directly
     () => {
-      console.log('Trying method 1: Direct metamask:// protocol');
+      console.log('Trying method 1: Direct snap-specific protocol');
+      // Use direct snap protocol for highest success rate
+      const encodedSnapId = encodeURIComponent(snapId);
+      window.location.assign(`${MM_SNAP_DEEP_LINK}${encodedSnapId}/latest`);
+    },
+    // Method 2: Direct deep link - good for launching the app
+    () => {
+      console.log('Trying method 2: Direct metamask:// protocol');
       // Use window.location.assign instead of href for better compatibility
       window.location.assign(MM_DEEP_LINK);
     },
-    // Method 2: Direct MetaMask dapp protocol - best for direct app launch
+    // Method 3: Direct MetaMask dapp protocol - good for direct app launch
     () => {
-      console.log('Trying method 2: Direct MetaMask dapp protocol');
+      console.log('Trying method 3: Direct MetaMask dapp protocol');
       window.location.assign(`${MM_DAPP_LINK}${currentUrl}`);
     },
-    // Method 3: Basic universal link - fallback when protocol handlers fail
+    // Method 4: Basic universal link - fallback when protocol handlers fail
     () => {
-      console.log('Trying method 3: Basic universal link');
+      console.log('Trying method 4: Basic universal link');
       // Create an iframe to avoid navigating away
       const iframe = document.createElement('iframe');
       iframe.style.display = 'none';
@@ -787,9 +863,9 @@ export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kob
       document.body.appendChild(iframe);
       setTimeout(() => document.body.removeChild(iframe), 1000);
     },
-    // Method 4: Basic MetaMask app link as fallback
+    // Method 5: Basic MetaMask app link as fallback
     () => {
-      console.log('Trying method 4: Basic MetaMask app link');
+      console.log('Trying method 5: Basic MetaMask app link');
       // Create and click a link to avoid navigating away
       const link = document.createElement('a');
       link.href = 'https://metamask.app.link';
@@ -807,8 +883,28 @@ export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kob
     if (methodIndex < linkMethods.length) {
       try {
         console.log(`Attempting connection method ${methodIndex + 1}/${linkMethods.length}`);
+        
+        // For most impactful methods, prioritize snap connection
+        if (methodIndex <= 1) {
+          // Try the direct snap protocol simultaneously for higher success rate
+          setTimeout(() => {
+            try {
+              console.log('Also trying direct snap protocol for higher success rate');
+              // For the first two methods, also try direct snap-specific links
+              const encodedSnapId = encodeURIComponent(snapId);
+              window.location.href = `${MM_SNAP_DEEP_LINK}${encodedSnapId}/latest`;
+            } catch (snapError) {
+              console.warn('Direct snap protocol failed:', snapError);
+            }
+          }, 50);
+        }
+        
+        // Execute the main method
         linkMethods[methodIndex]();
         methodIndex++;
+        
+        // Explicitly mark as pending for consistency
+        markConnectionPending();
       } catch (error) {
         console.error(`Method ${methodIndex + 1} failed:`, error);
         methodIndex++;

@@ -18,7 +18,7 @@ const STORAGE_KEYS = {
   CONNECTION_TIMESTAMP: 'doge_connection_timestamp',
   VERIFICATION_ATTEMPTS: 'doge_verification_attempts',
   CONNECTION_STATE: 'doge_connection_state',
-  LAST_ERROR: 'doge_connection_error'
+  CONNECTION_ERROR: 'doge_connection_error'
 };
 
 /**
@@ -36,12 +36,7 @@ export function markConnectionPending(): void {
   localStorage.setItem(STORAGE_KEYS.PENDING_CONNECTION, 'true');
   localStorage.setItem(STORAGE_KEYS.CONNECTION_TIMESTAMP, Date.now().toString());
   localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'pending');
-  localStorage.removeItem(STORAGE_KEYS.LAST_ERROR);
-  
-  // Dispatch event for UI updates
-  window.dispatchEvent(new CustomEvent('metamask_connection_pending', {
-    detail: { timestamp: Date.now() }
-  }));
+  localStorage.removeItem(STORAGE_KEYS.CONNECTION_ERROR);
 }
 
 /**
@@ -49,55 +44,43 @@ export function markConnectionPending(): void {
  */
 export function clearPendingConnection(): void {
   localStorage.removeItem(STORAGE_KEYS.PENDING_CONNECTION);
-  localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'idle');
+  localStorage.removeItem(STORAGE_KEYS.CONNECTION_TIMESTAMP);
+  // Don't clear the connection state here - it should be set to connected/failed explicitly
 }
 
 /**
  * Mark the connection as failed with an optional error message
  */
 export function markConnectionFailed(errorMessage?: string): void {
-  localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'failed');
-  if (errorMessage) {
-    localStorage.setItem(STORAGE_KEYS.LAST_ERROR, errorMessage);
-  }
-  
-  // Clear pending state
   localStorage.removeItem(STORAGE_KEYS.PENDING_CONNECTION);
+  localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'failed');
   
-  // Dispatch event for UI updates
-  window.dispatchEvent(new CustomEvent('metamask_connection_failed', {
-    detail: { 
-      timestamp: Date.now(),
-      error: errorMessage
-    }
-  }));
+  if (errorMessage) {
+    localStorage.setItem(STORAGE_KEYS.CONNECTION_ERROR, errorMessage);
+  }
 }
 
 /**
  * Mark the connection as successful
  */
 export function markConnectionSuccessful(): void {
-  localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'connected');
   localStorage.removeItem(STORAGE_KEYS.PENDING_CONNECTION);
-  
-  // Dispatch event for UI updates
-  window.dispatchEvent(new CustomEvent('metamask_connection_success', {
-    detail: { timestamp: Date.now() }
-  }));
+  localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'connected');
+  localStorage.removeItem(STORAGE_KEYS.CONNECTION_ERROR);
 }
 
 /**
  * Get the current connection state
  */
 export function getConnectionState(): string {
-  return localStorage.getItem(STORAGE_KEYS.CONNECTION_STATE) || 'idle';
+  return localStorage.getItem(STORAGE_KEYS.CONNECTION_STATE) || 'unknown';
 }
 
 /**
  * Get the last connection error if any
  */
 export function getLastConnectionError(): string | null {
-  return localStorage.getItem(STORAGE_KEYS.LAST_ERROR);
+  return localStorage.getItem(STORAGE_KEYS.CONNECTION_ERROR);
 }
 
 /**
@@ -108,76 +91,83 @@ export function getLastConnectionError(): string | null {
  */
 export async function verifyConnection(): Promise<boolean> {
   try {
-    // Get and increment verification attempt counter
-    let attempts = 1;
-    const storedAttempts = localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
-    if (storedAttempts) {
-      attempts = parseInt(storedAttempts, 10) + 1;
-    }
+    console.log('Starting connection verification process');
+    
+    // Update the verification attempt counter
+    const currentAttempts = localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
+    const attempts = currentAttempts ? parseInt(currentAttempts, 10) + 1 : 1;
     localStorage.setItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS, attempts.toString());
+    console.log(`Verification attempt #${attempts}`);
     
-    // Try multiple verification methods in sequence
-    console.log(`Starting connection verification check (attempt ${attempts})...`);
-    
-    // Method 1: Check if window.ethereum exists (desktop/extension case)
-    const hasEthereum = typeof window.ethereum !== 'undefined';
-    console.log(`Method 1: window.ethereum ${hasEthereum ? 'is' : 'is not'} available`);
-    
-    // Method 2: Try to get accounts from window.ethereum
-    if (hasEthereum) {
-      try {
-        console.log('Method 2: Requesting accounts from window.ethereum');
-        // Safely handle the window.ethereum check
-        if (window.ethereum && typeof window.ethereum.request === 'function') {
-          const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' }) as string[];
-          if (accounts && Array.isArray(accounts) && accounts.length > 0) {
-            console.log('Connected account found:', accounts[0]);
-          }
-        } else {
-          console.warn('Method 2: window.ethereum.request not available');
-        }
-      } catch (ethError) {
-        console.warn('Method 2 failed:', ethError);
+    // Method 1: Check for ethereum object
+    if (!window.ethereum) {
+      console.warn('Method 1 failed: No ethereum object found');
+      if (attempts >= 3) {
+        markConnectionFailed('MetaMask not detected. Please ensure MetaMask is installed.');
+        localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
+        return false;
       }
+      return false;
     }
     
-    // Method 3: Try to use the snap service to get state
+    // Method 2: Check if accounts are accessible
     try {
-      console.log('Method 3: Checking snap state through snapService');
+      console.log('Method 2: Checking accounts');
+      const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+      
+      if (accounts && Array.isArray(accounts) && accounts.length > 0) {
+        console.log(`Method 2: Accounts found: ${accounts.length}`);
+      } else {
+        console.warn('Method 2: No accounts found');
+      }
+    } catch (accountsError) {
+      console.warn('Method 2 failed:', accountsError);
+    }
+    
+    // Method 3: Check snap state from stored state
+    try {
+      console.log('Method 3: Verifying snap state');
       const state = await snapService.getState();
-      console.log('Snap state retrieved:', state);
       
       if (state) {
-        console.log('Connection verified through snap state!');
+        console.log('Method 3: Snap state successfully retrieved');
         markConnectionSuccessful();
-        
-        // Notify UI of successful connection with event
-        window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-          detail: { message: 'Successfully connected to MetaMask' }
-        }));
-        
-        // Also dispatch the camelCase version for compatibility
-        window.dispatchEvent(new CustomEvent('metamaskMobileConnected', {
-          detail: { message: 'Successfully connected to MetaMask' }
-        }));
-        
-        // Reset attempt counter on success
         localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
-        
         return true;
       } else {
-        console.warn('Method 3: State exists but is empty or invalid');
+        console.warn('Method 3: Snap state not found');
       }
     } catch (stateError) {
       console.warn('Method 3 failed:', stateError);
     }
     
-    // Method 4: Try connecting the snap directly as a last resort
-    if (attempts >= 2) {
+    // Method 4: Connect the snap directly - this is the most important step for mobile
+    // We do this earlier in the process, even on the first attempt
+    try {
+      console.log('Method 4: Attempting direct snap connection - essential for mobile');
+      await snapService.connectSnap();
+      console.log('Method 4: Direct snap connection succeeded!');
+      markConnectionSuccessful();
+      
+      // Notify UI of successful connection with event
+      window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+        detail: { message: 'Successfully connected to MetaMask' }
+      }));
+      
+      // Reset attempt counter on success
+      localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
+      
+      return true;
+    } catch (connectError) {
+      console.warn('Method 4 failed - trying alternative approach:', connectError);
+      
+      // If the first connectSnap fails, try again with a small delay
+      // This helps in mobile environments where the wallet might need a moment
       try {
-        console.log('Method 4: Attempting direct snap connection as last resort');
+        console.log('Method 4b: Retrying direct snap connection after delay');
+        await new Promise(resolve => setTimeout(resolve, 500));
         await snapService.connectSnap();
-        console.log('Method 4: Direct snap connection succeeded!');
+        console.log('Method 4b: Direct snap connection succeeded on retry!');
         markConnectionSuccessful();
         
         // Notify UI of successful connection with event
@@ -189,8 +179,8 @@ export async function verifyConnection(): Promise<boolean> {
         localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
         
         return true;
-      } catch (connectError) {
-        console.warn('Method 4 failed:', connectError);
+      } catch (retryError) {
+        console.warn('Method 4b failed:', retryError);
       }
     }
     
@@ -256,55 +246,68 @@ export function setupConnectionVerificationHandlers(): () => void {
           clearTimeout(verificationTimer);
         }
         
-        // Multiple verification attempts with increasing delays
-        verificationTimer = window.setTimeout(async () => {
-          console.log('Attempting to verify connection after return from MetaMask');
-          const verified = await verifyConnection();
+        // On mobile, immediately try to connect the snap - this is critical
+        // for mobile workflow where the snap connection might not be maintained
+        try {
+          console.log('Mobile return detected, directly connecting snap before verification');
+          await snapService.connectSnap();
+          console.log('Direct snap connection on return succeeded!');
           
-          if (verified) {
-            console.log('Initial verification successful');
-            // Dispatch event for UI updates
-            window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-              detail: {
-                message: 'Successfully connected to MetaMask'
-              }
-            }));
-          } else {
-            // Try again in 1.5 seconds if first attempt fails
-            setTimeout(async () => {
-              if (getConnectionState() !== 'connected') {
-                console.log('Retry verification after delay');
-                const retryVerified = await verifyConnection();
-                
-                if (retryVerified) {
-                  console.log('Retry verification successful');
-                  window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-                    detail: {
-                      message: 'Successfully connected to MetaMask'
-                    }
-                  }));
-                } else {
-                  // Final attempt after another delay
-                  setTimeout(async () => {
-                    if (getConnectionState() !== 'connected') {
-                      console.log('Final verification attempt');
-                      const finalVerified = await verifyConnection();
-                      
-                      if (finalVerified) {
-                        console.log('Final verification successful');
-                        window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-                          detail: {
-                            message: 'Successfully connected to MetaMask'
-                          }
-                        }));
-                      }
-                    }
-                  }, 2500);
+          // Still do verification to make sure everything is working
+          verificationTimer = window.setTimeout(async () => {
+            console.log('Running verification after direct connection');
+            await verifyConnection();
+          }, 500);
+        } catch (snapError) {
+          console.warn('Initial direct snap connection failed:', snapError);
+          
+          // Multiple verification attempts with increasing delays
+          verificationTimer = window.setTimeout(async () => {
+            console.log('Attempting to verify connection after return from MetaMask');
+            const verified = await verifyConnection();
+            
+            if (verified) {
+              console.log('Initial verification successful');
+              // Dispatch event for UI updates
+              window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+                detail: {
+                  message: 'Successfully connected to MetaMask'
                 }
+              }));
+            } else {
+              // If first verification fails, immediately try direct snap connection again
+              try {
+                console.log('First verification failed, trying direct snap connection again');
+                await snapService.connectSnap();
+                console.log('Direct snap connection succeeded on second try!');
+                markConnectionSuccessful();
+                
+                window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+                  detail: { message: 'Successfully connected to MetaMask' }
+                }));
+              } catch (directError) {
+                console.warn('Second direct connection failed:', directError);
+                
+                // Try again with standard verification after delay
+                setTimeout(async () => {
+                  if (getConnectionState() !== 'connected') {
+                    console.log('Trying final verification with longer delay');
+                    const finalVerified = await verifyConnection();
+                    
+                    if (finalVerified) {
+                      console.log('Final verification successful');
+                      window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+                        detail: {
+                          message: 'Successfully connected to MetaMask'
+                        }
+                      }));
+                    }
+                  }
+                }, 1500);
               }
-            }, 1500);
-          }
-        }, 800);
+            }
+          }, 800);
+        }
       }
     }
   };
