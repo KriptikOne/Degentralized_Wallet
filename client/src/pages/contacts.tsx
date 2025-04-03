@@ -466,7 +466,7 @@ export default function ContactsPage() {
                           )}
                         </Avatar>
                         <div>
-                          <h3 className="font-medium">{contact.name}</h3>
+                          <h3 className="font-medium stable-gold-glow">{contact.name}</h3>
                           <div className="flex items-center">
                             <p className="text-xs text-muted-foreground truncate max-w-[160px] sm:max-w-[260px] md:max-w-[320px]">
                               {contact.address.substring(0, 6)}...{contact.address.substring(contact.address.length - 4)}
@@ -533,7 +533,7 @@ export default function ContactsPage() {
                             )}
                           </Avatar>
                           
-                          <h3 className="font-medium text-lg mb-1">{contact.name}</h3>
+                          <h3 className="font-medium text-lg mb-1 stable-gold-glow">{contact.name}</h3>
                           
                           <div className="font-mono text-xs text-muted-foreground mb-2 flex items-center">
                             {contact.address.substring(0, 8)}...{contact.address.substring(contact.address.length - 8)}
@@ -562,7 +562,7 @@ export default function ContactsPage() {
                            Object.keys((contact.profileInfo as any).socialLinks).length > 0 && (
                             <>
                               <Separator className="my-4" />
-                              <h4 className="text-sm font-medium mb-3">Social Links</h4>
+                              <h4 className="text-sm font-medium mb-3 stable-gold-glow">Social Links</h4>
                               <div className="grid grid-cols-2 gap-3">
                                 {hasProperty((contact.profileInfo as any).socialLinks, 'website') && (
                                   <a 
@@ -701,7 +701,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <FileText className="h-4 w-4 mr-2 text-orange-500" />
+                                    <FileText className="h-4 w-4 mr-2 text-orange-500 doge-glow" />
                                     <span className="text-sm truncate">
                                       u/{((contact.profileInfo as any).socialLinks.reddit as string).replace('u/', '')}
                                     </span>
@@ -764,7 +764,7 @@ export default function ContactsPage() {
                 <div className="bg-muted rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
                   <Users className="h-6 w-6 text-muted-foreground doge-glow" />
                 </div>
-                <h3 className="font-medium mb-1">No Contacts Yet</h3>
+                <h3 className="font-medium mb-1 stable-gold-glow">No Contacts Yet</h3>
                 <p className="text-sm text-muted-foreground">
                   Add your first contact using the form above
                 </p>

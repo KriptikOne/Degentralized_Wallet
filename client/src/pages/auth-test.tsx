@@ -33,7 +33,7 @@ export default function AuthTest() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Auth Flow Testing</CardTitle>
+              <CardTitle className="stable-gold-glow">Auth Flow Testing</CardTitle>
               <CardDescription>
                 Tools to test different authentication flows and app reset options
               </CardDescription>
@@ -45,7 +45,7 @@ export default function AuthTest() {
           
           <Card>
             <CardHeader>
-              <CardTitle>Authentication Flow Guide</CardTitle>
+              <CardTitle className="stable-gold-glow">Authentication Flow Guide</CardTitle>
               <CardDescription>
                 Understanding the auth flow in Đegentralized
               </CardDescription>

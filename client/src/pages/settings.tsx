@@ -517,7 +517,7 @@ export default function Settings() {
           <div className="w-full">
             <Card>
               <CardHeader>
-                <CardTitle>User Profile</CardTitle>
+                <CardTitle className="stable-gold-glow">User Profile</CardTitle>
                 <CardDescription>
                   Manage your personal information and wallet settings
                 </CardDescription>
@@ -564,7 +564,7 @@ export default function Settings() {
         <TabsContent value="ai" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>DogeSeekAI Settings</CardTitle>
+              <CardTitle className="stable-gold-glow">DogeSeekAI Settings</CardTitle>
               <CardDescription>
                 Configure how the AI assistant operates in your wallet
               </CardDescription>
@@ -601,7 +601,7 @@ export default function Settings() {
               {/* Model Switching Helper Card */}
               <Card className="mt-4 mb-2 border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/50">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                  <CardTitle className="text-base flex items-center gap-2 stable-gold-glow">
                     <Bot className="h-5 w-5 text-amber-600" />
                     Model Switching
                   </CardTitle>
@@ -1107,7 +1107,7 @@ export default function Settings() {
         <TabsContent value="customize" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Customize App</CardTitle>
+              <CardTitle className="stable-gold-glow">Customize App</CardTitle>
               <CardDescription>
                 Personalize your Đegentralized experience with custom cursors and visual themes
               </CardDescription>
@@ -1614,7 +1614,7 @@ export default function Settings() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Node Configuration</CardTitle>
+                  <CardTitle className="stable-gold-glow">Node Configuration</CardTitle>
                   <CardDescription>
                     Configure your Dogecoin node settings and wallet
                   </CardDescription>
@@ -1797,7 +1797,7 @@ export default function Settings() {
         <TabsContent value="backup" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Backup & Restore</CardTitle>
+              <CardTitle className="stable-gold-glow">Backup & Restore</CardTitle>
               <CardDescription>
                 Securely backup and restore your wallet data, credentials, and settings
               </CardDescription>
@@ -2110,7 +2110,7 @@ export default function Settings() {
         <TabsContent value="security" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Wallet Security</CardTitle>
+              <CardTitle className="stable-gold-glow">Wallet Security</CardTitle>
               <CardDescription>
                 Configure security options to protect your wallet
               </CardDescription>
@@ -2126,7 +2126,7 @@ export default function Settings() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Exchange Rate API Settings</CardTitle>
+                  <CardTitle className="stable-gold-glow">Exchange Rate API Settings</CardTitle>
                   <CardDescription>
                     Configure API keys for different exchange rate providers
                   </CardDescription>
@@ -2532,7 +2532,7 @@ export default function Settings() {
           <TabsContent value="testing" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 stable-gold-glow">
                   <ChevronsUpDown className="h-5 w-5 text-purple-500" />
                   Testing Options
                 </CardTitle>
