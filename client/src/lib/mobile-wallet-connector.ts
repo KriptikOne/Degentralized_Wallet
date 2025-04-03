@@ -80,9 +80,10 @@ export function isInAppBrowser(): boolean {
  * Creates a mobile deep link to open MetaMask
  * @param path Optional path to include in the deep link
  * @param params Optional parameters to include in the deep link
+ * @param includeSnapParams Whether to include the snap connection parameters
  * @returns The formatted deep link URL
  */
-export function createMetaMaskDeepLink(path?: string, params?: Record<string, string>): string {
+export function createMetaMaskDeepLink(path?: string, params?: Record<string, string>, includeSnapParams: boolean = true): string {
   // Start with the universal link (works better on iOS)
   let url = MM_UNIVERSAL_LINK;
   
@@ -91,9 +92,20 @@ export function createMetaMaskDeepLink(path?: string, params?: Record<string, st
     url += path.startsWith('/') ? path : `/${path}`;
   }
   
+  // Add Snap specific parameters if requested
+  let updatedParams = { ...params };
+  if (includeSnapParams) {
+    updatedParams = {
+      ...updatedParams,
+      metamaskAction: 'connect',
+      snapId: 'npm:@doggyfi-official/kobosu',
+      snapVersion: 'latest'
+    };
+  }
+  
   // Add parameters if provided
-  if (params && Object.keys(params).length > 0) {
-    const queryString = Object.entries(params)
+  if (updatedParams && Object.keys(updatedParams).length > 0) {
+    const queryString = Object.entries(updatedParams)
       .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
       .join('&');
     
@@ -122,25 +134,40 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   // Get the current URL to include in the universal link
   const currentUrl = encodeURIComponent(window.location.href);
   
+  // Create snap-specific parameters for deep linking
+  const snapParams = {
+    metamaskAction: 'connect',
+    snapId: 'npm:@doggyfi-official/kobosu',
+    snapVersion: 'latest'
+  };
+  
+  // Convert snap params to query string
+  const snapQueryString = Object.entries(snapParams)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join('&');
+    
+  // Enhanced universal link with snap parameters
+  const enhancedUniversalLink = `${MM_UNIVERSAL_LINK}${currentUrl}${currentUrl.includes('?') ? '&' : '?'}${snapQueryString}`;
+  
   // Build all possible links - we'll try them in sequence and parallel
   const links = {
-    // Protocol handlers (direct launch)
-    protocol: MM_DEEP_LINK,
-    dappProtocol: `${MM_DAPP_LINK}${currentUrl}`,
-    ethereumProtocol: `${MM_ETHEREUM_LINK}${currentUrl}`,
+    // Protocol handlers (direct launch) with snap parameters
+    protocol: `${MM_DEEP_LINK}?${snapQueryString}`,
+    dappProtocol: `${MM_DAPP_LINK}${currentUrl}${currentUrl.includes('?') ? '&' : '?'}${snapQueryString}`,
+    ethereumProtocol: `${MM_ETHEREUM_LINK}${currentUrl}${currentUrl.includes('?') ? '&' : '?'}${snapQueryString}`,
     
-    // Universal links (web redirect that opens app)
-    universal: `${MM_UNIVERSAL_LINK}${currentUrl}`,
-    universalFallback: `${MM_UNIVERSAL_LINK.replace('/dapp/', '/')}?dapp=${currentUrl}`,
-    universalAlt: `${MM_UNIVERSAL_LINK_ALT}${currentUrl}`,
+    // Universal links (web redirect that opens app) with snap parameters
+    universal: enhancedUniversalLink,
+    universalFallback: `${MM_UNIVERSAL_LINK.replace('/dapp/', '/')}?dapp=${currentUrl}&${snapQueryString}`,
+    universalAlt: `${MM_UNIVERSAL_LINK_ALT}${currentUrl}${currentUrl.includes('?') ? '&' : '?'}${snapQueryString}`,
     
     // Alternative formats for different browsers
-    androidIntent: `intent://metamask.app/#Intent;scheme=https;package=io.metamask;end`,
-    customScheme: `ethereum:${currentUrl}`,
+    androidIntent: `intent://metamask.app/#Intent;scheme=https;package=io.metamask;S.browser_fallback_url=${encodeURIComponent(window.location.href)};S.metamaskAction=connect;S.snapId=npm:@doggyfi-official/kobosu;S.snapVersion=latest;end`,
+    customScheme: `ethereum:${currentUrl}${currentUrl.includes('?') ? '&' : '?'}${snapQueryString}`,
     
-    // Additional format combinations
-    mixed1: `ethereum://metamask/dapp?url=${currentUrl}`,
-    mixed2: `metamask://dapp?url=${currentUrl}`,
+    // Additional format combinations with snap parameters
+    mixed1: `ethereum://metamask/dapp?url=${currentUrl}&${snapQueryString}`,
+    mixed2: `metamask://dapp?url=${currentUrl}&${snapQueryString}`,
     
     // Download link (last resort)
     download: MM_MOBILE_LINK

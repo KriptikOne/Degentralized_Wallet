@@ -296,18 +296,23 @@ export function useMetaMaskSnap() {
         if (isNowAvailable) {
           console.log("MetaMask is now available after deep linking, attempting to connect...");
           
-          // Try to get accounts first to ensure MetaMask is unlocked
           // Add null check to ensure ethereum is available
           if (!window.ethereum) {
             throw new Error("MetaMask not available");
           }
-          window.ethereum.request({ method: 'eth_requestAccounts' })
+          
+          console.log("Directly connecting to snap from mobile return...");
+          
+          // Use snapService which handles both account request and snap connect in one operation
+          snapService.connectSnap()
             .then(() => {
-              console.log("Successfully got accounts, now connecting snap...");
-              // Now connect the snap
-              return connectSnap();
-            })
-            .then(() => {
+              console.log("Successfully connected snap directly after deep linking return");
+              
+              // Update our internal state
+              setIsConnected(true);
+              setIsInstalled(true);
+              setIsInitialized(true);
+              
               // On successful connection, remove the timestamp and reconnecting flag
               clearConnectionAttemptState();
               
@@ -390,17 +395,24 @@ export function useMetaMaskSnap() {
             if (isNowAvailable) {
               console.log("MetaMask is now available after visibility change, attempting to connect...");
               
-              // First try to get accounts to ensure MetaMask is unlocked
               // Add null check to ensure ethereum is available
               if (!window.ethereum) {
                 throw new Error("MetaMask not available");
               }
-              window.ethereum.request({ method: 'eth_requestAccounts' })
+              
+              // Use a more direct approach specific to mobile snap connection
+              console.log("Directly connecting to snap from mobile return...");
+              
+              // Use snapService which handles both account request and snap connect in one operation
+              snapService.connectSnap()
                 .then(() => {
-                  console.log("Successfully got accounts, now connecting snap...");
-                  return connectSnap();
-                })
-                .then(() => {
+                  console.log("Successfully connected snap directly after mobile return");
+                  
+                  // Update our internal state
+                  setIsConnected(true);
+                  setIsInstalled(true);
+                  setIsInitialized(true);
+                  
                   // On successful connection, remove the timestamp and reconnecting flag
                   clearConnectionAttemptState();
                   
