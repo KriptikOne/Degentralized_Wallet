@@ -766,28 +766,36 @@ export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kob
   
   // Array of methods to try in order
   const linkMethods = [
-    // Method 1: Direct universal link - most reliable
+    // Method 1: Direct deep link - best for launching the app
     () => {
-      console.log('Trying method 1: Direct universal link');
-      window.location.href = universalLink;
+      console.log('Trying method 1: Direct metamask:// protocol');
+      // Use window.location.assign instead of href for better compatibility
+      window.location.assign(MM_DEEP_LINK);
     },
-    // Method 2: Alternative universal link format
+    // Method 2: Direct MetaMask dapp protocol - best for direct app launch
     () => {
-      console.log('Trying method 2: Alternative universal link');
-      const altLink = `${MM_UNIVERSAL_LINK_ALT}${currentUrl}`;
-      window.location.href = altLink;
+      console.log('Trying method 2: Direct MetaMask dapp protocol');
+      window.location.assign(`${MM_DAPP_LINK}${currentUrl}`);
     },
-    // Method 3: Direct snap link
+    // Method 3: Basic universal link - fallback when protocol handlers fail
     () => {
-      console.log('Trying method 3: Direct snap link');
-      const encodedSnapId = encodeURIComponent(snapId);
-      const snapLink = `${MM_SNAP_LINK}${encodedSnapId}/latest`;
-      window.location.href = snapLink;
+      console.log('Trying method 3: Basic universal link');
+      // Create an iframe to avoid navigating away
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = universalLink;
+      document.body.appendChild(iframe);
+      setTimeout(() => document.body.removeChild(iframe), 1000);
     },
-    // Method 4: Basic MetaMask app link
+    // Method 4: Basic MetaMask app link as fallback
     () => {
       console.log('Trying method 4: Basic MetaMask app link');
-      window.location.href = 'https://metamask.app.link';
+      // Create and click a link to avoid navigating away
+      const link = document.createElement('a');
+      link.href = 'https://metamask.app.link';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.click();
     }
   ];
   

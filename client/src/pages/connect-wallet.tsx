@@ -259,13 +259,24 @@ export default function ConnectWallet() {
                         // Standard fallback for devices where we can't use our smart method
                         markConnectionPending();
                         
-                        // Trigger custom event for UI to show connecting state
-                        window.dispatchEvent(new CustomEvent('metamask_mobile_opening', {
-                          detail: { message: 'Opening MetaMask. Please return to this app after connecting.' }
-                        }));
+                        // Use our smart connector that tries different methods
+                        const connected = smartMetaMaskConnect();
                         
-                        // Simply open MetaMask app as final fallback
-                        window.open("https://metamask.app.link");
+                        if (!connected) {
+                          // If smart connection fails, fall back to a direct app launch
+                          // This should only happen in rare cases
+                          window.dispatchEvent(new CustomEvent('metamask_mobile_opening', {
+                            detail: { message: 'Opening MetaMask. Please return to this app after connecting.' }
+                          }));
+                          
+                          try {
+                            // Try deep link first (direct app launch)
+                            window.location.assign('metamask://');
+                          } catch (e) {
+                            // Fallback to universal link
+                            window.open("https://metamask.app.link", "_blank");
+                          }
+                        }
                         
                         // Update UI
                         setStatusText('Launched MetaMask. Return here after connecting.');
