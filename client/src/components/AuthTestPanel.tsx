@@ -39,7 +39,7 @@ export function AuthTestPanel() {
         id: 1,
         name: "Password Protected Wallet",
         address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
-        balance: 14250.75,
+        balance: 420.69,
         createdAt: new Date().toISOString(),
         isDemo: true
       };
@@ -116,7 +116,7 @@ export function AuthTestPanel() {
         id: 1,
         name: "PIN Protected Wallet",
         address: "DJ8iWykpcK56HVZzCNLvJehunRyXotGsHH",
-        balance: 10250.69,
+        balance: 69.420,
         createdAt: new Date().toISOString(),
         isDemo: true
       };
@@ -207,7 +207,7 @@ export function AuthTestPanel() {
         id: 1,
         name: "Secure Two-Factor Wallet",
         address: "DDXqucKTo3yQKjz9Nw3xTUDCYLvLqwLQ3W",
-        balance: 42069.42,
+        balance: 42069.420,
         createdAt: new Date().toISOString(),
         isDemo: true
       };
