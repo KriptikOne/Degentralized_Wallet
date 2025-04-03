@@ -64,7 +64,6 @@ export default function AuthTest() {
                 <li><strong>Setup Demo Mode</strong> - Creates a demo wallet with sample data</li>
                 <li><strong>Test Password Protection</strong> - Sets up test account with password security using the password "DOGECOIN"</li>
                 <li><strong>Test PIN Protection</strong> - Sets up test account with PIN security using the PIN "4269"</li>
-                <li><a href="/test-auth-tab-switching.html" className="text-primary hover:underline"><strong>Advanced Tab Switching Test</strong></a> - Test two-factor authentication tab switching fixes</li>
               </ul>
               
               <h3>Testing Authentication Features</h3>
@@ -95,7 +94,7 @@ export default function AuthTest() {
               <p>For testing purposes, the following credentials are pre-configured:</p>
               <ul>
                 <li><strong>Username:</strong> DeezNuts</li>
-                <li><strong>Password:</strong> DOGECOIN or "test"</li>
+                <li><strong>Password:</strong> DOGECOIN</li>
                 <li><strong>PIN:</strong> 4269</li>
               </ul>
               <p>
@@ -103,7 +102,7 @@ export default function AuthTest() {
                 The system will automatically log you out to test the authentication flow.
               </p>
               <p>
-                <strong>Note:</strong> The special passwords "test" and "DOGECOIN" and the PIN value 
+                <strong>Note:</strong> The special password "DOGECOIN" and the PIN value 
                 "4269" will only authenticate successfully in test or demo environments,
                 and will be rejected in production mode for security reasons.
               </p>
