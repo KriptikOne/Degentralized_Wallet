@@ -379,58 +379,87 @@ export default function Inscriptions() {
         {/* Content */}
         {activeView === "collectibles" && (
           <>
-            {paginatedInscriptions.length > 0 ? (
-              <div className="grid grid-cols-2 gap-4">
-                {paginatedInscriptions.map((inscription: Inscription) => (
-                  <Card key={inscription.id} className="overflow-hidden">
-                    <CardContent className="p-0">
-                      <AspectRatio ratio={1}>
-                        <div className="relative w-full h-full bg-amber-900/20 flex items-center justify-center overflow-hidden">
-                          {/* Simplified loading/display approach */}
-                          <div className="absolute inset-0 bg-gradient-to-br from-amber-800/30 to-amber-950/30 flex items-center justify-center">
-                            <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
+            {/* Inscriptions Header with Title and Refresh Button */}
+            <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg">
+              <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
+                <h2 className="font-semibold dark:text-amber-400 stable-gold-glow">Your Inscriptions</h2>
+                <div className="flex items-center gap-3">
+                  {/* Exchange Rate Display */}
+                  <div 
+                    className="bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
+                    onClick={() => updateExchangeRate()}
+                  >
+                    <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 stable-gold-glow" />
+                    <span>${dogePrice.toFixed(4)}</span>
+                    {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1 doge-glow" />}
+                  </div>
+                  
+                  {/* Refresh Button */}
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-primary h-8 w-8 doge-button-glow" 
+                    onClick={() => refreshFeeRate()}
+                    disabled={isRefreshingFee}
+                  >
+                    <RefreshCw className={`h-4 w-4 ${isRefreshingFee ? 'animate-spin' : ''} doge-glow`} />
+                  </Button>
+                </div>
+              </div>
+              
+              <div className="mt-4">
+                {paginatedInscriptions.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-4">
+                    {paginatedInscriptions.map((inscription: Inscription) => (
+                      <Card key={inscription.id} className="overflow-hidden">
+                        <CardContent className="p-0">
+                          <AspectRatio ratio={1}>
+                            <div className="relative w-full h-full bg-amber-900/20 flex items-center justify-center overflow-hidden">
+                              {/* Simplified loading/display approach */}
+                              <div className="absolute inset-0 bg-gradient-to-br from-amber-800/30 to-amber-950/30 flex items-center justify-center">
+                                <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
+                              </div>
+                              
+                              {/* The image with simple fallback */}
+                              <img
+                                src={inscription.content}
+                                alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                className="object-cover w-full h-full z-10"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).onerror = null;
+                                  (e.target as HTMLImageElement).style.display = "none";
+                                }}
+                              />
+                            </div>
+                          </AspectRatio>
+                          <div className="p-2">
+                            <h3 className="text-sm font-medium truncate stable-gold-glow">
+                              {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                            </h3>
                           </div>
-                          
-                          {/* The image with simple fallback */}
-                          <img
-                            src={inscription.content}
-                            alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                            className="object-cover w-full h-full z-10"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).onerror = null;
-                              (e.target as HTMLImageElement).style.display = "none";
-                            }}
-                          />
-                        </div>
-                      </AspectRatio>
-                      <div className="p-2">
-                        <h3 className="text-sm font-medium truncate stable-gold-glow">
-                          {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                        </h3>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-8 text-center border rounded-lg bg-muted/10">
+                    <FileUp className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4 doge-glow" />
+                    <h3 className="text-lg font-medium mb-2 stable-gold-glow">No Inscriptions Yet</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Such empty! Create your first inscription to see it here.
+                    </p>
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="border-[#E6C388] dark:border-primary doge-button-glow"
+                      onClick={() => setInscribeDialogOpen(true)}
+                    >
+                      <FileUp className="h-4 w-4 mr-2 doge-glow" />
+                      Create Inscription
+                    </Button>
+                  </div>
+                )}
               </div>
-            ) : (
-              // Empty state for inscriptions
-              <div className="p-8 text-center border rounded-lg bg-muted/10">
-                <FileUp className="w-12 h-12 mx-auto text-muted-foreground opacity-20 mb-4 doge-glow" />
-                <h3 className="text-lg font-medium mb-2 stable-gold-glow">No Inscriptions Yet</h3>
-                <p className="text-muted-foreground mb-4">
-                  Such empty! Create your first inscription to see it here.
-                </p>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  className="border-[#E6C388] dark:border-primary doge-button-glow"
-                  onClick={() => setInscribeDialogOpen(true)}
-                >
-                  <FileUp className="h-4 w-4 mr-2 doge-glow" />
-                  Create Inscription
-                </Button>
-              </div>
-            )}
             
             {/* Pagination Controls */}
             {totalPages > 1 && (
