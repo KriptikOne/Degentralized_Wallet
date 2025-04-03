@@ -24,7 +24,7 @@ export default function CreateWallet() {
   });
 
   const mutation = useMutation({
-    mutationFn: async (values) => {
+    mutationFn: async (values: any) => {
       await apiRequest("POST", "/api/wallets", values);
     },
     onSuccess: () => {
@@ -41,7 +41,7 @@ export default function CreateWallet() {
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit((values) => mutation.mutate(values))} className="space-y-4">
+            <form onSubmit={form.handleSubmit(function(values) { mutation.mutate(values); })} className="space-y-4">
               <FormField
                 control={form.control}
                 name="name"
