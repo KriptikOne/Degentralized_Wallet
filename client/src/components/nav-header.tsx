@@ -694,55 +694,56 @@ export default function NavHeader() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
-                {/* Show connected or cached MetaMask wallet */}
-                {connectedAddress && (
-                  <>
-                    <DropdownMenuLabel>
-                      {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ? 'Connected MetaMask Wallet' : 'Cached MetaMask Wallet'}
-                      {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
-                        <div 
-                          className="w-2 h-2 bg-green-500 rounded-full ml-2 inline-block wallet-indicator-dot"
-                          data-wallet-indicator="true"
-                          data-connection-state="connected"
-                        ></div>
+                {/* Show connected or cached MetaMask wallet - this section always exists for DOM manipulation */}
+                <div 
+                  data-connected-wallet-section="true" 
+                  className={connectedAddress ? "" : "hidden"}
+                >
+                  <DropdownMenuLabel className="flex items-center">
+                    {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ? 'Connected MetaMask Wallet' : 'Cached MetaMask Wallet'}
+                    {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
+                      <div 
+                        className="w-2 h-2 bg-green-500 rounded-full ml-2 inline-block wallet-indicator-dot"
+                        data-wallet-indicator="true"
+                        data-connection-state="connected"
+                      ></div>
+                    }
+                    {!(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
+                      localStorage.getItem('doge_using_cached_address') === 'true' && 
+                      <div 
+                        className="w-2 h-2 bg-yellow-500 rounded-full ml-2 inline-block wallet-indicator-dot"
+                        data-wallet-indicator="true"
+                        data-connection-state="cached"
+                      ></div>
+                    }
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className="flex items-center justify-between cursor-pointer"
+                    onClick={() => {
+                      if (isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') {
+                        setDisconnectDialogOpen(true);
+                      } else {
+                        // Not actively connected, just show notice about cached state
+                        toast({
+                          title: "Cached Wallet",
+                          description: "This wallet is currently in cached state. Reconnect to MetaMask for full functionality.",
+                        });
                       }
-                      {!(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
-                        localStorage.getItem('doge_using_cached_address') === 'true' && 
-                        <div 
-                          className="w-2 h-2 bg-yellow-500 rounded-full ml-2 inline-block wallet-indicator-dot"
-                          data-wallet-indicator="true"
-                          data-connection-state="cached"
-                        ></div>
-                      }
-                    </DropdownMenuLabel>
-                    <DropdownMenuItem 
-                      className="flex items-center justify-between cursor-pointer"
-                      onClick={() => {
-                        if (isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') {
-                          setDisconnectDialogOpen(true);
-                        } else {
-                          // Not actively connected, just show notice about cached state
-                          toast({
-                            title: "Cached Wallet",
-                            description: "This wallet is currently in cached state. Reconnect to MetaMask for full functionality.",
-                          });
-                        }
-                      }}
+                    }}
+                  >
+                    <span 
+                      className="font-mono text-sm truncate" 
+                      data-connected-address="true"
                     >
-                      <span 
-                        className="font-mono text-sm truncate" 
-                        data-connected-address="true"
-                      >
-                        {connectedAddress}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ? 
-                          "(Click to disconnect)" : "(Cached)"}
-                      </span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
+                      {connectedAddress || "Connecting..."}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ? 
+                        "(Click to disconnect)" : "(Cached)"}
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </div>
 
                 {/* Regular wallet list for normal mode */}
                 {wallets.length > 0 && localStorage.getItem('doge_demo_mode') !== 'true' && (

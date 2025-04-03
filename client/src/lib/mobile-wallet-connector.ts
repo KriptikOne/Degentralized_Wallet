@@ -755,6 +755,62 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   // Remove any connection pending flags since we're now connected
   localStorage.removeItem('doge_pending_connection');
   
+  // IMMEDIATE UPDATE: First, try to forcibly add the connected wallet section to the dropdown menu
+  // even before we have the wallet address (to avoid dropdown needing to be reopened)
+  try {
+    // Force the wallet menu to show a connected wallet section immediately
+    const walletDropdown = document.querySelector('[data-radix-popper-content-wrapper]');
+    if (walletDropdown) {
+      console.log('Found open wallet dropdown, attempting to update immediately');
+      
+      // Look for the connected wallets section or create it if it doesn't exist
+      let connectedSection = walletDropdown.querySelector('[data-connected-wallet-section]');
+      if (!connectedSection) {
+        // Try to find a good insertion point - usually right after the first separator
+        const firstSeparator = walletDropdown.querySelector('[role="separator"]');
+        if (firstSeparator) {
+          const sectionTemplate = `
+            <div data-connected-wallet-section="true">
+              <div class="flex items-center px-2 py-1.5 text-sm font-medium">
+                Connected MetaMask Wallet
+                <div class="w-2 h-2 bg-green-500 rounded-full ml-2"></div>
+              </div>
+              <div role="separator" class="h-px bg-border my-1"></div>
+              <div role="menuitem" class="relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50">
+                <span data-connected-address="true" class="font-mono text-sm truncate">
+                  Connecting...
+                </span>
+                <span class="text-sm text-muted-foreground">
+                  (Click to disconnect)
+                </span>
+              </div>
+              <div role="separator" class="h-px bg-border my-1"></div>
+            </div>
+          `;
+          
+          // Insert the connected section after the first separator
+          firstSeparator.insertAdjacentHTML('afterend', sectionTemplate);
+          console.log('Added connected wallet section to dropdown');
+        }
+      } else {
+        // Section exists, update it to show connected status
+        const statusIndicator = connectedSection.querySelector('.w-2.h-2');
+        if (statusIndicator) {
+          statusIndicator.classList.remove('bg-yellow-500');
+          statusIndicator.classList.add('bg-green-500');
+        }
+        
+        // Update the label if it exists
+        const sectionLabel = connectedSection.querySelector('.font-medium');
+        if (sectionLabel) {
+          sectionLabel.textContent = 'Connected MetaMask Wallet';
+        }
+      }
+    }
+  } catch (dropdownErr) {
+    console.warn('Error updating dropdown before address fetch:', dropdownErr);
+  }
+  
   // Ensure we fetch the address from the snap and update the dropdown
   setTimeout(async () => {
     try {
@@ -773,7 +829,7 @@ export function notifyMobileConnectionSuccess(message?: string): void {
           detail: { address }
         }));
         
-        // Also update any connected address display in the DOM directly
+        // FORCEFUL UPDATE: Directly manipulate any connected address elements in the DOM
         try {
           const addressElements = document.querySelectorAll('[data-connected-address]');
           if (addressElements.length > 0) {
@@ -781,6 +837,39 @@ export function notifyMobileConnectionSuccess(message?: string): void {
               (element as HTMLElement).textContent = address;
             });
             console.log(`Updated ${addressElements.length} address elements in the DOM`);
+          } else {
+            console.log('No address elements found with data-connected-address attribute');
+            
+            // MORE AGGRESSIVE APPROACH: Force the connected wallet to appear even if it doesn't exist
+            // This handles cases where the dropdown menu isn't currently open
+            const walletDropdownTrigger = document.querySelector('[title="Wallet"]');
+            if (walletDropdownTrigger) {
+              console.log('Found wallet dropdown trigger, forcing a click to open it');
+              
+              // Force click to open the menu, update it, then close it
+              // This trick ensures the menu will have the connected wallet when manually opened later
+              (walletDropdownTrigger as HTMLElement).click();
+              
+              // Give it a moment to open, update it, then close it
+              setTimeout(() => {
+                const openDropdown = document.querySelector('[data-radix-popper-content-wrapper]');
+                if (openDropdown) {
+                  console.log('Dropdown opened, now updating address');
+                  
+                  // Now update the address that should be visible
+                  const freshAddressElements = document.querySelectorAll('[data-connected-address]');
+                  freshAddressElements.forEach(element => {
+                    (element as HTMLElement).textContent = address;
+                  });
+                  
+                  // Close the dropdown after updating
+                  setTimeout(() => {
+                    (walletDropdownTrigger as HTMLElement).click();
+                    console.log('Dropdown updated and closed');
+                  }, 100);
+                }
+              }, 100);
+            }
           }
         } catch (domErr) {
           console.warn('Error updating address elements in DOM:', domErr);
