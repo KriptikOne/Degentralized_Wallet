@@ -17,6 +17,7 @@ import { useMetaMaskSnap } from "@/hooks/use-metamask-snap";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationIcon } from "./NotificationIcon";
