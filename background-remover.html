@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Background Remover</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        .image-container {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            margin: 0 10px;
+        }
+        img {
+            max-width: 100%;
+            max-height: 400px;
+        }
+        canvas {
+            max-width: 100%;
+            max-height: 400px;
+            background-image: 
+                linear-gradient(45deg, #ccc 25%, transparent 25%), 
+                linear-gradient(-45deg, #ccc 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #ccc 75%), 
+                linear-gradient(-45deg, transparent 75%, #ccc 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+        button {
+            margin: 10px;
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .threshold-container {
+            margin: 20px 0;
+        }
+        input[type="range"] {
+            width: 80%;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Background Remover Tool</h1>
+    <p>Upload the Dogecoin image and adjust the threshold to remove the black background</p>
+    
+    <input type="file" id="imageInput" accept="image/*">
+    
+    <div class="threshold-container">
+        <label for="threshold">Threshold: <span id="thresholdValue">10</span></label>
+        <input type="range" id="threshold" min="0" max="100" value="10">
+    </div>
+    
+    <div class="container">
+        <div class="image-container">
+            <h3>Original Image</h3>
+            <img id="originalImage" src="#" alt="Original image will appear here" style="display: none;">
+        </div>
+        <div class="image-container">
+            <h3>Transparent Background</h3>
+            <canvas id="outputCanvas"></canvas>
+        </div>
+    </div>
+    
+    <button id="downloadBtn" disabled>Download Transparent PNG</button>
+    
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const originalImage = document.getElementById('originalImage');
+        const outputCanvas = document.getElementById('outputCanvas');
+        const ctx = outputCanvas.getContext('2d');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const thresholdSlider = document.getElementById('threshold');
+        const thresholdValue = document.getElementById('thresholdValue');
+        
+        let currentImage = null;
+        
+        thresholdSlider.addEventListener('input', function() {
+            thresholdValue.textContent = this.value;
+            if (currentImage) {
+                processImage();
+            }
+        });
+        
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                originalImage.src = event.target.result;
+                originalImage.style.display = 'block';
+                
+                originalImage.onload = function() {
+                    currentImage = originalImage;
+                    processImage();
+                    downloadBtn.disabled = false;
+                };
+            };
+            reader.readAsDataURL(file);
+        });
+        
+        function processImage() {
+            // Set canvas dimensions to match the image
+            outputCanvas.width = currentImage.naturalWidth;
+            outputCanvas.height = currentImage.naturalHeight;
+            
+            // Draw the image to the canvas
+            ctx.drawImage(currentImage, 0, 0);
+            
+            // Get the image data
+            const imageData = ctx.getImageData(0, 0, outputCanvas.width, outputCanvas.height);
+            const data = imageData.data;
+            
+            // Get threshold value
+            const threshold = parseInt(thresholdSlider.value);
+            
+            // Process the image data
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i];
+                const g = data[i + 1];
+                const b = data[i + 2];
+                
+                // Check if the pixel is close to black (the background)
+                if (r <= threshold && g <= threshold && b <= threshold) {
+                    // Set alpha to 0 (transparent)
+                    data[i + 3] = 0;
+                }
+            }
+            
+            // Put the processed image data back
+            ctx.putImageData(imageData, 0, 0);
+        }
+        
+        downloadBtn.addEventListener('click', function() {
+            // Create a temporary link element
+            const link = document.createElement('a');
+            link.download = 'transparent_doge.png';
+            link.href = outputCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    </script>
+</body>
+</html>
