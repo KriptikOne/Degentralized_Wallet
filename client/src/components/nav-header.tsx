@@ -568,11 +568,12 @@ export default function NavHeader() {
                   {(!localStorage.getItem("doge_test_mode") && !localStorage.getItem("doge_demo_mode")) && (
                     <>
                       {/* Green dot shows when actively connected to MetaMask - highest priority */}
-                      {isConnected && (
+                      {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && (
                         <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                       )}
                       {/* Yellow dot shows when using cached data - only if not actively connected */}
-                      {!isConnected && localStorage.getItem('doge_using_cached_address') === 'true' && (
+                      {!(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
+                       localStorage.getItem('doge_using_cached_address') === 'true' && (
                         <div className="w-2 h-2 bg-yellow-500 rounded-full absolute top-0 right-0" />
                       )}
                     </>
@@ -586,15 +587,19 @@ export default function NavHeader() {
                 {connectedAddress && (
                   <>
                     <DropdownMenuLabel>
-                      {isConnected ? 'Connected MetaMask Wallet' : 'Cached MetaMask Wallet'}
-                      {isConnected && <div className="w-2 h-2 bg-green-500 rounded-full ml-2 inline-block"></div>}
-                      {!isConnected && localStorage.getItem('doge_using_cached_address') === 'true' && 
-                       <div className="w-2 h-2 bg-yellow-500 rounded-full ml-2 inline-block"></div>}
+                      {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ? 'Connected MetaMask Wallet' : 'Cached MetaMask Wallet'}
+                      {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
+                        <div className="w-2 h-2 bg-green-500 rounded-full ml-2 inline-block"></div>
+                      }
+                      {!(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
+                        localStorage.getItem('doge_using_cached_address') === 'true' && 
+                        <div className="w-2 h-2 bg-yellow-500 rounded-full ml-2 inline-block"></div>
+                      }
                     </DropdownMenuLabel>
                     <DropdownMenuItem 
                       className="flex items-center justify-between cursor-pointer"
                       onClick={() => {
-                        if (isConnected) {
+                        if (isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') {
                           setDisconnectDialogOpen(true);
                         } else {
                           // Not actively connected, just show notice about cached state
@@ -609,7 +614,8 @@ export default function NavHeader() {
                         {connectedAddress}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        {isConnected ? "(Click to disconnect)" : "(Cached)"}
+                        {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ? 
+                          "(Click to disconnect)" : "(Cached)"}
                       </span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
