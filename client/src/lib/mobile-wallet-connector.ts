@@ -749,15 +749,54 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   localStorage.setItem('doge_metamask_connected', 'true');
   localStorage.setItem('doge_connection_state', 'connected');
   
+  // Set the flag to indicate we're not using a cached address
+  localStorage.removeItem('doge_using_cached_address');
+  
   // Remove any connection pending flags since we're now connected
   localStorage.removeItem('doge_pending_connection');
+  
+  // Ensure we fetch the address from the snap and update the dropdown
+  setTimeout(async () => {
+    try {
+      // Import the snap service dynamically to avoid circular dependencies
+      const { snapService } = await import('./snap-service');
+      
+      // Fetch the address directly
+      const address = await snapService.getAddress();
+      
+      if (address && address.startsWith('D')) {
+        console.log('Successfully fetched address for dropdown update:', address.substring(0, 10) + '...');
+        localStorage.setItem('doge_cached_address', address);
+        
+        // Trigger an event that will update the nav dropdown
+        window.dispatchEvent(new CustomEvent('wallet_address_updated', {
+          detail: { address }
+        }));
+        
+        // Also update any connected address display in the DOM directly
+        try {
+          const addressElements = document.querySelectorAll('[data-connected-address]');
+          if (addressElements.length > 0) {
+            addressElements.forEach(element => {
+              (element as HTMLElement).textContent = address;
+            });
+            console.log(`Updated ${addressElements.length} address elements in the DOM`);
+          }
+        } catch (domErr) {
+          console.warn('Error updating address elements in DOM:', domErr);
+        }
+      }
+    } catch (err) {
+      console.warn('Error fetching address for dropdown menu:', err);
+    }
+  }, 50);
   
   // Directly update any indicators in the DOM for immediate visual feedback
   try {
     // Try to use the utility function if it's been defined
-    if (typeof window['updateWalletIndicator'] === 'function') {
+    if (typeof (window as any)['updateWalletIndicator'] === 'function') {
       // Call the central utility function to update all indicators consistently
-      window['updateWalletIndicator']('connected');
+      (window as any)['updateWalletIndicator']('connected');
       console.log('Successfully updated connection indicators using utility function');
     } else {
       // Fall back to direct DOM manipulation if utility is not available
@@ -783,6 +822,30 @@ export function notifyMobileConnectionSuccess(message?: string): void {
       mainIndicator.classList.remove('opacity-0');
       (mainIndicator as HTMLElement).style.display = 'block';
       console.log('Successfully updated main indicator to green (connected)');
+    }
+    
+    // Force refresh on the dropdown menu content if it exists
+    const dropdownMenu = document.querySelector('[id^="radix-:r"][role="menu"]');
+    if (dropdownMenu) {
+      console.log('Found an open dropdown menu, updating content...');
+      
+      // Look for the wallet dropdown label
+      const dropdownLabel = dropdownMenu.querySelector('[id^="radix-:r"][data-radix-collection-item]');
+      if (dropdownLabel) {
+        // Update the label text to say "Connected MetaMask Wallet"
+        const labelSpan = dropdownLabel.querySelector('span');
+        if (labelSpan && labelSpan.textContent === 'Cached MetaMask Wallet') {
+          labelSpan.textContent = 'Connected MetaMask Wallet';
+        }
+        
+        // Update the indicator if present
+        const indicator = dropdownLabel.querySelector('[data-wallet-indicator]');
+        if (indicator) {
+          indicator.classList.remove('bg-yellow-500');
+          indicator.classList.add('bg-green-500');
+          indicator.setAttribute('data-connection-state', 'connected');
+        }
+      }
     }
   } catch (e) {
     console.warn('Error directly updating indicator elements:', e);

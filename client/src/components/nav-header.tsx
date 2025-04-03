@@ -203,12 +203,26 @@ export default function NavHeader() {
       fetchConnectedAddress();
     };
     
+    // Handle wallet address updates - for more direct updates
+    const handleWalletAddressUpdated = (event: CustomEvent) => {
+      console.log('Wallet address updated event detected, updating dropdown immediately');
+      if (event.detail && event.detail.address) {
+        // Set the connected address directly without a full fetch
+        setConnectedAddress(event.detail.address);
+        console.log('Updated wallet dropdown with address:', event.detail.address);
+      } else {
+        // Fall back to full address fetch if no address provided in event
+        fetchConnectedAddress();
+      }
+    };
+    
     // Listen for relevant connection events
     window.addEventListener('metamask_mobile_connected', handleConnectionUpdated);
     window.addEventListener('metamaskMobileConnected', handleConnectionUpdated);
     window.addEventListener('metamask_connection_updated', handleConnectionUpdated);
     window.addEventListener('ethereum#initialized', handleConnectionUpdated);
     window.addEventListener('wallet_disconnected', handleConnectionUpdated);
+    window.addEventListener('wallet_address_updated', handleWalletAddressUpdated as EventListener);
     window.addEventListener('storage', event => {
       // Listen for specific storage events related to wallet/profile
       if (event.key === 'doge_logged_in' || event.key === 'doge_cached_address') {
@@ -223,6 +237,7 @@ export default function NavHeader() {
       window.removeEventListener('metamask_connection_updated', handleConnectionUpdated);
       window.removeEventListener('ethereum#initialized', handleConnectionUpdated);
       window.removeEventListener('wallet_disconnected', handleConnectionUpdated);
+      window.removeEventListener('wallet_address_updated', handleWalletAddressUpdated as EventListener);
       window.removeEventListener('storage', event => {
         if (event.key === 'doge_logged_in' || event.key === 'doge_cached_address') {
           fetchConnectedAddress();
@@ -714,7 +729,10 @@ export default function NavHeader() {
                         }
                       }}
                     >
-                      <span className="font-mono text-sm truncate">
+                      <span 
+                        className="font-mono text-sm truncate" 
+                        data-connected-address="true"
+                      >
                         {connectedAddress}
                       </span>
                       <span className="text-sm text-muted-foreground">
