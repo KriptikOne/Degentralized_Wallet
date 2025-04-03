@@ -136,10 +136,31 @@ export default function ConnectWallet() {
       setLocalError("MetaMask mobile connection failed. Please try again or install the MetaMask app if you haven't already.");
     };
     
+    // Handle successful MetaMask mobile connection
+    const handleMobileConnected = (event: CustomEvent) => {
+      console.log("MetaMask mobile successfully connected", event.detail);
+      
+      // Display a success toast notification
+      toast({
+        title: "Connection Successful",
+        description: event.detail?.message || "Successfully connected to MetaMask mobile app.",
+        variant: "default",
+      });
+      
+      // Update UI state to show we're connected
+      setConnectionStatus('connected');
+      // Clear any local errors
+      setLocalError(null);
+      
+      // Also trigger the normal connection handler to fetch wallet data
+      handleConnectionEvent();
+    };
+    
     // Set up all event listeners
     window.addEventListener('metamaskConnected', handleConnectionEvent);
     window.addEventListener('metamaskMobileOpening', handleMobileOpening as EventListener);
     window.addEventListener('metamaskMobileReturnFailed', handleMobileReturnFailed as EventListener);
+    window.addEventListener('metamaskMobileConnected', handleMobileConnected as EventListener);
     
     // If MetaMask is available and we have a cached connection, try to verify it
     if (checkMetaMaskAvailability() && isExplicitlyConnected && savedAddress) {
@@ -153,6 +174,7 @@ export default function ConnectWallet() {
       window.removeEventListener('metamaskConnected', handleConnectionEvent);
       window.removeEventListener('metamaskMobileOpening', handleMobileOpening as EventListener);
       window.removeEventListener('metamaskMobileReturnFailed', handleMobileReturnFailed as EventListener);
+      window.removeEventListener('metamaskMobileConnected', handleMobileConnected as EventListener);
     };
   }, [isConnected, isInitializing, checkStatus]);
   
