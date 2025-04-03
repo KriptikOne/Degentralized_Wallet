@@ -16,7 +16,7 @@ export default function CreateWallet() {
   const form = useForm({
     resolver: zodResolver(insertWalletSchema),
     defaultValues: {
-      name: "",
+      name: "Name Your Wallet",
       address: `D${Math.random().toString(36).slice(2, 10)}`,
       privateKey: Math.random().toString(36).slice(2),
       balance: 0,

@@ -669,7 +669,7 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
                 // Set up demo wallet with sample address
                 const demoWallet = {
                   id: 1,
-                  name: "Demo Wallet",
+                  name: "Name Your Wallet",
                   address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
                   balance: 14250.75,
                   createdAt: new Date().toISOString(),

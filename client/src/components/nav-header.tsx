@@ -454,7 +454,7 @@ export default function NavHeader() {
 
                 {wallets.length > 0 && (
                   <>
-                    <DropdownMenuLabel>Name your wallet</DropdownMenuLabel>
+                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {wallets.map((wallet) => (
                       <DropdownMenuItem
