@@ -186,7 +186,7 @@ export default function Receive() {
       <div className="flex items-center mb-6">
         <div className="flex-1 flex items-center pl-4">
           <QrCode className="h-10 w-10 text-primary stable-gold-glow" />
-          <h1 className="text-3xl font-bold ml-4">Receive DOGE</h1>
+          <h1 className="text-3xl font-bold ml-4 stable-gold-glow">Receive DOGE</h1>
         </div>
         <Button 
           variant="outline" 

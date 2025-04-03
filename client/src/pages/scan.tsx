@@ -218,7 +218,7 @@ export default function Scan() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Scan QR Code</CardTitle>
+                  <CardTitle className="stable-gold-glow">Scan QR Code</CardTitle>
                   <CardDescription>
                     Scan a QR code to send or receive payments
                   </CardDescription>
@@ -534,7 +534,7 @@ export default function Scan() {
         <TabsContent value="requests" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Payment Requests</CardTitle>
+              <CardTitle className="stable-gold-glow">Payment Requests</CardTitle>
               <CardDescription>
                 View and manage payment requests
               </CardDescription>

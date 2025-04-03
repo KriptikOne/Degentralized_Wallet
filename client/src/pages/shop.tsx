@@ -413,7 +413,7 @@ export default function Shop() {
   return (
     <div className="container py-8 max-w-4xl">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold flex items-center gap-2">
+        <h1 className="text-3xl font-bold flex items-center gap-2 stable-gold-glow">
           <Store className="h-8 w-8 text-amber-500 doge-glow" />
           Dogecoin Store Management
         </h1>
