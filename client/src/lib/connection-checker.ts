@@ -7,6 +7,7 @@
  */
 
 import { snapService } from './snap-service';
+import { wasRecentConnectionAttempt } from './mobile-wallet-connector';
 
 // Event types for connection events
 export type ConnectionEvent = 'connected' | 'pending' | 'failed' | 'verified';
@@ -160,12 +161,24 @@ export function setupConnectionVerificationHandlers(): () => void {
   const visibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
       const pendingConnection = hasPendingConnection();
+      const recentConnectionAttempt = wasRecentConnectionAttempt();
       const connectionState = getConnectionState();
       
-      console.log('Page became visible, pending connection:', pendingConnection, 'state:', connectionState);
+      console.log('Page became visible:', {
+        pendingConnection,
+        recentConnectionAttempt,
+        connectionState
+      });
       
-      // Only verify if we have a pending connection
-      if (pendingConnection || connectionState === 'pending') {
+      // Check for either explicit pending connection or recent connection attempt
+      // This handles both the manual flagging approach and timestamp-based detection
+      if (pendingConnection || connectionState === 'pending' || recentConnectionAttempt) {
+        // If there was a recent connection attempt but no pending flag,
+        // explicitly mark it as pending for UI state consistency
+        if (recentConnectionAttempt && !pendingConnection) {
+          markConnectionPending();
+        }
+        
         // Wait a moment for everything to initialize after return
         if (verificationTimer) {
           clearTimeout(verificationTimer);
@@ -174,16 +187,52 @@ export function setupConnectionVerificationHandlers(): () => void {
         // Multiple verification attempts with increasing delays
         verificationTimer = window.setTimeout(async () => {
           console.log('Attempting to verify connection after return from MetaMask');
-          await verifyConnection();
+          const verified = await verifyConnection();
           
-          // Try again in 2 seconds if first attempt fails
-          setTimeout(async () => {
-            if (getConnectionState() !== 'connected') {
-              console.log('Retry verification after delay');
-              await verifyConnection();
-            }
-          }, 2000);
-        }, 500);
+          if (verified) {
+            console.log('Initial verification successful');
+            // Dispatch event for UI updates
+            window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+              detail: {
+                message: 'Successfully connected to MetaMask'
+              }
+            }));
+          } else {
+            // Try again in 1.5 seconds if first attempt fails
+            setTimeout(async () => {
+              if (getConnectionState() !== 'connected') {
+                console.log('Retry verification after delay');
+                const retryVerified = await verifyConnection();
+                
+                if (retryVerified) {
+                  console.log('Retry verification successful');
+                  window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+                    detail: {
+                      message: 'Successfully connected to MetaMask'
+                    }
+                  }));
+                } else {
+                  // Final attempt after another delay
+                  setTimeout(async () => {
+                    if (getConnectionState() !== 'connected') {
+                      console.log('Final verification attempt');
+                      const finalVerified = await verifyConnection();
+                      
+                      if (finalVerified) {
+                        console.log('Final verification successful');
+                        window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+                          detail: {
+                            message: 'Successfully connected to MetaMask'
+                          }
+                        }));
+                      }
+                    }
+                  }, 2500);
+                }
+              }
+            }, 1500);
+          }
+        }, 800);
       }
     }
   };
@@ -210,6 +259,24 @@ export function setupConnectionVerificationHandlers(): () => void {
  */
 export function initConnectionChecker(): () => void {
   console.log('Initializing connection checker');
+  
+  // Check if there was a recent connection attempt on page load
+  if (wasRecentConnectionAttempt()) {
+    console.log('Detected recent connection attempt on page load');
+    
+    // If there is no pending connection flag but we have a recent attempt
+    // timestamp, set the pending flag to ensure the UI shows proper status
+    if (!hasPendingConnection()) {
+      console.log('Setting pending connection flag for recent attempt');
+      markConnectionPending();
+    }
+    
+    // Attempt automatic verification after a short delay
+    setTimeout(async () => {
+      console.log('Auto-verifying connection after recent attempt');
+      await verifyConnection();
+    }, 1000);
+  }
   
   // Set up visibility change handlers
   const cleanup = setupConnectionVerificationHandlers();

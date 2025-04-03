@@ -5,10 +5,12 @@
  * by using deep linking to open the MetaMask mobile app.
  * 
  * For connection to MetaMask mobile, we use a combination of approaches:
- * 1. Deep linking to launch the MetaMask app
- * 2. Browser visibility events to detect when user returns to our app
- * 3. Local storage flags to maintain connection state across app switches
- * 4. Custom event dispatching to notify the UI of connection progress
+ * 1. Deep linking to launch the MetaMask app directly with special snap parameters
+ * 2. Smart detection for direct connection when user returns to our app
+ * 3. Browser visibility events to detect when user returns to our app
+ * 4. Local storage flags to maintain connection state across app switches
+ * 5. Custom event dispatching to notify the UI of connection progress
+ * 6. Direct browser redirect into MetaMask's built-in browser when needed
  */
 
 // MetaMask deep links - multiple formats for different device types
@@ -668,9 +670,20 @@ export function hasActiveConnectionAttempt(): boolean {
  * This dispatches an event that the UI can listen for to show appropriate messaging
  */
 export function notifyMobileOpening(message?: string): void {
+  const defaultMessage = 'Launching MetaMask app. Please approve the connection request and return to this app.';
+  
+  // Dispatch both event naming conventions for compatibility
+  // 1. With underscores (older convention)
+  window.dispatchEvent(new CustomEvent('metamask_mobile_opening', {
+    detail: {
+      message: message || defaultMessage
+    }
+  }));
+  
+  // 2. CamelCase (newer convention)
   window.dispatchEvent(new CustomEvent('metamaskMobileOpening', {
     detail: {
-      message: message || 'Launching MetaMask app. Please approve the connection request and return to this app.'
+      message: message || defaultMessage
     }
   }));
 }
@@ -680,9 +693,21 @@ export function notifyMobileOpening(message?: string): void {
  * This dispatches an event that the UI can listen for to show error state
  */
 export function notifyMobileConnectionFailed(message?: string, error?: string): void {
+  const defaultMessage = 'Failed to connect with MetaMask mobile. Please try again.';
+  
+  // Dispatch both event naming conventions for compatibility
+  // 1. With underscores (older convention)
+  window.dispatchEvent(new CustomEvent('metamask_mobile_return_failed', {
+    detail: {
+      message: message || defaultMessage,
+      error
+    }
+  }));
+  
+  // 2. CamelCase (newer convention)
   window.dispatchEvent(new CustomEvent('metamaskMobileReturnFailed', {
     detail: {
-      message: message || 'Failed to connect with MetaMask mobile. Please try again.',
+      message: message || defaultMessage,
       error
     }
   }));
@@ -693,9 +718,82 @@ export function notifyMobileConnectionFailed(message?: string, error?: string): 
  * This dispatches an event that the UI can listen for to update connection state
  */
 export function notifyMobileConnectionSuccess(message?: string): void {
-  window.dispatchEvent(new CustomEvent('metamaskMobileConnected', {
+  const defaultMessage = 'Successfully connected to MetaMask mobile app.';
+  
+  // Dispatch both event naming conventions for compatibility
+  // 1. With underscores (older convention)
+  window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
     detail: {
-      message: message || 'Successfully connected to MetaMask mobile app.'
+      message: message || defaultMessage
     }
   }));
+  
+  // 2. CamelCase (newer convention)
+  window.dispatchEvent(new CustomEvent('metamaskMobileConnected', {
+    detail: {
+      message: message || defaultMessage
+    }
+  }));
+}
+
+/**
+ * SmartConnect - A streamlined mobile connection approach for MetaMask
+ * 
+ * This function provides a more direct and user-friendly approach to connecting
+ * with MetaMask on mobile devices, by eliminating the need for manual browser
+ * navigation in MetaMask.
+ * 
+ * @param snapId The ID of the snap to connect (defaults to DogeWallet snap ID)
+ * @returns true if the connection process was initiated
+ */
+export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kobosu'): boolean {
+  // Only proceed if this is a mobile device
+  if (!isMobileDevice()) return false;
+  
+  // If using a mobile browser that has MetaMask extension, don't use mobile flow
+  if (hasMetaMaskExtension()) return false;
+  
+  console.log('Initiating smart MetaMask connection flow');
+  
+  // Mark connection as pending for verification after return
+  setConnectionAttemptTimestamp();
+  
+  // Notify the UI that we're opening MetaMask
+  notifyMobileOpening('Opening MetaMask. Approve connection requests to enable DogeWallet.');
+  
+  // The most direct approach is to use the snap-specific link format
+  const encodedSnapId = encodeURIComponent(snapId);
+  const snapLink = `${MM_SNAP_LINK}${encodedSnapId}/latest`;
+  
+  // Try to open MetaMask directly with the snap link
+  try {
+    console.log('Opening MetaMask with direct snap link:', snapLink);
+    window.location.href = snapLink;
+    return true;
+  } catch (error) {
+    console.error('Error opening MetaMask:', error);
+    
+    // Fallback to a simpler approach
+    try {
+      window.open('https://metamask.app.link', '_blank');
+      return true;
+    } catch (fallbackError) {
+      console.error('Fallback also failed:', fallbackError);
+      return false;
+    }
+  }
+}
+
+/**
+ * Check if a connection attempt was made recently (within the last 5 minutes)
+ * @returns true if a recent connection attempt was detected
+ */
+export function wasRecentConnectionAttempt(): boolean {
+  const timestamp = getConnectionAttemptTimestamp();
+  if (!timestamp) return false;
+  
+  const now = Date.now();
+  const fiveMinutesMs = 5 * 60 * 1000;
+  
+  return now - timestamp < fiveMinutesMs;
 }

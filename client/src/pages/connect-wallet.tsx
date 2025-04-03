@@ -14,7 +14,8 @@ import {
   openMetaMaskMobileForSnap,
   openMetaMaskMobile,
   isMobileDevice,
-  hasMetaMaskExtension
+  hasMetaMaskExtension,
+  smartMetaMaskConnect
 } from "@/lib/mobile-wallet-connector";
 import {
   markConnectionPending,
@@ -141,6 +142,11 @@ export default function ConnectWallet() {
     window.addEventListener('metamask_mobile_opening', handleMobileOpening as EventListener);
     window.addEventListener('metamask_mobile_return_failed', handleMobileReturnFailed as EventListener);
     window.addEventListener('metamask_mobile_connected', handleMobileConnected as EventListener);
+    
+    // Listen for the custom event variants with and without underscores for compatibility
+    window.addEventListener('metamaskMobileOpening', handleMobileOpening as EventListener);
+    window.addEventListener('metamaskMobileReturnFailed', handleMobileReturnFailed as EventListener);
+    window.addEventListener('metamaskMobileConnected', handleMobileConnected as EventListener);
 
     // Also automatically check for pending connections on page load
     if (hasPendingConnection()) {
@@ -156,9 +162,16 @@ export default function ConnectWallet() {
     // Clean up event listeners and connection checker
     return () => {
       cleanupConnectionChecker();
+      
+      // Remove standard underscore event listeners
       window.removeEventListener('metamask_mobile_opening', handleMobileOpening as EventListener);
       window.removeEventListener('metamask_mobile_return_failed', handleMobileReturnFailed as EventListener);
       window.removeEventListener('metamask_mobile_connected', handleMobileConnected as EventListener);
+      
+      // Remove camelCase event listeners (compatibility)
+      window.removeEventListener('metamaskMobileOpening', handleMobileOpening as EventListener);
+      window.removeEventListener('metamaskMobileReturnFailed', handleMobileReturnFailed as EventListener);
+      window.removeEventListener('metamaskMobileConnected', handleMobileConnected as EventListener);
     };
   }, [checkStatus]);
 
@@ -215,9 +228,7 @@ export default function ConnectWallet() {
                   <Smartphone className="h-4 w-4 text-blue-500" />
                   <AlertTitle className="text-blue-700 dark:text-blue-300">Mobile Device Detected</AlertTitle>
                   <AlertDescription className="text-blue-600 dark:text-blue-400 text-sm">
-                    {isInAppBrowser ? 
-                      "Click the button below to launch MetaMask directly. If it doesn't open, you may need to install the MetaMask app first." :
-                      "Click the button below to directly launch the MetaMask app from here. No need to switch browsers."}
+                    Click the button below to launch MetaMask. The app will open automatically and you'll be returned here after connecting. No manual navigation needed.
                   </AlertDescription>
                 </Alert>
               )}
@@ -228,12 +239,20 @@ export default function ConnectWallet() {
                   <Button
                     className="w-full mt-2 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-black font-medium text-base py-6"
                     onClick={() => {
-                      // Mark connection as pending before opening MetaMask
-                      markConnectionPending();
-                      // Trigger custom event
-                      window.dispatchEvent(new CustomEvent('metamask_mobile_opening'));
-                      // Simply open MetaMask app - no deep linking for now
-                      window.open("https://metamask.app.link");
+                      // Use our smart connection method that simplifies the mobile experience
+                      if (smartMetaMaskConnect()) {
+                        console.log("Smart MetaMask connection initiated");
+                        // No need to explicitly mark connection as pending or trigger event
+                        // as those are handled inside smartMetaMaskConnect
+                      } else {
+                        console.log("Smart connection failed, falling back to simple method");
+                        // Mark connection as pending before opening MetaMask
+                        markConnectionPending();
+                        // Trigger custom event
+                        window.dispatchEvent(new CustomEvent('metamask_mobile_opening'));
+                        // Simply open MetaMask app as fallback
+                        window.open("https://metamask.app.link");
+                      }
                     }}
                     variant="default"
                   >
@@ -242,14 +261,13 @@ export default function ConnectWallet() {
                   </Button>
                   
                   <div className="border rounded-md p-3 bg-muted/20">
-                    <h3 className="font-medium mb-2">Manual Connection Steps:</h3>
+                    <h3 className="font-medium mb-2">Connection Instructions:</h3>
                     <ol className="list-decimal pl-5 space-y-1 text-sm">
                       <li>Click the button above to open MetaMask</li>
-                      <li>In MetaMask, tap the three dots in top-right</li>
-                      <li>Select "Browser" or "Browser Tab"</li>
-                      <li>Navigate to this site or paste current URL</li>
-                      <li>Return here after connecting</li>
-                      <li>If connection fails, refresh page and try again</li>
+                      <li>Approve the connection request in MetaMask</li>
+                      <li>If asked to install the Dogecoin Snap, tap "Connect"</li>
+                      <li>Return to this app afterward</li>
+                      <li>Connection status will be verified automatically</li>
                     </ol>
                   </div>
                   
@@ -268,7 +286,11 @@ export default function ConnectWallet() {
                             if (verified) {
                               console.log("Manual connection verified successfully!");
                               checkStatus();
-                              window.dispatchEvent(new CustomEvent('metamask_mobile_connected'));
+                              window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+                                detail: {
+                                  message: 'Successfully connected to MetaMask'
+                                }
+                              }));
                             } else {
                               const error = getLastConnectionError();
                               if (error) {
@@ -358,8 +380,9 @@ export default function ConnectWallet() {
                       <>
                         <li>Make sure you have the MetaMask app installed on your device</li>
                         <li>If the app doesn't open when you click the button, install MetaMask first</li>
-                        <li>The button should directly launch MetaMask without leaving this app</li>
-                        <li>After connecting in MetaMask, switch back to this app</li>
+                        <li>After connecting in MetaMask, return to this app</li>
+                        <li>The connection should be detected automatically when you return</li>
+                        <li>If the connection doesn't establish within 10 seconds after returning, tap "Verify Connection"</li>
                       </>
                     ) : (
                       <>
