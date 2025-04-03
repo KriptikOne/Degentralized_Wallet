@@ -101,8 +101,9 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   // For security, we don't want to do this in an in-app browser
   if (isInAppBrowser()) {
     // If we're in an in-app browser, inform the user to open in their regular browser
-    alert('Please open this page in your device\'s web browser (Chrome, Safari, etc.) to connect to MetaMask.');
-    return true;
+    // NOTE: We're just informing, but still allowing the attempt for testing purposes
+    console.log('In-app browser detected. Opening MetaMask may not work correctly.');
+    // Don't return here so we still try to open MetaMask even in in-app browsers
   }
   
   // Try to open the MetaMask app
@@ -120,10 +121,13 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   
   // Try deep linking - first with universal link, then with deep link as fallback
   try {
+    console.log('Attempting to open MetaMask via Universal Link:', universalLink);
     window.location.href = universalLink;
     return true;
   } catch (e) {
+    console.error('Universal link failed:', e);
     try {
+      console.log('Attempting to open MetaMask via deep link:', deepLink);
       window.location.href = deepLink;
       return true;
     } catch (e2) {

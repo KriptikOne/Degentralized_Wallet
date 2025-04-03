@@ -213,8 +213,13 @@ export function useMetaMaskSnap() {
         // Get the current URL to use as return URL after connecting in MetaMask app
         const currentUrl = window.location.href;
         
+        console.log("Attempting to open MetaMask mobile for URL:", currentUrl);
+        console.log("Mobile detected:", isMobile);
+        console.log("In-app browser:", isInAppBrowserState);
+        
         // Attempt to open MetaMask mobile app via deep link
         const opened = openMetaMaskMobile(currentUrl);
+        console.log("MetaMask mobile open attempt result:", opened);
         
         if (opened) {
           setError('Redirecting to MetaMask app. Please approve the connection request.');

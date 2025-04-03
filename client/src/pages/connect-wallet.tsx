@@ -484,7 +484,7 @@ export default function ConnectWallet() {
               <Button
                 className="w-full mt-2 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-black font-medium text-base py-6"
                 onClick={connectSnap}
-                disabled={isInitializing || isReconnecting || (isInAppBrowser && isMobile)} 
+                disabled={isInitializing || isReconnecting} 
                 variant="default"
               >
                 {isInitializing || isReconnecting ? (
