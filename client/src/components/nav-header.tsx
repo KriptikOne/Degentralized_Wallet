@@ -17,6 +17,59 @@ import { useMetaMaskSnap } from "@/hooks/use-metamask-snap";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+/**
+ * CRITICAL FIX: Utility function to force indicator updates in the DOM
+ * This ensures the indicator shows the correct state without requiring a page refresh
+ * @param state 'connected', 'cached', or 'disconnected'
+ */
+export function updateWalletIndicator(state: 'connected' | 'cached' | 'disconnected'): void {
+  // Add small delay to ensure DOM is ready
+  setTimeout(() => {
+    // Target main indicator
+    const mainIndicator = document.getElementById('wallet-indicator-main');
+    
+    if (mainIndicator) {
+      // Reset all states first
+      mainIndicator.classList.remove('bg-green-500');
+      mainIndicator.classList.remove('bg-yellow-500');
+      mainIndicator.classList.remove('opacity-0');
+      
+      // Apply appropriate class based on state
+      if (state === 'connected') {
+        mainIndicator.classList.add('bg-green-500');
+        (mainIndicator as HTMLElement).style.display = 'block';
+        console.log('Force updated main indicator to green (connected)');
+      } else if (state === 'cached') {
+        mainIndicator.classList.add('bg-yellow-500');
+        (mainIndicator as HTMLElement).style.display = 'block';
+        console.log('Force updated main indicator to yellow (cached)');
+      } else {
+        mainIndicator.classList.add('opacity-0');
+        (mainIndicator as HTMLElement).style.display = 'none';
+        console.log('Force hidden main indicator (disconnected)');
+      }
+    }
+    
+    // Also update any matching data-wallet-indicator elements
+    const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+    walletIndicators.forEach(indicator => {
+      indicator.setAttribute('data-connection-state', state);
+      
+      // If this is a direct indicator element with classes, update them
+      if (indicator.classList.contains('wallet-indicator-dot')) {
+        indicator.classList.remove('bg-green-500');
+        indicator.classList.remove('bg-yellow-500');
+        
+        if (state === 'connected') {
+          indicator.classList.add('bg-green-500');
+        } else if (state === 'cached') {
+          indicator.classList.add('bg-yellow-500');
+        }
+      }
+    });
+  }, 10);
+}
 import { Badge } from "@/components/ui/badge";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
@@ -70,18 +123,8 @@ export default function NavHeader() {
     if (!isDirectlyConnected && isUsingCached) {
       console.log('Yellow indicator check - activating cached (yellow) state');
       
-      // Add small delay to ensure DOM is fully processed
-      setTimeout(() => {
-        // Force indicator to yellow
-        const indicator = document.getElementById('wallet-indicator-main');
-        if (indicator) {
-          indicator.classList.remove('bg-green-500');
-          indicator.classList.remove('opacity-0');
-          indicator.classList.add('bg-yellow-500');
-          (indicator as HTMLElement).style.display = 'block';
-          console.log('Successfully updated main indicator to yellow (cached) in useEffect');
-        }
-      }, 50);
+      // Use the centralized utility function to ensure consistent handling
+      updateWalletIndicator('cached');
     }
   }, [isConnected, isConnectedFromMetaMask]);
 
@@ -222,78 +265,16 @@ export default function NavHeader() {
         localStorage.removeItem('doge_cached_address');
         localStorage.removeItem('doge_using_cached_address');
         
-        // Directly update DOM indicators to show disconnected (remove both green and yellow)
-        try {
-          // First try by query selector for multiple elements
-          const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
-          walletIndicators.forEach(indicator => {
-            // Update attributes to trigger re-render
-            indicator.setAttribute('data-connection-state', 'disconnected');
-            
-            // If this is a direct indicator element, remove both indicator classes
-            if (indicator.classList.contains('wallet-indicator-dot')) {
-              indicator.classList.remove('bg-green-500');
-              indicator.classList.remove('bg-yellow-500');
-              
-              // For the main indicator, use the ID to directly apply inline style
-              if (indicator.id === 'wallet-indicator-main') {
-                (indicator as HTMLElement).style.display = 'none';
-              }
-            }
-          });
-          
-          // CRITICAL FIX: Also directly target the main indicator by ID
-          // This ensures the indicator always updates regardless of other selector issues
-          const mainIndicator = document.getElementById('wallet-indicator-main');
-          if (mainIndicator) {
-            mainIndicator.classList.remove('bg-green-500');
-            mainIndicator.classList.remove('bg-yellow-500');
-            mainIndicator.classList.add('opacity-0');
-            (mainIndicator as HTMLElement).style.display = 'none';
-            console.log('Successfully hidden main wallet indicator (disconnected)');
-          }
-        } catch (e) {
-          console.warn('Error updating indicator elements on disconnect:', e);
-        }
+        // Use the centralized utility function to ensure consistent handling for disconnected state
+        updateWalletIndicator('disconnected');
       } else {
         // Keep the cached address since user has a profile/wallet
         console.log('Profile or wallets exist - keeping cached address for later use');
         // Mark as using cached instead of active connection
         localStorage.setItem('doge_using_cached_address', 'true');
         
-        // Directly update DOM indicators to show cached state (yellow)
-        try {
-          // First try by query selector for multiple elements
-          const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
-          walletIndicators.forEach(indicator => {
-            // Update attributes to trigger re-render
-            indicator.setAttribute('data-connection-state', 'cached');
-            
-            // If this is a direct indicator element, update its class
-            if (indicator.classList.contains('wallet-indicator-dot')) {
-              indicator.classList.remove('bg-green-500');
-              indicator.classList.add('bg-yellow-500');
-              
-              // For the main indicator, use the ID to directly apply inline style
-              if (indicator.id === 'wallet-indicator-main') {
-                (indicator as HTMLElement).style.display = 'block';
-              }
-            }
-          });
-          
-          // CRITICAL FIX: Also directly target the main indicator by ID
-          // This ensures the indicator always updates regardless of other selector issues
-          const mainIndicator = document.getElementById('wallet-indicator-main');
-          if (mainIndicator) {
-            mainIndicator.classList.remove('bg-green-500');
-            mainIndicator.classList.add('bg-yellow-500');
-            mainIndicator.classList.remove('opacity-0');
-            (mainIndicator as HTMLElement).style.display = 'block';
-            console.log('Successfully updated main indicator to yellow (cached)');
-          }
-        } catch (e) {
-          console.warn('Error updating indicator elements on disconnect:', e);
-        }
+        // Use the centralized utility function to ensure consistent handling for cached state
+        updateWalletIndicator('cached');
       }
       
       // Mark as disconnected in any case

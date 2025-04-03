@@ -754,19 +754,36 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   
   // Directly update any indicators in the DOM for immediate visual feedback
   try {
-    // Force all wallet connection indicators to update immediately
-    const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
-    walletIndicators.forEach(indicator => {
-      // Update attributes to trigger re-render
-      indicator.setAttribute('data-connection-state', 'connected');
-      
-      // If this is a direct indicator element, update its class
-      if (indicator.classList.contains('wallet-indicator-dot')) {
-        indicator.classList.remove('bg-yellow-500');
-        indicator.classList.add('bg-green-500');
-      }
-    });
-    console.log('Successfully updated connection indicators in the DOM');
+    // Try to use the utility function if it's been defined
+    if (typeof window['updateWalletIndicator'] === 'function') {
+      // Call the central utility function to update all indicators consistently
+      window['updateWalletIndicator']('connected');
+      console.log('Successfully updated connection indicators using utility function');
+    } else {
+      // Fall back to direct DOM manipulation if utility is not available
+      const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+      walletIndicators.forEach(indicator => {
+        // Update attributes to trigger re-render
+        indicator.setAttribute('data-connection-state', 'connected');
+        
+        // If this is a direct indicator element, update its class
+        if (indicator.classList.contains('wallet-indicator-dot')) {
+          indicator.classList.remove('bg-yellow-500');
+          indicator.classList.add('bg-green-500');
+        }
+      });
+      console.log('Successfully updated connection indicators with fallback method');
+    }
+    
+    // Also target main indicator specifically by ID for maximum reliability
+    const mainIndicator = document.getElementById('wallet-indicator-main');
+    if (mainIndicator) {
+      mainIndicator.classList.remove('bg-yellow-500');
+      mainIndicator.classList.add('bg-green-500');
+      mainIndicator.classList.remove('opacity-0');
+      (mainIndicator as HTMLElement).style.display = 'block';
+      console.log('Successfully updated main indicator to green (connected)');
+    }
   } catch (e) {
     console.warn('Error directly updating indicator elements:', e);
   }
