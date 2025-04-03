@@ -482,6 +482,37 @@ export default function NavHeader() {
                     <DropdownMenuSeparator />
                   </>
                 )}
+                
+                {/* Simulated connected wallet in demo mode */}
+                {localStorage.getItem('doge_demo_mode') === 'true' && (
+                  <>
+                    <DropdownMenuLabel className="flex items-center">
+                      Connected Wallets
+                      <div className="w-2 h-2 bg-green-500 rounded-full ml-2"></div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 flex-1">
+                        <span className="truncate">DeezNuts</span>
+                        <span className="text-xs text-green-500">(Connected with node)</span>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toast({
+                            title: "Demo Mode",
+                            description: "This is a simulated connected wallet in demo mode.",
+                          });
+                        }}
+                      >
+                        <Edit2 className="h-4 w-4 doge-glow-strong" />
+                      </Button>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
 
                 <DropdownMenuItem onClick={() => navigate("/connect")}>
                   <Wallet className="mr-2 h-4 w-4 doge-glow-strong" />
