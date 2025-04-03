@@ -750,16 +750,6 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   
   // Remove any connection pending flags since we're now connected
   localStorage.removeItem('doge_pending_connection');
-  // Remove cached status flags to ensure green indicator
-  localStorage.removeItem('doge_using_cached_address');
-  
-  // Dispatch standard connection event
-  window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-    detail: { 
-      connection: 'connected',
-      force: true
-    }
-  }));
   
   // Dispatch both event naming conventions for compatibility
   // 1. With underscores (older convention)

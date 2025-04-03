@@ -59,36 +59,22 @@ export default function NavHeader() {
 
   useEffect(() => {
     const fetchConnectedAddress = async () => {
-      // Check all possible connection states
-      const isDirectlyConnected = isConnected || isConnectedFromMetaMask;
-      const hasConnectionFlag = localStorage.getItem('doge_metamask_connected') === 'true';
-      const isCachedState = localStorage.getItem('doge_using_cached_address') === 'true';
-      
-      // If connected through any means, try to get live address
-      if (isDirectlyConnected || hasConnectionFlag) {
+      if (isConnected) {
         try {
-          console.log('Fetching connected address - active connection detected');
+          console.log('Fetching connected address - isConnected state:', isConnected);
           const address = await snapService.getAddress();
           
           if (address && address.startsWith('D')) {
             console.log('Valid address received from snap:', address);
             setConnectedAddress(address);
             
-            // Cache the address for offline use and other components
-            localStorage.setItem('doge_active_address', address);
+            // Cache the address for offline use and for other components
             localStorage.setItem('doge_cached_address', address);
             localStorage.setItem('doge_metamask_connected', 'true');
             
-            // Clear cached flag since we have an active connection
-            localStorage.removeItem('doge_using_cached_address');
-            
             // Dispatch event for other components to update
             window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-              detail: { 
-                connected: true, 
-                address,
-                source: 'active'
-              }
+              detail: { connected: true, address }
             }));
           } else {
             console.warn('Invalid or missing address from snap');
@@ -98,9 +84,6 @@ export default function NavHeader() {
             if (cachedAddress && cachedAddress.startsWith('D')) {
               console.log('Using cached address as fallback:', cachedAddress);
               setConnectedAddress(cachedAddress);
-              
-              // Mark as cached since live connection failed
-              localStorage.setItem('doge_using_cached_address', 'true');
             } else {
               setConnectedAddress(null);
             }
@@ -113,9 +96,6 @@ export default function NavHeader() {
           if (cachedAddress && cachedAddress.startsWith('D')) {
             console.log('Using cached address after error:', cachedAddress);
             setConnectedAddress(cachedAddress);
-            
-            // Mark as cached since live connection failed
-            localStorage.setItem('doge_using_cached_address', 'true');
           } else {
             setConnectedAddress(null);
           }
@@ -130,11 +110,8 @@ export default function NavHeader() {
           console.log('Using cached address for returning user:', cachedAddress);
           setConnectedAddress(cachedAddress);
           
-          // Remember we're using cached state (for yellow indicator)
+          // Remember we're using cached state
           localStorage.setItem('doge_using_cached_address', 'true');
-          
-          // Ensure we're marked as disconnected for green indicator logic
-          localStorage.setItem('doge_metamask_connected', 'false');
         } else {
           console.log('No valid cached address found or user has no profile/wallet');
           setConnectedAddress(null);
@@ -196,7 +173,10 @@ export default function NavHeader() {
 
   const handleDisconnectWallet = async () => {
     try {
-      // Check if we have a user profile or saved wallet before disconnecting
+      // Disconnect from snap
+      await disconnectSnap();
+      
+      // Check if we have a user profile or saved wallet before clearing address
       const hasProfile = localStorage.getItem('doge_logged_in') === 'true';
       const hasWallets = secureStorage.getWallets().length > 0;
       
@@ -207,12 +187,6 @@ export default function NavHeader() {
         localStorage.removeItem('doge_has_wallets');
       }
       
-      // Save the current address before disconnecting
-      const currentAddress = localStorage.getItem('doge_active_address');
-      
-      // Disconnect from snap
-      await disconnectSnap();
-      
       // Different disconnection behavior based on profile/wallet state
       if (!hasProfile && !hasWallets) {
         // If no profile or wallets, do a complete reset to blank state
@@ -222,13 +196,6 @@ export default function NavHeader() {
       } else {
         // Keep the cached address since user has a profile/wallet
         console.log('Profile or wallets exist - keeping cached address for later use');
-        
-        // Explicitly save the current address as cached to ensure yellow indicator works
-        if (currentAddress) {
-          console.log('Setting cached address for yellow indicator:', currentAddress);
-          localStorage.setItem('doge_cached_address', currentAddress);
-        }
-        
         // Mark as using cached instead of active connection
         localStorage.setItem('doge_using_cached_address', 'true');
       }
@@ -242,26 +209,14 @@ export default function NavHeader() {
         detail: { disconnected: true }
       }));
       
-      // Dispatch connection update event for components to react
-      window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-        detail: { 
-          connected: false,
-          cached: hasProfile || hasWallets,
-          source: 'disconnect'
-        }
-      }));
-      
       // Close dialog if open
       setDisconnectDialogOpen(false);
       
-      // Show success message and force it to appear
-      setTimeout(() => {
-        toast({
-          title: "Success",
-          description: "Wallet disconnected successfully",
-          duration: 3000,
-        });
-      }, 100);
+      // Show success message
+      toast({
+        title: "Success",
+        description: "Wallet disconnected successfully",
+      });
     } catch (error) {
       console.error('Error disconnecting wallet:', error);
       toast({
