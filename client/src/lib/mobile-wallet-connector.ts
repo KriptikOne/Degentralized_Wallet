@@ -38,8 +38,6 @@ const MM_MOBILE_LINK = 'https://metamask.io/download/';
 const MM_DEEP_LINK = 'metamask://';
 const MM_DAPP_LINK = 'metamask-app://dapp/';  // Alternative URI scheme for some mobile devices
 const MM_ETHEREUM_LINK = 'ethereum://'; // Ethereum protocol handler supported by some wallets
-
-// Special links for snaps
 const MM_SNAP_LINK = 'https://metamask.app.link/snap/';
 const MM_SNAP_LINK_ALT = 'https://metamask.io/snap/';
 const MM_SNAP_DEEP_LINK = 'metamask://snap/';
@@ -745,56 +743,79 @@ export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kob
     return false;
   }
   
-  console.log('Initiating smart MetaMask connection flow for mobile');
+  console.log('Initiating simplified MetaMask connection flow for mobile');
   
   // Mark connection as pending for verification after return
   setConnectionAttemptTimestamp();
   
-  // Notify the UI that we're opening MetaMask (sends both event types for compatibility)
-  notifyMobileOpening('Opening MetaMask. Approve connection requests to enable DogeWallet.');
+  // Notify the UI that we're opening MetaMask
+  notifyMobileOpening('Opening MetaMask. Will connect automatically when you return.');
   
   // Mark the connection explicitly as pending for state tracking
   markConnectionPending();
   
-  // The most direct approach is to use the snap-specific link format
-  const encodedSnapId = encodeURIComponent(snapId);
-  const snapLink = `${MM_SNAP_LINK}${encodedSnapId}/latest`;
+  // Get the current page URL to include in the deep link
+  // This makes the app open our site directly in MetaMask's browser
+  const currentUrl = encodeURIComponent(window.location.href);
   
-  console.log('Opening MetaMask with direct snap link:', snapLink);
+  // Create a universal link that opens MetaMask AND loads our dapp
+  // This is the key improvement - it passes our URL so it appears in MetaMask's built-in browser
+  const universalLink = `${MM_UNIVERSAL_LINK}${currentUrl}`;
   
-  // Try to open MetaMask directly with the snap link
-  // Using setTimeout to ensure UI updates before navigation
-  setTimeout(() => {
-    try {
-      // Use window.location for most reliable deep linking on mobile
+  console.log('Opening MetaMask with direct universal link to our dapp:', universalLink);
+  
+  // Array of methods to try in order
+  const linkMethods = [
+    // Method 1: Direct universal link - most reliable
+    () => {
+      console.log('Trying method 1: Direct universal link');
+      window.location.href = universalLink;
+    },
+    // Method 2: Alternative universal link format
+    () => {
+      console.log('Trying method 2: Alternative universal link');
+      const altLink = `${MM_UNIVERSAL_LINK_ALT}${currentUrl}`;
+      window.location.href = altLink;
+    },
+    // Method 3: Direct snap link
+    () => {
+      console.log('Trying method 3: Direct snap link');
+      const encodedSnapId = encodeURIComponent(snapId);
+      const snapLink = `${MM_SNAP_LINK}${encodedSnapId}/latest`;
       window.location.href = snapLink;
-      return true;
-    } catch (error) {
-      console.error('Error opening MetaMask primary method:', error);
-      
-      // Fallback to a simpler approach with window.open
-      try {
-        window.open('https://metamask.app.link', '_blank');
-        return true;
-      } catch (fallbackError) {
-        console.error('Fallback method also failed:', fallbackError);
-        
-        // Ultimate fallback - use a simple link
-        try {
-          // Create and click a link as final fallback method
-          const link = document.createElement('a');
-          link.href = 'https://metamask.app.link';
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          link.click();
-          return true;
-        } catch (ultimateFallbackError) {
-          console.error('All connection methods failed:', ultimateFallbackError);
-          notifyMobileConnectionFailed('Could not open MetaMask app. Please install MetaMask and try again.');
-          return false;
-        }
-      }
+    },
+    // Method 4: Basic MetaMask app link
+    () => {
+      console.log('Trying method 4: Basic MetaMask app link');
+      window.location.href = 'https://metamask.app.link';
     }
+  ];
+  
+  // Keep track of which method we're trying
+  let methodIndex = 0;
+  
+  // Function to try the next method
+  const tryNextMethod = () => {
+    if (methodIndex < linkMethods.length) {
+      try {
+        console.log(`Attempting connection method ${methodIndex + 1}/${linkMethods.length}`);
+        linkMethods[methodIndex]();
+        methodIndex++;
+      } catch (error) {
+        console.error(`Method ${methodIndex + 1} failed:`, error);
+        methodIndex++;
+        tryNextMethod(); // Recursively try the next method
+      }
+    } else {
+      // We've tried all methods
+      console.error('All connection methods failed');
+      notifyMobileConnectionFailed('Could not open MetaMask app. Please install MetaMask and try again.');
+    }
+  };
+  
+  // Start with the first method after a short delay
+  setTimeout(() => {
+    tryNextMethod();
   }, 100);
   
   // Return true since we've started the process

@@ -108,53 +108,114 @@ export function getLastConnectionError(): string | null {
  */
 export async function verifyConnection(): Promise<boolean> {
   try {
-    console.log('Verifying MetaMask connection...');
-    
-    // Increment verification attempts
-    const attempts = parseInt(localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS) || '0', 10) + 1;
+    // Get and increment verification attempt counter
+    let attempts = 1;
+    const storedAttempts = localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
+    if (storedAttempts) {
+      attempts = parseInt(storedAttempts, 10) + 1;
+    }
     localStorage.setItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS, attempts.toString());
     
-    // Try to get MetaMask state - this will throw if not connected
-    // We'll use a simple check for now - attempt to get state from MetaMask
-    try {
-      console.log('Starting connection verification check...');
-      
-      // First check if window.ethereum exists (desktop/extension case)
-      if (typeof window.ethereum !== 'undefined') {
-        console.log('window.ethereum is available, using standard flow');
-      } else {
-        console.log('window.ethereum is not available, likely on mobile');
+    // Try multiple verification methods in sequence
+    console.log(`Starting connection verification check (attempt ${attempts})...`);
+    
+    // Method 1: Check if window.ethereum exists (desktop/extension case)
+    const hasEthereum = typeof window.ethereum !== 'undefined';
+    console.log(`Method 1: window.ethereum ${hasEthereum ? 'is' : 'is not'} available`);
+    
+    // Method 2: Try to get accounts from window.ethereum
+    if (hasEthereum) {
+      try {
+        console.log('Method 2: Requesting accounts from window.ethereum');
+        // Safely handle the window.ethereum check
+        if (window.ethereum && typeof window.ethereum.request === 'function') {
+          const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' }) as string[];
+          if (accounts && Array.isArray(accounts) && accounts.length > 0) {
+            console.log('Connected account found:', accounts[0]);
+          }
+        } else {
+          console.warn('Method 2: window.ethereum.request not available');
+        }
+      } catch (ethError) {
+        console.warn('Method 2 failed:', ethError);
       }
-      
-      // Check if MetaMask is connected by attempting to get state
+    }
+    
+    // Method 3: Try to use the snap service to get state
+    try {
+      console.log('Method 3: Checking snap state through snapService');
       const state = await snapService.getState();
-      
-      console.log('Connection verification result:', { state });
+      console.log('Snap state retrieved:', state);
       
       if (state) {
+        console.log('Connection verified through snap state!');
         markConnectionSuccessful();
+        
+        // Notify UI of successful connection with event
+        window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+          detail: { message: 'Successfully connected to MetaMask' }
+        }));
+        
+        // Also dispatch the camelCase version for compatibility
+        window.dispatchEvent(new CustomEvent('metamaskMobileConnected', {
+          detail: { message: 'Successfully connected to MetaMask' }
+        }));
+        
+        // Reset attempt counter on success
+        localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
+        
         return true;
       } else {
-        console.warn('State exists but is falsy:', state);
+        console.warn('Method 3: State exists but is empty or invalid');
       }
-    } catch (e) {
-      console.warn('State check failed with error:', e);
+    } catch (stateError) {
+      console.warn('Method 3 failed:', stateError);
+    }
+    
+    // Method 4: Try connecting the snap directly as a last resort
+    if (attempts >= 2) {
+      try {
+        console.log('Method 4: Attempting direct snap connection as last resort');
+        await snapService.connectSnap();
+        console.log('Method 4: Direct snap connection succeeded!');
+        markConnectionSuccessful();
+        
+        // Notify UI of successful connection with event
+        window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+          detail: { message: 'Successfully connected to MetaMask' }
+        }));
+        
+        // Reset attempt counter on success
+        localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
+        
+        return true;
+      } catch (connectError) {
+        console.warn('Method 4 failed:', connectError);
+      }
     }
     
     // If on 3rd attempt and still not connected, consider it failed
     if (attempts >= 3) {
-      markConnectionFailed('Connection verification failed after multiple attempts');
+      console.error('Connection verification failed after multiple attempts');
+      markConnectionFailed('Connection verification failed. Make sure MetaMask is connected and the Dogecoin Snap is installed.');
+      
+      // Reset attempt counter on final failure
+      localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
+      
       return false;
     }
     
+    // Not verified yet, but not final failure
+    console.log(`Verification attempt ${attempts} inconclusive. Will retry on next check.`);
     return false;
   } catch (error) {
-    console.error('Error verifying connection:', error);
+    console.error('Unexpected error during connection verification:', error);
     
-    // Only mark as failed after multiple attempts
-    const attempts = parseInt(localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS) || '0', 10);
-    if (attempts >= 3) {
-      markConnectionFailed('Connection verification threw an error');
+    // If there's a catastrophic error on 3rd try, mark as failed
+    const storedAttempts = localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
+    if (storedAttempts && parseInt(storedAttempts, 10) >= 3) {
+      markConnectionFailed('Connection verification failed due to an unexpected error');
+      localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
     }
     
     return false;

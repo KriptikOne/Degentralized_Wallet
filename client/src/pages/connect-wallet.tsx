@@ -55,6 +55,7 @@ export default function ConnectWallet() {
   const [reconnectAttempts, setReconnectAttempts] = useState(0);
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'error' | 'cached'>('idle');
+  const [statusText, setStatusText] = useState<string>('');
   const [cachedAddress, setCachedAddress] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState<string | null>(null);
   const [isMetaMaskAvailable, setIsMetaMaskAvailable] = useState<boolean>(false);
@@ -242,25 +243,49 @@ export default function ConnectWallet() {
                   <Button
                     className="w-full mt-2 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-black font-medium text-base py-6"
                     onClick={() => {
-                      // Use our smart connection method that simplifies the mobile experience
+                      setConnectionStatus('connecting');
+                      
+                      // Use our smart connection method that tries multiple methods in sequence
                       if (smartMetaMaskConnect()) {
                         console.log("Smart MetaMask connection initiated");
-                        // No need to explicitly mark connection as pending or trigger event
-                        // as those are handled inside smartMetaMaskConnect
+                        // The smart connect function handles all connection tracking internally
+                        
+                        // Update UI to show connecting state
+                        setStatusText('Connecting to MetaMask...');
+                        setLastConnectionTime(Date.now());
                       } else {
-                        console.log("Smart connection failed, falling back to simple method");
-                        // Mark connection as pending before opening MetaMask
+                        console.log("Smart connection failed, using standard fallback method");
+                        
+                        // Standard fallback for devices where we can't use our smart method
                         markConnectionPending();
-                        // Trigger custom event
-                        window.dispatchEvent(new CustomEvent('metamask_mobile_opening'));
-                        // Simply open MetaMask app as fallback
+                        
+                        // Trigger custom event for UI to show connecting state
+                        window.dispatchEvent(new CustomEvent('metamask_mobile_opening', {
+                          detail: { message: 'Opening MetaMask. Please return to this app after connecting.' }
+                        }));
+                        
+                        // Simply open MetaMask app as final fallback
                         window.open("https://metamask.app.link");
+                        
+                        // Update UI
+                        setStatusText('Launched MetaMask. Return here after connecting.');
+                        setLastConnectionTime(Date.now());
                       }
                     }}
                     variant="default"
+                    disabled={connectionStatus === 'connecting'}
                   >
-                    <Smartphone className="mr-2 h-5 w-5" />
-                    Open MetaMask App
+                    {connectionStatus === 'connecting' ? (
+                      <>
+                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                        Connecting to MetaMask...
+                      </>
+                    ) : (
+                      <>
+                        <Smartphone className="mr-2 h-5 w-5" />
+                        Open MetaMask App
+                      </>
+                    )}
                   </Button>
                   
                   <div className="border rounded-md p-3 bg-muted/20">
