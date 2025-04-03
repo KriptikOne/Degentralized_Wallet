@@ -37,7 +37,7 @@ export default function NavHeader() {
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
-  const { isConnected, disconnectSnap } = useMetaMaskSnap();
+  const { isConnected, hasAttemptedConnection, disconnectSnap } = useMetaMaskSnap();
   const [renameOpen, setRenameOpen] = useState(false);
   const [currentWalletName, setCurrentWalletName] = useState("");
   const [selectedWallet, setSelectedWallet] = useState<number | null>(null);
@@ -465,12 +465,18 @@ export default function NavHeader() {
                    localStorage.getItem("doge_demo_mode") === "true") && (
                     <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-0 right-0" />
                   )}
-                  {/* Show MetaMask connection indicator with green color - Enhanced detection */}
-                  {(isConnected || localStorage.getItem("doge_metamask_connected") === "true") && 
-                   !(localStorage.getItem("doge_test_mode") === "true" || 
-                   localStorage.getItem("doge_demo_mode") === "true") && (
+                  
+                  {/* Enhanced wallet connection indicator - shows green dot based on multiple connection states */}
+                  {(!localStorage.getItem("doge_test_mode") && !localStorage.getItem("doge_demo_mode")) && 
+                   (isConnected || 
+                    hasAttemptedConnection || 
+                    localStorage.getItem("doge_metamask_connected") === "true" || 
+                    localStorage.getItem("doge_connection_state") === "connected" ||
+                    localStorage.getItem("doge_connection_state") === "attempted" ||
+                    localStorage.getItem("doge_cached_address")) && (
                     <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                   )}
+
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5 doge-glow-strong" />
                 </Button>
               </DropdownMenuTrigger>

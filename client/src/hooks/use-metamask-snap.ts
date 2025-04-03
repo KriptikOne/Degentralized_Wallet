@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { snapService } from '@/lib/snap-service';
 import { 
   isMobileDevice, 
@@ -629,6 +629,29 @@ export function useMetaMaskSnap() {
     }
   }, [isMetaMaskAvailable, cleanupState]);
 
+  // Track whether a connection has been attempted
+  const [hasAttemptedConnection, setHasAttemptedConnection] = useState(false);
+  
+  // Check connection state from localStorage
+  useEffect(() => {
+    function checkConnectionState() {
+      const connectionState = localStorage.getItem('doge_connection_state');
+      const isMetaMaskConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+      setHasAttemptedConnection(
+        connectionState === 'attempted' || 
+        connectionState === 'connected' || 
+        isMetaMaskConnected
+      );
+    }
+    
+    // Check state immediately
+    checkConnectionState();
+    
+    // Listen for storage events
+    window.addEventListener('storage', checkConnectionState);
+    return () => window.removeEventListener('storage', checkConnectionState);
+  }, [isConnected]);
+
   return {
     isConnected,
     isInstalled,
@@ -637,6 +660,7 @@ export function useMetaMaskSnap() {
     isInitialized,
     isMobile,
     isInAppBrowser: isInAppBrowserState,
+    hasAttemptedConnection,
     connectSnap,
     disconnectSnap,
     checkStatus

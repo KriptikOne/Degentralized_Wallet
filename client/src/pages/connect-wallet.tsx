@@ -245,6 +245,15 @@ export default function ConnectWallet() {
                     onClick={() => {
                       setConnectionStatus('connecting');
                       
+                      // Set global connection state and flags for UI indicators
+                      localStorage.setItem('doge_connection_state', 'attempted');
+                      localStorage.setItem('doge_metamask_connected', 'true');
+                      
+                      // Also trigger a connection event for components listening
+                      window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+                        detail: { connectionAttempted: true }
+                      }));
+                      
                       // Use our smart connection method that tries multiple methods in sequence
                       if (smartMetaMaskConnect()) {
                         console.log("Smart MetaMask connection initiated");
@@ -350,7 +359,18 @@ export default function ConnectWallet() {
               ) : (
                 <Button
                   className="w-full mt-2 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-black font-medium text-base py-6"
-                  onClick={() => connectSnap()}
+                  onClick={() => {
+                    // Set global connection state and flags for UI indicators
+                    localStorage.setItem('doge_connection_state', 'attempted');
+                    localStorage.setItem('doge_metamask_connected', 'true');
+                    
+                    // Also trigger a connection event for components listening
+                    window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+                      detail: { connectionAttempted: true }
+                    }));
+                    
+                    connectSnap();
+                  }}
                   disabled={isInitializing || isReconnecting} 
                   variant="default"
                 >
