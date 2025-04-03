@@ -4,7 +4,13 @@ import {
   isMobileDevice, 
   hasMetaMaskExtension, 
   isInAppBrowser,
-  openMetaMaskMobile
+  openMetaMaskMobile,
+  hasActiveConnectionAttempt,
+  clearConnectionAttemptState,
+  notifyMobileConnectionSuccess,
+  notifyMobileConnectionFailed,
+  notifyMobileOpening,
+  setConnectionAttemptTimestamp
 } from '@/lib/mobile-wallet-connector';
 
 /**
@@ -170,7 +176,7 @@ export function useMetaMaskSnap() {
         console.log("In-app browser:", isInAppBrowserState);
         
         // Before attempting to open MetaMask, set a flag in localStorage to detect return from app
-        localStorage.setItem('doge_mm_connection_attempt', Date.now().toString());
+        setConnectionAttemptTimestamp();
         
         // Attempt to open MetaMask mobile app via deep link with our multi-method approach
         const opened = openMetaMaskMobile(currentUrl);
@@ -181,11 +187,7 @@ export function useMetaMaskSnap() {
           setError(null); 
           
           // Display a toast or message via a custom event that the wallet page can listen for
-          window.dispatchEvent(new CustomEvent('metamaskMobileOpening', {
-            detail: {
-              message: 'Launching MetaMask app. Please approve the connection request and return to this app.'
-            }
-          }));
+          notifyMobileOpening('Launching MetaMask app. Please approve the connection request and return to this app.');
           
           // We're not setting isInitializing to false because we want to show the loading state
           // when the user comes back from the MetaMask app
@@ -276,93 +278,68 @@ export function useMetaMaskSnap() {
     setIsInitialized(true);
     
     // Check if we're returning from a mobile MetaMask connection attempt
-    const attemptTimestamp = localStorage.getItem('doge_mm_connection_attempt');
-    if (attemptTimestamp && isMobile) {
-      const timestamp = parseInt(attemptTimestamp, 10);
-      const now = Date.now();
-      const timeDiff = now - timestamp;
+    if (hasActiveConnectionAttempt() && isMobile) {
+      console.log("Detected possible return from MetaMask mobile app, checking status...");
       
-      // If the attempt was made recently (within last 10 minutes), we may be returning from MetaMask
-      // Extended time window to account for longer interactions in the MetaMask app
-      if (timeDiff < 10 * 60 * 1000) {
-        console.log("Detected possible return from MetaMask mobile app, checking status...");
+      // Don't remove the timestamp immediately, we'll do it after successful connection
+      // This allows for multiple reconnection attempts if the first fails
+      
+      // Mark that we're actively trying to reconnect
+      localStorage.setItem('doge_reconnecting_from_mobile', 'true');
+      
+      // Set a timeout to check connection status after a short delay
+      // This gives time for any pending MetaMask operations to complete
+      setTimeout(() => {
+        // Check if MetaMask extension is now available (some mobile browsers add it after deep linking)
+        const isNowAvailable = typeof window !== 'undefined' && !!window.ethereum;
         
-        // Don't remove the timestamp immediately, we'll do it after successful connection
-        // This allows for multiple reconnection attempts if the first fails
-        
-        // Mark that we're actively trying to reconnect
-        localStorage.setItem('doge_reconnecting_from_mobile', 'true');
-        
-        // Set a timeout to check connection status after a short delay
-        // This gives time for any pending MetaMask operations to complete
-        setTimeout(() => {
-          // Check if MetaMask extension is now available (some mobile browsers add it after deep linking)
-          const isNowAvailable = typeof window !== 'undefined' && !!window.ethereum;
+        if (isNowAvailable) {
+          console.log("MetaMask is now available after deep linking, attempting to connect...");
           
-          if (isNowAvailable) {
-            console.log("MetaMask is now available after deep linking, attempting to connect...");
-            
-            // Try to get accounts first to ensure MetaMask is unlocked
-            // Add null check to ensure ethereum is available
-            if (!window.ethereum) {
-              throw new Error("MetaMask not available");
-            }
-            window.ethereum.request({ method: 'eth_requestAccounts' })
-              .then(() => {
-                console.log("Successfully got accounts, now connecting snap...");
-                // Now connect the snap
-                return connectSnap();
-              })
-              .then(() => {
-                // On successful connection, remove the timestamp and reconnecting flag
-                localStorage.removeItem('doge_mm_connection_attempt');
-                localStorage.removeItem('doge_reconnecting_from_mobile');
-                
-                // Dispatch success event that UI can listen for
-                window.dispatchEvent(new CustomEvent('metamaskMobileConnected', {
-                  detail: {
-                    message: 'Successfully connected to MetaMask mobile app.'
-                  }
-                }));
-              })
-              .catch(err => {
-                console.warn("Auto-connection after MetaMask mobile return failed:", err);
-                // Keep the timestamp but mark the last failure time
-                localStorage.setItem('doge_mm_last_failure', Date.now().toString());
-                
-                // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
-                if (err.message?.includes('rejected') || err.message?.includes('denied')) {
-                  localStorage.removeItem('doge_mm_connection_attempt');
-                  localStorage.removeItem('doge_reconnecting_from_mobile');
-                }
-                
-                // Dispatch failure event
-                window.dispatchEvent(new CustomEvent('metamaskMobileReturnFailed', {
-                  detail: {
-                    message: 'Failed to connect with MetaMask. Please try again.',
-                    error: err.message
-                  }
-                }));
-              });
-          } else {
-            console.log("Returned from MetaMask mobile but extension still not available");
-            
-            // Keep the connection attempt timestamp for a while longer
-            // We'll remove it after a successful connection or after the full timeout
-            
-            // Dispatch an event to update UI with failure message
-            window.dispatchEvent(new CustomEvent('metamaskMobileReturnFailed', {
-              detail: {
-                message: 'Returned from MetaMask, but connection not established. Please try again.'
-              }
-            }));
+          // Try to get accounts first to ensure MetaMask is unlocked
+          // Add null check to ensure ethereum is available
+          if (!window.ethereum) {
+            throw new Error("MetaMask not available");
           }
-        }, 1500); // Increased delay to give more time for initialization
-      } else {
-        // If the attempt is too old, clean it up
-        localStorage.removeItem('doge_mm_connection_attempt');
-        localStorage.removeItem('doge_reconnecting_from_mobile');
-      }
+          window.ethereum.request({ method: 'eth_requestAccounts' })
+            .then(() => {
+              console.log("Successfully got accounts, now connecting snap...");
+              // Now connect the snap
+              return connectSnap();
+            })
+            .then(() => {
+              // On successful connection, remove the timestamp and reconnecting flag
+              clearConnectionAttemptState();
+              
+              // Dispatch success event that UI can listen for
+              notifyMobileConnectionSuccess('Successfully connected to MetaMask mobile app.');
+            })
+            .catch(err => {
+              console.warn("Auto-connection after MetaMask mobile return failed:", err);
+              // Keep the timestamp but mark the last failure time
+              localStorage.setItem('doge_mm_last_failure', Date.now().toString());
+              
+              // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
+              if (err.message?.includes('rejected') || err.message?.includes('denied')) {
+                clearConnectionAttemptState();
+              }
+              
+              // Dispatch failure event
+              notifyMobileConnectionFailed('Failed to connect with MetaMask. Please try again.', err.message);
+            });
+        } else {
+          console.log("Returned from MetaMask mobile but extension still not available");
+          
+          // Keep the connection attempt timestamp for a while longer
+          // We'll remove it after a successful connection or after the full timeout
+          
+          // Dispatch an event to update UI with failure message
+          notifyMobileConnectionFailed('Returned from MetaMask, but connection not established. Please try again.');
+        }
+      }, 1500); // Increased delay to give more time for initialization
+    } else {
+      // If the attempt is too old, clean it up
+      clearConnectionAttemptState();
     }
     
     // Set up a controlled periodic status check to recover only from verified disconnections
@@ -400,75 +377,55 @@ export function useMetaMaskSnap() {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible' && isMobile) {
         // Check if we have a pending mobile connection attempt
-        const attemptTimestamp = localStorage.getItem('doge_mm_connection_attempt');
-        if (attemptTimestamp) {
-          const timestamp = parseInt(attemptTimestamp, 10);
-          const now = Date.now();
-          const timeDiff = now - timestamp;
+        if (hasActiveConnectionAttempt()) {
+          console.log("Detected return from MetaMask app via visibility change");
           
-          // If the attempt was made recently (within last 10 minutes)
-          if (timeDiff < 10 * 60 * 1000) {
-            console.log("Detected return from MetaMask app via visibility change");
+          // Mark that we're actively trying to reconnect
+          localStorage.setItem('doge_reconnecting_from_mobile', 'true');
+          
+          // Check if we now have MetaMask available
+          setTimeout(() => {
+            const isNowAvailable = typeof window !== 'undefined' && !!window.ethereum;
             
-            // Mark that we're actively trying to reconnect
-            localStorage.setItem('doge_reconnecting_from_mobile', 'true');
-            
-            // Check if we now have MetaMask available
-            setTimeout(() => {
-              const isNowAvailable = typeof window !== 'undefined' && !!window.ethereum;
+            if (isNowAvailable) {
+              console.log("MetaMask is now available after visibility change, attempting to connect...");
               
-              if (isNowAvailable) {
-                console.log("MetaMask is now available after visibility change, attempting to connect...");
-                
-                // First try to get accounts to ensure MetaMask is unlocked
-                // Add null check to ensure ethereum is available
-                if (!window.ethereum) {
-                  throw new Error("MetaMask not available");
-                }
-                window.ethereum.request({ method: 'eth_requestAccounts' })
-                  .then(() => {
-                    console.log("Successfully got accounts, now connecting snap...");
-                    return connectSnap();
-                  })
-                  .then(() => {
-                    // On successful connection, remove the timestamp and reconnecting flag
-                    localStorage.removeItem('doge_mm_connection_attempt');
-                    localStorage.removeItem('doge_reconnecting_from_mobile');
-                    
-                    // Dispatch success event
-                    window.dispatchEvent(new CustomEvent('metamaskMobileConnected', {
-                      detail: {
-                        message: 'Successfully connected to MetaMask via visibility change.'
-                      }
-                    }));
-                  })
-                  .catch(err => {
-                    console.warn("Auto-connection after visibility change failed:", err);
-                    
-                    // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
-                    if (err.message?.includes('rejected') || err.message?.includes('denied')) {
-                      localStorage.removeItem('doge_mm_connection_attempt');
-                      localStorage.removeItem('doge_reconnecting_from_mobile');
-                    }
-                    
-                    // Dispatch failure event that UI can listen for
-                    window.dispatchEvent(new CustomEvent('metamaskMobileReturnFailed', {
-                      detail: {
-                        message: 'Failed to connect via visibility change. Please try again.',
-                        error: err.message
-                      }
-                    }));
-                  });
-              } else {
-                console.log("MetaMask still not available after visibility change");
-                // Keep the timestamp for now, we might get another visibility change when it actually becomes available
+              // First try to get accounts to ensure MetaMask is unlocked
+              // Add null check to ensure ethereum is available
+              if (!window.ethereum) {
+                throw new Error("MetaMask not available");
               }
-            }, 1500); // Increased delay to give more time for initialization
-          } else {
-            // If the attempt is too old, clean it up
-            localStorage.removeItem('doge_mm_connection_attempt');
-            localStorage.removeItem('doge_reconnecting_from_mobile');
-          }
+              window.ethereum.request({ method: 'eth_requestAccounts' })
+                .then(() => {
+                  console.log("Successfully got accounts, now connecting snap...");
+                  return connectSnap();
+                })
+                .then(() => {
+                  // On successful connection, remove the timestamp and reconnecting flag
+                  clearConnectionAttemptState();
+                  
+                  // Dispatch success event
+                  notifyMobileConnectionSuccess('Successfully connected to MetaMask via visibility change.');
+                })
+                .catch(err => {
+                  console.warn("Auto-connection after visibility change failed:", err);
+                  
+                  // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
+                  if (err.message?.includes('rejected') || err.message?.includes('denied')) {
+                    clearConnectionAttemptState();
+                  }
+                  
+                  // Dispatch failure event that UI can listen for
+                  notifyMobileConnectionFailed('Failed to connect via visibility change. Please try again.', err.message);
+                });
+            } else {
+              console.log("MetaMask still not available after visibility change");
+              // Keep the timestamp for now, we might get another visibility change when it actually becomes available
+            }
+          }, 1500); // Increased delay to give more time for initialization
+        } else {
+          // If no active connection attempt, clean it up just to be safe
+          clearConnectionAttemptState();
         }
       }
     };

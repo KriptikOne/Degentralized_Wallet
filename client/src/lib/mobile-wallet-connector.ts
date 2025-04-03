@@ -3,6 +3,12 @@
  * 
  * This module provides functionality to connect to MetaMask on mobile devices
  * by using deep linking to open the MetaMask mobile app.
+ * 
+ * For connection to MetaMask mobile, we use a combination of approaches:
+ * 1. Deep linking to launch the MetaMask app
+ * 2. Browser visibility events to detect when user returns to our app
+ * 3. Local storage flags to maintain connection state across app switches
+ * 4. Custom event dispatching to notify the UI of connection progress
  */
 
 // MetaMask deep links - multiple formats for different device types
@@ -12,6 +18,16 @@ const MM_MOBILE_LINK = 'https://metamask.io/download/';
 const MM_DEEP_LINK = 'metamask://';
 const MM_DAPP_LINK = 'metamask-app://dapp/';  // Alternative URI scheme for some mobile devices
 const MM_ETHEREUM_LINK = 'ethereum://'; // Ethereum protocol handler supported by some wallets
+
+// Local storage keys for connection state management
+const STORAGE_KEYS = {
+  CONNECTION_ATTEMPT: 'doge_mm_connection_attempt',
+  RECONNECTING: 'doge_reconnecting_from_mobile',
+  LAST_FAILURE: 'doge_mm_last_failure',
+  MOBILE_CONNECTED: 'doge_mobile_connected',
+  CACHED_ADDRESS: 'doge_cached_address',
+  TARGET_URL: 'doge_target_url'
+};
 
 /**
  * Check if the user is on a mobile device
@@ -137,7 +153,7 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   let launchTimeout: any = null;
   
   // Record attempt timestamp for post-return detection in other components
-  localStorage.setItem('doge_mm_connection_attempt', Date.now().toString());
+  setConnectionAttemptTimestamp();
   
   // Function to check if app was successfully opened
   const checkAppLaunched = () => {
@@ -380,11 +396,7 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   document.addEventListener('visibilitychange', visibilityHandler);
   
   // Also set a global flag and dispatch event that the hosting page can listen for
-  window.dispatchEvent(new CustomEvent('metamaskMobileOpening', {
-    detail: {
-      message: 'Attempting to launch MetaMask mobile app. Please switch back to this app after connecting.'
-    }
-  }));
+  notifyMobileOpening('Attempting to launch MetaMask mobile app. Please switch back to this app after connecting.');
   
   return true;
 }
@@ -403,4 +415,88 @@ export function getMobileWalletConnectionMessage(): string {
   }
   
   return '';
+}
+
+/**
+ * Sets the connection attempt timestamp in localStorage
+ * This is used to track when a mobile connection attempt was made
+ */
+export function setConnectionAttemptTimestamp(): void {
+  localStorage.setItem(STORAGE_KEYS.CONNECTION_ATTEMPT, Date.now().toString());
+}
+
+/**
+ * Gets the connection attempt timestamp from localStorage
+ * @returns The timestamp as a number, or null if not found
+ */
+export function getConnectionAttemptTimestamp(): number | null {
+  const timestamp = localStorage.getItem(STORAGE_KEYS.CONNECTION_ATTEMPT);
+  if (!timestamp) return null;
+  
+  try {
+    return parseInt(timestamp, 10);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Clears the connection attempt state from localStorage
+ */
+export function clearConnectionAttemptState(): void {
+  localStorage.removeItem(STORAGE_KEYS.CONNECTION_ATTEMPT);
+  localStorage.removeItem(STORAGE_KEYS.RECONNECTING);
+  localStorage.removeItem(STORAGE_KEYS.LAST_FAILURE);
+}
+
+/**
+ * Checks if there's an active connection attempt
+ * @returns true if there's a recent connection attempt
+ */
+export function hasActiveConnectionAttempt(): boolean {
+  const timestamp = getConnectionAttemptTimestamp();
+  if (!timestamp) return false;
+  
+  const now = Date.now();
+  const timeDiff = now - timestamp;
+  
+  // Consider an attempt active if it was made within the last 10 minutes
+  return timeDiff < 10 * 60 * 1000;
+}
+
+/**
+ * Notify UI that we're opening MetaMask mobile
+ * This dispatches an event that the UI can listen for to show appropriate messaging
+ */
+export function notifyMobileOpening(message?: string): void {
+  window.dispatchEvent(new CustomEvent('metamaskMobileOpening', {
+    detail: {
+      message: message || 'Launching MetaMask app. Please approve the connection request and return to this app.'
+    }
+  }));
+}
+
+/**
+ * Notify UI that the mobile connection attempt failed
+ * This dispatches an event that the UI can listen for to show error state
+ */
+export function notifyMobileConnectionFailed(message?: string, error?: string): void {
+  window.dispatchEvent(new CustomEvent('metamaskMobileReturnFailed', {
+    detail: {
+      message: message || 'Failed to connect with MetaMask mobile. Please try again.',
+      error
+    }
+  }));
+}
+
+/**
+ * Notify UI that the mobile connection was successful
+ * This dispatches an event that the UI can listen for to update connection state
+ */
+export function notifyMobileConnectionSuccess(message?: string): void {
+  window.dispatchEvent(new CustomEvent('metamaskMobileConnected', {
+    detail: {
+      message: message || 'Successfully connected to MetaMask mobile app.'
+    }
+  }));
 }
