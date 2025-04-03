@@ -207,7 +207,7 @@ export function AuthTestPanel() {
         id: 1,
         name: "Secure Two-Factor Wallet",
         address: "DDXqucKTo3yQKjz9Nw3xTUDCYLvLqwLQ3W",
-        balance: 4269.42,
+        balance: 42069.42,
         createdAt: new Date().toISOString(),
         isDemo: true
       };
