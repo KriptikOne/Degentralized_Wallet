@@ -150,48 +150,6 @@ export function useMetaMaskSnap() {
     }
   }, [isMetaMaskAvailable]);
 
-  // Check status on mount and set up periodic status check
-  useEffect(() => {
-    // Instead of checking status immediately on mount, just set initialized status
-    // This prevents the unwanted auto-connection attempts
-    setIsInitialized(true);
-    
-    // Set up a controlled periodic status check to recover only from verified disconnections
-    // But only if previously connected and now initialized
-    const statusCheckInterval = setInterval(() => {
-      // Only perform checks if user has explicitly connected before
-      if (isConnected) {
-        // Use a passive check - don't trigger any MetaMask popups or errors
-        const checkCurrentStatus = async () => {
-          try {
-            // Use a cached address if available (this won't trigger MetaMask popup)
-            const cachedAddress = localStorage.getItem('doge_cached_address');
-            if (cachedAddress) {
-              // We have a cached address, assume connection is still valid
-              return;
-            }
-            
-            // Only do a lightweight check if needed
-            await snapService.getAddress().catch(() => {
-              // Only log this, don't trigger a full checkStatus which can cause UI disruption
-              console.log("Connection check failed, but not triggering reconnection");
-            });
-          } catch (err) {
-            // Ignore errors to prevent excessive reconnection attempts
-            console.warn("Connection check error:", err);
-          }
-        };
-        
-        // Run the passive check
-        checkCurrentStatus();
-      }
-    }, 60000); // Check less frequently - every 60 seconds
-    
-    return () => {
-      clearInterval(statusCheckInterval);
-    };
-  }, [checkStatus, isConnected, isInitialized]);
-
   /**
    * Connect to MetaMask and install the Snap
    */
@@ -199,12 +157,6 @@ export function useMetaMaskSnap() {
     // Check for mobile device first
     if (isMobile && !isMetaMaskAvailable) {
       console.log("Mobile device detected without MetaMask, trying deep linking...");
-      
-      // If we're in an in-app browser on mobile, show a different error
-      if (isInAppBrowserState) {
-        setError('Please open this page in your device\'s web browser (Chrome, Safari, etc.) to connect to MetaMask.');
-        return;
-      }
       
       // Set connecting state
       setIsInitializing(true);
@@ -217,14 +169,27 @@ export function useMetaMaskSnap() {
         console.log("Mobile detected:", isMobile);
         console.log("In-app browser:", isInAppBrowserState);
         
-        // Attempt to open MetaMask mobile app via deep link
+        // Before attempting to open MetaMask, set a flag in localStorage to detect return from app
+        localStorage.setItem('doge_mm_connection_attempt', Date.now().toString());
+        
+        // Attempt to open MetaMask mobile app via deep link with our multi-method approach
         const opened = openMetaMaskMobile(currentUrl);
         console.log("MetaMask mobile open attempt result:", opened);
         
         if (opened) {
-          setError('Redirecting to MetaMask app. Please approve the connection request.');
-          // We need to keep the initializing state since we're redirecting away
-          // The user will come back to this page after connecting in MetaMask
+          // We'll show a message but not an error, as this isn't an error condition
+          setError(null); 
+          
+          // Display a toast or message via a custom event that the wallet page can listen for
+          window.dispatchEvent(new CustomEvent('metamaskMobileOpening', {
+            detail: {
+              message: 'Launching MetaMask app. Please approve the connection request and return to this app.'
+            }
+          }));
+          
+          // We're not setting isInitializing to false because we want to show the loading state
+          // when the user comes back from the MetaMask app
+          
           return;
         } else {
           // If deep linking failed, suggest installing MetaMask
@@ -303,6 +268,123 @@ export function useMetaMaskSnap() {
       setIsInitializing(false);
     }
   }, [isMetaMaskAvailable, isMobile, isInAppBrowserState]);
+
+  // Check status on mount and set up periodic status check
+  useEffect(() => {
+    // Instead of checking status immediately on mount, just set initialized status
+    // This prevents the unwanted auto-connection attempts
+    setIsInitialized(true);
+    
+    // Check if we're returning from a mobile MetaMask connection attempt
+    const attemptTimestamp = localStorage.getItem('doge_mm_connection_attempt');
+    if (attemptTimestamp && isMobile) {
+      const timestamp = parseInt(attemptTimestamp, 10);
+      const now = Date.now();
+      const timeDiff = now - timestamp;
+      
+      // If the attempt was made recently (within last 5 minutes), we may be returning from MetaMask
+      if (timeDiff < 5 * 60 * 1000) {
+        console.log("Detected possible return from MetaMask mobile app, checking status...");
+        
+        // Remove the timestamp to prevent repeated checks
+        localStorage.removeItem('doge_mm_connection_attempt');
+        
+        // Set a timeout to check connection status after a short delay
+        // This gives time for any pending MetaMask operations to complete
+        setTimeout(() => {
+          // Check if MetaMask extension is now available (some mobile browsers add it after deep linking)
+          const isNowAvailable = typeof window !== 'undefined' && !!window.ethereum;
+          
+          if (isNowAvailable) {
+            console.log("MetaMask is now available after deep linking, attempting to connect...");
+            // This will now use the connectSnap function defined above
+            connectSnap().catch(err => {
+              console.warn("Auto-connection after MetaMask mobile return failed:", err);
+            });
+          } else {
+            console.log("Returned from MetaMask mobile but extension still not available");
+            // Dispatch an event to update UI with failure message
+            window.dispatchEvent(new CustomEvent('metamaskMobileReturnFailed', {
+              detail: {
+                message: 'Returned from MetaMask, but connection not established. Please try again.'
+              }
+            }));
+          }
+        }, 1000);
+      }
+    }
+    
+    // Set up a controlled periodic status check to recover only from verified disconnections
+    // But only if previously connected and now initialized
+    const statusCheckInterval = setInterval(() => {
+      // Only perform checks if user has explicitly connected before
+      if (isConnected) {
+        // Use a passive check - don't trigger any MetaMask popups or errors
+        const checkCurrentStatus = async () => {
+          try {
+            // Use a cached address if available (this won't trigger MetaMask popup)
+            const cachedAddress = localStorage.getItem('doge_cached_address');
+            if (cachedAddress) {
+              // We have a cached address, assume connection is still valid
+              return;
+            }
+            
+            // Only do a lightweight check if needed
+            await snapService.getAddress().catch(() => {
+              // Only log this, don't trigger a full checkStatus which can cause UI disruption
+              console.log("Connection check failed, but not triggering reconnection");
+            });
+          } catch (err) {
+            // Ignore errors to prevent excessive reconnection attempts
+            console.warn("Connection check error:", err);
+          }
+        };
+        
+        // Run the passive check
+        checkCurrentStatus();
+      }
+    }, 60000); // Check less frequently - every 60 seconds
+    
+    // Handle browser visibility changes which may indicate user returned from MetaMask
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && isMobile) {
+        // Check if we have a pending mobile connection attempt
+        const attemptTimestamp = localStorage.getItem('doge_mm_connection_attempt');
+        if (attemptTimestamp) {
+          const timestamp = parseInt(attemptTimestamp, 10);
+          const now = Date.now();
+          const timeDiff = now - timestamp;
+          
+          // If the attempt was made recently (within last 5 minutes)
+          if (timeDiff < 5 * 60 * 1000) {
+            console.log("Detected return from MetaMask app via visibility change");
+            
+            // Remove the timestamp to prevent repeated checks
+            localStorage.removeItem('doge_mm_connection_attempt');
+            
+            // Check if we now have MetaMask available
+            setTimeout(() => {
+              const isNowAvailable = typeof window !== 'undefined' && !!window.ethereum;
+              if (isNowAvailable && !isConnected) {
+                console.log("MetaMask is now available after visibility change, attempting to connect...");
+                connectSnap().catch(err => {
+                  console.warn("Auto-connection after visibility change failed:", err);
+                });
+              }
+            }, 1000);
+          }
+        }
+      }
+    };
+    
+    // Register visibility change listener
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      clearInterval(statusCheckInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [checkStatus, isConnected, isInitialized, isMobile, connectSnap]);
 
   /**
    * Disconnect from MetaMask and remove the Snap

@@ -5,8 +5,13 @@
  * by using deep linking to open the MetaMask mobile app.
  */
 
-const MM_UNIVERSAL_LINK = 'https://metamask.app.link';
+// MetaMask deep links - multiple formats for different device types
+const MM_UNIVERSAL_LINK = 'https://metamask.app.link/dapp/';
+const MM_UNIVERSAL_LINK_ALT = 'https://metamask.io/dapp/';  // Alternative universal link format 
+const MM_MOBILE_LINK = 'https://metamask.io/download/';
 const MM_DEEP_LINK = 'metamask://';
+const MM_DAPP_LINK = 'metamask-app://dapp/';  // Alternative URI scheme for some mobile devices
+const MM_ETHEREUM_LINK = 'ethereum://'; // Ethereum protocol handler supported by some wallets
 
 /**
  * Check if the user is on a mobile device
@@ -84,6 +89,8 @@ export function createMetaMaskDeepLink(path?: string, params?: Record<string, st
 
 /**
  * Opens MetaMask mobile app on mobile devices
+ * Uses a multi-method approach with concurrent techniques to maximize success chance
+ * 
  * @param fallbackUrl URL to redirect to if deep linking fails
  * @returns true if deep linking was attempted
  */
@@ -94,49 +101,292 @@ export function openMetaMaskMobile(fallbackUrl?: string): boolean {
   // If using a mobile browser that has MetaMask extension, don't deep link
   if (hasMetaMaskExtension()) return false;
   
-  // Create deep links - use both formats for maximum compatibility
-  const universalLink = MM_UNIVERSAL_LINK;
-  const deepLink = MM_DEEP_LINK;
-  
   console.log('Attempting to open MetaMask on mobile device');
   
-  // Create an invisible iframe to attempt to launch the app without navigating away
-  // This is a common technique for deep linking that doesn't navigate away from the current page
-  try {
-    // First try with the deep link protocol which is more direct
-    console.log('Attempting direct protocol link:', deepLink);
+  // Get the current URL to include in the universal link
+  const currentUrl = encodeURIComponent(window.location.href);
+  
+  // Build all possible links - we'll try them in sequence and parallel
+  const links = {
+    // Protocol handlers (direct launch)
+    protocol: MM_DEEP_LINK,
+    dappProtocol: `${MM_DAPP_LINK}${currentUrl}`,
+    ethereumProtocol: `${MM_ETHEREUM_LINK}${currentUrl}`,
     
-    // Create hidden iframe
-    const iframe = document.createElement('iframe');
-    iframe.style.display = 'none';
-    iframe.src = deepLink;
-    document.body.appendChild(iframe);
+    // Universal links (web redirect that opens app)
+    universal: `${MM_UNIVERSAL_LINK}${currentUrl}`,
+    universalFallback: `${MM_UNIVERSAL_LINK.replace('/dapp/', '/')}?dapp=${currentUrl}`,
+    universalAlt: `${MM_UNIVERSAL_LINK_ALT}${currentUrl}`,
     
-    // Remove iframe after a short delay
-    setTimeout(() => {
-      document.body.removeChild(iframe);
-      
-      // If we're still here, try the universal link as a backup in a new window/tab
-      // This keeps our app open while still trying to launch MetaMask
-      console.log('Attempting universal link as backup:', universalLink);
-      window.open(universalLink, '_blank');
-    }, 500);
+    // Alternative formats for different browsers
+    androidIntent: `intent://metamask.app/#Intent;scheme=https;package=io.metamask;end`,
+    customScheme: `ethereum:${currentUrl}`,
     
-    return true;
-  } catch (e) {
-    console.error('Initial deep link approach failed:', e);
+    // Additional format combinations
+    mixed1: `ethereum://metamask/dapp?url=${currentUrl}`,
+    mixed2: `metamask://dapp?url=${currentUrl}`,
     
-    // Fallback to direct location change as last resort
-    try {
-      console.log('Falling back to direct location change');
-      // Try universal link first as it works better on iOS
-      window.location.href = universalLink;
-      return true;
-    } catch (e2) {
-      console.error('All deep linking attempts failed:', e2);
-      return false;
+    // Download link (last resort)
+    download: MM_MOBILE_LINK
+  };
+  
+  console.log('Trying to open MetaMask with links:', links);
+  
+  // Create launch attempt tracking
+  let hasOpened = false;
+  let launchTimeout: any = null;
+  
+  // Record attempt timestamp for post-return detection in other components
+  localStorage.setItem('doge_mm_connection_attempt', Date.now().toString());
+  
+  // Function to check if app was successfully opened
+  const checkAppLaunched = () => {
+    // If we're still here after timeout, app probably didn't launch
+    if (!hasOpened) {
+      console.log('MetaMask might not have opened, trying alternate methods...');
+      tryNextMethod();
     }
+  };
+  
+  // Try to register protocol handler if available
+  // This is a browser API that some modern browsers support
+  try {
+    if (navigator.registerProtocolHandler) {
+      try {
+        // Modern browsers use this approach
+        navigator.registerProtocolHandler('web+metamask', 
+          `${window.location.origin}?metamask=%s`);
+      } catch (specificError) {
+        console.log('Modern protocol handler approach failed, skipping.');
+      }
+      console.log('Attempted to register protocol handler for MetaMask');
+    }
+  } catch (e) {
+    console.log('Protocol handler registration failed, continuing with other methods:', e);
   }
+  
+  // IMPORTANT: We'll try multiple methods SIMULTANEOUSLY to increase chance of success
+  // This is a more aggressive approach than sequential, but more likely to work
+  
+  // Try methods in sequence with increasing delays, but also try some in parallel
+  let currentMethodIndex = 0;
+  const methods = [
+    // Method 1: Try ALL iframe approaches simultaneously
+    () => {
+      console.log('Method 1: Using multiple iframes with different URL formats');
+      
+      // Create multiple hidden iframes with different URL schemes
+      const createHiddenIframe = (src: string) => {
+        const iframe = document.createElement('iframe');
+        iframe.style.width = '1px';
+        iframe.style.height = '1px';
+        iframe.style.position = 'absolute';
+        iframe.style.top = '-100px';
+        iframe.style.left = '-100px';
+        iframe.style.border = 'none';
+        iframe.style.visibility = 'hidden';
+        iframe.src = src;
+        document.body.appendChild(iframe);
+        
+        // Clean up after a delay
+        setTimeout(() => {
+          try {
+            document.body.removeChild(iframe);
+          } catch (e) {
+            // Ignore errors if iframe was already removed
+          }
+        }, 3000);
+        
+        return iframe;
+      };
+      
+      // Try multiple URL formats in parallel
+      createHiddenIframe(links.protocol);
+      createHiddenIframe(links.dappProtocol);
+      createHiddenIframe(links.customScheme);
+      
+      // Also try creating a temporary link and clicking it
+      const link = document.createElement('a');
+      link.href = links.protocol;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      
+      // Try clicking it (creates a more natural user interaction)
+      try {
+        link.click();
+      } catch (e) {
+        console.log('Link click failed:', e);
+      }
+      
+      // Clean up link after a delay
+      setTimeout(() => {
+        try {
+          document.body.removeChild(link);
+        } catch (e) {
+          // Ignore errors if link was already removed
+        }
+      }, 3000);
+      
+      // Set timeout to check if this worked
+      launchTimeout = setTimeout(checkAppLaunched, 2500);
+    },
+    
+    // Method 2: Try advanced window.open with multiple formats and popups
+    () => {
+      console.log('Method 2: Using multiple window.open methods');
+      // Cancel previous timeout if exists
+      if (launchTimeout) clearTimeout(launchTimeout);
+      
+      // Try multiple URL formats with window.open
+      const formats = [
+        links.protocol,
+        links.dappProtocol,
+        links.universal,
+        links.customScheme
+      ];
+      
+      // Try them in sequence but very quickly
+      formats.forEach((url, index) => {
+        setTimeout(() => {
+          try {
+            const popup = window.open(url, '_blank');
+            
+            // Try to detect if popup was blocked
+            if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+              console.log(`Popup might have been blocked for: ${url}`);
+            }
+            
+            // Close it after a brief moment if it opened successfully
+            setTimeout(() => {
+              try {
+                if (popup && !popup.closed) {
+                  popup.close();
+                }
+              } catch (e) {
+                // Ignore errors from cross-origin windows
+              }
+            }, 1000);
+          } catch (e) {
+            console.error(`Window.open failed for ${url}:`, e);
+          }
+        }, index * 300); // Stagger attempts by 300ms
+      });
+      
+      // Try Android Intent format for Chrome on Android
+      try {
+        const isAndroid = /android/i.test(navigator.userAgent);
+        if (isAndroid) {
+          setTimeout(() => {
+            const intentLink = document.createElement('a');
+            intentLink.href = links.androidIntent;
+            intentLink.style.display = 'none';
+            document.body.appendChild(intentLink);
+            intentLink.click();
+            setTimeout(() => document.body.removeChild(intentLink), 1000);
+          }, 1500);
+        }
+      } catch (e) {
+        console.log('Android intent format failed:', e);
+      }
+      
+      // Set timeout to check if any of these worked
+      launchTimeout = setTimeout(checkAppLaunched, 3000);
+    },
+    
+    // Method 3: Try dynamic redirection approach (most aggressive but most effective)
+    () => {
+      console.log('Method 3: Using location.href with universal link');
+      // Cancel previous timeout if exists
+      if (launchTimeout) clearTimeout(launchTimeout);
+      
+      // Before redirecting, first try the form submit approach
+      // This sometimes bypasses popup blockers by triggering user interaction logic
+      try {
+        const form = document.createElement('form');
+        form.method = 'GET';
+        form.action = links.universal;
+        form.style.display = 'none';
+        document.body.appendChild(form);
+        form.submit();
+        
+        // Give form submission a chance to work before trying location.href
+        setTimeout(() => {
+          // Now try direct location change as backup
+          try {
+            window.location.href = links.universal;
+          } catch (e) {
+            console.error('Location change failed:', e);
+            tryNextMethod();
+          }
+        }, 1000);
+      } catch (e) {
+        console.log('Form submit approach failed:', e);
+        
+        // This is the most reliable method but navigates away
+        try {
+          window.location.href = links.universal;
+        } catch (e) {
+          console.error('Location change failed:', e);
+          tryNextMethod();
+        }
+      }
+    },
+    
+    // Method 4: Last resort - open the download page
+    () => {
+      console.log('Method 4: Redirecting to download page as last resort');
+      if (launchTimeout) clearTimeout(launchTimeout);
+      
+      // If all else fails, send to download page
+      try {
+        window.open(links.download, '_blank');
+        
+        // If that didn't cause navigation, try direct location change
+        setTimeout(() => {
+          window.location.href = links.download;
+        }, 1000);
+      } catch (e) {
+        console.error('Redirect to download page failed:', e);
+      }
+    }
+  ];
+  
+  // Function to try the next method in the sequence
+  const tryNextMethod = () => {
+    if (currentMethodIndex < methods.length) {
+      methods[currentMethodIndex]();
+      currentMethodIndex++;
+    }
+  };
+  
+  // Start with the first method
+  tryNextMethod();
+  
+  // Set up visibilitychange event to detect if user switched to MetaMask and back
+  const visibilityHandler = () => {
+    if (document.visibilityState === 'visible') {
+      console.log('User returned to app, considering MetaMask opened successfully');
+      hasOpened = true;
+      if (launchTimeout) {
+        clearTimeout(launchTimeout);
+        launchTimeout = null;
+      }
+      
+      // Remove this handler after successful detection
+      document.removeEventListener('visibilitychange', visibilityHandler);
+    }
+  };
+  
+  document.addEventListener('visibilitychange', visibilityHandler);
+  
+  // Also set a global flag and dispatch event that the hosting page can listen for
+  window.dispatchEvent(new CustomEvent('metamaskMobileOpening', {
+    detail: {
+      message: 'Attempting to launch MetaMask mobile app. Please switch back to this app after connecting.'
+    }
+  }));
+  
+  return true;
 }
 
 /**

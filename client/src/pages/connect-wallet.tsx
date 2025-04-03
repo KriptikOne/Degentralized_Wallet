@@ -43,6 +43,7 @@ export default function ConnectWallet() {
   const [walletBalance, setWalletBalance] = useState<string | null>(null);
   const [isMetaMaskAvailable, setIsMetaMaskAvailable] = useState<boolean>(false);
   const [lastConnectionTime, setLastConnectionTime] = useState<number | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
   const { toast } = useToast();
 
   // Check for cached wallet data and MetaMask availability on page load
@@ -103,7 +104,42 @@ export default function ConnectWallet() {
       }, 1000);
     };
     
+    // Handle MetaMask mobile app opening event
+    const handleMobileOpening = (event: CustomEvent) => {
+      console.log("MetaMask mobile opening event received", event.detail);
+      
+      // Display a toast notification
+      toast({
+        title: "MetaMask App",
+        description: event.detail?.message || "Launching MetaMask app. Please return to this app after connecting.",
+        variant: "default",
+      });
+      
+      // Update UI state to show we're waiting for the mobile app
+      setConnectionStatus('connecting');
+    };
+    
+    // Handle MetaMask mobile return failed event
+    const handleMobileReturnFailed = (event: CustomEvent) => {
+      console.log("MetaMask mobile return failed event received", event.detail);
+      
+      // Display a toast notification
+      toast({
+        title: "Connection Issue",
+        description: event.detail?.message || "Failed to connect with MetaMask mobile app. Please try again.",
+        variant: "destructive",
+      });
+      
+      // Update UI state to show the connection failed
+      setConnectionStatus('error');
+      // Show an error message in the UI (we'll use local state for this instead of the hook's setError)
+      setLocalError("MetaMask mobile connection failed. Please try again or install the MetaMask app if you haven't already.");
+    };
+    
+    // Set up all event listeners
     window.addEventListener('metamaskConnected', handleConnectionEvent);
+    window.addEventListener('metamaskMobileOpening', handleMobileOpening as EventListener);
+    window.addEventListener('metamaskMobileReturnFailed', handleMobileReturnFailed as EventListener);
     
     // If MetaMask is available and we have a cached connection, try to verify it
     if (checkMetaMaskAvailability() && isExplicitlyConnected && savedAddress) {
@@ -115,6 +151,8 @@ export default function ConnectWallet() {
     
     return () => {
       window.removeEventListener('metamaskConnected', handleConnectionEvent);
+      window.removeEventListener('metamaskMobileOpening', handleMobileOpening as EventListener);
+      window.removeEventListener('metamaskMobileReturnFailed', handleMobileReturnFailed as EventListener);
     };
   }, [isConnected, isInitializing, checkStatus]);
   
@@ -192,6 +230,8 @@ export default function ConnectWallet() {
   useEffect(() => {
     if (isConnected) {
       setConnectionStatus('connected');
+      // Clear any local errors when we establish a successful connection
+      setLocalError(null);
       
       // Update last connection time on successful connection
       const now = Date.now();
@@ -381,12 +421,12 @@ export default function ConnectWallet() {
             </Alert>
           )}
           
-          {error && (
+          {(error || localError) && (
             <Alert className="bg-red-50 border-red-200 dark:bg-red-950 dark:border-red-900">
               <AlertTriangle className="h-4 w-4 text-red-500" />
               <AlertTitle className="text-red-700 dark:text-red-300">Connection Error</AlertTitle>
               <AlertDescription className="text-red-600 dark:text-red-400 text-sm space-y-2">
-                <p>{error}</p>
+                <p>{localError || error}</p>
                 {reconnectAttempts >= 2 && (
                   <p className="text-xs mt-1">Auto-reconnect failed after multiple attempts. Please try manually reconnecting.</p>
                 )}
