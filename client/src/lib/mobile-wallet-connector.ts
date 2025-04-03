@@ -737,6 +737,9 @@ export function notifyMobileConnectionFailed(message?: string, error?: string): 
   }));
 }
 
+// Import the wallet indicator update utility
+import { updateWalletIndicator } from '../components/nav-header';
+
 /**
  * Notify UI that the mobile connection was successful
  * This dispatches an event that the UI can listen for to update connection state
@@ -755,6 +758,14 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   // Remove any connection pending flags since we're now connected
   localStorage.removeItem('doge_pending_connection');
   
+  // Use the centralized indicator update function to ensure consistent visual state
+  try {
+    updateWalletIndicator('connected');
+    console.log('Successfully updated wallet indicators to connected state');
+  } catch (error) {
+    console.error('Error updating wallet indicators:', error);
+  }
+  
   // IMMEDIATE UPDATE: First, try to forcibly add the connected wallet section to the dropdown menu
   // even before we have the wallet address (to avoid dropdown needing to be reopened)
   try {
@@ -763,8 +774,14 @@ export function notifyMobileConnectionSuccess(message?: string): void {
     if (walletDropdown) {
       console.log('Found open wallet dropdown, attempting to update immediately');
       
-      // Look for the connected wallets section or create it if it doesn't exist
+      // Look for the connected wallets section and ensure it's visible
       let connectedSection = walletDropdown.querySelector('[data-connected-wallet-section]');
+      if (connectedSection) {
+        (connectedSection as HTMLElement).classList.remove('hidden');
+        console.log('Ensured wallet section is visible in dropdown');
+      }
+      
+      // If section doesn't exist, try to create it or find a good insertion point
       if (!connectedSection) {
         // Try to find a good insertion point - usually right after the first separator
         const firstSeparator = walletDropdown.querySelector('[role="separator"]');
