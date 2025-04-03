@@ -194,10 +194,10 @@ export default function Scan() {
           variant="outline" 
           size="sm" 
           onClick={() => navigate("/")}
-          className="flex items-center"
+          className="flex items-center doge-button-glow"
         >
-          <ArrowRight className="h-4 w-4 mr-1 rotate-180" />
-          Back
+          <ArrowRight className="h-4 w-4 mr-1 rotate-180 doge-glow" />
+          <span className="stable-gold-glow">Back</span>
         </Button>
       </div>
       
