@@ -45,10 +45,6 @@ export default function NavHeader() {
   const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [disconnectNodeDialogOpen, setDisconnectNodeDialogOpen] = useState(false);
-  
-  // Add state for explicit connection tracking
-  const [isWalletConnected, setIsWalletConnected] = useState<boolean>(false);
-  const [isUsingCachedAddress, setIsUsingCachedAddress] = useState<boolean>(false);
 
   useEffect(() => {
     const loadWallets = () => {
