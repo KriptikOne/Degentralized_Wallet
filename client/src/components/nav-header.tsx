@@ -43,6 +43,7 @@ export default function NavHeader() {
   const { toast } = useToast();
   const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const [disconnectNodeDialogOpen, setDisconnectNodeDialogOpen] = useState(false);
 
   useEffect(() => {
     const loadWallets = () => {
@@ -524,10 +525,7 @@ export default function NavHeader() {
                           className="h-6 w-6"
                           onClick={(e) => {
                             e.stopPropagation();
-                            toast({
-                              title: "Demo Mode",
-                              description: "Disconnected simulated wallet in demo mode.",
-                            });
+                            setDisconnectNodeDialogOpen(true);
                           }}
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3 text-red-500">
@@ -632,6 +630,36 @@ export default function NavHeader() {
                 Save
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Disconnect Node Wallet Dialog */}
+      <Dialog open={disconnectNodeDialogOpen} onOpenChange={setDisconnectNodeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Disconnect Node Wallet</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to disconnect your wallet from the node?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2">
+            <Button variant="outline" onClick={() => setDisconnectNodeDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={() => {
+                // Handle disconnecting from node in demo mode
+                setDisconnectNodeDialogOpen(false);
+                toast({
+                  title: "Success",
+                  description: "Wallet disconnected from node successfully",
+                });
+              }}
+            >
+              Disconnect
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
