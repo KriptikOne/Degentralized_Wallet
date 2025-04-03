@@ -47,13 +47,29 @@ export function useMetaMaskSnap() {
    * Clean up connection state
    */
   const cleanupState = useCallback(() => {
+    // Update React state
     setIsConnected(false);
     setIsInstalled(false);
     setError(null);
     setIsInitialized(false);
     
-    // Clear any cached connection state in localStorage
-    localStorage.removeItem('doge_cached_address');
+    // Check if we have a user profile or saved wallet before clearing address
+    const hasProfile = localStorage.getItem('doge_logged_in') === 'true';
+    const hasWallets = localStorage.getItem('doge_has_wallets') === 'true';
+    
+    if (!hasProfile && !hasWallets) {
+      // If no profile or wallets, do a complete reset to blank state
+      console.log('No profile or wallets - clearing all cached wallet data');
+      localStorage.removeItem('doge_cached_address');
+      localStorage.removeItem('doge_using_cached_address');
+    } else {
+      // Keep the cached address since user has a profile/wallet
+      console.log('Profile or wallets exist - keeping cached address for later use');
+      // Mark as using cached instead of active connection
+      localStorage.setItem('doge_using_cached_address', 'true');
+    }
+    
+    // Mark as disconnected
     localStorage.setItem('doge_metamask_connected', 'false');
     
     // Reset the direct connection flag

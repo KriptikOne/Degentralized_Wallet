@@ -176,13 +176,32 @@ export default function NavHeader() {
       // Disconnect from snap
       await disconnectSnap();
       
-      // Clear all connected state
-      localStorage.setItem('doge_metamask_connected', 'false');
-      localStorage.removeItem('doge_using_cached_address');
+      // Check if we have a user profile or saved wallet before clearing address
+      const hasProfile = localStorage.getItem('doge_logged_in') === 'true';
+      const hasWallets = secureStorage.getWallets().length > 0;
       
-      // For complete reset, only clear cached address on explicit disconnect
-      // This ensures the blank state is shown when user disconnects manually
-      localStorage.removeItem('doge_cached_address');
+      // Update wallet presence flag for other components to use
+      if (hasWallets) {
+        localStorage.setItem('doge_has_wallets', 'true');
+      } else {
+        localStorage.removeItem('doge_has_wallets');
+      }
+      
+      // Different disconnection behavior based on profile/wallet state
+      if (!hasProfile && !hasWallets) {
+        // If no profile or wallets, do a complete reset to blank state
+        console.log('No profile or wallets - clearing all cached wallet data');
+        localStorage.removeItem('doge_cached_address');
+        localStorage.removeItem('doge_using_cached_address');
+      } else {
+        // Keep the cached address since user has a profile/wallet
+        console.log('Profile or wallets exist - keeping cached address for later use');
+        // Mark as using cached instead of active connection
+        localStorage.setItem('doge_using_cached_address', 'true');
+      }
+      
+      // Mark as disconnected in any case
+      localStorage.setItem('doge_metamask_connected', 'false');
       
       // Dispatch wallet disconnection event
       window.dispatchEvent(new CustomEvent('wallet_disconnected', {
@@ -532,18 +551,26 @@ export default function NavHeader() {
                   title="Wallet Options" 
                   className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
-                  {/* Show demo/test mode indicator with purple color */}
+                  {/* Connection indicators with priority order:
+                      1. Test/Demo mode (purple)
+                      2. Active connection (green)
+                      3. Cached wallet (yellow)
+                  */}
+                  
+                  {/* Purple indicator for test/demo mode */}
                   {(localStorage.getItem("doge_test_mode") === "true" || 
                    localStorage.getItem("doge_demo_mode") === "true") && (
                     <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-0 right-0" />
                   )}
                   
-                  {/* Wallet connection indicator - green dot for connected state, yellow for cached */}
+                  {/* Green indicator for active connection, yellow for cached - normal mode only */}
                   {(!localStorage.getItem("doge_test_mode") && !localStorage.getItem("doge_demo_mode")) && (
                     <>
+                      {/* Green dot shows when actively connected */}
                       {isConnected && (
                         <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                       )}
+                      {/* Yellow dot shows when using cached data */}
                       {!isConnected && localStorage.getItem('doge_using_cached_address') === 'true' && (
                         <div className="w-2 h-2 bg-yellow-500 rounded-full absolute top-0 right-0" />
                       )}
