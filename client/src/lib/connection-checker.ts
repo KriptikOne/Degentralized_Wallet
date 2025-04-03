@@ -98,8 +98,23 @@ export function markConnectionSuccessful(): void {
       if (indicator.classList.contains('wallet-indicator-dot')) {
         indicator.classList.remove('bg-yellow-500');
         indicator.classList.add('bg-green-500');
+        
+        // Directly modify style for immediate visibility
+        if (indicator.id === 'wallet-indicator-main') {
+          (indicator as HTMLElement).style.display = 'block';
+        }
       }
     });
+    
+    // CRITICAL FIX: Try to directly grab the main indicator by ID to ensure it's visible
+    const mainIndicator = document.getElementById('wallet-indicator-main');
+    if (mainIndicator) {
+      mainIndicator.classList.remove('bg-yellow-500');
+      mainIndicator.classList.add('bg-green-500');
+      mainIndicator.classList.remove('opacity-0');
+      (mainIndicator as HTMLElement).style.display = 'block';
+      console.log('Successfully updated main wallet indicator to green (connected)');
+    }
   } catch (e) {
     console.warn('Error directly updating indicator elements:', e);
   }

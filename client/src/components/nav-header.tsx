@@ -57,6 +57,34 @@ export default function NavHeader() {
     return () => window.removeEventListener('storage', loadWallets);
   }, []);
 
+  // CRITICAL FIX: Add special handler for displaying yellow indicator properly
+  // This ensures the cached (yellow) indicator always shows correctly
+  useEffect(() => {
+    // Check for cached state with useEffect to ensure it runs after render
+    const isDirectlyConnected = isConnected || 
+                              isConnectedFromMetaMask || 
+                              localStorage.getItem('doge_metamask_connected') === 'true';
+    
+    const isUsingCached = localStorage.getItem('doge_using_cached_address') === 'true';
+    
+    if (!isDirectlyConnected && isUsingCached) {
+      console.log('Yellow indicator check - activating cached (yellow) state');
+      
+      // Add small delay to ensure DOM is fully processed
+      setTimeout(() => {
+        // Force indicator to yellow
+        const indicator = document.getElementById('wallet-indicator-main');
+        if (indicator) {
+          indicator.classList.remove('bg-green-500');
+          indicator.classList.remove('opacity-0');
+          indicator.classList.add('bg-yellow-500');
+          (indicator as HTMLElement).style.display = 'block';
+          console.log('Successfully updated main indicator to yellow (cached) in useEffect');
+        }
+      }, 50);
+    }
+  }, [isConnected, isConnectedFromMetaMask]);
+
   useEffect(() => {
     const fetchConnectedAddress = async () => {
       if (isConnected) {
@@ -196,6 +224,7 @@ export default function NavHeader() {
         
         // Directly update DOM indicators to show disconnected (remove both green and yellow)
         try {
+          // First try by query selector for multiple elements
           const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
           walletIndicators.forEach(indicator => {
             // Update attributes to trigger re-render
@@ -212,6 +241,17 @@ export default function NavHeader() {
               }
             }
           });
+          
+          // CRITICAL FIX: Also directly target the main indicator by ID
+          // This ensures the indicator always updates regardless of other selector issues
+          const mainIndicator = document.getElementById('wallet-indicator-main');
+          if (mainIndicator) {
+            mainIndicator.classList.remove('bg-green-500');
+            mainIndicator.classList.remove('bg-yellow-500');
+            mainIndicator.classList.add('opacity-0');
+            (mainIndicator as HTMLElement).style.display = 'none';
+            console.log('Successfully hidden main wallet indicator (disconnected)');
+          }
         } catch (e) {
           console.warn('Error updating indicator elements on disconnect:', e);
         }
@@ -223,6 +263,7 @@ export default function NavHeader() {
         
         // Directly update DOM indicators to show cached state (yellow)
         try {
+          // First try by query selector for multiple elements
           const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
           walletIndicators.forEach(indicator => {
             // Update attributes to trigger re-render
@@ -239,6 +280,17 @@ export default function NavHeader() {
               }
             }
           });
+          
+          // CRITICAL FIX: Also directly target the main indicator by ID
+          // This ensures the indicator always updates regardless of other selector issues
+          const mainIndicator = document.getElementById('wallet-indicator-main');
+          if (mainIndicator) {
+            mainIndicator.classList.remove('bg-green-500');
+            mainIndicator.classList.add('bg-yellow-500');
+            mainIndicator.classList.remove('opacity-0');
+            (mainIndicator as HTMLElement).style.display = 'block';
+            console.log('Successfully updated main indicator to yellow (cached)');
+          }
         } catch (e) {
           console.warn('Error updating indicator elements on disconnect:', e);
         }

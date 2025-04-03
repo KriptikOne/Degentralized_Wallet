@@ -63,13 +63,48 @@ export function notifyMobileConnectionSuccess() {
 
   console.log('Mobile connection success - settings flags and dispatching event');
 
+  // CRITICAL FIX: Directly update DOM indicators BEFORE page reload
+  try {
+    console.log('Updating wallet indicators to green (connected) state');
+    // Force all wallet indicators to update immediately
+    const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+    walletIndicators.forEach(indicator => {
+      // Update attributes to trigger re-render
+      indicator.setAttribute('data-connection-state', 'connected');
+      
+      // If this is a direct indicator element, update its class
+      if (indicator.classList.contains('wallet-indicator-dot')) {
+        indicator.classList.remove('bg-yellow-500');
+        indicator.classList.add('bg-green-500');
+        
+        // Directly modify style for immediate visibility
+        if (indicator.id === 'wallet-indicator-main') {
+          (indicator as HTMLElement).style.display = 'block';
+        }
+      }
+    });
+    
+    // Direct update of main indicator by ID to ensure visibility
+    const mainIndicator = document.getElementById('wallet-indicator-main');
+    if (mainIndicator) {
+      mainIndicator.classList.remove('opacity-0');
+      mainIndicator.classList.remove('bg-yellow-500');
+      mainIndicator.classList.add('bg-green-500');
+      (mainIndicator as HTMLElement).style.display = 'block';
+      console.log('Successfully updated main wallet indicator to green (connected)');
+    }
+  } catch (e) {
+    console.warn('Error directly updating indicator elements:', e);
+  }
+
   // Dispatch a custom event to notify the UI
   window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
     detail: { connection: 'connected' }
   }));
   
   // Force reload the page to ensure all components recognize the connected state
+  // Delay by at least 500ms to ensure UI updates are visible before reload
   setTimeout(() => {
     window.location.reload();
-  }, 500);
+  }, 700);
 }
