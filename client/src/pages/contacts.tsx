@@ -380,7 +380,7 @@ export default function ContactsPage() {
                   <div className="bg-green-100 dark:bg-green-900/20 p-3 rounded-full">
                     <CheckCircle2 className="h-8 w-8 text-green-600 dark:text-green-400" />
                   </div>
-                  <h3 className="font-medium">QR Code Scanned Successfully</h3>
+                  <h3 className="font-medium stable-gold-glow">QR Code Scanned Successfully</h3>
                   <p className="text-sm text-center text-muted-foreground">
                     Contact information has been added to the form above. Review and click "Add Contact" to save.
                   </p>
@@ -413,7 +413,7 @@ export default function ContactsPage() {
             
             {/* Help text */}
             <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg text-sm mt-4">
-              <h3 className="font-medium flex items-center text-amber-800 dark:text-amber-400">
+              <h3 className="font-medium flex items-center text-amber-800 dark:text-amber-400 stable-gold-glow">
                 <Scan className="h-4 w-4 mr-2 doge-glow" />
                 <span className="stable-gold-glow">How to Use the QR Scanner</span>
               </h3>
@@ -641,7 +641,7 @@ export default function ContactsPage() {
                                       toast({ title: "Discord username copied to clipboard" });
                                     }}
                                   >
-                                    <MessageSquare className="h-4 w-4 mr-2 text-indigo-500" />
+                                    <MessageSquare className="h-4 w-4 mr-2 text-indigo-500 doge-glow" />
                                     <span className="text-sm truncate">
                                       {((contact.profileInfo as any).socialLinks.discord as string)}
                                     </span>
