@@ -760,8 +760,37 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   
   // Use the centralized indicator update function to ensure consistent visual state
   try {
-    updateWalletIndicator('connected');
-    console.log('Successfully updated wallet indicators to connected state');
+    if (window.updateWalletIndicator) {
+      window.updateWalletIndicator('connected');
+      console.log('Successfully updated wallet indicators to connected state using global function');
+    } else {
+      console.log('Global updateWalletIndicator not found, using fallback method');
+      // Fallback method - directly update UI elements with DOM manipulation
+      try {
+        // Update the main indicator
+        const mainIndicator = document.getElementById('wallet-indicator-main');
+        if (mainIndicator) {
+          mainIndicator.classList.remove('bg-yellow-500');
+          mainIndicator.classList.add('bg-green-500');
+          mainIndicator.classList.remove('opacity-0');
+          (mainIndicator as HTMLElement).style.display = 'block';
+        }
+        
+        // Update all wallet indicators
+        const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+        walletIndicators.forEach(indicator => {
+          indicator.setAttribute('data-connection-state', 'connected');
+          
+          if (indicator.classList.contains('wallet-indicator-dot')) {
+            indicator.classList.remove('bg-yellow-500');
+            indicator.classList.add('bg-green-500');
+          }
+        });
+        console.log('Successfully updated indicators with fallback method');
+      } catch (domErr) {
+        console.error('Failed to update indicators with fallback method:', domErr);
+      }
+    }
   } catch (error) {
     console.error('Error updating wallet indicators:', error);
   }
@@ -829,14 +858,60 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   }
   
   // Ensure we fetch the address from the snap and update the dropdown
-  setTimeout(async () => {
+  // This is CRITICAL for showing the wallet address immediately after connection
+  (async () => {
     try {
       // Import the snap service dynamically to avoid circular dependencies
       const { snapService } = await import('./snap-service');
       
-      // Fetch the address directly
-      const address = await snapService.getAddress();
+      // Directly update UI while we're fetching the address
+      if (window.updateWalletIndicator) {
+        // Use global function to update indicators to "connected" state
+        window.updateWalletIndicator('connected');
+        console.log('Updated indicators using global updateWalletIndicator');
+      } else {
+        console.log('Global updateWalletIndicator not available while fetching address, using fallback');
+        // Fallback method - directly manipulate DOM
+        const mainIndicator = document.getElementById('wallet-indicator-main');
+        if (mainIndicator) {
+          mainIndicator.classList.remove('bg-yellow-500');
+          mainIndicator.classList.add('bg-green-500');
+          mainIndicator.classList.remove('opacity-0');
+          (mainIndicator as HTMLElement).style.display = 'block';
+        }
+      }
       
+      // CRITICAL: Open the wallet dropdown first to ensure it exists in the DOM
+      // This ensures the wallet section will be visible without requiring additional clicks
+      const walletDropdownTrigger = document.querySelector('[title="Wallet"]');
+      if (walletDropdownTrigger) {
+        console.log('Pre-emptively opening wallet dropdown to ensure it exists');
+        (walletDropdownTrigger as HTMLElement).click();
+        
+        // Give it a moment to open before trying to populate
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      
+      // Fetch the address directly with multiple retries for reliability
+      let address = null;
+      let retryCount = 0;
+      
+      while (!address && retryCount < 3) {
+        try {
+          address = await snapService.getAddress();
+          if (!address) {
+            console.log(`No address returned on attempt ${retryCount + 1}, retrying...`);
+            retryCount++;
+            await new Promise(resolve => setTimeout(resolve, 500)); // wait before retry
+          }
+        } catch (err) {
+          console.warn(`Error fetching address on attempt ${retryCount + 1}:`, err);
+          retryCount++;
+          await new Promise(resolve => setTimeout(resolve, 500)); // wait before retry
+        }
+      }
+      
+      // Check if we have a valid address
       if (address && address.startsWith('D')) {
         console.log('Successfully fetched address for dropdown update:', address.substring(0, 10) + '...');
         localStorage.setItem('doge_cached_address', address);
@@ -846,63 +921,64 @@ export function notifyMobileConnectionSuccess(message?: string): void {
           detail: { address }
         }));
         
-        // FORCEFUL UPDATE: Directly manipulate any connected address elements in the DOM
+        // IMMEDIATE DOM UPDATE: Directly manipulate any connected address elements in the DOM
         try {
+          // First try to update all address elements
           const addressElements = document.querySelectorAll('[data-connected-address]');
           if (addressElements.length > 0) {
             addressElements.forEach(element => {
               (element as HTMLElement).textContent = address;
             });
             console.log(`Updated ${addressElements.length} address elements in the DOM`);
-          } else {
-            console.log('No address elements found with data-connected-address attribute');
+          } 
+          
+          // If the dropdown is already open, update any elements in it
+          const openDropdown = document.querySelector('[data-radix-popper-content-wrapper]');
+          if (openDropdown) {
+            console.log('Found open dropdown, updating elements directly');
             
-            // MORE AGGRESSIVE APPROACH: Force the connected wallet to appear even if it doesn't exist
-            // This handles cases where the dropdown menu isn't currently open
-            const walletDropdownTrigger = document.querySelector('[title="Wallet"]');
-            if (walletDropdownTrigger) {
-              console.log('Found wallet dropdown trigger, forcing a click to open it');
-              
-              // Force click to open the menu, update it, then close it
-              // This trick ensures the menu will have the connected wallet when manually opened later
-              (walletDropdownTrigger as HTMLElement).click();
-              
-              // Give it a moment to open, update it, then close it
-              setTimeout(() => {
-                const openDropdown = document.querySelector('[data-radix-popper-content-wrapper]');
-                if (openDropdown) {
-                  console.log('Dropdown opened, now updating address');
-                  
-                  // Now update the address that should be visible
-                  const freshAddressElements = document.querySelectorAll('[data-connected-address]');
-                  freshAddressElements.forEach(element => {
-                    (element as HTMLElement).textContent = address;
-                  });
-                  
-                  // Close the dropdown after updating
-                  setTimeout(() => {
-                    (walletDropdownTrigger as HTMLElement).click();
-                    console.log('Dropdown updated and closed');
-                  }, 100);
-                }
-              }, 100);
+            // Update the status label if it exists
+            const statusLabel = openDropdown.querySelector('.font-medium');
+            if (statusLabel) {
+              (statusLabel as HTMLElement).textContent = 'MetaMask Wallet';
             }
+            
+            // Update address elements
+            const dropdownAddressElements = openDropdown.querySelectorAll('[data-connected-address]');
+            dropdownAddressElements.forEach(element => {
+              (element as HTMLElement).textContent = address;
+            });
+            
+            // Ensure status indicator is green
+            const statusIndicator = openDropdown.querySelector('[data-wallet-indicator]');
+            if (statusIndicator) {
+              statusIndicator.classList.remove('bg-yellow-500');
+              statusIndicator.classList.add('bg-green-500');
+            }
+          }
+          
+          // Close the dropdown if we opened it above
+          if (walletDropdownTrigger && openDropdown) {
+            console.log('Dropdown updated, now closing it');
+            (walletDropdownTrigger as HTMLElement).click();
           }
         } catch (domErr) {
           console.warn('Error updating address elements in DOM:', domErr);
         }
+      } else {
+        console.warn('Failed to get valid address after retries');
       }
     } catch (err) {
       console.warn('Error fetching address for dropdown menu:', err);
     }
-  }, 50);
+  })();
   
   // Directly update any indicators in the DOM for immediate visual feedback
   try {
     // Try to use the utility function if it's been defined
-    if (typeof (window as any)['updateWalletIndicator'] === 'function') {
+    if (window.updateWalletIndicator) {
       // Call the central utility function to update all indicators consistently
-      (window as any)['updateWalletIndicator']('connected');
+      window.updateWalletIndicator('connected');
       console.log('Successfully updated connection indicators using utility function');
     } else {
       // Fall back to direct DOM manipulation if utility is not available
