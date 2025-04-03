@@ -1816,7 +1816,7 @@ export default function Settings() {
                   <Card className="bg-muted/30">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center gap-2">
-                        <ShieldAlert className="h-5 w-5 text-amber-500" />
+                        <ShieldAlert className="h-5 w-5 text-amber-500 doge-glow" />
                         <h4 className="font-medium">Wallet Credentials</h4>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1850,7 +1850,7 @@ export default function Settings() {
                   <Card className="bg-muted/30">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center gap-2">
-                        <SettingsIcon className="h-5 w-5 text-amber-500" />
+                        <SettingsIcon className="h-5 w-5 text-amber-500 doge-glow" />
                         <h4 className="font-medium">App Settings</h4>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1888,7 +1888,7 @@ export default function Settings() {
                   <Card className="bg-muted/30 md:col-span-2">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center gap-2">
-                        <Database className="h-5 w-5 text-amber-500" />
+                        <Database className="h-5 w-5 text-amber-500 doge-glow" />
                         <h4 className="font-medium">Complete Backup</h4>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1934,7 +1934,7 @@ export default function Settings() {
               {/* Restore Section */}
               <div className="border rounded-lg p-6 space-y-4">
                 <div className="flex items-center gap-2">
-                  <FileUp className="h-6 w-6 text-amber-500" />
+                  <FileUp className="h-6 w-6 text-amber-500 doge-glow" />
                   <h3 className="text-lg font-medium">Restore From Backup</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -2046,7 +2046,7 @@ export default function Settings() {
                         };
                       }}
                     />
-                    <Upload className="h-12 w-12 mx-auto text-muted-foreground" />
+                    <Upload className="h-12 w-12 mx-auto text-muted-foreground doge-glow" />
                     <div>
                       <p className="text-sm mb-2">Drag and drop your backup file here, or click to browse</p>
                       <Button
@@ -2060,7 +2060,7 @@ export default function Settings() {
                   
                   <div className="bg-amber-100/20 border border-amber-200 p-4 rounded-md">
                     <p className="text-sm text-amber-800 flex items-start gap-2">
-                      <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                      <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5 doge-glow" />
                       <span>
                         <strong>Security Warning:</strong> Only restore backups from trusted sources. 
                         Importing malicious backup files could compromise your wallet security.
@@ -2077,7 +2077,7 @@ export default function Settings() {
               {/* Reset Wallet Section */}
               <div className="border border-destructive/30 rounded-lg p-6 space-y-4 mt-8">
                 <div className="flex items-center gap-2">
-                  <Trash2 className="h-6 w-6 text-destructive" />
+                  <Trash2 className="h-6 w-6 text-destructive doge-glow-red" />
                   <h3 className="text-lg font-medium text-destructive">Reset Wallet State</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -2086,7 +2086,7 @@ export default function Settings() {
                 
                 <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-md">
                   <p className="text-sm text-destructive flex items-start gap-2">
-                    <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                    <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5 doge-glow-red" />
                     <span>
                       <strong>Warning:</strong> This action will remove all wallet data from your browser.
                       Make sure you have backed up any important wallet information before proceeding.
@@ -2144,7 +2144,7 @@ export default function Settings() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Key className="h-5 w-5 text-amber-500" />
+                    <Key className="h-5 w-5 text-amber-500 doge-glow" />
                     <h3 className="text-lg font-medium">API Keys Configuration</h3>
                   </div>
                   <TooltipProvider>
@@ -2279,7 +2279,7 @@ export default function Settings() {
                 <div className="space-y-2 pt-4 border-t">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <RefreshCw className="h-5 w-5 text-amber-500" />
+                      <RefreshCw className="h-5 w-5 text-amber-500 doge-glow" />
                       <h3 className="text-lg font-medium">Exchange Rate Settings</h3>
                     </div>
                     <div className="flex items-center gap-2">
@@ -2308,7 +2308,7 @@ export default function Settings() {
                         onClick={fetchCurrentExchangeRate}
                         disabled={isRateLoading}
                       >
-                        <RefreshCw className={`h-4 w-4 ${isRateLoading ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`h-4 w-4 doge-glow ${isRateLoading ? 'animate-spin' : ''}`} />
                       </Button>
                     </div>
                   </div>
@@ -2398,7 +2398,7 @@ export default function Settings() {
                 <div className="space-y-2 pt-4 border-t">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Database className="h-5 w-5 text-amber-500" />
+                      <Database className="h-5 w-5 text-amber-500 doge-glow" />
                       <h3 className="text-lg font-medium">Network Fee Rate Settings</h3>
                     </div>
                     <Button 
@@ -2439,7 +2439,7 @@ export default function Settings() {
                         }
                       }}
                     >
-                      <RefreshCw size={14} className="mr-1" />
+                      <RefreshCw size={14} className="mr-1 doge-glow" />
                       Refresh Fee Rate
                     </Button>
                   </div>
@@ -2515,7 +2515,7 @@ export default function Settings() {
                 </div>
                 
                 <Button onClick={handleSaveSettings} className="w-full mt-4">
-                  <Save className="h-4 w-4 mr-2" />
+                  <Save className="h-4 w-4 mr-2 doge-glow" />
                   Save Exchange & Fee Settings
                 </Button>
               </div>
