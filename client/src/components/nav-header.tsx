@@ -116,6 +116,10 @@ export default function NavHeader() {
           console.log('No valid cached address found or user has no profile/wallet');
           setConnectedAddress(null);
           localStorage.removeItem('doge_using_cached_address');
+          
+          // Clear any stale flags to ensure fresh experience
+          localStorage.removeItem('doge_metamask_connected');
+          localStorage.removeItem('doge_cached_address');
         }
       }
     };
@@ -172,8 +176,13 @@ export default function NavHeader() {
       // Disconnect from snap
       await disconnectSnap();
       
-      // Clear connected state but keep cached address for future reference
+      // Clear all connected state
       localStorage.setItem('doge_metamask_connected', 'false');
+      localStorage.removeItem('doge_using_cached_address');
+      
+      // For complete reset, only clear cached address on explicit disconnect
+      // This ensures the blank state is shown when user disconnects manually
+      localStorage.removeItem('doge_cached_address');
       
       // Dispatch wallet disconnection event
       window.dispatchEvent(new CustomEvent('wallet_disconnected', {

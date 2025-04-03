@@ -55,8 +55,10 @@ export function markConnectionFailed(errorMessage?: string): void {
   localStorage.removeItem(STORAGE_KEYS.PENDING_CONNECTION);
   localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'failed');
   
-  // Clear the connection indicator flag
+  // Clear all connection-related flags
   localStorage.removeItem('doge_metamask_connected');
+  localStorage.removeItem('doge_using_cached_address');
+  localStorage.removeItem('doge_cached_address');
   
   if (errorMessage) {
     localStorage.setItem(STORAGE_KEYS.CONNECTION_ERROR, errorMessage);

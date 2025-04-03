@@ -247,6 +247,12 @@ export default function ConnectWallet() {
                       
                       // Set global connection state and flags for UI indicators
                       localStorage.setItem('doge_connection_state', 'attempted');
+                      
+                      // Clear any stale cached state - we're trying fresh connection
+                      localStorage.removeItem('doge_using_cached_address');
+                      localStorage.removeItem('doge_cached_address');
+                      
+                      // Mark as connecting
                       localStorage.setItem('doge_metamask_connected', 'true');
                       
                       // Also trigger a connection event for components listening
@@ -362,6 +368,12 @@ export default function ConnectWallet() {
                   onClick={() => {
                     // Set global connection state and flags for UI indicators
                     localStorage.setItem('doge_connection_state', 'attempted');
+                    
+                    // Clear any stale cached state - we're trying fresh connection
+                    localStorage.removeItem('doge_using_cached_address');
+                    localStorage.removeItem('doge_cached_address');
+                    
+                    // Mark as connecting
                     localStorage.setItem('doge_metamask_connected', 'true');
                     
                     // Also trigger a connection event for components listening
