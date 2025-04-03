@@ -492,21 +492,21 @@ export default function Settings() {
 
   return (
     <div className="container py-8 max-w-4xl">
-      <h1 className="text-3xl font-bold mb-6">Settings</h1>
+      <h1 className="text-3xl font-bold mb-6 stable-gold-glow">Settings</h1>
       
       <Tabs defaultValue="profile" className="w-full">
         <div className="relative mb-6 bg-muted rounded-md">
           <div className="absolute inset-y-0 right-0 w-8 pointer-events-none bg-gradient-to-l from-muted to-transparent" />
           <TabsList className="w-full overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-1">
-            <TabsTrigger value="profile" className="flex-shrink-0 min-w-[100px] snap-start">Profile</TabsTrigger>
-            <TabsTrigger value="ai" className="flex-shrink-0 min-w-[100px] snap-start">AI Assistant</TabsTrigger>
-            <TabsTrigger value="exchange" className="flex-shrink-0 min-w-[100px] snap-start">Exchange Rate</TabsTrigger>
-            <TabsTrigger value="node" className="flex-shrink-0 min-w-[100px] snap-start">Node Config</TabsTrigger>
-            <TabsTrigger value="security" className="flex-shrink-0 min-w-[100px] snap-start">Security</TabsTrigger>
-            <TabsTrigger value="customize" className="flex-shrink-0 min-w-[100px] snap-start">Customize App</TabsTrigger>
-            <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start">Backup</TabsTrigger>
+            <TabsTrigger value="profile" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Profile</TabsTrigger>
+            <TabsTrigger value="ai" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">AI Assistant</TabsTrigger>
+            <TabsTrigger value="exchange" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Exchange Rate</TabsTrigger>
+            <TabsTrigger value="node" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Node Config</TabsTrigger>
+            <TabsTrigger value="security" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Security</TabsTrigger>
+            <TabsTrigger value="customize" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Customize App</TabsTrigger>
+            <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Backup</TabsTrigger>
             {localStorage.getItem('doge_demo_mode') === 'true' && (
-              <TabsTrigger value="testing" className="flex-shrink-0 min-w-[100px] snap-start bg-purple-100 dark:bg-purple-900/30">
+              <TabsTrigger value="testing" className="flex-shrink-0 min-w-[100px] snap-start bg-purple-100 dark:bg-purple-900/30 doge-button-glow">
                 Testing
               </TabsTrigger>
             )}
@@ -546,7 +546,7 @@ export default function Settings() {
                     onClick={() => {
                       window.location.href = "/settings/profile";
                     }}
-                    className="mt-4"
+                    className="mt-4 doge-button-glow"
                   >
                     Edit Profile
                   </Button>
@@ -617,7 +617,7 @@ export default function Settings() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="text-xs bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700"
+                      className="text-xs bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 doge-button-glow"
                       onClick={() => {
                         // Run the fix-settings.js code directly
                         const script = document.createElement('script');
@@ -1094,7 +1094,7 @@ export default function Settings() {
                 </>
               )}
               
-              <Button onClick={handleSaveSettings}>Save AI Settings</Button>
+              <Button onClick={handleSaveSettings} className="doge-button-glow">Save AI Settings</Button>
             </CardContent>
           </Card>
           
@@ -2514,7 +2514,7 @@ export default function Settings() {
                   </div>
                 </div>
                 
-                <Button onClick={handleSaveSettings} className="w-full mt-4">
+                <Button onClick={handleSaveSettings} className="w-full mt-4 doge-button-glow">
                   <Save className="h-4 w-4 mr-2 doge-glow" />
                   Save Exchange & Fee Settings
                 </Button>
@@ -2549,7 +2549,7 @@ export default function Settings() {
                     </p>
                     <Button 
                       onClick={() => window.location.href = "/auth-test"}
-                      className="bg-purple-500 hover:bg-purple-600 text-white"
+                      className="bg-purple-500 hover:bg-purple-600 text-white doge-button-glow"
                     >
                       Open Auth Test Panel
                     </Button>

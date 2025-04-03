@@ -323,7 +323,7 @@ export function AuthTestPanel() {
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>Authentication Test Panel</CardTitle>
+        <CardTitle className="stable-gold-glow">Authentication Test Panel</CardTitle>
         <CardDescription>
           Test different authentication methods and protection levels
         </CardDescription>
@@ -331,8 +331,8 @@ export function AuthTestPanel() {
       
       <CardContent>
         <Alert className="mb-4">
-          <Info className="h-4 w-4" />
-          <AlertTitle>Test Information</AlertTitle>
+          <Info className="h-4 w-4 doge-glow" />
+          <AlertTitle className="stable-gold-glow">Test Information</AlertTitle>
           <AlertDescription>
             These tests will reset the application state and configure various authentication methods. 
             Use the password "DOGECOIN" and PIN "4269" for testing.
@@ -343,9 +343,9 @@ export function AuthTestPanel() {
           <Button 
             variant="outline" 
             onClick={setupPasswordProtection}
-            className="flex flex-col items-center justify-center h-28 gap-2"
+            className="flex flex-col items-center justify-center h-28 gap-2 doge-button-glow"
           >
-            <Key className="h-8 w-8" />
+            <Key className="h-8 w-8 doge-glow" />
             <div>Test Password Protection</div>
             <div className="text-xs text-muted-foreground">Password: DOGECOIN</div>
           </Button>
@@ -353,9 +353,9 @@ export function AuthTestPanel() {
           <Button 
             variant="outline" 
             onClick={setupPinProtection}
-            className="flex flex-col items-center justify-center h-28 gap-2"
+            className="flex flex-col items-center justify-center h-28 gap-2 doge-button-glow"
           >
-            <Hash className="h-8 w-8" />
+            <Hash className="h-8 w-8 doge-glow" />
             <div>Test PIN Protection</div>
             <div className="text-xs text-muted-foreground">PIN: 4269</div>
           </Button>
@@ -363,9 +363,9 @@ export function AuthTestPanel() {
           <Button 
             variant="outline" 
             onClick={setupTwoFactorAuth}
-            className="flex flex-col items-center justify-center h-28 gap-2"
+            className="flex flex-col items-center justify-center h-28 gap-2 doge-button-glow"
           >
-            <Fingerprint className="h-8 w-8" />
+            <Fingerprint className="h-8 w-8 doge-glow" />
             <div>Test Two-Factor Auth</div>
             <div className="text-xs text-muted-foreground">Password + PIN</div>
           </Button>
