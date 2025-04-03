@@ -284,8 +284,8 @@ export default function ContactsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <UserPlus className="h-6 w-6" />
-              Add New Contact
+              <UserPlus className="h-6 w-6 doge-glow" />
+              <span className="stable-gold-glow">Add New Contact</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -296,7 +296,7 @@ export default function ContactsPage() {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Contact Name</FormLabel>
+                      <FormLabel className="stable-gold-glow">Contact Name</FormLabel>
                       <FormControl>
                         <Input placeholder="Enter contact name" {...field} />
                       </FormControl>
@@ -309,7 +309,7 @@ export default function ContactsPage() {
                   name="address"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Dogecoin Address</FormLabel>
+                      <FormLabel className="stable-gold-glow">Dogecoin Address</FormLabel>
                       <FormControl>
                         <Input placeholder="Enter Dogecoin address" {...field} />
                       </FormControl>
@@ -319,16 +319,16 @@ export default function ContactsPage() {
                 />
                 <Button
                   type="submit"
-                  className="w-full"
+                  className="w-full doge-button-glow"
                   disabled={mutation.isPending}
                 >
                   {mutation.isPending ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Adding Contact...
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin doge-glow" />
+                      <span className="stable-gold-glow">Adding Contact...</span>
                     </>
                   ) : (
-                    "Add Contact"
+                    <span className="stable-gold-glow">Add Contact</span>
                   )}
                 </Button>
               </form>
@@ -339,10 +339,10 @@ export default function ContactsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <QrCode className="h-6 w-6" />
-              Scan QR Code
+              <QrCode className="h-6 w-6 doge-glow" />
+              <span className="stable-gold-glow">Scan QR Code</span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="stable-gold-glow">
               Scan a profile QR code to quickly add a contact
             </CardDescription>
           </CardHeader>
@@ -358,17 +358,17 @@ export default function ContactsPage() {
                   <div className="absolute inset-0 bg-black/5"></div>
                   <div className="relative z-10 flex flex-col items-center gap-2">
                     <div className="animate-pulse bg-amber-500/20 w-40 h-40 flex items-center justify-center rounded-lg">
-                      <QrCode className="h-20 w-20 text-amber-500 animate-pulse" />
+                      <QrCode className="h-20 w-20 text-amber-500 animate-pulse doge-glow" />
                     </div>
                     <p className="text-sm font-medium">Scanning QR Code...</p>
                     <Button 
                       variant="outline" 
                       size="sm" 
                       onClick={stopScanning}
-                      className="mt-2"
+                      className="mt-2 doge-button-glow"
                     >
-                      <X className="h-4 w-4 mr-1" />
-                      Cancel
+                      <X className="h-4 w-4 mr-1 doge-glow" />
+                      <span className="stable-gold-glow">Cancel</span>
                     </Button>
                   </div>
                   
@@ -387,24 +387,25 @@ export default function ContactsPage() {
                   <Button
                     variant="outline"
                     onClick={resetScanner}
-                    className="mt-2"
+                    className="mt-2 doge-button-glow"
                   >
-                    Scan Another QR Code
+                    <QrCode className="h-4 w-4 mr-2 doge-glow" />
+                    <span className="stable-gold-glow">Scan Another QR Code</span>
                   </Button>
                 </div>
               ) : (
                 <div className="flex flex-col items-center gap-2 px-4 text-center">
-                  <QrCode className="h-16 w-16 text-muted-foreground mb-2" />
-                  <h3 className="font-medium">No QR Code Detected</h3>
-                  <p className="text-sm text-muted-foreground mb-2">
+                  <QrCode className="h-16 w-16 text-muted-foreground mb-2 doge-glow" />
+                  <h3 className="font-medium stable-gold-glow">No QR Code Detected</h3>
+                  <p className="text-sm text-muted-foreground mb-2 stable-gold-glow">
                     Scan a profile QR code to automatically add contact information
                   </p>
                   <Button 
                     onClick={startScanning}
-                    className="bg-gradient-to-r from-amber-500 to-orange-500"
+                    className="bg-gradient-to-r from-amber-500 to-orange-500 doge-button-glow"
                   >
-                    <Camera className="h-4 w-4 mr-2" />
-                    Start Scanning
+                    <Camera className="h-4 w-4 mr-2 doge-glow" />
+                    <span className="stable-gold-glow">Start Scanning</span>
                   </Button>
                 </div>
               )}
@@ -413,8 +414,8 @@ export default function ContactsPage() {
             {/* Help text */}
             <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg text-sm mt-4">
               <h3 className="font-medium flex items-center text-amber-800 dark:text-amber-400">
-                <Scan className="h-4 w-4 mr-2" />
-                How to Use the QR Scanner
+                <Scan className="h-4 w-4 mr-2 doge-glow" />
+                <span className="stable-gold-glow">How to Use the QR Scanner</span>
               </h3>
               <p className="mt-1 text-amber-700 dark:text-amber-300">
                 Position a Đegentralized profile QR code in view of your camera. The scanner will automatically detect and process the contact information.
@@ -426,8 +427,8 @@ export default function ContactsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Users className="h-6 w-6" />
-              Your Contacts
+              <Users className="h-6 w-6 doge-glow" />
+              <span className="stable-gold-glow">Your Contacts</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -482,7 +483,7 @@ export default function ContactsPage() {
                               {copiedAddress === contact.address ? (
                                 <CheckCircle2 className="h-4 w-4 text-green-500" />
                               ) : (
-                                <Copy className="h-4 w-4 text-muted-foreground hover:text-primary" />
+                                <Copy className="h-4 w-4 text-muted-foreground hover:text-primary doge-glow" />
                               )}
                             </Button>
                           </div>
@@ -506,7 +507,7 @@ export default function ContactsPage() {
                             handleDelete(contact.id);
                           }}
                         >
-                          <X className="h-4 w-4" />
+                          <X className="h-4 w-4 doge-glow" />
                         </Button>
                       )}
                     </div>
@@ -545,7 +546,7 @@ export default function ContactsPage() {
                                 handleCopyAddress(contact.address);
                               }}
                             >
-                              <Copy className="h-3 w-3" />
+                              <Copy className="h-3 w-3 doge-glow" />
                             </Button>
                           </div>
                           
@@ -575,7 +576,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <LinkIcon className="h-4 w-4 mr-2 text-blue-600" />
+                                    <LinkIcon className="h-4 w-4 mr-2 text-blue-600 doge-glow" />
                                     <span className="text-sm truncate">Website</span>
                                   </a>
                                 )}
@@ -594,7 +595,7 @@ export default function ContactsPage() {
                                         className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                         onClick={(e) => e.stopPropagation()}
                                       >
-                                        <LinkIcon className="h-4 w-4 mr-2 text-blue-600" />
+                                        <LinkIcon className="h-4 w-4 mr-2 text-blue-600 doge-glow" />
                                         <span className="text-sm truncate">
                                           {website.length > 30 ? website.substring(0, 27) + '...' : website}
                                         </span>
@@ -611,7 +612,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <XIcon className="h-4 w-4 mr-2 text-gray-800" />
+                                    <XIcon className="h-4 w-4 mr-2 text-gray-800 doge-glow" />
                                     <span className="text-sm truncate">
                                       @{((contact.profileInfo as any).socialLinks.x as string).replace('@', '')}
                                     </span>
@@ -624,7 +625,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <XIcon className="h-4 w-4 mr-2 text-gray-800" />
+                                    <XIcon className="h-4 w-4 mr-2 text-gray-800 doge-glow" />
                                     <span className="text-sm truncate">
                                       @{((contact.profileInfo as any).socialLinks.twitter as string).replace('@', '')}
                                     </span>
@@ -655,7 +656,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <Send className="h-4 w-4 mr-2 text-blue-500" />
+                                    <Send className="h-4 w-4 mr-2 text-blue-500 doge-glow" />
                                     <span className="text-sm truncate">
                                       @{((contact.profileInfo as any).socialLinks.telegram as string).replace('@', '')}
                                     </span>
@@ -670,7 +671,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <Github className="h-4 w-4 mr-2" />
+                                    <Github className="h-4 w-4 mr-2 doge-glow" />
                                     <span className="text-sm truncate">
                                       @{((contact.profileInfo as any).socialLinks.github as string).replace('@', '')}
                                     </span>
@@ -685,7 +686,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <Video className="h-4 w-4 mr-2 text-black" />
+                                    <Video className="h-4 w-4 mr-2 text-black doge-glow" />
                                     <span className="text-sm truncate">
                                       @{((contact.profileInfo as any).socialLinks.tiktok as string).replace('@', '')}
                                     </span>
@@ -713,7 +714,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <Mail className="h-4 w-4 mr-2 text-blue-500" />
+                                    <Mail className="h-4 w-4 mr-2 text-blue-500 doge-glow" />
                                     <span className="text-sm truncate">
                                       {((contact.profileInfo as any).socialLinks.email as string)}
                                     </span>
@@ -728,7 +729,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <Linkedin className="h-4 w-4 mr-2 text-blue-600" />
+                                    <Linkedin className="h-4 w-4 mr-2 text-blue-600 doge-glow" />
                                     <span className="text-sm truncate">
                                       {((contact.profileInfo as any).socialLinks.linkedin as string)}
                                     </span>
@@ -743,7 +744,7 @@ export default function ContactsPage() {
                                     className="flex items-center p-2 rounded-md bg-muted/50 hover:bg-muted"
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    <Instagram className="h-4 w-4 mr-2 text-pink-500" />
+                                    <Instagram className="h-4 w-4 mr-2 text-pink-500 doge-glow" />
                                     <span className="text-sm truncate">
                                       @{((contact.profileInfo as any).socialLinks.instagram as string).replace('@', '')}
                                     </span>
@@ -761,7 +762,7 @@ export default function ContactsPage() {
             ) : (
               <div className="text-center py-8">
                 <div className="bg-muted rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4">
-                  <Users className="h-6 w-6 text-muted-foreground" />
+                  <Users className="h-6 w-6 text-muted-foreground doge-glow" />
                 </div>
                 <h3 className="font-medium mb-1">No Contacts Yet</h3>
                 <p className="text-sm text-muted-foreground">
