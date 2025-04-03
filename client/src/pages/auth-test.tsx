@@ -93,7 +93,7 @@ export default function AuthTest() {
               <p>For testing purposes, the following credentials are pre-configured:</p>
               <ul>
                 <li><strong>Username:</strong> DeezNuts</li>
-                <li><strong>Password:</strong> DOGECOIN</li>
+                <li><strong>Password:</strong> DOGECOIN or test</li>
                 <li><strong>PIN:</strong> 4269</li>
               </ul>
               <p>
@@ -101,7 +101,7 @@ export default function AuthTest() {
                 The system will automatically log you out to test the authentication flow.
               </p>
               <p>
-                <strong>Note:</strong> The special password "DOGECOIN" and the PIN value 
+                <strong>Note:</strong> The special passwords "DOGECOIN" or "test" and the PIN value 
                 "4269" will only authenticate successfully in test or demo environments,
                 and will be rejected in production mode for security reasons.
               </p>
