@@ -491,24 +491,51 @@ export default function NavHeader() {
                       <div className="w-2 h-2 bg-green-500 rounded-full ml-2"></div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 flex-1">
-                        <span className="truncate">DeezNuts</span>
+                    <DropdownMenuItem className="flex-col items-start p-3">
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <span className="font-medium">DeezNuts</span>
                         <span className="text-xs text-green-500">(Connected with node)</span>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toast({
-                            title: "Demo Mode",
-                            description: "This is a simulated connected wallet in demo mode.",
-                          });
-                        }}
-                      >
-                        <Edit2 className="h-4 w-4 doge-glow-strong" />
-                      </Button>
+                      <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-1">
+                          <span className="text-xs font-mono text-muted-foreground truncate max-w-[120px]">DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH</span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText("DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH");
+                              toast({
+                                title: "Address Copied",
+                                description: "Wallet address copied to clipboard",
+                              });
+                            }}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3 doge-glow-strong">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          </Button>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toast({
+                              title: "Demo Mode",
+                              description: "Disconnected simulated wallet in demo mode.",
+                            });
+                          }}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3 text-red-500">
+                            <path d="M18 6 6 18" />
+                            <path d="m6 6 12 12" />
+                          </svg>
+                        </Button>
+                      </div>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                   </>
