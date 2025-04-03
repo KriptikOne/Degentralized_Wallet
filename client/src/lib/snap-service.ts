@@ -77,26 +77,6 @@ export class SnapService {
 
   // Connect and import wallet methods
   async connectSnap(): Promise<void> {
-    // Setup a timeout to prevent freezes during connection
-    let connectionTimeout: any = null;
-    
-    // Create a promise that will reject after a timeout
-    const setupTimeoutProtection = (timeoutMs: number) => {
-      return new Promise<void>((_, reject) => {
-        connectionTimeout = setTimeout(() => {
-          reject(new Error('Connection timed out - this prevents app freezing'));
-        }, timeoutMs);
-      });
-    };
-    
-    // Function to clear the timeout if request completes normally
-    const clearTimeoutProtection = () => {
-      if (connectionTimeout) {
-        clearTimeout(connectionTimeout);
-        connectionTimeout = null;
-      }
-    };
-  
     // Check connection status in both local state and localStorage
     const storedConnection = localStorage.getItem('doge_metamask_connected') === 'true';
     
@@ -117,107 +97,51 @@ export class SnapService {
       const addressCache = this.cache.address;
       this.cache = { address: addressCache };
       
-      // First request account access with timeout protection
-      const timeoutPromise1 = setupTimeoutProtection(15000); // 15 second timeout for account request
+      // First request account access - this is essential before requesting snap installation
+      const accounts = await ethereum.request({
+        method: 'eth_requestAccounts'
+      });
       
-      try {
-        // Race the actual request against the timeout
-        const accounts = await Promise.race([
-          ethereum.request({
-            method: 'eth_requestAccounts'
-          }),
-          timeoutPromise1
-        ]);
-        
-        // Clear timeout since request completed
-        clearTimeoutProtection();
-        
-        if (!accounts || !Array.isArray(accounts) || accounts.length === 0) {
-          throw new Error('MetaMask access denied - please approve the connection request');
-        }
-        
-        console.log(`MetaMask connected with account: ${accounts[0]}`);
-      } catch (error) {
-        // Always clear timeout if there was an error
-        clearTimeoutProtection();
-        throw error; // Re-throw to be caught by outer try
+      if (!accounts || !Array.isArray(accounts) || accounts.length === 0) {
+        throw new Error('MetaMask access denied - please approve the connection request');
       }
+      
+      console.log(`MetaMask connected with account: ${accounts[0]}`);
       
       // Then install the Dogecoin snap
       console.log("Installing Dogecoin snap...");
-      
-      // Set up a new timeout for the snap installation
-      const timeoutPromise2 = setupTimeoutProtection(20000); // 20 second timeout for snap installation
-      
-      try {
-        // Race the snap installation against the timeout
-        await Promise.race([
-          ethereum.request({
-            method: 'wallet_requestSnaps',
-            params: {
-              [SNAP_ID]: {}
-            }
-          }),
-          timeoutPromise2
-        ]);
-        
-        // Clear timeout since request completed
-        clearTimeoutProtection();
-      } catch (error) {
-        // Always clear timeout if there was an error
-        clearTimeoutProtection();
-        throw error; // Re-throw to be caught by outer try
-      }
+      await ethereum.request({
+        method: 'wallet_requestSnaps',
+        params: {
+          [SNAP_ID]: {}
+        }
+      });
       
       // Set connected state in both memory and localStorage
       this.connected = true;
       localStorage.setItem('doge_metamask_connected', 'true');
-      localStorage.setItem('doge_connection_state', 'connected');
-      localStorage.removeItem('doge_using_cached_address');
       
       // Add event listener for disconnect events
       window.addEventListener('metamaskDisconnected', () => {
         console.log("MetaMask disconnected event received");
         this.connected = false;
         localStorage.setItem('doge_metamask_connected', 'false');
-        localStorage.setItem('doge_connection_state', 'disconnected');
-        
-        // Keep address but mark it as cached
-        if (this.cache.address) {
-          localStorage.setItem('doge_cached_address', this.cache.address.value);
-          localStorage.setItem('doge_using_cached_address', 'true');
-        }
-        
-        // Clear all other cache
-        this.cache = { address: this.cache.address };
+        this.cache = { address: this.cache.address }; // Keep address but clear other cache
       });
       
       // Set up periodic ping to keep connection alive
       this.setupConnectionKeepAlive();
       
-      // Emit multiple connection events for component compatibility
+      // Emit a connection event for other components to listen to
       window.dispatchEvent(new CustomEvent('metamaskConnected'));
-      window.dispatchEvent(new CustomEvent('metamask_mobile_connected'));
-      window.dispatchEvent(new CustomEvent('metamaskMobileConnected'));
-      window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-        detail: { 
-          connected: true,
-          source: 'connect-success'
-        }
-      }));
       
-      console.log("Successfully connected to MetaMask");
       console.log("Dogecoin snap connected successfully!");
       
-      // Pre-fetch address to prime the cache but don't wait for it
-      this.getAddress(0).catch(err => console.warn("Initial address fetch failed:", err));
+      // Pre-fetch address to prime the cache
+      await this.getAddress(0).catch(err => console.warn("Initial address fetch failed:", err));
     } catch (error) {
       console.error('Failed to connect snap:', error);
       this.connected = false;
-      
-      // Clear any stale flags
-      localStorage.setItem('doge_metamask_connected', 'false');
-      localStorage.setItem('doge_connection_state', 'disconnected');
       
       // Provide user-friendly error messages based on common error types
       if (error instanceof Error) {
@@ -227,17 +151,12 @@ export class SnapService {
           throw new Error('Dogecoin snap not found - please ensure you have the latest version of MetaMask');
         } else if (error.message.includes("Already processing")) {
           throw new Error('MetaMask is busy - please check your MetaMask extension and complete any pending requests');
-        } else if (error.message.includes("timed out")) {
-          throw new Error('Connection timed out - please try again, your MetaMask extension may be unresponsive');
         } else {
-          throw new Error(`Failed to connect Dogecoin snap: ${error.message}`);
+          throw new Error(`Failed to connect DoggyFi snap: ${error.message}`);
         }
       } else {
-        throw new Error('Failed to connect Dogecoin snap. Please make sure MetaMask is installed and try again.');
+        throw new Error('Failed to connect DoggyFi snap. Please make sure MetaMask is installed and try again.');
       }
-    } finally {
-      // Always ensure timeout is cleared
-      clearTimeoutProtection();
     }
   }
   
@@ -432,47 +351,16 @@ export class SnapService {
   }
   
   async getAddress(addressIndex: number = 0): Promise<string> {
-    // Setup a timeout to prevent freezes during fetching
-    let addressFetchTimeout: any = null;
-    
-    // Create a promise that will reject after a timeout
-    const setupTimeoutProtection = () => {
-      return new Promise<void>((_, reject) => {
-        addressFetchTimeout = setTimeout(() => {
-          reject(new Error('Address fetch timed out - this prevents app freezing'));
-        }, 12000); // 12 second timeout
-      });
-    };
-    
-    // Function to clear the timeout if request completes normally
-    const clearTimeoutProtection = () => {
-      if (addressFetchTimeout) {
-        clearTimeout(addressFetchTimeout);
-        addressFetchTimeout = null;
-      }
-    };
-    
-    // FIRST: Always check for localStorage cached address, regardless of internal cache
+    // Always check for localStorage cached address first, regardless of internal cache
     const localStorageAddress = localStorage.getItem('doge_cached_address');
-    const usingCached = localStorage.getItem('doge_using_cached_address') === 'true';
-    
-    if (localStorageAddress && usingCached) {
+    if (localStorageAddress) {
       // Update our internal cache with this address if needed
-      this.cache.address = {
-        value: localStorageAddress,
-        timestamp: Date.now()
-      };
-      
-      console.log(`Using cached address for disconnected state: ${localStorageAddress.substring(0, 8)}...`);
-      // Ensure disconnected state is properly reflected
-      localStorage.setItem('doge_metamask_connected', 'false');
-      return localStorageAddress;
-    } else if (localStorageAddress) {
-      // Update our internal cache with this address if needed
-      this.cache.address = {
-        value: localStorageAddress,
-        timestamp: Date.now()
-      };
+      if (!this.cache.address || this.cache.address.value !== localStorageAddress) {
+        this.cache.address = {
+          value: localStorageAddress,
+          timestamp: Date.now()
+        };
+      }
       
       console.log(`Using cached address: ${localStorageAddress.substring(0, 8)}...`);
       return localStorageAddress;
@@ -482,7 +370,7 @@ export class SnapService {
     if (this.cache.address) {
       const now = Date.now();
       if (now - this.cache.address.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached address from memory: ${this.cache.address.value.substring(0, 8)}...`);
+        console.log(`Using cached address: ${this.cache.address.value.substring(0, 8)}...`);
         return this.cache.address.value;
       }
     }
@@ -492,7 +380,7 @@ export class SnapService {
     if (!isExplicitlyConnected && !this.connected) {
       // If we have a cached address, return it rather than trying to reconnect automatically
       if (this.cache.address) {
-        console.log(`Not connected, using cached address from memory: ${this.cache.address.value.substring(0, 8)}...`);
+        console.log(`Not connected, using cached address: ${this.cache.address.value.substring(0, 8)}...`);
         return this.cache.address.value;
       }
       
@@ -524,28 +412,17 @@ export class SnapService {
     try {
       while (retries > 0) {
         try {
-          // Set up timeout protection for this attempt
-          const timeoutPromise = setupTimeoutProtection();
-          
           console.log(`Requesting address (attempts remaining: ${retries})`);
-          
-          // Race the actual request against the timeout
-          const address = await Promise.race([
-            ethereum.request({
-              method: 'wallet_invokeSnap',
-              params: {
-                snapId: SNAP_ID,
-                request: {
-                  method: 'doge_getAddress',
-                  params: { addressIndex }
-                }
+          const address = await ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: 'doge_getAddress',
+                params: { addressIndex }
               }
-            }),
-            timeoutPromise
-          ]);
-          
-          // Clear timeout since request completed
-          clearTimeoutProtection();
+            }
+          });
           
           // Validate the address format
           if (typeof address === 'string' && address.startsWith('D')) {
@@ -558,43 +435,28 @@ export class SnapService {
             };
             
             // Store in localStorage for persistence across sessions
-            localStorage.setItem('doge_active_address', address);
             localStorage.setItem('doge_cached_address', address);
             localStorage.setItem('doge_metamask_connected', 'true');
-            localStorage.removeItem('doge_using_cached_address');
             
             // Set connection state to true when we successfully retrieve address
             this.connected = true;
             
             // Mark request as complete
             this.markRequestComplete(requestKey);
-            
-            // Dispatch event for components to update
-            window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-              detail: { 
-                connected: true, 
-                address,
-                source: 'address-fetch-success'
-              }
-            }));
-            
             return address;
           }
           
           console.warn(`Invalid address format received: ${address}`);
           throw new Error('Invalid address format received from wallet');
         } catch (error) {
-          // Always clear timeout if there was an error
-          clearTimeoutProtection();
-          
           console.error(`Failed to get address (attempt ${4-retries})`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
           
-          // If this is the last attempt, don't delay before trying fallback
+          // If this is the last attempt, don't delay before throwing
           if (retries > 0) {
             // Add a small delay between retries
-            await new Promise(resolve => setTimeout(resolve, 800)); 
+            await new Promise(resolve => setTimeout(resolve, 1000)); 
           }
         }
       }
@@ -602,19 +464,7 @@ export class SnapService {
       // If we have a cached address and all retries failed, return cached value with warning
       if (this.cache.address) {
         console.warn('Using stale cached address after failed refresh');
-        
-        // Mark as using cached since live connection failed
-        localStorage.setItem('doge_using_cached_address', 'true');
-        
         return this.cache.address.value;
-      }
-      
-      // Check localStorage one last time before giving up
-      const fallbackAddress = localStorage.getItem('doge_cached_address');
-      if (fallbackAddress) {
-        console.warn('Using localStorage fallback address after all retries failed');
-        localStorage.setItem('doge_using_cached_address', 'true');
-        return fallbackAddress;
       }
       
       // If we got here, all retries failed and we have no cache
@@ -622,31 +472,10 @@ export class SnapService {
     } finally {
       // Always mark request as complete, even on error
       this.markRequestComplete(requestKey);
-      clearTimeoutProtection();
     }
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
-    // Setup a timeout to prevent freezes during fetching
-    let balanceFetchTimeout: any = null;
-    
-    // Create a promise that will reject after a timeout
-    const setupTimeoutProtection = () => {
-      return new Promise<void>((_, reject) => {
-        balanceFetchTimeout = setTimeout(() => {
-          reject(new Error('Balance fetch timed out - this prevents app freezing'));
-        }, 10000); // 10 second timeout
-      });
-    };
-    
-    // Function to clear the timeout if request completes normally
-    const clearTimeoutProtection = () => {
-      if (balanceFetchTimeout) {
-        clearTimeout(balanceFetchTimeout);
-        balanceFetchTimeout = null;
-      }
-    };
-    
     // Check cache first
     if (this.cache.balance) {
       const now = Date.now();
@@ -686,26 +515,16 @@ export class SnapService {
             await this.getAddress(addressIndex);
           }
           
-          // Set up timeout protection for this attempt
-          const timeoutPromise = setupTimeoutProtection();
-          
-          // Race the actual request against the timeout
-          const balance = await Promise.race([
-            ethereum.request({
-              method: 'wallet_invokeSnap',
-              params: {
-                snapId: SNAP_ID,
-                request: {
-                  method: 'doge_getBalance',
-                  params: { addressIndex }
-                }
+          const balance = await ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: 'doge_getBalance',
+                params: { addressIndex }
               }
-            }),
-            timeoutPromise
-          ]);
-          
-          // Clear timeout since request completed
-          clearTimeoutProtection();
+            }
+          });
           
           // Validate the balance format
           // Handle both string and numeric balance formats
@@ -732,9 +551,6 @@ export class SnapService {
           console.warn(`Invalid balance format received: ${balance}`);
           throw new Error('Invalid balance format received from wallet');
         } catch (error) {
-          // Always clear timeout if there was an error
-          clearTimeoutProtection();
-          
           console.error(`Failed to get balance (attempt ${4-retries})`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
@@ -742,7 +558,7 @@ export class SnapService {
           // If this is the last attempt, don't delay before throwing
           if (retries > 0) {
             // Add a small delay between retries with exponential backoff
-            await new Promise(resolve => setTimeout(resolve, 800 * Math.pow(2, 3-retries))); 
+            await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, 3-retries))); 
           }
         }
       }
@@ -756,33 +572,12 @@ export class SnapService {
       // If we got here, all retries failed and we have no cache
       throw lastError || new Error('Failed to get Dogecoin balance after multiple attempts');
     } finally {
-      // Always mark request as complete and clear timeout, even on error
+      // Always mark request as complete, even on error
       this.markRequestComplete(requestKey);
-      clearTimeoutProtection();
     }
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
-    // Setup a timeout to prevent freezes during fetching
-    let txFetchTimeout: any = null;
-    
-    // Create a promise that will reject after a timeout
-    const setupTimeoutProtection = () => {
-      return new Promise<void>((_, reject) => {
-        txFetchTimeout = setTimeout(() => {
-          reject(new Error('Transactions fetch timed out - this prevents app freezing'));
-        }, 15000); // 15 second timeout for transaction history which can be larger
-      });
-    };
-    
-    // Function to clear the timeout if request completes normally
-    const clearTimeoutProtection = () => {
-      if (txFetchTimeout) {
-        clearTimeout(txFetchTimeout);
-        txFetchTimeout = null;
-      }
-    };
-  
     // Check cache first
     if (this.cache.transactions) {
       const now = Date.now();
@@ -822,26 +617,16 @@ export class SnapService {
             await this.getAddress(addressIndex);
           }
           
-          // Set up timeout protection for this attempt
-          const timeoutPromise = setupTimeoutProtection();
-          
-          // Race the actual request against the timeout
-          const transactions = await Promise.race([
-            ethereum.request({
-              method: 'wallet_invokeSnap',
-              params: {
-                snapId: SNAP_ID,
-                request: {
-                  method: 'doge_getTransactions',
-                  params: { addressIndex }
-                }
+          const transactions = await ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: 'doge_getTransactions',
+                params: { addressIndex }
               }
-            }),
-            timeoutPromise
-          ]);
-          
-          // Clear timeout since request completed
-          clearTimeoutProtection();
+            }
+          });
           
           // Validate the transactions format
           if (Array.isArray(transactions)) {
@@ -861,17 +646,14 @@ export class SnapService {
           console.warn(`Invalid transactions format received:`, transactions);
           throw new Error('Invalid transactions format received from wallet');
         } catch (error) {
-          // Always clear timeout if there was an error
-          clearTimeoutProtection();
-          
           console.error(`Failed to get transactions (attempt ${4-retries})`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
           
-          // If this is the last attempt, don't delay before trying fallback
+          // If this is the last attempt, don't delay before throwing
           if (retries > 0) {
             // Add a small delay between retries with exponential backoff
-            await new Promise(resolve => setTimeout(resolve, 800 * Math.pow(2, 3-retries))); 
+            await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, 3-retries))); 
           }
         }
       }
@@ -885,9 +667,8 @@ export class SnapService {
       // If we got here, all retries failed and we have no cache
       throw lastError || new Error('Failed to get Dogecoin transactions after multiple attempts');
     } finally {
-      // Always mark request as complete and clear timeout, even on error
+      // Always mark request as complete, even on error
       this.markRequestComplete(requestKey);
-      clearTimeoutProtection();
     }
   }
 
