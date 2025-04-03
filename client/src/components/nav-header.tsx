@@ -453,7 +453,8 @@ export default function NavHeader() {
                   </>
                 )}
 
-                {wallets.length > 0 && (
+                {/* Regular wallet list for normal mode */}
+                {wallets.length > 0 && localStorage.getItem('doge_demo_mode') !== 'true' && (
                   <>
                     <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
                     <DropdownMenuSeparator />
@@ -480,6 +481,157 @@ export default function NavHeader() {
                         </Button>
                       </DropdownMenuItem>
                     ))}
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                
+                {/* Demo mode saved wallets */}
+                {localStorage.getItem('doge_demo_mode') === 'true' && (
+                  <>
+                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    
+                    {/* Wallet 1 - Name Your Wallet */}
+                    <DropdownMenuItem className="flex-col items-start p-3 bg-accent">
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <div className="flex items-center">
+                          <span className="font-medium">Name Your Wallet</span>
+                          <ChevronRight className="h-4 w-4 ml-2 doge-glow-strong" />
+                        </div>
+                        <Badge variant="outline">
+                          420.69 Ð
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-xs font-mono text-muted-foreground truncate max-w-[140px]">DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L</span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText("DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L");
+                              toast({
+                                title: "Address Copied",
+                                description: "Wallet address copied to clipboard",
+                              });
+                            }}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCurrentWalletName("Name Your Wallet");
+                              setRenameOpen(true);
+                            }}
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </DropdownMenuItem>
+                    
+                    {/* Wallet 2 - My Wallet #2 */}
+                    <DropdownMenuItem className="flex-col items-start p-3">
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <div className="flex items-center">
+                          <span className="font-medium">My Wallet #2</span>
+                        </div>
+                        <Badge variant="outline">
+                          9283.42 Ð
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-xs font-mono text-muted-foreground truncate max-w-[140px]">D8Vdo55HkYRD7H1Sy7CVAaV9S9e1XZAdzx</span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText("D8Vdo55HkYRD7H1Sy7CVAaV9S9e1XZAdzx");
+                              toast({
+                                title: "Address Copied",
+                                description: "Wallet address copied to clipboard",
+                              });
+                            }}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCurrentWalletName("My Wallet #2");
+                              setRenameOpen(true);
+                            }}
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </DropdownMenuItem>
+                    
+                    {/* Wallet 3 - DeezNuts */}
+                    <DropdownMenuItem className="flex-col items-start p-3">
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <div className="flex items-center">
+                          <span className="font-medium">DeezNuts</span>
+                        </div>
+                        <Badge variant="outline">
+                          42069.42 Ð
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-xs font-mono text-muted-foreground truncate max-w-[140px]">DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH</span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText("DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH");
+                              toast({
+                                title: "Address Copied",
+                                description: "Wallet address copied to clipboard",
+                              });
+                            }}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCurrentWalletName("DeezNuts");
+                              setRenameOpen(true);
+                            }}
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                   </>
                 )}
