@@ -313,11 +313,11 @@ export default function Inscriptions() {
             {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1 doge-glow" />}
           </div>
           
-          {/* Refresh Button - moved next to exchange rate */}
+          {/* Refresh Button - moved below exchange rate */}
           <Button 
             variant="ghost" 
             size="sm" 
-            className="absolute top-0 right-24 sm:right-28 text-primary h-8 w-8" 
+            className="absolute top-12 right-0 sm:right-4 text-primary h-8 w-8" 
             onClick={() => refreshFeeRate()}
             disabled={isRefreshingFee}
           >
