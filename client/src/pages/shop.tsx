@@ -413,15 +413,15 @@ export default function Shop() {
   return (
     <div className="container py-8 max-w-4xl">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Store className="h-8 w-8 text-amber-500" />
+        <h1 className="text-3xl font-bold flex items-center gap-2 stable-gold-glow">
+          <Store className="h-8 w-8 text-amber-500 doge-glow" />
           Dogecoin Store Management
         </h1>
         <Button 
           variant="outline" 
           size="sm" 
           onClick={() => navigate("/")}
-          className="flex items-center"
+          className="flex items-center border-[#E6C388] dark:border-primary doge-button-glow"
         >
           <ArrowRight className="h-4 w-4 mr-1 rotate-180" />
           Back
@@ -431,15 +431,15 @@ export default function Shop() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-6">
           <TabsTrigger value="shop">
-            <ShoppingBag className="h-4 w-4 mr-2" />
+            <ShoppingBag className="h-4 w-4 mr-2 doge-glow" />
             Store
           </TabsTrigger>
           <TabsTrigger value="invoices">
-            <FileText className="h-4 w-4 mr-2" />
+            <FileText className="h-4 w-4 mr-2 doge-glow" />
             Invoices
           </TabsTrigger>
           <TabsTrigger value="settings">
-            <Settings className="h-4 w-4 mr-2" />
+            <Settings className="h-4 w-4 mr-2 doge-glow" />
             Settings
           </TabsTrigger>
         </TabsList>
@@ -465,7 +465,7 @@ export default function Shop() {
                       onClick={() => setStoreSettings({...storeSettings, currency: "USD"})}
                       className={storeSettings.currency === "USD" ? "bg-gradient-to-r from-amber-500 to-orange-500" : ""}
                     >
-                      <DollarSign className="h-4 w-4 mr-1" />
+                      <DollarSign className="h-4 w-4 mr-1 doge-glow" />
                       USD
                     </Button>
                     <Button 
@@ -474,7 +474,7 @@ export default function Shop() {
                       onClick={() => setStoreSettings({...storeSettings, currency: "DOGE"})}
                       className={storeSettings.currency === "DOGE" ? "bg-gradient-to-r from-amber-500 to-orange-500" : ""}
                     >
-                      <Coins className="h-4 w-4 mr-1" />
+                      <Coins className="h-4 w-4 mr-1 doge-glow" />
                       DOGE
                     </Button>
                   </div>
@@ -492,9 +492,9 @@ export default function Shop() {
                   </p>
                   <Button 
                     onClick={() => setShowAddItem(true)}
-                    className="bg-gradient-to-r from-amber-500 to-orange-500"
+                    className="bg-gradient-to-r from-amber-500 to-orange-500 doge-button-glow"
                   >
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus className="h-4 w-4 mr-2 doge-glow" />
                     Add First Item
                   </Button>
                 </div>
@@ -506,8 +506,9 @@ export default function Shop() {
                       onClick={() => setShowAddItem(true)} 
                       variant="outline"
                       size="sm"
+                      className="doge-button-glow"
                     >
-                      <Plus className="h-4 w-4 mr-2" />
+                      <Plus className="h-4 w-4 mr-2 doge-glow" />
                       Add Item
                     </Button>
                   </div>
@@ -582,7 +583,7 @@ export default function Shop() {
                               onClick={() => handleRemoveItem(item.id)}
                               className="text-red-500 hover:text-red-700 hover:bg-red-50"
                             >
-                              <Trash className="h-4 w-4 mr-1" />
+                              <Trash className="h-4 w-4 mr-1 doge-glow" />
                               Remove
                             </Button>
                             
@@ -596,7 +597,7 @@ export default function Shop() {
                                     setCreateInvoice(true);
                                   }}
                                 >
-                                  <Send className="h-4 w-4 mr-1" />
+                                  <Send className="h-4 w-4 mr-1 doge-glow" />
                                   Create Invoice
                                 </Button>
                               </DialogTrigger>
@@ -724,7 +725,7 @@ export default function Shop() {
                             });
                           }}
                         >
-                          <QrCode className="h-4 w-4" />
+                          <QrCode className="h-4 w-4 doge-glow" />
                         </Button>
                       </div>
                     </div>
@@ -853,7 +854,7 @@ export default function Shop() {
                       disabled={selectedItems.length === 0 || !customerAddress}
                       className="bg-gradient-to-r from-amber-500 to-orange-500"
                     >
-                      <Send className="h-4 w-4 mr-2" />
+                      <Send className="h-4 w-4 mr-2 doge-glow" />
                       Send Invoice
                     </Button>
                   </div>
@@ -895,7 +896,7 @@ export default function Shop() {
                     }}
                     className="bg-gradient-to-r from-amber-500 to-orange-500"
                   >
-                    <FileText className="h-4 w-4 mr-2" />
+                    <FileText className="h-4 w-4 mr-2 doge-glow" />
                     Create First Invoice
                   </Button>
                 </div>
@@ -921,8 +922,9 @@ export default function Shop() {
                       }}
                       variant="outline"
                       size="sm"
+                      className="doge-button-glow"
                     >
-                      <Plus className="h-4 w-4 mr-2" />
+                      <Plus className="h-4 w-4 mr-2 doge-glow" />
                       New Invoice
                     </Button>
                   </div>

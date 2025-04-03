@@ -185,13 +185,13 @@ export default function Receive() {
     <div className="container max-w-md py-4 px-0">
       <div className="flex items-center mb-6">
         <div className="flex-1 flex items-center pl-4">
-          <QrCode className="h-10 w-10 text-primary" />
-          <h1 className="text-3xl font-bold ml-4">Receive DOGE</h1>
+          <QrCode className="h-10 w-10 text-primary stable-gold-glow" />
+          <h1 className="text-3xl font-bold ml-4 stable-gold-glow">Receive DOGE</h1>
         </div>
         <Button 
           variant="outline" 
           size="sm"
-          className="rounded-full px-4 py-6 mr-4"
+          className="rounded-full px-4 py-6 mr-4 border-[#E6C388] dark:border-primary doge-button-glow"
           onClick={() => navigate("/")}
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -206,11 +206,11 @@ export default function Receive() {
       >
         <TabsList className="mb-6 w-full">
           <TabsTrigger value="qr" className="flex-1">
-            <QrCode className="h-4 w-4 mr-2" />
+            <QrCode className="h-4 w-4 mr-2 doge-glow" />
             QR Code
           </TabsTrigger>
           <TabsTrigger value="requests" className="flex-1">
-            <CreditCard className="h-4 w-4 mr-2" />
+            <CreditCard className="h-4 w-4 mr-2 doge-glow" />
             Payment Requests
           </TabsTrigger>
         </TabsList>
@@ -267,7 +267,7 @@ export default function Receive() {
                 {/* Logo Overlay */}
                 <div className="flex justify-center items-center">
                   <div className="flex items-center rounded-md bg-white text-black px-2 py-1 text-xs">
-                    <SiDogecoin className="h-4 w-4 mr-1 text-primary" />
+                    <SiDogecoin className="h-4 w-4 mr-1 text-primary stable-gold-glow" />
                     <span className="font-bold">MyDoge</span>
                   </div>
                 </div>
@@ -278,12 +278,14 @@ export default function Receive() {
                 <Button 
                   variant="outline"
                   onClick={() => setShowAmountDialog(true)}
+                  className="border-[#E6C388] dark:border-primary doge-button-glow"
                 >
                   Set Amount
                 </Button>
                 <Button 
                   variant="outline"
                   onClick={handleSaveQR}
+                  className="border-[#E6C388] dark:border-primary doge-button-glow"
                 >
                   Save QR
                 </Button>
@@ -298,8 +300,9 @@ export default function Receive() {
                 <Button 
                   size="sm"
                   onClick={handleCopyAddress}
+                  className="doge-button-glow"
                 >
-                  <Copy className="h-4 w-4 mr-1" />
+                  <Copy className="h-4 w-4 mr-1 doge-glow" />
                   Copy
                 </Button>
               </div>
@@ -309,7 +312,7 @@ export default function Receive() {
           <div className="mt-4 flex flex-col gap-2">
             <Button 
               variant="outline" 
-              className="w-full flex items-center justify-center gap-2"
+              className="w-full flex items-center justify-center gap-2 border-[#E6C388] dark:border-primary doge-button-glow"
               onClick={() => {
                 navigator.share({
                   title: 'My Dogecoin Address',
@@ -323,7 +326,7 @@ export default function Receive() {
                 });
               }}
             >
-              <Share2 className="h-4 w-4" />
+              <Share2 className="h-4 w-4 doge-glow" />
               Share Address
             </Button>
           </div>
@@ -348,7 +351,7 @@ export default function Receive() {
                   </p>
                   <Button 
                     onClick={() => setShowAmountDialog(true)}
-                    className="mt-4"
+                    className="mt-4 doge-button-glow"
                   >
                     <CreditCard className="h-5 w-5 mr-2" />
                     Create Payment Request
@@ -383,7 +386,8 @@ export default function Receive() {
                           </div>
                           {request.status === 'pending' && (
                             <Button 
-                              size="sm" 
+                              size="sm"
+                              className="doge-button-glow"
                               onClick={() => {
                                 // Set the current request amount in the QR code and switch to QR tab
                                 setRequestAmount(request.amount.toString());
@@ -465,7 +469,7 @@ export default function Receive() {
                       }
                     }}
                   >
-                    <RefreshCw className={`h-3 w-3 ${isRateLoading ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`h-3 w-3 ${isRateLoading ? 'animate-spin' : ''} doge-glow`} />
                   </div>
                 </div>
               )}
@@ -484,11 +488,13 @@ export default function Receive() {
             <Button 
               variant="outline" 
               onClick={() => setShowAmountDialog(false)}
+              className="border-[#E6C388] dark:border-primary doge-button-glow"
             >
               Cancel
             </Button>
             <Button 
               onClick={handleCreateRequest}
+              className="doge-button-glow"
             >
               Create Request
             </Button>

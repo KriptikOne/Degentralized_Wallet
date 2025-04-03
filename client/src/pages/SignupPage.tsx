@@ -140,7 +140,7 @@ export default function SignupPage() {
       
       toast({
         title: "Profile Created Successfully",
-        description: "Welcome to DogeWallet! Your new profile has been set up.",
+        description: "Welcome to Đegentralized! Your new profile has been set up.",
       });
       
       // Navigate to home
@@ -170,7 +170,7 @@ export default function SignupPage() {
         <CardHeader>
           <CardTitle className="text-2xl text-center">Create Your Profile</CardTitle>
           <CardDescription className="text-center">
-            Set up your DogeWallet profile to get started
+            Set up your Đegentralized profile to get started
           </CardDescription>
         </CardHeader>
         <CardContent>

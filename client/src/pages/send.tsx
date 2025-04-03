@@ -243,9 +243,9 @@ export default function Send() {
           onClick={() => navigate("/")}
           className="mr-auto p-0 h-auto"
         >
-          <ArrowLeft className="h-6 w-6" />
+          <ArrowLeft className="h-6 w-6 doge-glow" />
         </Button>
-        <h1 className="text-xl font-bold text-center flex-1 pr-6">Send Doge</h1>
+        <h1 className="text-xl font-bold text-center flex-1 pr-6 stable-gold-glow">Send Doge</h1>
       </div>
       
       <Card className="shadow-lg mb-6">
@@ -259,7 +259,7 @@ export default function Send() {
                 <span className="font-medium">Sending to:</span>
                 {savedContact && (
                   <Badge variant="secondary">
-                    <Save className="h-3 w-3 mr-1" />
+                    <Save className="h-3 w-3 mr-1 doge-glow" />
                     Saved
                   </Badge>
                 )}
@@ -294,8 +294,8 @@ export default function Send() {
                     ))}
                   </SelectContent>
                 </Select>
-                <Button variant="outline" size="icon">
-                  <Copy className="h-4 w-4" />
+                <Button variant="outline" size="icon" className="border-[#E6C388] dark:border-primary doge-button-glow">
+                  <Copy className="h-4 w-4 doge-glow" />
                 </Button>
               </div>
             </div>
@@ -354,14 +354,14 @@ export default function Send() {
                       }
                     }}
                   >
-                    <RefreshCw className={`h-3 w-3 ${isRateLoading ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`h-3 w-3 ${isRateLoading ? 'animate-spin' : ''} doge-glow`} />
                   </Button>
                 </div>
                 <Button 
                   variant="outline" 
                   size="sm" 
                   onClick={handleUseMax}
-                  className="text-xs h-7 px-2"
+                  className="text-xs h-7 px-2 border-[#E6C388] dark:border-primary doge-button-glow"
                 >
                   Max
                 </Button>
@@ -385,7 +385,7 @@ export default function Send() {
       </Card>
       
       <Button 
-        className="w-full h-14 bg-primary hover:bg-primary/90 text-black font-bold rounded-full"
+        className="w-full h-14 bg-primary hover:bg-primary/90 text-black font-bold rounded-full doge-button-glow"
         disabled={isSending || !recipient || !amount || parseFloat(amount) <= 0}
         onClick={handleSend}
       >

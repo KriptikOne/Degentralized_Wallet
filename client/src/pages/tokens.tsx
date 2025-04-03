@@ -267,14 +267,14 @@ export default function Tokens() {
         {/* Balance Display with Refresh Button */}
         <div className="text-center mb-6 bg-[#F5DEB3] dark:bg-black p-4 rounded-lg">
           <div className="relative">
-            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary" />
+            <SiDogecoin className="h-16 w-16 sm:h-24 sm:w-24 mx-auto text-primary stable-gold-glow" />
             
             {/* Current Dogecoin Price */}
             <div 
               className="absolute -top-10 -right-2 sm:-top-10 sm:right-2 bg-[#FEF5D4] dark:bg-[#2B2312] border border-amber-300/50 dark:border-amber-700/50 text-amber-900 dark:text-amber-200 px-2.5 py-1.5 rounded-full text-sm font-medium shadow-sm flex items-center gap-1.5 cursor-pointer"
               onClick={() => updateExchangeRate()}
             >
-              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              <SiDogecoin className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 stable-gold-glow" />
               <span>${dogePrice.toFixed(4)}</span>
               {isExchangeRateLoading && <RefreshCw className="h-3.5 w-3.5 animate-spin ml-1" />}
             </div>
@@ -302,7 +302,7 @@ export default function Tokens() {
         {/* Send DRC-20 Button */}
         <Button
           variant="outline"
-          className="w-full mb-4 border-[#E6C388] dark:border-primary"
+          className="w-full mb-4 border-[#E6C388] dark:border-primary doge-button-glow"
           onClick={() => setSendOpen(true)}
         >
           <Send className="mr-2 h-4 w-4" />
@@ -313,7 +313,7 @@ export default function Tokens() {
         <div className="grid grid-cols-2 gap-4 mb-4">
           <Button
             variant="outline"
-            className="border-[#E6C388] dark:border-primary"
+            className="border-[#E6C388] dark:border-primary doge-button-glow"
             onClick={openDeployModal}
           >
             <Plus className="mr-2 h-4 w-4" />
@@ -321,7 +321,7 @@ export default function Tokens() {
           </Button>
           <Button
             variant="outline"
-            className="border-[#E6C388] dark:border-primary"
+            className="border-[#E6C388] dark:border-primary doge-button-glow"
             onClick={openMintModal}
           >
             <Upload className="mr-2 h-4 w-4" />
@@ -332,14 +332,14 @@ export default function Tokens() {
         {/* Swap Button */}
         <Button
           variant="outline"
-          className="w-full mb-4 rounded-full border-[#E6C388] dark:border-primary"
+          className="w-full mb-4 rounded-full border-[#E6C388] dark:border-primary doge-button-glow"
         >
           Swap DRC-20
         </Button>
 
         {/* DRC-20/Dunes Navigation */}
         <div className="flex gap-2 mb-4">
-          <span className="text-primary font-medium">DRC-20</span>
+          <span className="text-primary font-medium stable-gold-glow">DRC-20</span>
           <button
             className="text-black dark:text-primary/50 hover:text-primary transition-colors"
             onClick={() => navigate("/dunes")}
@@ -351,16 +351,16 @@ export default function Tokens() {
         {/* Token List with Refresh Button */}
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
-            <h2 className="font-semibold dark:text-amber-400">Your DRC-20 Tokens</h2>
+            <h2 className="font-semibold dark:text-amber-400 stable-gold-glow">Your DRC-20 Tokens</h2>
           </div>
 
           <div className="space-y-4 mt-4">
             {currentTokens.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="w-24 h-24 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center mb-4">
-                  <SiDogecoin className="w-16 h-16 text-primary animate-pulse" />
+                  <SiDogecoin className="w-16 h-16 text-primary stable-gold-glow" />
                 </div>
-                <h3 className="text-xl font-['CustomFont'] text-black dark:text-primary mb-2">Much empty, very wow!</h3>
+                <h3 className="text-xl font-['CustomFont'] text-black dark:text-primary mb-2 stable-gold-glow">Much empty, very wow!</h3>
                 <p className="text-sm text-black/70 dark:text-primary/70 max-w-xs">
                   You don't have any DRC-20 tokens yet. Deploy or mint some tokens to get started!
                 </p>
@@ -370,10 +370,10 @@ export default function Tokens() {
                 <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
-                      <SiDogecoin className="w-5 h-5 text-primary" />
+                      <SiDogecoin className="w-5 h-5 text-primary stable-gold-glow" />
                     </div>
                     <div>
-                      <h3 className="font-medium text-black dark:text-primary">{token.name}</h3>
+                      <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{token.name}</h3>
                       <p className="text-sm text-black dark:text-primary/70">{token.amount}</p>
                     </div>
                   </div>
@@ -567,7 +567,7 @@ export default function Tokens() {
                 </div>
 
                 <Button
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white doge-button-glow"
                   onClick={handleDeploy}
                   disabled={loading || !deployData.ticker || !deployData.maxSupply}
                 >
@@ -668,7 +668,7 @@ export default function Tokens() {
                 </div>
 
                 <Button
-                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white"
+                  className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white doge-button-glow"
                   onClick={handleMint}
                   disabled={loading || !mintData.ticker || !mintData.amount}
                 >
@@ -755,7 +755,7 @@ export default function Tokens() {
             <Button
               onClick={() => setShowHelp(false)}
               variant="outline"
-              className="w-full border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F8EED8] dark:hover:bg-[#483000]"
+              className="w-full border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F8EED8] dark:hover:bg-[#483000] doge-button-glow"
             >
               Close
             </Button>
@@ -883,7 +883,7 @@ export default function Tokens() {
             </div>
             
             <Button
-              className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white p-6 text-lg font-bold mt-4"
+              className="w-full bg-[#E6C388] hover:bg-[#D9B77A] dark:bg-primary dark:hover:bg-primary/90 text-black dark:text-white p-6 text-lg font-bold mt-4 doge-button-glow"
               onClick={handleSend}
               disabled={loading || !sendData.ticker || !sendData.amount || !sendData.toAddress || !sendData.utxo}
             >

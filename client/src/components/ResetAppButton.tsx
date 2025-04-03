@@ -38,15 +38,16 @@ export function ResetAppButton({
         variant={variant} 
         size={size}
         onClick={() => setShowConfirmDialog(true)}
+        className="doge-button-glow"
       >
-        {showIcon && <Trash2 className="mr-2 h-4 w-4" />}
+        {showIcon && <Trash2 className="mr-2 h-4 w-4 doge-glow" />}
         {buttonText}
       </Button>
       
       <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Reset Application State?</AlertDialogTitle>
+            <AlertDialogTitle className="stable-gold-glow">Reset Application State?</AlertDialogTitle>
             <AlertDialogDescription>
               This action will completely clear all application data, including your wallets, 
               transaction history, and settings. This cannot be undone unless you have created 
@@ -54,8 +55,8 @@ export function ResetAppButton({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleReset}>
+            <AlertDialogCancel className="doge-button-glow">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleReset} className="doge-button-glow">
               Yes, Reset Everything
             </AlertDialogAction>
           </AlertDialogFooter>

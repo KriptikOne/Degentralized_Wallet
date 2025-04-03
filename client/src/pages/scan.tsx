@@ -187,28 +187,28 @@ export default function Scan() {
     <div className="container py-8 max-w-2xl">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-bold flex items-center gap-2">
-          <QrCode className="h-8 w-8 text-amber-500" />
+          <QrCode className="h-8 w-8 text-amber-500 doge-glow" />
           Scan & Pay
         </h1>
         <Button 
           variant="outline" 
           size="sm" 
           onClick={() => navigate("/")}
-          className="flex items-center"
+          className="flex items-center doge-button-glow"
         >
-          <ArrowRight className="h-4 w-4 mr-1 rotate-180" />
-          Back
+          <ArrowRight className="h-4 w-4 mr-1 rotate-180 doge-glow" />
+          <span className="stable-gold-glow">Back</span>
         </Button>
       </div>
       
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-6 w-full">
           <TabsTrigger value="scan" className="flex-1">
-            <Camera className="h-4 w-4 mr-2" />
+            <Camera className="h-4 w-4 mr-2 doge-glow" />
             Scan
           </TabsTrigger>
           <TabsTrigger value="requests" className="flex-1">
-            <CreditCard className="h-4 w-4 mr-2" />
+            <CreditCard className="h-4 w-4 mr-2 doge-glow" />
             Payment Requests
           </TabsTrigger>
         </TabsList>
@@ -218,7 +218,7 @@ export default function Scan() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Scan QR Code</CardTitle>
+                  <CardTitle className="stable-gold-glow">Scan QR Code</CardTitle>
                   <CardDescription>
                     Scan a QR code to send or receive payments
                   </CardDescription>
@@ -231,7 +231,7 @@ export default function Scan() {
                     onClick={() => setScanMode("payment")}
                     className={scanMode === "payment" ? "bg-gradient-to-r from-amber-500 to-orange-500" : ""}
                   >
-                    <Store className="h-4 w-4 mr-1" />
+                    <Store className="h-4 w-4 mr-1 doge-glow" />
                     Store
                   </Button>
                   <Button
@@ -240,7 +240,7 @@ export default function Scan() {
                     onClick={() => setScanMode("p2p")}
                     className={scanMode === "p2p" ? "bg-gradient-to-r from-amber-500 to-orange-500" : ""}
                   >
-                    <Send className="h-4 w-4 mr-1" />
+                    <Send className="h-4 w-4 mr-1 doge-glow" />
                     P2P
                   </Button>
                 </div>
@@ -281,7 +281,7 @@ export default function Scan() {
                     <div className="absolute inset-0 bg-black/5"></div>
                     <div className="relative z-10 flex flex-col items-center gap-2">
                       <div className="animate-pulse bg-amber-500/20 w-40 h-40 flex items-center justify-center rounded-lg">
-                        <QrCode className="h-20 w-20 text-amber-500 animate-pulse" />
+                        <QrCode className="h-20 w-20 text-amber-500 animate-pulse doge-glow" />
                       </div>
                       <p className="text-sm font-medium">Scanning QR Code...</p>
                       <Button 
@@ -290,7 +290,7 @@ export default function Scan() {
                         onClick={stopScanning}
                         className="mt-2"
                       >
-                        <X className="h-4 w-4 mr-1" />
+                        <X className="h-4 w-4 mr-1 doge-glow" />
                         Cancel
                       </Button>
                     </div>
@@ -301,10 +301,10 @@ export default function Scan() {
                 ) : scannedText ? (
                   <div className="flex flex-col items-center gap-4 p-6">
                     <div className="bg-green-50 dark:bg-green-900/20 w-16 h-16 rounded-full flex items-center justify-center">
-                      <Check className="h-8 w-8 text-green-500" />
+                      <Check className="h-8 w-8 text-green-500 doge-glow" />
                     </div>
                     <div className="text-center">
-                      <h3 className="font-medium">Address Scanned!</h3>
+                      <h3 className="font-medium stable-gold-glow">Address Scanned!</h3>
                       <p className="text-sm text-muted-foreground truncate max-w-[200px]">
                         {scannedText.slice(0, 12)}...{scannedText.slice(-8)}
                       </p>
@@ -313,12 +313,14 @@ export default function Scan() {
                       <Button 
                         variant="outline" 
                         size="sm"
+                        className="doge-button-glow"
                         onClick={resetScanner}
                       >
                         Scan Again
                       </Button>
                       <Button
                         size="sm"
+                        className="doge-button-glow"
                         onClick={() => {
                           navigator.clipboard.writeText(scannedText);
                           toast({
@@ -327,23 +329,23 @@ export default function Scan() {
                           });
                         }}
                       >
-                        <ClipboardCopy className="h-4 w-4 mr-1" />
+                        <ClipboardCopy className="h-4 w-4 mr-1 doge-glow" />
                         Copy
                       </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2 px-4 text-center">
-                    <QrCode className="h-16 w-16 text-muted-foreground mb-2" />
-                    <h3 className="font-medium">No QR Code Detected</h3>
+                    <QrCode className="h-16 w-16 text-muted-foreground mb-2 doge-glow" />
+                    <h3 className="font-medium stable-gold-glow">No QR Code Detected</h3>
                     <p className="text-sm text-muted-foreground mb-2">
                       Position a QR code in front of your camera to scan it
                     </p>
                     <Button 
                       onClick={startScanning}
-                      className="bg-gradient-to-r from-amber-500 to-orange-500"
+                      className="bg-gradient-to-r from-amber-500 to-orange-500 doge-button-glow"
                     >
-                      <Camera className="h-4 w-4 mr-2" />
+                      <Camera className="h-4 w-4 mr-2 doge-glow" />
                       Start Scanning
                     </Button>
                   </div>
@@ -352,8 +354,8 @@ export default function Scan() {
               
               {/* Mode explanation */}
               <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg text-sm">
-                <h3 className="font-medium flex items-center text-amber-800 dark:text-amber-400">
-                  <QrCode className="h-4 w-4 mr-2" />
+                <h3 className="font-medium flex items-center text-amber-800 dark:text-amber-400 stable-gold-glow">
+                  <QrCode className="h-4 w-4 mr-2 doge-glow" />
                   {scanMode === "payment" ? "Store Payment Mode" : "Peer-to-Peer Mode"}
                 </h3>
                 <p className="mt-1 text-amber-700 dark:text-amber-300">
@@ -372,11 +374,12 @@ export default function Scan() {
                 <div className="flex justify-center">
                   <Button
                     variant="outline"
+                    className="doge-button-glow"
                     onClick={() => {
                       navigate("/shop");
                     }}
                   >
-                    <Store className="h-4 w-4 mr-2" />
+                    <Store className="h-4 w-4 mr-2 doge-glow" />
                     Go to Store Management
                   </Button>
                 </div>
@@ -394,15 +397,15 @@ export default function Scan() {
               {success ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                   <div className="bg-green-50 dark:bg-green-900/20 w-16 h-16 rounded-full flex items-center justify-center mb-4">
-                    <Check className="h-8 w-8 text-green-500" />
+                    <Check className="h-8 w-8 text-green-500 doge-glow" />
                   </div>
-                  <h3 className="text-xl font-medium mb-2">Payment Request Sent!</h3>
+                  <h3 className="text-xl font-medium mb-2 stable-gold-glow">Payment Request Sent!</h3>
                   <p className="text-sm text-muted-foreground mb-4">
                     The invoice has been sent to the customer's wallet.
                   </p>
                   <Button
                     variant="outline"
-                    className="mt-2"
+                    className="mt-2 doge-button-glow"
                     onClick={() => {
                       setInvoiceDialogOpen(false);
                       setSuccess(false);
@@ -417,7 +420,7 @@ export default function Scan() {
                   <div className="space-y-4 py-4">
                     <Alert className="bg-muted/30 border-muted">
                       <div className="flex items-center">
-                        <QrCode className="h-4 w-4 mr-2 text-amber-500" />
+                        <QrCode className="h-4 w-4 mr-2 text-amber-500 doge-glow" />
                         <AlertDescription>
                           Creating invoice for <span className="font-medium">{paymentDetails.receiverAddress.slice(0, 8)}...{paymentDetails.receiverAddress.slice(-6)}</span>
                         </AlertDescription>
@@ -426,7 +429,7 @@ export default function Scan() {
                     
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="amount">Amount</Label>
+                        <Label htmlFor="amount" className="stable-gold-glow">Amount</Label>
                         <Input 
                           id="amount" 
                           type="number"
@@ -442,28 +445,28 @@ export default function Scan() {
                       </div>
                       
                       <div className="space-y-2">
-                        <Label htmlFor="currency">Currency</Label>
+                        <Label htmlFor="currency" className="stable-gold-glow">Currency</Label>
                         <div className="flex rounded-md overflow-hidden h-10">
                           <Button
                             type="button"
                             variant={paymentDetails.currency === "USD" ? "default" : "outline"}
-                            className={`w-full rounded-r-none ${
+                            className={`w-full rounded-r-none doge-button-glow ${
                               paymentDetails.currency === "USD" ? "bg-gradient-to-r from-amber-500 to-orange-500" : ""
                             }`}
                             onClick={() => setPaymentDetails({...paymentDetails, currency: "USD"})}
                           >
-                            <DollarSign className="h-4 w-4 mr-1" />
+                            <DollarSign className="h-4 w-4 mr-1 doge-glow" />
                             USD
                           </Button>
                           <Button
                             type="button"
                             variant={paymentDetails.currency === "DOGE" ? "default" : "outline"}
-                            className={`w-full rounded-l-none ${
+                            className={`w-full rounded-l-none doge-button-glow ${
                               paymentDetails.currency === "DOGE" ? "bg-gradient-to-r from-amber-500 to-orange-500" : ""
                             }`}
                             onClick={() => setPaymentDetails({...paymentDetails, currency: "DOGE"})}
                           >
-                            <Coins className="h-4 w-4 mr-1" />
+                            <Coins className="h-4 w-4 mr-1 doge-glow" />
                             DOGE
                           </Button>
                         </div>
@@ -482,7 +485,7 @@ export default function Scan() {
                     )}
                     
                     <div className="space-y-2">
-                      <Label htmlFor="payment-desc">Description (Optional)</Label>
+                      <Label htmlFor="payment-desc" className="stable-gold-glow">Description (Optional)</Label>
                       <Textarea 
                         id="payment-desc" 
                         value={paymentDetails.description}
@@ -495,7 +498,8 @@ export default function Scan() {
                   
                   <DialogFooter>
                     <Button 
-                      variant="outline" 
+                      variant="outline"
+                      className="doge-button-glow"
                       onClick={() => {
                         setInvoiceDialogOpen(false);
                         resetScanner();
@@ -506,7 +510,7 @@ export default function Scan() {
                     <Button 
                       onClick={handleSendPaymentRequest}
                       disabled={processing || paymentDetails.amount <= 0}
-                      className={processing ? "" : "bg-gradient-to-r from-amber-500 to-orange-500"}
+                      className={processing ? "doge-button-glow" : "bg-gradient-to-r from-amber-500 to-orange-500 doge-button-glow"}
                     >
                       {processing ? (
                         <>
@@ -515,7 +519,7 @@ export default function Scan() {
                         </>
                       ) : (
                         <>
-                          <Send className="h-4 w-4 mr-2" />
+                          <Send className="h-4 w-4 mr-2 doge-glow" />
                           Send Request
                         </>
                       )}
@@ -530,23 +534,24 @@ export default function Scan() {
         <TabsContent value="requests" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Payment Requests</CardTitle>
+              <CardTitle className="stable-gold-glow">Payment Requests</CardTitle>
               <CardDescription>
                 View and manage payment requests
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="text-center py-8">
-                <CreditCard className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-medium mb-2">No payment requests</h3>
+                <CreditCard className="h-12 w-12 mx-auto text-muted-foreground mb-4 doge-glow" />
+                <h3 className="text-lg font-medium mb-2 stable-gold-glow">No payment requests</h3>
                 <p className="text-sm text-muted-foreground mb-4">
                   Payment requests received from stores will appear here
                 </p>
                 <Button 
                   variant="outline"
+                  className="doge-button-glow"
                   onClick={() => setActiveTab("scan")}
                 >
-                  <QrCode className="h-4 w-4 mr-2" />
+                  <QrCode className="h-4 w-4 mr-2 doge-glow" />
                   Scan a Payment QR Code
                 </Button>
               </div>

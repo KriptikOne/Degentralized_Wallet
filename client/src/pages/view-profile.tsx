@@ -124,8 +124,8 @@ export default function ViewProfile() {
   const handleShare = () => {
     // Create shareable data with all profile information
     const shareData = {
-      title: `${profile.username}'s DogeWallet Profile`,
-      text: `Check out ${profile.username}'s DogeWallet profile!\nDogecoin Address: ${profile.walletAddress}`,
+      title: `${profile.username}'s Đegentralized Profile`,
+      text: `Check out ${profile.username}'s Đegentralized profile!\nDogecoin Address: ${profile.walletAddress}`,
       url: `dogecoin:${profile.walletAddress}`
     };
     

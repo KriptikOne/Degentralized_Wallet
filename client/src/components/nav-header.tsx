@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./theme-toggle";
-import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LayoutTemplate, LogOut, User, Trash2 } from "lucide-react";
+import { Plus, Upload, ChevronRight, Settings, Wallet, Edit2, LogOut, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,34 +17,35 @@ import { useMetaMaskSnap } from "@/hooks/use-metamask-snap";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationIcon } from "./NotificationIcon";
-import { useNotifications } from "@/lib/notifications-context";
-import { ConnectionSourceDialog } from "./ConnectionSourceDialog";
 
-interface NavHeaderProps {
-  setShowGuide?: React.Dispatch<React.SetStateAction<boolean>>;
+// Define the security settings type for use throughout the component
+interface SecuritySettings {
+  passwordProtection: boolean;
+  pinProtection: boolean;
+  password?: string;
+  pin?: string;
+  requireOnStartup: boolean;
+  autoLock: boolean;
+  inactivityTimeout: number;
 }
 
-export default function NavHeader({ setShowGuide }: NavHeaderProps) {
+export default function NavHeader() {
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
-  const metamaskSnap = useMetaMaskSnap();
-  const [isConnected, setIsConnected] = useState(false);
+  const { isConnected, disconnectSnap } = useMetaMaskSnap();
   const [renameOpen, setRenameOpen] = useState(false);
   const [currentWalletName, setCurrentWalletName] = useState("");
   const [selectedWallet, setSelectedWallet] = useState<number | null>(null);
   const { toast } = useToast();
   const [connectedAddress, setConnectedAddress] = useState<string | null>(null);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
-  const [connectionSourceDialogOpen, setConnectionSourceDialogOpen] = useState(false);
-  const { notifications } = useNotifications();
-  const hasPendingTransactions = notifications.some(n => n.status === 'pending');
+  const [disconnectNodeDialogOpen, setDisconnectNodeDialogOpen] = useState(false);
 
-  // Load wallets from storage
   useEffect(() => {
     const loadWallets = () => {
       setWallets(secureStorage.getWallets());
@@ -56,56 +57,20 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
     return () => window.removeEventListener('storage', loadWallets);
   }, []);
 
-  // Check connection status regularly and when dropdown is opened
   useEffect(() => {
-    // Always check on render to ensure we have accurate connection status
-    metamaskSnap.checkStatus().then((status) => {
-      setIsConnected(status.isConnected);
-      
-      // If connected, fetch the address as well
-      if (status.isConnected) {
-        snapService.getAddress().then(address => {
+    const fetchConnectedAddress = async () => {
+      if (isConnected) {
+        try {
+          const address = await snapService.getAddress();
           setConnectedAddress(address);
-        }).catch(error => {
-          console.error('Error fetching connected address on initial load:', error);
-        });
+        } catch (error) {
+          console.error('Error fetching connected address:', error);
+        }
+      } else {
+        setConnectedAddress(null);
       }
-    });
-    
-    // Check when dropdown is opened for real-time status
-    if (isDropdownOpen) {
-      metamaskSnap.checkStatus().then((status) => {
-        setIsConnected(status.isConnected);
-      });
-    }
-    
-    // Set up a regular check every 30 seconds to keep connection status updated
-    const intervalId = setInterval(() => {
-      metamaskSnap.checkStatus().then((status) => {
-        setIsConnected(status.isConnected);
-      });
-    }, 30000);
-    
-    return () => clearInterval(intervalId);
-  }, [isDropdownOpen, metamaskSnap]);
-  
-  // Update connected address state when connection status changes
-  useEffect(() => {
-    if (!isConnected) {
-      setConnectedAddress(null);
-    }
-  }, [isConnected]);
-  
-  // Check if we should show the connection source dialog on startup
-  useEffect(() => {
-    // Only show the dialog if both node and snap caches exist
-    const hasNodeCache = localStorage.getItem('doge_node_cache') === 'true';
-    const hasSnapCache = localStorage.getItem('doge_snap_cache') === 'true';
-    
-    // If both cache types exist and we're not currently connected, show the dialog
-    if (hasNodeCache && hasSnapCache && !isConnected) {
-      setConnectionSourceDialogOpen(true);
-    }
+    };
+    fetchConnectedAddress();
   }, [isConnected]);
 
   const handleSwitchWallet = (walletId: number) => {
@@ -121,22 +86,13 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
 
   const handleDisconnectWallet = async () => {
     try {
-      // First check the status, then disconnect
-      await metamaskSnap.checkStatus();
-      await metamaskSnap.disconnectSnap();
+      await disconnectSnap();
       setDisconnectDialogOpen(false);
-      setConnectedAddress(null);
-      setIsConnected(false);
       toast({
         title: "Success",
         description: "Wallet disconnected successfully",
       });
-      
-      // Navigate to the connect page with details=true to show the cached address view
-      // This ensures consistent behavior with the red disconnect button
-      navigate("/connect?details=true");
     } catch (error) {
-      console.error("Disconnect error:", error);
       toast({
         title: "Error",
         description: "Failed to disconnect wallet",
@@ -164,28 +120,15 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
           {/* Left side - Theme Toggle and Settings */}
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  title="Settings"
-                  className="h-8 w-8 sm:h-9 sm:w-9"
-                >
-                  <Settings className="h-4 w-4 sm:h-5 sm:w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem onClick={() => navigate("/settings")}>
-                  <Settings className="mr-2 h-4 w-4" />
-                  Settings
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/loading-demo")}>
-                  <LayoutTemplate className="mr-2 h-4 w-4" />
-                  Loading Demo
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={() => navigate("/settings")}
+              title="Settings"
+              className="h-8 w-8 sm:h-9 sm:w-9"
+            >
+              <Settings className="h-4 w-4 sm:h-5 sm:w-5 doge-glow-strong" />
+            </Button>
           </div>
 
           {/* Center - Logo and Name */}
@@ -197,174 +140,39 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
             >
               <img 
                 src="/DogeWallet_icon.png" 
-                alt="DogeWallet Logo" 
-                className="h-7 w-7 sm:h-8 sm:w-8" 
+                alt="Đegentralized Logo" 
+                className="h-5 w-5 sm:h-6 sm:w-6 doge-logo-glow" 
               />
-              <span className="hidden sm:inline">DogeWallet</span>
-              <span className="sm:hidden">DogeWallet</span>
+              <span className="hidden sm:inline doge-glow-text-strong">Đegentralized</span>
+              <span className="sm:hidden doge-glow-text-strong">Đegentralized</span>
             </Button>
           </div>
 
-          {/* Right side - Wallet and Notifications */}
+          {/* Right side - User and Wallet */}
           <div className="flex items-center gap-1 sm:gap-4">
-            <DropdownMenu onOpenChange={setIsDropdownOpen}>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  title="Wallet Options" 
-                  className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
-                >
-                  {/* Connection status indicator with multiple modes */}
-                  <div className={`w-2 h-2 rounded-full absolute top-2 right-2 ${
-                    // Demo and test modes - purple indicator
-                    localStorage.getItem('doge_demo_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'demo' || 
-                    localStorage.getItem('doge_test_mode') === 'true' || localStorage.getItem('doge_wallet_connection') === 'test'
-                      ? 'bg-purple-500' 
-                    // Has pending transactions - yellow indicator
-                    : hasPendingTransactions 
-                      ? 'bg-yellow-400'
-                    // Connected via metamask directly - green indicator  
-                    : isConnected && localStorage.getItem('doge_metamask_direct') === 'true' 
-                      ? 'bg-green-500'
-                    // Previously connected - blue indicator  
-                    : isConnected || localStorage.getItem('doge_wallet_connection') === 'restored'
-                      ? 'bg-blue-500'
-                    // Default - no indicator (transparent)  
-                    : 'bg-transparent'
-                  }`} />
-                  
-                  <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72" onCloseAutoFocus={(e) => {
-                  // This prevents the auto focus when closing
-                  e.preventDefault();
-                }}>
-                {isConnected && connectedAddress && (
-                  <>
-                    <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
-                    <DropdownMenuItem 
-                      className="flex items-center justify-between cursor-pointer"
-                      onClick={() => setDisconnectDialogOpen(true)}
-                    >
-                      <span className="font-mono text-sm truncate">{connectedAddress}</span>
-                      <span className="text-sm text-muted-foreground">(Click to disconnect)</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-
-                {wallets.length > 0 && (
-                  <>
-                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {wallets.map((wallet) => (
-                      <DropdownMenuItem
-                        key={wallet.id}
-                        className="flex items-center justify-between"
-                      >
-                        <div className="flex items-center gap-2 flex-1">
-                          <span className="truncate">{wallet.name}</span>
-                          {currentWalletId === wallet.id && (
-                            <ChevronRight className="h-4 w-4" />
-                          )}
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRenameWallet(wallet.id, wallet.name);
-                          }}
-                        >
-                          <Edit2 className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuItem>
-                    ))}
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-
-                <DropdownMenuItem 
-                  onClick={() => {
-                    // Always navigate to the connect page with the ?details=true parameter to ensure
-                    // we always show the detailed view with balance and address info
-                    navigate("/connect?details=true");
-                  }}
-                >
-                  <svg width="16" height="16" viewBox="0 0 35 33" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2">
-                    <path d="M32.9582 1L19.8241 10.7183L22.2667 5.09833L32.9582 1Z" fill="#E17726" stroke="#E17726" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M2.65881 1L15.6674 10.809L13.3471 5.09833L2.65881 1Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M28.2021 23.5091L24.7046 28.795L32.223 30.8167L34.3612 23.6283L28.2021 23.5091Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M1.25946 23.6283L3.38612 30.8167L10.8934 28.795L7.40737 23.5091L1.25946 23.6283Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M10.4704 14.5149L8.39037 17.6092L15.82 17.9283L15.5663 9.96582L10.4704 14.5149Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M25.1411 14.5149L19.9766 9.87332L19.8241 17.9283L27.2426 17.6092L25.1411 14.5149Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M10.8935 28.795L15.3758 26.6367L11.4889 23.6733L10.8935 28.795Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M20.2148 26.6367L24.7047 28.795L24.0983 23.6733L20.2148 26.6367Z" fill="#E27625" stroke="#E27625" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M24.7047 28.7949L20.2148 26.6366L20.5813 29.4833L20.5501 30.7249L24.7047 28.7949Z" fill="#D5BFB2" stroke="#D5BFB2" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M10.8936 28.7949L15.0482 30.7249L15.0294 29.4833L15.3759 26.6366L10.8936 28.7949Z" fill="#D5BFB2" stroke="#D5BFB2" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M19.8241 17.9283L20.2148 10.3991L22.2667 5.09833H13.3471L15.3758 10.3991L15.8201 17.9283L15.9527 20.3749L15.964 26.1874H19.6265L19.6452 20.3749L19.8241 17.9283Z" fill="#F5841F" stroke="#F5841F" strokeWidth="0.25" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                  Connect MetaMask Snap
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/import")}>
-                  <Upload className="mr-2 h-4 w-4" />
-                  Import Wallet
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => navigate("/create")}
-                  disabled={wallets.length >= 9}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create New Wallet
-                  {wallets.length >= 9 && (
-                    <span className="ml-2 text-xs text-muted-foreground">
-                      (Max 9)
-                    </span>
-                  )}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            <NotificationIcon />
-            
-            {/* AI Assistant Button */}
-            {setShowGuide && (
-              <Button
-                variant="ghost"
-                size="icon"
-                title="DogeSeekAI Assistant"
-                className="h-8 w-8 sm:h-9 sm:w-9"
-                onClick={() => setShowGuide(true)}
-              >
-                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className="ml-0.5">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="16" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-              </Button>
-            )}
-            
-            {/* User profile and logout dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="ghost" 
-                  size="icon"
-                  title="User Profile" 
-                  className="h-8 w-8 sm:h-9 sm:w-9 relative"
+                  size="icon" 
+                  title="User Account" 
+                  className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
                 >
-                  {/* Only show green indicator if user actually has a profile and is logged in,
-                      not just when clicking "Continue to App" in live mode */}
+                  {/* Show test mode user with purple indicator */}
                   {localStorage.getItem("doge_logged_in") === "true" && 
                    (localStorage.getItem("doge_test_mode") === "true" || 
-                    localStorage.getItem("doge_demo_mode") === "true" || 
-                    (localStorage.getItem("doge_current_user") !== null && 
-                     localStorage.getItem("doge_current_user") !== "null")) && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-2 right-2" />
+                    localStorage.getItem("doge_demo_mode") === "true") && (
+                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-0 right-0" />
                   )}
-                  <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                  {/* Show regular user with green indicator */}
+                  {localStorage.getItem("doge_logged_in") === "true" && 
+                   !(localStorage.getItem("doge_test_mode") === "true" || 
+                     localStorage.getItem("doge_demo_mode") === "true") && 
+                   (localStorage.getItem("doge_current_user") !== null && 
+                    localStorage.getItem("doge_current_user") !== "null") && (
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
+                  )}
+                  <User className="h-4 w-4 sm:h-5 sm:w-5 doge-glow-strong" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
@@ -372,15 +180,15 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                   <>
                     <DropdownMenuLabel>User Account</DropdownMenuLabel>
                     <DropdownMenuItem onClick={() => navigate("/profile")}>
-                      <User className="mr-2 h-4 w-4" />
+                      <User className="mr-2 h-4 w-4 doge-glow-strong" />
                       View Profile
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/settings/profile")}>
-                      <Edit2 className="mr-2 h-4 w-4" />
+                      <Edit2 className="mr-2 h-4 w-4 doge-glow-strong" />
                       Edit Profile
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/signup")}>
-                      <User className="mr-2 h-4 w-4" />
+                      <User className="mr-2 h-4 w-4 doge-glow-strong" />
                       Create New Profile
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -389,52 +197,96 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                         // Check if we're in test or demo mode
                         const isTestMode = localStorage.getItem("doge_test_mode") === "true";
                         const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
-
-                        // Capture the test type and username before logout
-                        const testAuthType = localStorage.getItem("doge_test_auth_type");
-                        const username = localStorage.getItem("doge_username");
                         
-                        // Import the auth state manager function to ensure proper logout
-                        const resetAuthState = (window as any).resetAuthState || 
-                                            ((window as any).fullResetAuthState) || 
-                                            (() => {
-                                              console.error("Auth state reset functions not found, using fallback");
-                                              localStorage.setItem("doge_logged_in", "false");
-                                              localStorage.removeItem("doge_security_unlocked");
-                                              localStorage.removeItem("doge_password_verified");
-                                              localStorage.removeItem("doge_pin_verified");
-                                            });
-                        
-                        // Use the auth state manager to handle logout properly
-                        console.log("🔄 Using auth-state-manager to handle logout");
-                        resetAuthState();
-                        
-                        // Save the test auth type to ensure it's preserved during logout
-                        if (isTestMode && testAuthType) {
-                          console.log(`🧪 Preserving test auth type during logout: ${testAuthType}`);
-                          localStorage.setItem("doge_test_auth_type", testAuthType);
-                          
-                          // Make sure we have consistent test user credentials
-                          localStorage.setItem("doge_username", "DeezNuts");
-                        } else if (username) {
-                          // For non-test mode, preserve the username
-                          localStorage.setItem("doge_username", username);
+                        // If in test/demo mode, preserve the auth type for login tests
+                        if (isTestMode || isDemoMode) {
+                          const testAuthType = localStorage.getItem("doge_test_auth_type");
+                          if (testAuthType) {
+                            // Store this so it persists across logout/login
+                            localStorage.setItem("doge_test_auth_type", testAuthType);
+                            console.log(`Preserving test/demo mode settings during logout - Auth type: ${testAuthType}`);
+                            
+                            // CRITICAL FIX: Set special flags based on auth type to ensure proper flow after logout
+                            if (testAuthType === "pin") {
+                              // For PIN-only auth, ensure we show the PIN tab after logout and stay there
+                              localStorage.setItem("doge_post_logout_pin_auth", "true");
+                              localStorage.setItem("doge_force_pin_tab", "true");
+                              localStorage.setItem("doge_active_auth_tab", "pin");
+                              localStorage.setItem("doge_pin_auth_in_progress", "true");
+                              // Mark password as already verified for PIN-only auth
+                              localStorage.setItem("doge_password_verified", "true");
+                              // Set security settings to ensure PIN-only auth
+                              const securitySettings = localStorage.getItem("doge_security_settings");
+                              if (securitySettings) {
+                                try {
+                                  const settings = JSON.parse(securitySettings);
+                                  settings.passwordProtection = false;
+                                  settings.pinProtection = true;
+                                  settings.pin = "4269"; // Test PIN
+                                  localStorage.setItem("doge_security_settings", JSON.stringify(settings));
+                                  console.log("🔧 Updated security settings for PIN-only auth after logout");
+                                  
+                                  // Reset verification flags to ensure fresh verification
+                                  localStorage.removeItem("doge_pin_verified");
+                                  localStorage.removeItem("doge_pin_manually_entered");
+                                  localStorage.removeItem("doge_security_unlocked");
+                                } catch (error) {
+                                  console.error("Error updating security settings:", error);
+                                }
+                              }
+                              console.log("🔧 Setting special flags for PIN-only auth after logout");
+                            } 
+                            else if (testAuthType === "two_factor") {
+                              // For two-factor auth, mark this as a fresh session to show combined screen
+                              localStorage.setItem("doge_fresh_2fa_session", "true");
+                              localStorage.setItem("doge_force_tab_combo", "true");
+                              localStorage.setItem("doge_show_tab_combo", "true");
+                              localStorage.setItem("doge_active_auth_tab", "both");
+                              console.log("🔧 Setting special flags for two-factor auth after logout");
+                            }
+                          } else {
+                            console.log("Preserving user credentials during logout for later login");
+                          }
                         }
                         
-                        // CRITICAL: For PIN tests, ensure password is pre-verified
-                        if (testAuthType === "pin") {
-                          console.log("🔐 Setting password as pre-verified for PIN-only test");
-                          localStorage.setItem("doge_password_verified", "true");
-                        }
+                        // Set logged out state
+                        localStorage.setItem("doge_logged_in", "false");
+                        localStorage.setItem("doge_security_unlocked", "false");
                         
-                        // CRITICAL: For two-factor tests, ensure we show the combined tab
-                        if (testAuthType === "two_factor") {
-                          console.log("🔐 Setting up for two-factor auth test after logout");
-                          localStorage.setItem("doge_force_tab_combo", "true");
-                          localStorage.setItem("doge_fresh_2fa_session", "true");
-                        }
+                        // IMPROVED CLEANUP: Perform a more thorough cleanup of auth state
+                        // Create a list of core authentication flags that should be reset
+                        const authFlags = [
+                          "doge_password_verified",
+                          "doge_pin_verified",
+                          "doge_password_manually_entered",
+                          "doge_pin_manually_entered",
+                          "doge_security_unlocked",
+                          "doge_auth_completion_pending",
+                          "doge_auth_completion_timestamp",
+                          "doge_pin_auth_in_progress",
+                          "doge_emergency_nav_required",
+                          "doge_force_redirect_to_wallet",
+                          "doge_fresh_login_after_logout"
+                        ];
                         
-                        // Dispatch storage event to notify other components about the logout
+                        // Clear all auth flags except when explicitly preserving for PIN-only auth
+                        authFlags.forEach(flag => {
+                          if (flag === "doge_password_verified" && localStorage.getItem("doge_test_auth_type") === "pin") {
+                            // Preserve password_verified for PIN-only auth
+                            console.log("🔒 Preserving password_verified flag for PIN-only auth");
+                          } else {
+                            localStorage.removeItem(flag);
+                          }
+                        });
+                        
+                        // Set flag to indicate authentication is required
+                        localStorage.setItem("doge_requires_auth", "true");
+                        localStorage.setItem("doge_fresh_logout", "true");
+                        
+                        // Record logout timestamp for security check
+                        localStorage.setItem("doge_last_logout_time", Date.now().toString());
+                        
+                        // Dispatch storage event to notify other components
                         window.dispatchEvent(
                           new StorageEvent("storage", {
                             key: "doge_logged_in",
@@ -451,7 +303,7 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                       }}
                       className="text-red-500 focus:text-red-500 hover:text-red-600"
                     >
-                      <LogOut className="mr-2 h-4 w-4" />
+                      <LogOut className="mr-2 h-4 w-4 doge-glow-strong" />
                       Log Out
                     </DropdownMenuItem>
                   </>
@@ -481,17 +333,6 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                           // Get security settings if they exist
                           const securitySettings = localStorage.getItem("doge_security_settings");
                           const parsedSettings = securitySettings ? JSON.parse(securitySettings) : null;
-                          
-                          // Define the security settings type 
-                          interface SecuritySettings {
-                            passwordProtection: boolean;
-                            pinProtection: boolean;
-                            password?: string;
-                            pin?: string;
-                            requireOnStartup: boolean;
-                            autoLock: boolean;
-                            inactivityTimeout: number;
-                          }
                           
                           // Create or update security settings based on auth type
                           let updatedSettings: SecuritySettings = parsedSettings || {
@@ -564,35 +405,351 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
                         window.location.reload();
                       }, 200);
                     }}>
-                      <LogOut className="mr-2 h-4 w-4" />
+                      <LogOut className="mr-2 h-4 w-4 doge-glow-strong" />
                       Log In
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate("/signup")}>
-                      <User className="mr-2 h-4 w-4" />
+                      <User className="mr-2 h-4 w-4 doge-glow-strong" />
                       Create New Profile
                     </DropdownMenuItem>
                   </>
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Wallet Button */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  title="Wallet Options" 
+                  className="relative flex items-center h-8 w-8 sm:h-9 sm:w-9"
+                >
+                  {/* Show demo/test mode indicator with purple color */}
+                  {(localStorage.getItem("doge_test_mode") === "true" || 
+                   localStorage.getItem("doge_demo_mode") === "true") && (
+                    <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-0 right-0" />
+                  )}
+                  {/* Show MetaMask connection indicator with green color */}
+                  {isConnected && !(localStorage.getItem("doge_test_mode") === "true" || 
+                   localStorage.getItem("doge_demo_mode") === "true") && (
+                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
+                  )}
+                  <Wallet className="h-4 w-4 sm:h-5 sm:w-5 doge-glow-strong" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                {isConnected && connectedAddress && (
+                  <>
+                    <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
+                    <DropdownMenuItem 
+                      className="flex items-center justify-between cursor-pointer"
+                      onClick={() => setDisconnectDialogOpen(true)}
+                    >
+                      <span className="font-mono text-sm truncate">{connectedAddress}</span>
+                      <span className="text-sm text-muted-foreground">(Click to disconnect)</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+
+                {/* Regular wallet list for normal mode */}
+                {wallets.length > 0 && localStorage.getItem('doge_demo_mode') !== 'true' && (
+                  <>
+                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {wallets.map((wallet) => (
+                      <DropdownMenuItem
+                        key={wallet.id}
+                        className="flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-2 flex-1">
+                          <span className="truncate">{wallet.name}</span>
+                          {currentWalletId === wallet.id && (
+                            <ChevronRight className="h-4 w-4 doge-glow-strong" />
+                          )}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRenameWallet(wallet.id, wallet.name);
+                          }}
+                        >
+                          <Edit2 className="h-4 w-4 doge-glow-strong" />
+                        </Button>
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                
+                {/* Demo mode saved wallets */}
+                {localStorage.getItem('doge_demo_mode') === 'true' && (
+                  <>
+                    <DropdownMenuLabel>Saved Wallets</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    
+                    {/* Wallet 1 - Name Your Wallet */}
+                    <DropdownMenuItem className="flex-col items-start p-3 bg-accent">
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <div className="flex items-center">
+                          <span className="font-medium">Name Your Wallet</span>
+                          <ChevronRight className="h-4 w-4 ml-2 doge-glow-strong" />
+                        </div>
+                        <Badge variant="outline">
+                          420.69 Ð
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-xs font-mono text-muted-foreground truncate max-w-[140px]">DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L</span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText("DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L");
+                              toast({
+                                title: "Address Copied",
+                                description: "Wallet address copied to clipboard",
+                              });
+                            }}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCurrentWalletName("Name Your Wallet");
+                              setRenameOpen(true);
+                            }}
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </DropdownMenuItem>
+                    
+                    {/* Wallet 2 - My Wallet #2 */}
+                    <DropdownMenuItem className="flex-col items-start p-3">
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <div className="flex items-center">
+                          <span className="font-medium">My Wallet #2</span>
+                        </div>
+                        <Badge variant="outline">
+                          9283.42 Ð
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-xs font-mono text-muted-foreground truncate max-w-[140px]">D8Vdo55HkYRD7H1Sy7CVAaV9S9e1XZAdzx</span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText("D8Vdo55HkYRD7H1Sy7CVAaV9S9e1XZAdzx");
+                              toast({
+                                title: "Address Copied",
+                                description: "Wallet address copied to clipboard",
+                              });
+                            }}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCurrentWalletName("My Wallet #2");
+                              setRenameOpen(true);
+                            }}
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </DropdownMenuItem>
+                    
+                    {/* Wallet 3 - DeezNuts */}
+                    <DropdownMenuItem className="flex-col items-start p-3">
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <div className="flex items-center">
+                          <span className="font-medium">DeezNuts</span>
+                        </div>
+                        <Badge variant="outline">
+                          42069.42 Ð
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between w-full">
+                        <span className="text-xs font-mono text-muted-foreground truncate max-w-[140px]">DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH</span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText("DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH");
+                              toast({
+                                title: "Address Copied",
+                                description: "Wallet address copied to clipboard",
+                              });
+                            }}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCurrentWalletName("DeezNuts");
+                              setRenameOpen(true);
+                            }}
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                
+                {/* Simulated connected wallet in demo mode */}
+                {localStorage.getItem('doge_demo_mode') === 'true' && (
+                  <>
+                    <DropdownMenuLabel className="flex items-center">
+                      Connected Wallets
+                      <div className="w-2 h-2 bg-green-500 rounded-full ml-2"></div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="flex-col items-start p-3">
+                      <div className="flex items-center justify-between w-full mb-1">
+                        <span className="font-medium">DeezNuts</span>
+                        <span className="text-xs text-green-500">(Connected with node)</span>
+                      </div>
+                      <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-1">
+                          <span className="text-xs font-mono text-muted-foreground truncate max-w-[120px]">DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH</span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText("DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH");
+                              toast({
+                                title: "Address Copied",
+                                description: "Wallet address copied to clipboard",
+                              });
+                            }}
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3 doge-glow-strong">
+                              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                            </svg>
+                          </Button>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDisconnectNodeDialogOpen(true);
+                          }}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3 w-3 text-red-500">
+                            <path d="M18 6 6 18" />
+                            <path d="m6 6 12 12" />
+                          </svg>
+                        </Button>
+                      </div>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+
+                <DropdownMenuItem onClick={() => navigate("/connect")}>
+                  <Wallet className="mr-2 h-4 w-4 doge-glow-strong" />
+                  Connect MetaMask Snap
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/connect-node")}>
+                  <Wallet className="mr-2 h-4 w-4 doge-glow-strong" />
+                  Connect With Node
+                </DropdownMenuItem>
+                
+                {/* Only show Import/Create wallet options if a connection is established */}
+                {(isConnected || localStorage.getItem("doge_test_mode") === "true" || 
+                  localStorage.getItem("doge_demo_mode") === "true" || 
+                  localStorage.getItem("doge_node_connected") === "true") && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => navigate("/import")}>
+                      <Upload className="mr-2 h-4 w-4 doge-glow-strong" />
+                      Import Wallet
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => navigate("/create")}
+                      disabled={wallets.length >= 9}
+                    >
+                      <Plus className="mr-2 h-4 w-4 doge-glow-strong" />
+                      Create New Wallet
+                      {wallets.length >= 9 && (
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          (Max 9)
+                        </span>
+                      )}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            
+            <NotificationIcon />
           </div>
         </nav>
       </div>
 
-      {/* Disconnect Confirmation Dialog */}
+      {/* Disconnect MetaMask Dialog */}
       <Dialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Disconnect Wallet</DialogTitle>
+            <DialogTitle>Disconnect MetaMask Wallet</DialogTitle>
             <DialogDescription>
               Are you sure you want to disconnect your MetaMask wallet?
             </DialogDescription>
           </DialogHeader>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end space-x-2">
             <Button variant="outline" onClick={() => setDisconnectDialogOpen(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDisconnectWallet}>
+            <Button 
+              variant="destructive" 
+              onClick={handleDisconnectWallet}
+            >
               Disconnect
             </Button>
           </div>
@@ -605,7 +762,7 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
           <DialogHeader>
             <DialogTitle>Rename Wallet</DialogTitle>
             <DialogDescription>
-              Enter a new name for your wallet
+              Enter a new name for your wallet.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -613,12 +770,12 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
               <Label htmlFor="walletName">Wallet Name</Label>
               <Input
                 id="walletName"
+                placeholder="My Wallet"
                 value={currentWalletName}
                 onChange={(e) => setCurrentWalletName(e.target.value)}
-                placeholder="Enter wallet name"
               />
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end space-x-2">
               <Button variant="outline" onClick={() => setRenameOpen(false)}>
                 Cancel
               </Button>
@@ -630,43 +787,35 @@ export default function NavHeader({ setShowGuide }: NavHeaderProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Connection Source Dialog */}
-      <ConnectionSourceDialog 
-        isOpen={connectionSourceDialogOpen}
-        onOpenChange={setConnectionSourceDialogOpen}
-        onSelectSource={(source) => {
-          switch(source) {
-            case 'node':
-              // Use Node cached data
-              localStorage.setItem('doge_connection_source', 'node');
-              localStorage.setItem('doge_metamask_direct', 'false');
-              // Set connected state with cached data
-              setIsConnected(true);
-              // Try to get cached address
-              const cachedNodeAddress = localStorage.getItem('doge_node_address');
-              if (cachedNodeAddress) {
-                setConnectedAddress(cachedNodeAddress);
-              }
-              break;
-            case 'snap':
-              // Use Snap cached data
-              localStorage.setItem('doge_connection_source', 'snap');
-              localStorage.setItem('doge_metamask_direct', 'false');
-              // Set connected state with cached data
-              setIsConnected(true);
-              // Try to get cached address
-              const cachedSnapAddress = localStorage.getItem('doge_snap_address');
-              if (cachedSnapAddress) {
-                setConnectedAddress(cachedSnapAddress);
-              }
-              break;
-            case 'reconnect':
-              // Navigate to connect page for fresh connection
-              navigate("/connect");
-              break;
-          }
-        }}
-      />
+      {/* Disconnect Node Wallet Dialog */}
+      <Dialog open={disconnectNodeDialogOpen} onOpenChange={setDisconnectNodeDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Disconnect Node Wallet</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to disconnect your wallet from the node?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end space-x-2">
+            <Button variant="outline" onClick={() => setDisconnectNodeDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={() => {
+                // Handle disconnecting from node in demo mode
+                setDisconnectNodeDialogOpen(false);
+                toast({
+                  title: "Success",
+                  description: "Wallet disconnected from node successfully",
+                });
+              }}
+            >
+              Disconnect
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

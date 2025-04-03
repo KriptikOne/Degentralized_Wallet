@@ -335,9 +335,9 @@ export function DogeGuide({
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <div className="bg-yellow-300 dark:bg-yellow-600 rounded-full p-1">
-                <PawPrint className="h-5 w-5 text-yellow-700 dark:text-yellow-200" />
+                <PawPrint className="h-5 w-5 text-yellow-700 dark:text-yellow-200 doge-glow" />
               </div>
-              <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-300">
+              <DialogTitle className="text-xl font-bold text-amber-900 dark:text-amber-300 stable-gold-glow">
                 DogeSeekAI
               </DialogTitle>
               <div className="flex items-center space-x-2">
@@ -348,7 +348,7 @@ export function DogeGuide({
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex items-center gap-1 h-8 px-3 py-1 text-sm font-medium bg-amber-200/50 hover:bg-amber-200/70 dark:bg-amber-800/40 dark:hover:bg-amber-800/60 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 shadow-sm"
+                        className="flex items-center gap-1 h-8 px-3 py-1 text-sm font-medium bg-amber-200/50 hover:bg-amber-200/70 dark:bg-amber-800/40 dark:hover:bg-amber-800/60 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 shadow-sm doge-button-glow"
                       >
                         {/* Model icon based on current model */}
                         {currentModel === 'openai' && <Sparkles className="h-4 w-4 text-green-500" />}
@@ -397,12 +397,12 @@ export function DogeGuide({
               variant="ghost"
               size="icon"
               onClick={minimizeGuide}
-              className="h-8 w-8 p-0 text-amber-700 dark:text-amber-400 hover:bg-amber-200/50 dark:hover:bg-amber-800/50"
+              className="h-8 w-8 p-0 text-amber-700 dark:text-amber-400 hover:bg-amber-200/50 dark:hover:bg-amber-800/50 doge-button-glow"
             >
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <DialogDescription className="text-amber-700 dark:text-amber-400 text-sm">
+          <DialogDescription className="text-amber-700 dark:text-amber-400 text-sm stable-gold-glow">
             Ask me anything about Dogecoin, wallets, inscriptions, or tokens!
           </DialogDescription>
         </DialogHeader>
@@ -464,7 +464,7 @@ export function DogeGuide({
             </div>
             <Button 
               onClick={handleSendMessage}
-              className="bg-amber-500 hover:bg-amber-600 text-white"
+              className="bg-amber-500 hover:bg-amber-600 text-white doge-button-glow"
               disabled={thinking || !input.trim()}
             >
               <Send className="h-4 w-4" />
@@ -496,7 +496,7 @@ export function DogeGuide({
                       <Button 
                         variant="outline" 
                         size="sm" 
-                        className="h-6 px-2 py-0 text-xs inline-flex items-center gap-1 bg-amber-200/50 dark:bg-amber-800/30 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700"
+                        className="h-6 px-2 py-0 text-xs inline-flex items-center gap-1 bg-amber-200/50 dark:bg-amber-800/30 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700 doge-button-glow"
                       >
                         {/* Model icon based on current model */}
                         {currentModel === 'openai' && <Sparkles className="h-3 w-3 text-green-500" />}

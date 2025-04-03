@@ -492,21 +492,21 @@ export default function Settings() {
 
   return (
     <div className="container py-8 max-w-4xl">
-      <h1 className="text-3xl font-bold mb-6">Settings</h1>
+      <h1 className="text-3xl font-bold mb-6 stable-gold-glow">Settings</h1>
       
       <Tabs defaultValue="profile" className="w-full">
         <div className="relative mb-6 bg-muted rounded-md">
           <div className="absolute inset-y-0 right-0 w-8 pointer-events-none bg-gradient-to-l from-muted to-transparent" />
           <TabsList className="w-full overflow-x-auto scrollbar-hide snap-x snap-mandatory pb-1">
-            <TabsTrigger value="profile" className="flex-shrink-0 min-w-[100px] snap-start">Profile</TabsTrigger>
-            <TabsTrigger value="ai" className="flex-shrink-0 min-w-[100px] snap-start">AI Assistant</TabsTrigger>
-            <TabsTrigger value="exchange" className="flex-shrink-0 min-w-[100px] snap-start">Exchange Rate</TabsTrigger>
-            <TabsTrigger value="node" className="flex-shrink-0 min-w-[100px] snap-start">Node Config</TabsTrigger>
-            <TabsTrigger value="security" className="flex-shrink-0 min-w-[100px] snap-start">Security</TabsTrigger>
-            <TabsTrigger value="customize" className="flex-shrink-0 min-w-[100px] snap-start">Customize App</TabsTrigger>
-            <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start">Backup</TabsTrigger>
+            <TabsTrigger value="profile" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Profile</TabsTrigger>
+            <TabsTrigger value="ai" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">AI Assistant</TabsTrigger>
+            <TabsTrigger value="exchange" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Exchange Rate</TabsTrigger>
+            <TabsTrigger value="node" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Node Config</TabsTrigger>
+            <TabsTrigger value="security" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Security</TabsTrigger>
+            <TabsTrigger value="customize" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Customize App</TabsTrigger>
+            <TabsTrigger value="backup" className="flex-shrink-0 min-w-[100px] snap-start doge-button-glow">Backup</TabsTrigger>
             {localStorage.getItem('doge_demo_mode') === 'true' && (
-              <TabsTrigger value="testing" className="flex-shrink-0 min-w-[100px] snap-start bg-purple-100 dark:bg-purple-900/30">
+              <TabsTrigger value="testing" className="flex-shrink-0 min-w-[100px] snap-start bg-purple-100 dark:bg-purple-900/30 doge-button-glow">
                 Testing
               </TabsTrigger>
             )}
@@ -517,7 +517,7 @@ export default function Settings() {
           <div className="w-full">
             <Card>
               <CardHeader>
-                <CardTitle>User Profile</CardTitle>
+                <CardTitle className="stable-gold-glow">User Profile</CardTitle>
                 <CardDescription>
                   Manage your personal information and wallet settings
                 </CardDescription>
@@ -546,7 +546,7 @@ export default function Settings() {
                     onClick={() => {
                       window.location.href = "/settings/profile";
                     }}
-                    className="mt-4"
+                    className="mt-4 doge-button-glow"
                   >
                     Edit Profile
                   </Button>
@@ -564,7 +564,7 @@ export default function Settings() {
         <TabsContent value="ai" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>DogeSeekAI Settings</CardTitle>
+              <CardTitle className="stable-gold-glow">DogeSeekAI Settings</CardTitle>
               <CardDescription>
                 Configure how the AI assistant operates in your wallet
               </CardDescription>
@@ -601,7 +601,7 @@ export default function Settings() {
               {/* Model Switching Helper Card */}
               <Card className="mt-4 mb-2 border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/50">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
+                  <CardTitle className="text-base flex items-center gap-2 stable-gold-glow">
                     <Bot className="h-5 w-5 text-amber-600" />
                     Model Switching
                   </CardTitle>
@@ -617,7 +617,7 @@ export default function Settings() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="text-xs bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700"
+                      className="text-xs bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 doge-button-glow"
                       onClick={() => {
                         // Run the fix-settings.js code directly
                         const script = document.createElement('script');
@@ -1094,7 +1094,7 @@ export default function Settings() {
                 </>
               )}
               
-              <Button onClick={handleSaveSettings}>Save AI Settings</Button>
+              <Button onClick={handleSaveSettings} className="doge-button-glow">Save AI Settings</Button>
             </CardContent>
           </Card>
           
@@ -1107,9 +1107,9 @@ export default function Settings() {
         <TabsContent value="customize" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Customize App</CardTitle>
+              <CardTitle className="stable-gold-glow">Customize App</CardTitle>
               <CardDescription>
-                Personalize your DogeWallet experience with custom cursors and visual themes
+                Personalize your Đegentralized experience with custom cursors and visual themes
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -1614,7 +1614,7 @@ export default function Settings() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Node Configuration</CardTitle>
+                  <CardTitle className="stable-gold-glow">Node Configuration</CardTitle>
                   <CardDescription>
                     Configure your Dogecoin node settings and wallet
                   </CardDescription>
@@ -1797,7 +1797,7 @@ export default function Settings() {
         <TabsContent value="backup" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Backup & Restore</CardTitle>
+              <CardTitle className="stable-gold-glow">Backup & Restore</CardTitle>
               <CardDescription>
                 Securely backup and restore your wallet data, credentials, and settings
               </CardDescription>
@@ -1816,7 +1816,7 @@ export default function Settings() {
                   <Card className="bg-muted/30">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center gap-2">
-                        <ShieldAlert className="h-5 w-5 text-amber-500" />
+                        <ShieldAlert className="h-5 w-5 text-amber-500 doge-glow" />
                         <h4 className="font-medium">Wallet Credentials</h4>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1850,7 +1850,7 @@ export default function Settings() {
                   <Card className="bg-muted/30">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center gap-2">
-                        <SettingsIcon className="h-5 w-5 text-amber-500" />
+                        <SettingsIcon className="h-5 w-5 text-amber-500 doge-glow" />
                         <h4 className="font-medium">App Settings</h4>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1888,7 +1888,7 @@ export default function Settings() {
                   <Card className="bg-muted/30 md:col-span-2">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center gap-2">
-                        <Database className="h-5 w-5 text-amber-500" />
+                        <Database className="h-5 w-5 text-amber-500 doge-glow" />
                         <h4 className="font-medium">Complete Backup</h4>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1934,7 +1934,7 @@ export default function Settings() {
               {/* Restore Section */}
               <div className="border rounded-lg p-6 space-y-4">
                 <div className="flex items-center gap-2">
-                  <FileUp className="h-6 w-6 text-amber-500" />
+                  <FileUp className="h-6 w-6 text-amber-500 doge-glow" />
                   <h3 className="text-lg font-medium">Restore From Backup</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -2046,7 +2046,7 @@ export default function Settings() {
                         };
                       }}
                     />
-                    <Upload className="h-12 w-12 mx-auto text-muted-foreground" />
+                    <Upload className="h-12 w-12 mx-auto text-muted-foreground doge-glow" />
                     <div>
                       <p className="text-sm mb-2">Drag and drop your backup file here, or click to browse</p>
                       <Button
@@ -2060,7 +2060,7 @@ export default function Settings() {
                   
                   <div className="bg-amber-100/20 border border-amber-200 p-4 rounded-md">
                     <p className="text-sm text-amber-800 flex items-start gap-2">
-                      <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                      <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5 doge-glow" />
                       <span>
                         <strong>Security Warning:</strong> Only restore backups from trusted sources. 
                         Importing malicious backup files could compromise your wallet security.
@@ -2077,7 +2077,7 @@ export default function Settings() {
               {/* Reset Wallet Section */}
               <div className="border border-destructive/30 rounded-lg p-6 space-y-4 mt-8">
                 <div className="flex items-center gap-2">
-                  <Trash2 className="h-6 w-6 text-destructive" />
+                  <Trash2 className="h-6 w-6 text-destructive doge-glow-red" />
                   <h3 className="text-lg font-medium text-destructive">Reset Wallet State</h3>
                 </div>
                 <p className="text-sm text-muted-foreground">
@@ -2086,7 +2086,7 @@ export default function Settings() {
                 
                 <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-md">
                   <p className="text-sm text-destructive flex items-start gap-2">
-                    <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                    <ShieldAlert className="h-5 w-5 flex-shrink-0 mt-0.5 doge-glow-red" />
                     <span>
                       <strong>Warning:</strong> This action will remove all wallet data from your browser.
                       Make sure you have backed up any important wallet information before proceeding.
@@ -2110,7 +2110,7 @@ export default function Settings() {
         <TabsContent value="security" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Wallet Security</CardTitle>
+              <CardTitle className="stable-gold-glow">Wallet Security</CardTitle>
               <CardDescription>
                 Configure security options to protect your wallet
               </CardDescription>
@@ -2126,7 +2126,7 @@ export default function Settings() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>Exchange Rate API Settings</CardTitle>
+                  <CardTitle className="stable-gold-glow">Exchange Rate API Settings</CardTitle>
                   <CardDescription>
                     Configure API keys for different exchange rate providers
                   </CardDescription>
@@ -2144,7 +2144,7 @@ export default function Settings() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Key className="h-5 w-5 text-amber-500" />
+                    <Key className="h-5 w-5 text-amber-500 doge-glow" />
                     <h3 className="text-lg font-medium">API Keys Configuration</h3>
                   </div>
                   <TooltipProvider>
@@ -2279,7 +2279,7 @@ export default function Settings() {
                 <div className="space-y-2 pt-4 border-t">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <RefreshCw className="h-5 w-5 text-amber-500" />
+                      <RefreshCw className="h-5 w-5 text-amber-500 doge-glow" />
                       <h3 className="text-lg font-medium">Exchange Rate Settings</h3>
                     </div>
                     <div className="flex items-center gap-2">
@@ -2308,7 +2308,7 @@ export default function Settings() {
                         onClick={fetchCurrentExchangeRate}
                         disabled={isRateLoading}
                       >
-                        <RefreshCw className={`h-4 w-4 ${isRateLoading ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`h-4 w-4 doge-glow ${isRateLoading ? 'animate-spin' : ''}`} />
                       </Button>
                     </div>
                   </div>
@@ -2398,7 +2398,7 @@ export default function Settings() {
                 <div className="space-y-2 pt-4 border-t">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Database className="h-5 w-5 text-amber-500" />
+                      <Database className="h-5 w-5 text-amber-500 doge-glow" />
                       <h3 className="text-lg font-medium">Network Fee Rate Settings</h3>
                     </div>
                     <Button 
@@ -2439,7 +2439,7 @@ export default function Settings() {
                         }
                       }}
                     >
-                      <RefreshCw size={14} className="mr-1" />
+                      <RefreshCw size={14} className="mr-1 doge-glow" />
                       Refresh Fee Rate
                     </Button>
                   </div>
@@ -2514,8 +2514,8 @@ export default function Settings() {
                   </div>
                 </div>
                 
-                <Button onClick={handleSaveSettings} className="w-full mt-4">
-                  <Save className="h-4 w-4 mr-2" />
+                <Button onClick={handleSaveSettings} className="w-full mt-4 doge-button-glow">
+                  <Save className="h-4 w-4 mr-2 doge-glow" />
                   Save Exchange & Fee Settings
                 </Button>
               </div>
@@ -2532,7 +2532,7 @@ export default function Settings() {
           <TabsContent value="testing" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 stable-gold-glow">
                   <ChevronsUpDown className="h-5 w-5 text-purple-500" />
                   Testing Options
                 </CardTitle>
@@ -2549,7 +2549,7 @@ export default function Settings() {
                     </p>
                     <Button 
                       onClick={() => window.location.href = "/auth-test"}
-                      className="bg-purple-500 hover:bg-purple-600 text-white"
+                      className="bg-purple-500 hover:bg-purple-600 text-white doge-button-glow"
                     >
                       Open Auth Test Panel
                     </Button>
@@ -2568,7 +2568,7 @@ export default function Settings() {
                       </div>
                       <div className="flex items-center">
                         <span className="font-medium min-w-[120px]">Test PIN:</span>
-                        <code className="bg-muted p-1 rounded">42069</code>
+                        <code className="bg-muted p-1 rounded">4269</code>
                       </div>
                     </div>
                   </div>

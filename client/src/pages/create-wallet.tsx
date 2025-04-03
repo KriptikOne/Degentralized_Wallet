@@ -16,7 +16,7 @@ export default function CreateWallet() {
   const form = useForm({
     resolver: zodResolver(insertWalletSchema),
     defaultValues: {
-      name: "",
+      name: "Name Your Wallet",
       address: `D${Math.random().toString(36).slice(2, 10)}`,
       privateKey: Math.random().toString(36).slice(2),
       balance: 0,
@@ -24,7 +24,7 @@ export default function CreateWallet() {
   });
 
   const mutation = useMutation({
-    mutationFn: async (values) => {
+    mutationFn: async (values: any) => {
       await apiRequest("POST", "/api/wallets", values);
     },
     onSuccess: () => {
@@ -41,7 +41,7 @@ export default function CreateWallet() {
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit((values) => mutation.mutate(values))} className="space-y-4">
+            <form onSubmit={form.handleSubmit(function(values) { mutation.mutate(values); })} className="space-y-4">
               <FormField
                 control={form.control}
                 name="name"

@@ -39,7 +39,7 @@ export function AuthTestPanel() {
         id: 1,
         name: "Password Protected Wallet",
         address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
-        balance: 14250.75,
+        balance: 420.69,
         createdAt: new Date().toISOString(),
         isDemo: true
       };
@@ -52,9 +52,14 @@ export function AuthTestPanel() {
       localStorage.setItem('doge_username', testUsername);
       
       // Set password protection with consistent test password "DOGECOIN"
+      // Also allow "test" as an alternative password for simpler testing
       const testPassword = "DOGECOIN";
+      const alternativePassword = "test";
+      
+      // Store both passwords for validation
       localStorage.setItem('doge_password_hash', btoa(testPassword + "salt123")); // Simple encoding for testing
       localStorage.setItem('doge_test_password', testPassword); // Store for reference
+      localStorage.setItem('doge_alt_password', alternativePassword); // Store alternative password
       
       // Set auth type flag for single-factor password
       localStorage.setItem('doge_test_auth_type', 'password');
@@ -65,7 +70,9 @@ export function AuthTestPanel() {
         autoLock: true,
         lockTimeout: 15, // minutes
         requireOnStartup: true,
-        inactivityTimeout: 15 // minutes
+        inactivityTimeout: 15, // minutes
+        password: testPassword, // Store actual password in settings
+        altPassword: alternativePassword // Store alternative password in settings
       }));
       
       // Add test mode flag to indicate we're testing password authentication
@@ -82,7 +89,7 @@ export function AuthTestPanel() {
       
       toast({
         title: "Password Protection Enabled",
-        description: "App has been configured with password protection. Reloading page...",
+        description: "App has been configured with password protection. Use 'DOGECOIN' or 'test' as the password. Reloading page...",
       });
       
       // Reload the page after a brief delay
@@ -116,7 +123,7 @@ export function AuthTestPanel() {
         id: 1,
         name: "PIN Protected Wallet",
         address: "DJ8iWykpcK56HVZzCNLvJehunRyXotGsHH",
-        balance: 10250.69,
+        balance: 69.420,
         createdAt: new Date().toISOString(),
         isDemo: true
       };
@@ -207,7 +214,7 @@ export function AuthTestPanel() {
         id: 1,
         name: "Secure Two-Factor Wallet",
         address: "DDXqucKTo3yQKjz9Nw3xTUDCYLvLqwLQ3W",
-        balance: 42069.42,
+        balance: 42069.420,
         createdAt: new Date().toISOString(),
         isDemo: true
       };
@@ -323,7 +330,7 @@ export function AuthTestPanel() {
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>Authentication Test Panel</CardTitle>
+        <CardTitle className="stable-gold-glow">Authentication Test Panel</CardTitle>
         <CardDescription>
           Test different authentication methods and protection levels
         </CardDescription>
@@ -331,11 +338,11 @@ export function AuthTestPanel() {
       
       <CardContent>
         <Alert className="mb-4">
-          <Info className="h-4 w-4" />
-          <AlertTitle>Test Information</AlertTitle>
+          <Info className="h-4 w-4 doge-glow" />
+          <AlertTitle className="stable-gold-glow">Test Information</AlertTitle>
           <AlertDescription>
             These tests will reset the application state and configure various authentication methods. 
-            Use the password "DOGECOIN" and PIN "4269" for testing.
+            Use the password "DOGECOIN" or "test" and PIN "4269" for testing.
           </AlertDescription>
         </Alert>
         
@@ -343,19 +350,19 @@ export function AuthTestPanel() {
           <Button 
             variant="outline" 
             onClick={setupPasswordProtection}
-            className="flex flex-col items-center justify-center h-28 gap-2"
+            className="flex flex-col items-center justify-center h-28 gap-2 doge-button-glow"
           >
-            <Key className="h-8 w-8" />
+            <Key className="h-8 w-8 doge-glow" />
             <div>Test Password Protection</div>
-            <div className="text-xs text-muted-foreground">Password: DOGECOIN</div>
+            <div className="text-xs text-muted-foreground">Password: DOGECOIN or test</div>
           </Button>
           
           <Button 
             variant="outline" 
             onClick={setupPinProtection}
-            className="flex flex-col items-center justify-center h-28 gap-2"
+            className="flex flex-col items-center justify-center h-28 gap-2 doge-button-glow"
           >
-            <Hash className="h-8 w-8" />
+            <Hash className="h-8 w-8 doge-glow" />
             <div>Test PIN Protection</div>
             <div className="text-xs text-muted-foreground">PIN: 4269</div>
           </Button>
@@ -363,9 +370,9 @@ export function AuthTestPanel() {
           <Button 
             variant="outline" 
             onClick={setupTwoFactorAuth}
-            className="flex flex-col items-center justify-center h-28 gap-2"
+            className="flex flex-col items-center justify-center h-28 gap-2 doge-button-glow"
           >
-            <Fingerprint className="h-8 w-8" />
+            <Fingerprint className="h-8 w-8 doge-glow" />
             <div>Test Two-Factor Auth</div>
             <div className="text-xs text-muted-foreground">Password + PIN</div>
           </Button>

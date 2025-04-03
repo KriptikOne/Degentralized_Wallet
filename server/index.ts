@@ -130,14 +130,15 @@ app.use((req, res, next) => {
     return res.redirect(redirectUrl);
   });
 
-  // Use port 5000 to match workflow configuration
-  const PORT = 5000;
+  // Use port 5000 as the primary port for compatibility with Replit workflows
+  const PORT = process.env.PORT ? parseInt(process.env.PORT) : 5000;
 
   // Simple server startup function
   async function startServer() {
-    server.listen(PORT, '0.0.0.0', () => {
+    // Listen on PORT 5000 for Replit workflow compatibility
+    server.listen(PORT, () => {
       log(`serving on port ${PORT}`);
-      console.log(`Server running at http://0.0.0.0:${PORT}/`);
+      console.log(`Server running at http://localhost:${PORT}/`);
       console.log(`✅ Server startup completed, listening on port ${PORT}`);
     });
 

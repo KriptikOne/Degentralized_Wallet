@@ -18,6 +18,17 @@ export function TransactionMonitorInitializer() {
     
     console.log("Initializing transaction monitoring (first time)");
     
+    // Check if we're in demo mode
+    const isDemoMode = localStorage.getItem("doge_demo_mode") === "true";
+    
+    // Clean up on component first initialization for demo mode
+    if (isDemoMode) {
+      // Reset the notifications in localStorage before we start monitoring
+      localStorage.removeItem("doge_notifications");
+      localStorage.removeItem("pendingTransactions");
+      localStorage.removeItem("doge_init_cleanup"); // Reset cleanup flag for next session
+    }
+    
     // Mark as initialized globally
     hasInitializedMonitoring = true;
     

@@ -481,11 +481,12 @@ export function UserProfileSettings() {
                         type="button" 
                         variant="outline" 
                         onClick={() => setIsEditing(false)}
+                        className="doge-button-glow"
                       >
                         Cancel
                       </Button>
-                      <Button type="submit">
-                        <Save className="mr-2 h-4 w-4" />
+                      <Button type="submit" className="doge-button-glow">
+                        <Save className="mr-2 h-4 w-4 doge-glow" />
                         Save Changes
                       </Button>
                     </div>
@@ -493,7 +494,7 @@ export function UserProfileSettings() {
                     <Button 
                       type="button" 
                       onClick={() => setIsEditing(true)}
-                      className="w-full"
+                      className="w-full doge-button-glow"
                     >
                       Edit Profile
                     </Button>
@@ -506,7 +507,7 @@ export function UserProfileSettings() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="social-twitter" className="flex items-center gap-2">
-                    <XIcon className="h-4 w-4 text-gray-800" />
+                    <XIcon className="h-4 w-4 text-gray-800 doge-glow" />
                     X.com
                   </Label>
                   <div className="relative">
@@ -525,7 +526,7 @@ export function UserProfileSettings() {
                 
                 <div className="space-y-2">
                   <Label htmlFor="social-discord" className="flex items-center gap-2">
-                    <MessageSquare className="h-4 w-4 text-indigo-500" />
+                    <MessageSquare className="h-4 w-4 text-indigo-500 doge-glow" />
                     Discord
                   </Label>
                   <div className="relative">
@@ -544,7 +545,7 @@ export function UserProfileSettings() {
                 
                 <div className="space-y-2">
                   <Label htmlFor="social-telegram" className="flex items-center gap-2">
-                    <Send className="h-4 w-4 text-blue-500" />
+                    <Send className="h-4 w-4 text-blue-500 doge-glow" />
                     Telegram
                   </Label>
                   <div className="relative">
@@ -563,7 +564,7 @@ export function UserProfileSettings() {
                 
                 <div className="space-y-2">
                   <Label htmlFor="social-github" className="flex items-center gap-2">
-                    <Github className="h-4 w-4" />
+                    <Github className="h-4 w-4 doge-glow" />
                     GitHub
                   </Label>
                   <div className="relative">
@@ -582,7 +583,7 @@ export function UserProfileSettings() {
                 
                 <div className="space-y-2">
                   <Label htmlFor="social-email" className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-red-500" />
+                    <Mail className="h-4 w-4 text-red-500 doge-glow" />
                     Email (Contact)
                   </Label>
                   <Input
@@ -599,7 +600,7 @@ export function UserProfileSettings() {
                 
                 <div className="space-y-2">
                   <Label htmlFor="social-website" className="flex items-center gap-2">
-                    <LinkIcon className="h-4 w-4 text-green-500" />
+                    <LinkIcon className="h-4 w-4 text-green-500 doge-glow" />
                     Website
                   </Label>
                   <Input
@@ -615,7 +616,7 @@ export function UserProfileSettings() {
                 
                 <div className="space-y-2">
                   <Label htmlFor="social-websites" className="flex items-center gap-2">
-                    <LinkIcon className="h-4 w-4 text-purple-500" />
+                    <LinkIcon className="h-4 w-4 text-purple-500 doge-glow" />
                     Additional Websites
                   </Label>
                   
@@ -631,10 +632,10 @@ export function UserProfileSettings() {
                               type="button" 
                               size="icon" 
                               variant="ghost" 
-                              className="h-8 w-8 text-red-500 hover:text-red-700"
+                              className="h-8 w-8 text-red-500 hover:text-red-700 doge-button-glow"
                               onClick={() => handleRemoveWebsite(index)}
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="h-4 w-4 doge-glow" />
                             </Button>
                           )}
                         </div>
@@ -644,7 +645,7 @@ export function UserProfileSettings() {
                   
                   <div className="space-y-2">
                     <Label htmlFor="social-tiktok" className="flex items-center gap-2">
-                      <Video className="h-4 w-4 text-black" />
+                      <Video className="h-4 w-4 text-black doge-glow" />
                       TikTok
                     </Label>
                     <div className="relative">
@@ -663,7 +664,7 @@ export function UserProfileSettings() {
                   
                   <div className="space-y-2">
                     <Label htmlFor="social-instagram" className="flex items-center gap-2">
-                      <Instagram className="h-4 w-4 text-pink-500" />
+                      <Instagram className="h-4 w-4 text-pink-500 doge-glow" />
                       Instagram
                     </Label>
                     <div className="relative">
@@ -682,7 +683,7 @@ export function UserProfileSettings() {
                   
                   <div className="space-y-2">
                     <Label htmlFor="social-reddit" className="flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-orange-500" />
+                      <FileText className="h-4 w-4 text-orange-500 doge-glow" />
                       Reddit
                     </Label>
                     <div className="relative">
@@ -701,7 +702,7 @@ export function UserProfileSettings() {
                   
                   <div className="space-y-2">
                     <Label htmlFor="social-linkedin" className="flex items-center gap-2">
-                      <Linkedin className="h-4 w-4 text-blue-600" />
+                      <Linkedin className="h-4 w-4 text-blue-600 doge-glow" />
                       LinkedIn
                     </Label>
                     <div className="relative">
@@ -730,8 +731,9 @@ export function UserProfileSettings() {
                         variant="outline" 
                         onClick={handleAddWebsite}
                         disabled={!newWebsite.trim()}
+                        className="doge-button-glow"
                       >
-                        <Plus className="h-4 w-4 mr-1" />
+                        <Plus className="h-4 w-4 mr-1 doge-glow" />
                         Add
                       </Button>
                     </div>
@@ -744,11 +746,12 @@ export function UserProfileSettings() {
                       type="button" 
                       variant="outline" 
                       onClick={() => setIsEditing(false)}
+                      className="doge-button-glow"
                     >
                       Cancel
                     </Button>
-                    <Button type="submit">
-                      <Save className="mr-2 h-4 w-4" />
+                    <Button type="submit" className="doge-button-glow">
+                      <Save className="mr-2 h-4 w-4 doge-glow" />
                       Save Changes
                     </Button>
                   </div>
@@ -756,7 +759,7 @@ export function UserProfileSettings() {
                   <Button 
                     type="button" 
                     onClick={() => setIsEditing(true)}
-                    className="w-full"
+                    className="w-full doge-button-glow"
                   >
                     Edit Social Links
                   </Button>

@@ -207,13 +207,13 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       return;
     }
     
-    // Check for test credentials (DeezNuts username and 42069 PIN)
-    if (loginUsername === "DeezNuts" && loginPassword === "42069") {
-      console.log("Test credentials accepted: Using DeezNuts/42069 PIN combo");
+    // Check for test credentials (DeezNuts username and 4269 PIN)
+    if (loginUsername === "DeezNuts" && loginPassword === "4269") {
+      console.log("Test credentials accepted: Using DeezNuts/4269 PIN combo");
       
       // Set up test wallet with PIN protection
       localStorage.setItem("doge_username", "DeezNuts");
-      localStorage.setItem("doge_pin", "42069");
+      localStorage.setItem("doge_pin", "4269");
       
       // Set test mode
       localStorage.setItem("doge_test_mode", "true");
@@ -235,20 +235,20 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       
       toast({
         title: "Test Authentication Successful",
-        description: "Logged in with DeezNuts/42069 PIN. Test wallet activated.",
+        description: "Logged in with DeezNuts/4269 PIN. Test wallet activated.",
       });
       
       // Call the onLogin callback
       onLogin();
       return;
     }
-    // Check for test credentials (42069 PIN only)
-    else if (loginPassword === "42069") {
-      console.log("Test credentials accepted: Using 42069 PIN");
+    // Check for test credentials (4269 PIN only)
+    else if (loginPassword === "4269") {
+      console.log("Test credentials accepted: Using 4269 PIN");
       
       // Set up test wallet with PIN protection
       localStorage.setItem("doge_username", loginUsername || "TestUser");
-      localStorage.setItem("doge_pin", "42069");
+      localStorage.setItem("doge_pin", "4269");
       
       // Set test mode
       localStorage.setItem("doge_test_mode", "true");
@@ -270,7 +270,7 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       
       toast({
         title: "Test Authentication Successful",
-        description: "Logged in with test PIN (42069). Test wallet activated.",
+        description: "Logged in with test PIN (4269). Test wallet activated.",
       });
       
       // Call the onLogin callback
@@ -322,32 +322,14 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
     
     // For demo purposes, decode the base64 hash (in a real app, use proper password verification)
     let passwordValid = false;
-    
-    // Try to get password hash from both potential locations
-    // Note: Security settings might have the hash in the password field
-    const securitySettingsPassword = securitySettings?.password;
-    
-    if (storedPasswordHash || securitySettingsPassword) {
+    if (storedPasswordHash) {
       try {
-        // First try the regular password hash storage
-        if (storedPasswordHash) {
-          const decodedHash = atob(storedPasswordHash);
-          passwordValid = decodedHash === (loginPassword + "salt123");
-        }
-        
-        // If that failed and we have a security settings password, try that
-        if (!passwordValid && securitySettingsPassword) {
-          const decodedSecurityHash = atob(securitySettingsPassword);
-          passwordValid = decodedSecurityHash === (loginPassword + "salt123");
-        }
+        const decodedHash = atob(storedPasswordHash);
+        passwordValid = decodedHash === (loginPassword + "salt123");
         
         // Debug what's happening
         console.log("Login attempt:", {
-          stored: { 
-            username: storedUsername, 
-            passwordHash: storedPasswordHash ? '[PRESENT]' : '[NONE]',
-            securitySettingsPassword: securitySettingsPassword ? '[PRESENT]' : '[NONE]'
-          },
+          stored: { username: storedUsername, passwordHash: storedPasswordHash ? '[PRESENT]' : '[NONE]' },
           entered: { username: loginUsername, password: loginPassword ? '[ENTERED]' : '[NONE]' }, 
           valid: passwordValid,
           securitySettings
@@ -476,10 +458,10 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
       <Card className="max-w-md w-full">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex items-center justify-center">
-            <img src="/DogeWallet_icon.png" alt="DogeWallet Logo" className="h-16 w-16" />
+            <img src="/DogeWallet_icon.png" alt="Đegentralized Logo" className="h-16 w-16 stable-gold-glow" />
           </div>
           <div className="flex justify-center items-center gap-2">
-            <CardTitle className="text-2xl">DogeWallet</CardTitle>
+            <CardTitle className="text-2xl doge-glow-text">Đegentralized</CardTitle>
             <ConnectionModeBadge />
           </div>
           <CardDescription>
@@ -675,44 +657,19 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
               variant="link" 
               className="p-0 h-auto" 
               onClick={() => {
+                // Clear existing data to prevent buildup
+                localStorage.removeItem("doge_notifications");
+                localStorage.removeItem("pendingTransactions");
+                
                 // Set up demo mode with sample wallet data
                 localStorage.setItem("doge_logged_in", "true");
                 localStorage.setItem("doge_demo_mode", "true");
                 localStorage.setItem("doge_wallet_connection", "demo");
                 
-                // CRITICAL: Check security settings to maintain auth type consistency
-                try {
-                  const securitySettingsStr = localStorage.getItem("doge_security_settings");
-                  if (securitySettingsStr) {
-                    const settings = JSON.parse(securitySettingsStr);
-                    const passwordEnabled = !!settings.passwordEnabled || !!settings.passwordProtection;
-                    const pinEnabled = !!settings.pinEnabled || !!settings.pinProtection;
-                    
-                    // Set appropriate auth type based on enabled authentication methods
-                    if (passwordEnabled && pinEnabled) {
-                      localStorage.setItem("doge_test_auth_type", "two_factor");
-                      console.log("Demo mode: Using two-factor auth type");
-                    } else if (passwordEnabled && !pinEnabled) {
-                      localStorage.setItem("doge_test_auth_type", "password");
-                      console.log("Demo mode: Using password-only auth type");
-                    } else if (!passwordEnabled && pinEnabled) {
-                      localStorage.setItem("doge_test_auth_type", "pin");
-                      console.log("Demo mode: Using PIN-only auth type");
-                    }
-                    
-                    // Pre-verify both factors in demo mode
-                    localStorage.setItem("doge_password_verified", "true");
-                    localStorage.setItem("doge_pin_verified", "true");
-                    localStorage.setItem("doge_security_unlocked", "true");
-                  }
-                } catch (error) {
-                  console.error("Error checking security settings:", error);
-                }
-                
                 // Set up demo wallet with sample address
                 const demoWallet = {
                   id: 1,
-                  name: "Demo Wallet",
+                  name: "Name Your Wallet",
                   address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
                   balance: 14250.75,
                   createdAt: new Date().toISOString(),
@@ -727,6 +684,14 @@ export function LoginScreen({ onLogin, initialTab = "login", testMode = false }:
                   title: "Demo Mode Enabled",
                   description: "You're now using the app in demo mode with sample data.",
                 });
+                
+                // Force UI update by dispatching storage event
+                window.dispatchEvent(
+                  new StorageEvent("storage", {
+                    key: "doge_notifications",
+                    newValue: JSON.stringify([]),
+                  })
+                );
                 
                 onLogin();
               }}

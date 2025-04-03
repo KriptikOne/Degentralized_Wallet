@@ -20,6 +20,10 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
   // Function to enter test/demo mode
   const setupTestMode = () => {
     try {
+      // Clear existing notifications to prevent buildup
+      localStorage.removeItem("doge_notifications");
+      localStorage.removeItem("pendingTransactions");
+      
       // Show a selection dialog for the type of test/demo mode
       const testOptions = [
         { label: "Demo Mode", value: "demo" },
@@ -68,7 +72,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       // Set up demo wallet
       const demoWallet = {
         id: 1,
-        name: "Demo Wallet",
+        name: "Name Your Wallet",
         address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH", // Creator's permanent address
         balance: 14250.75,
         createdAt: new Date().toISOString(),
@@ -166,26 +170,26 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-background to-muted p-4">
       <div className="flex flex-col items-center mb-8">
-        <div className="mb-4">
+        <div className="mb-2">
           <img 
             src="/DogeWallet_icon.png" 
-            alt="DogeWallet Logo" 
-            className="w-24 h-24 object-cover animate-pulse" 
+            alt="Đegentralized Logo" 
+            className="w-24 h-24 object-cover doge-glow-pulse" 
           />
         </div>
-        <h1 className="text-4xl font-bold text-center bg-gradient-to-r from-orange-500 to-amber-500 bg-clip-text text-transparent">
-          DogeWallet
+        <h1 className="text-4xl font-bold text-center doge-gradient-text-dark doge-glow-text-strong-dark doge-glow-pulse-slow -mt-2">
+          Đegentralized
         </h1>
         <p className="text-center text-muted-foreground mt-2 max-w-md">
-          A cutting-edge Dogecoin wallet with DRC-20 token support and AI-assistance
+          A cutting-edge blockchain wallet with DRC-20 token support and AI-assistance
         </p>
       </div>
       
-      <Card className="w-full max-w-md mx-auto shadow-lg border-primary/20">
+      <Card className="w-full max-w-md mx-auto card-glow border-amber-400/30 doge-glow-border">
         <CardHeader>
-          <h2 className="text-xl font-semibold text-center">Welcome to DogeWallet</h2>
+          <h2 className="text-xl font-semibold text-center">Welcome to Đegentralized</h2>
           <p className="text-center text-muted-foreground">
-            Your gateway to the Dogecoin ecosystem
+            Your gateway to the blockchain ecosystem
           </p>
         </CardHeader>
         
@@ -242,6 +246,10 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                     // Regular flow - call the onCreateNew function for live mode only
                     onCreateNew();
                     
+                    // Clear existing notifications to prevent buildup
+                    localStorage.removeItem("doge_notifications");
+                    localStorage.removeItem("pendingTransactions");
+                    
                     // Make sure test/demo flags are off
                     localStorage.removeItem('doge_demo_mode');
                     localStorage.removeItem('doge_test_mode');
@@ -257,7 +265,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                     navigate("/");
                     
                     toast({
-                      title: "Welcome to DogeWallet",
+                      title: "Welcome to Đegentralized",
                       description: "You're now using live mode. Create a profile to get started.",
                     });
                   }
@@ -270,7 +278,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
                     })
                   );
                 }}
-                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6"
+                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 py-6 doge-glow-pulse"
               >
                 Continue to App
               </Button>
@@ -294,7 +302,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       </Card>
       
       <div className="mt-8 text-center text-xs text-muted-foreground">
-        © 2025 DogeWallet
+        © 2025 Đegentralized
       </div>
     </div>
   );

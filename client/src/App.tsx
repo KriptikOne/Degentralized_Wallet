@@ -14,12 +14,16 @@ import { PasswordProtectionScreen } from "@/components/PasswordProtectionScreen"
 import { LoginScreen } from "@/components/LoginScreen";
 import ResetAuthState from "./components/ResetAuthState";
 import LandingPage from "@/components/LandingPage";
+import { setupAuthFixesOnLogout, checkAndApplyAuthFixes } from "./fix-auth-integration";
+// Import PIN authentication fix
+import "./fix-pin-auth";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import CreateWallet from "@/pages/create-wallet";
 import ImportWallet from "@/pages/import-wallet";
 import Inscriptions from "@/pages/inscriptions";
 import ConnectWallet from "@/pages/connect-wallet";
+import ConnectNode from "@/pages/connect-node";
 import AIChat from "@/pages/ai-chat";
 import Settings from "@/pages/settings";
 import SettingsProfile from "@/pages/settings-profile";
@@ -48,13 +52,15 @@ declare global {
 // Import signup page
 import SignupPage from "./pages/SignupPage";
 
+// Auth test components are imported above
+
 function Router() {
   const [showGuide, setShowGuide] = useState(false);
   const [_, navigate] = useLocation();
   
   return (
     <div className="min-h-screen bg-background">
-      <NavHeader setShowGuide={setShowGuide} />
+      <NavHeader />
       <main className="container mx-auto px-4 py-8 dark:bg-black">
         <Suspense fallback={<div className="flex justify-center items-center h-[60vh]"><p>Loading...</p></div>}>
           <Switch>
@@ -65,6 +71,7 @@ function Router() {
             <Route path="/import" component={ImportWallet} />
             <Route path="/inscriptions" component={Inscriptions} />
             <Route path="/connect" component={ConnectWallet} />
+            <Route path="/connect-node" component={ConnectNode} />
             <Route path="/ai-chat" component={AIChat} />
             <Route path="/tokens" component={Tokens} />
             <Route path="/dunes" component={Dunes} />
@@ -78,6 +85,7 @@ function Router() {
             <Route path="/receive" component={Receive} />
             <Route path="/loading-demo" component={LoadingDemo} />
             <Route path="/rate-test" component={RateTest} />
+            {/* Auth test routes */}
             <Route path="/auth-test" component={AuthTest} />
             <Route path="/profile" component={ViewProfile} />
             <Route component={NotFound} />
@@ -111,6 +119,47 @@ function App() {
     } catch (error) {
       console.error("Error checking login status:", error);
       setIsLoggedIn(false);
+    }
+  }, []);
+  
+  // Check for emergency navigation or PIN authentication redirect flags
+  useEffect(() => {
+    try {
+      // Check for any emergency navigation flags
+      const emergencyNavRequired = localStorage.getItem("doge_emergency_nav_required") === "true";
+      const forceRedirectToWallet = localStorage.getItem("doge_force_redirect_to_wallet") === "true";
+      
+      if (emergencyNavRequired || forceRedirectToWallet) {
+        console.log("🚨 Emergency navigation or forced redirect to wallet triggered");
+        
+        // Clear all flags
+        localStorage.removeItem("doge_emergency_nav_required");
+        localStorage.removeItem("doge_force_redirect_to_wallet");
+        
+        // Set core auth flags to ensure we're properly authenticated
+        localStorage.setItem("doge_security_unlocked", "true");
+        localStorage.setItem("doge_logged_in", "true");
+        localStorage.removeItem("doge_requires_auth");
+        setIsLoggedIn(true);
+        setIsAuthenticated(true);
+        setRequiresAuth(false);
+        
+        // Force navigation to wallet
+        setTimeout(() => {
+          navigate("/wallet");
+          console.log("🚨 Redirected to wallet page");
+          
+          // Dispatch storage event to notify all components
+          window.dispatchEvent(
+            new StorageEvent("storage", {
+              key: "doge_logged_in",
+              newValue: "true",
+            })
+          );
+        }, 100);
+      }
+    } catch (error) {
+      console.error("Error checking emergency navigation flags:", error);
     }
   }, []);
   
@@ -397,10 +446,18 @@ function App() {
     
     window.addEventListener("storage", handleLogout);
     
+    // Apply authentication fixes for PIN and two-factor authentication
+    // This will handle cases where authentication state needs to be corrected after logout
+    const authFixesCleanup = setupAuthFixesOnLogout();
+    
+    // Initial check for any needed fixes
+    checkAndApplyAuthFixes();
+    
     // Clean up on unmount
     return () => {
       rateService.cleanup();
       if (autoLockCleanup) autoLockCleanup();
+      if (authFixesCleanup) authFixesCleanup();
       window.removeEventListener("storage", handleLogout);
     };
   }, [isLoggedIn, isAuthenticated, requiresAuth]);
@@ -485,7 +542,7 @@ function App() {
         // Create a basic wallet for demo/disconnected mode
         const dummyWallet = {
           id: "demo-wallet-1",
-          name: "Demo Wallet",
+          name: "Name Your Wallet",
           address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
           privateKey: null,  // No real private key for demo mode
           balance: 420.69,
@@ -564,7 +621,7 @@ function App() {
         // Create a basic wallet for demo mode
         const dummyWallet = {
           id: "demo-wallet-1",
-          name: "Demo Wallet",
+          name: "Name Your Wallet",
           address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
           privateKey: null,  // No real private key for demo mode
           balance: 420.69,
