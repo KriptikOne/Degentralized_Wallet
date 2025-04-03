@@ -37,7 +37,7 @@ export default function NavHeader() {
   const [, navigate] = useLocation();
   const [wallets, setWallets] = useState<SecureWallet[]>([]);
   const [currentWalletId, setCurrentWalletId] = useState<number | null>(null);
-  const { isConnected, hasAttemptedConnection, disconnectSnap } = useMetaMaskSnap();
+  const { isConnected, hasAttemptedConnection, isConnectedFromMetaMask, disconnectSnap } = useMetaMaskSnap();
   const [renameOpen, setRenameOpen] = useState(false);
   const [currentWalletName, setCurrentWalletName] = useState("");
   const [selectedWallet, setSelectedWallet] = useState<number | null>(null);
@@ -566,11 +566,11 @@ export default function NavHeader() {
                   {/* Green indicator for active connection, yellow for cached - normal mode only */}
                   {(!localStorage.getItem("doge_test_mode") && !localStorage.getItem("doge_demo_mode")) && (
                     <>
-                      {/* Green dot shows when actively connected */}
+                      {/* Green dot shows when actively connected to MetaMask - highest priority */}
                       {isConnected && (
                         <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
                       )}
-                      {/* Yellow dot shows when using cached data */}
+                      {/* Yellow dot shows when using cached data - only if not actively connected */}
                       {!isConnected && localStorage.getItem('doge_using_cached_address') === 'true' && (
                         <div className="w-2 h-2 bg-yellow-500 rounded-full absolute top-0 right-0" />
                       )}

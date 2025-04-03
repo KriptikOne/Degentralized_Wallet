@@ -33,6 +33,13 @@ export function useMetaMaskSnap() {
   const [isInitialized, setIsInitialized] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [isInAppBrowserState, setIsInAppBrowserState] = useState(false);
+  
+  // Add state to track if directly connected from MetaMask (not using cached data)
+  // This helps differentiate real active connections from cached wallet states
+  const [isConnectedFromMetaMask, setIsConnectedFromMetaMask] = useState(
+    typeof window !== 'undefined' ? 
+    localStorage.getItem('doge_metamask_connected') === 'true' : false
+  );
 
   // Initialize device detection on mount
   useEffect(() => {
@@ -52,6 +59,8 @@ export function useMetaMaskSnap() {
     setIsInstalled(false);
     setError(null);
     setIsInitialized(false);
+    // Also update direct connection status
+    setIsConnectedFromMetaMask(false);
     
     // Check if we have a user profile or saved wallet before clearing address
     const hasProfile = localStorage.getItem('doge_logged_in') === 'true';
@@ -69,7 +78,7 @@ export function useMetaMaskSnap() {
       localStorage.setItem('doge_using_cached_address', 'true');
     }
     
-    // Mark as disconnected
+    // Mark as disconnected - this is important for the connection indicator
     localStorage.setItem('doge_metamask_connected', 'false');
     
     // Reset the direct connection flag
@@ -255,6 +264,9 @@ export function useMetaMaskSnap() {
           setIsConnected(true);
           setIsInstalled(true);
           setIsInitialized(true);
+          // Update direct connection status
+          setIsConnectedFromMetaMask(true);
+          localStorage.setItem('doge_metamask_connected', 'true');
           console.log("Dogecoin snap connected successfully!");
           break;
         } catch (error: any) {
@@ -340,6 +352,9 @@ export function useMetaMaskSnap() {
             setIsConnected(true);
             setIsInstalled(true);
             setIsInitialized(true);
+            // Update direct connection status
+            setIsConnectedFromMetaMask(true);
+            localStorage.setItem('doge_metamask_connected', 'true');
             
             // On successful connection, remove the timestamp and reconnecting flag
             clearConnectionAttemptState();
@@ -548,10 +563,27 @@ export function useMetaMaskSnap() {
    * Disconnect from MetaMask and remove the Snap
    */
   const disconnectSnap = useCallback(async () => {
-    // Clear connection flags from localStorage first - do this regardless of whether MetaMask is available
-    // This ensures the UI updates immediately even if the actual disconnection has issues
-    localStorage.removeItem('doge_metamask_connected');
-    localStorage.removeItem('doge_cached_address');
+    // Update the React state first to ensure UI updates immediately
+    setIsConnectedFromMetaMask(false);
+    
+    // Check if we have a user profile or saved wallets before proceeding
+    const hasProfile = localStorage.getItem('doge_logged_in') === 'true';
+    const hasWallets = localStorage.getItem('doge_has_wallets') === 'true';
+    
+    // Different disconnection behavior based on profile/wallet state
+    if (!hasProfile && !hasWallets) {
+      // If no profile or wallets, do a complete reset
+      localStorage.removeItem('doge_metamask_connected');
+      localStorage.removeItem('doge_cached_address');
+      localStorage.removeItem('doge_using_cached_address');
+    } else {
+      // If user has profile/wallets, preserve the cached address
+      // but mark as using cached state instead of active connection
+      localStorage.setItem('doge_metamask_connected', 'false');
+      localStorage.setItem('doge_using_cached_address', 'true');
+    }
+    
+    // Mark the connection state as explicitly disconnected
     localStorage.setItem('doge_connection_state', 'disconnected');
     
     // Dispatch event to notify components of disconnection
@@ -676,6 +708,7 @@ export function useMetaMaskSnap() {
     isInitialized,
     isMobile,
     isInAppBrowser: isInAppBrowserState,
+    isConnectedFromMetaMask,
     hasAttemptedConnection,
     connectSnap,
     disconnectSnap,
