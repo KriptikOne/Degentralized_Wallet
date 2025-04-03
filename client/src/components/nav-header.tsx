@@ -63,47 +63,96 @@ export default function NavHeader() {
         try {
           console.log('Fetching connected address - isConnected state:', isConnected);
           const address = await snapService.getAddress();
-          setConnectedAddress(address);
           
-          // Also ensure this address is stored in localStorage for other components
-          if (address) {
+          if (address && address.startsWith('D')) {
+            console.log('Valid address received from snap:', address);
+            setConnectedAddress(address);
+            
+            // Cache the address for offline use and for other components
             localStorage.setItem('doge_cached_address', address);
             localStorage.setItem('doge_metamask_connected', 'true');
             
-            // Manual dispatch of event for connected components that might need to update
+            // Dispatch event for other components to update
             window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
               detail: { connected: true, address }
             }));
+          } else {
+            console.warn('Invalid or missing address from snap');
+            
+            // Try to use cached address as fallback
+            const cachedAddress = localStorage.getItem('doge_cached_address');
+            if (cachedAddress && cachedAddress.startsWith('D')) {
+              console.log('Using cached address as fallback:', cachedAddress);
+              setConnectedAddress(cachedAddress);
+            } else {
+              setConnectedAddress(null);
+            }
           }
         } catch (error) {
           console.error('Error fetching connected address:', error);
           
-          // Try to recover by checking localStorage for cached address
+          // Try to use cached address as fallback
           const cachedAddress = localStorage.getItem('doge_cached_address');
           if (cachedAddress && cachedAddress.startsWith('D')) {
-            console.log('Using cached address as fallback:', cachedAddress);
+            console.log('Using cached address after error:', cachedAddress);
             setConnectedAddress(cachedAddress);
+          } else {
+            setConnectedAddress(null);
           }
         }
       } else {
-        setConnectedAddress(null);
+        // Not connected - check if we have a cached address and a user profile
+        const cachedAddress = localStorage.getItem('doge_cached_address');
+        const hasProfile = localStorage.getItem('doge_logged_in') === 'true';
+        const hasWallet = secureStorage.getWallets().length > 0;
+        
+        if (cachedAddress && cachedAddress.startsWith('D') && (hasProfile || hasWallet)) {
+          console.log('Using cached address for returning user:', cachedAddress);
+          setConnectedAddress(cachedAddress);
+          
+          // Remember we're using cached state
+          localStorage.setItem('doge_using_cached_address', 'true');
+        } else {
+          console.log('No valid cached address found or user has no profile/wallet');
+          setConnectedAddress(null);
+          localStorage.removeItem('doge_using_cached_address');
+        }
       }
     };
+    
     fetchConnectedAddress();
     
-    // Set up listener for connection events from mobile connector
+    // Set up listener for various connection events
     const handleConnectionUpdated = () => {
       console.log('Connection event detected, refreshing address');
       fetchConnectedAddress();
     };
     
-    // Listen for both event naming conventions
+    // Listen for relevant connection events
     window.addEventListener('metamask_mobile_connected', handleConnectionUpdated);
     window.addEventListener('metamaskMobileConnected', handleConnectionUpdated);
+    window.addEventListener('metamask_connection_updated', handleConnectionUpdated);
+    window.addEventListener('ethereum#initialized', handleConnectionUpdated);
+    window.addEventListener('wallet_disconnected', handleConnectionUpdated);
+    window.addEventListener('storage', event => {
+      // Listen for specific storage events related to wallet/profile
+      if (event.key === 'doge_logged_in' || event.key === 'doge_cached_address') {
+        console.log('Storage event detected that might affect wallet status:', event.key);
+        fetchConnectedAddress();
+      }
+    });
     
     return () => {
       window.removeEventListener('metamask_mobile_connected', handleConnectionUpdated);
       window.removeEventListener('metamaskMobileConnected', handleConnectionUpdated);
+      window.removeEventListener('metamask_connection_updated', handleConnectionUpdated);
+      window.removeEventListener('ethereum#initialized', handleConnectionUpdated);
+      window.removeEventListener('wallet_disconnected', handleConnectionUpdated);
+      window.removeEventListener('storage', event => {
+        if (event.key === 'doge_logged_in' || event.key === 'doge_cached_address') {
+          fetchConnectedAddress();
+        }
+      });
     };
   }, [isConnected]);
 
@@ -120,13 +169,27 @@ export default function NavHeader() {
 
   const handleDisconnectWallet = async () => {
     try {
+      // Disconnect from snap
       await disconnectSnap();
+      
+      // Clear connected state but keep cached address for future reference
+      localStorage.setItem('doge_metamask_connected', 'false');
+      
+      // Dispatch wallet disconnection event
+      window.dispatchEvent(new CustomEvent('wallet_disconnected', {
+        detail: { disconnected: true }
+      }));
+      
+      // Close dialog if open
       setDisconnectDialogOpen(false);
+      
+      // Show success message
       toast({
         title: "Success",
         description: "Wallet disconnected successfully",
       });
     } catch (error) {
+      console.error('Error disconnecting wallet:', error);
       toast({
         title: "Error",
         description: "Failed to disconnect wallet",
@@ -466,34 +529,51 @@ export default function NavHeader() {
                     <div className="w-2 h-2 bg-purple-500 rounded-full absolute top-0 right-0" />
                   )}
                   
-                  {/* Enhanced wallet connection indicator - shows green dot based on multiple connection states */}
-                  {(!localStorage.getItem("doge_test_mode") && !localStorage.getItem("doge_demo_mode")) && 
-                   (isConnected || 
-                    hasAttemptedConnection || 
-                    localStorage.getItem("doge_metamask_connected") === "true" || 
-                    localStorage.getItem("doge_connection_state") === "connected" ||
-                    localStorage.getItem("doge_connection_state") === "attempted" ||
-                    localStorage.getItem("doge_cached_address")) && (
-                    <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
+                  {/* Wallet connection indicator - green dot for connected state, yellow for cached */}
+                  {(!localStorage.getItem("doge_test_mode") && !localStorage.getItem("doge_demo_mode")) && (
+                    <>
+                      {isConnected && (
+                        <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
+                      )}
+                      {!isConnected && localStorage.getItem('doge_using_cached_address') === 'true' && (
+                        <div className="w-2 h-2 bg-yellow-500 rounded-full absolute top-0 right-0" />
+                      )}
+                    </>
                   )}
 
                   <Wallet className="h-4 w-4 sm:h-5 sm:w-5 doge-glow-strong" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
-                {/* Show connected MetaMask wallet with enhanced detection */}
-                {(isConnected || localStorage.getItem("doge_metamask_connected") === "true") && 
-                  (connectedAddress || localStorage.getItem("doge_cached_address")) && (
+                {/* Show connected or cached MetaMask wallet */}
+                {connectedAddress && (
                   <>
-                    <DropdownMenuLabel>Connected MetaMask Wallet</DropdownMenuLabel>
+                    <DropdownMenuLabel>
+                      {isConnected ? 'Connected MetaMask Wallet' : 'Cached MetaMask Wallet'}
+                      {isConnected && <div className="w-2 h-2 bg-green-500 rounded-full ml-2 inline-block"></div>}
+                      {!isConnected && localStorage.getItem('doge_using_cached_address') === 'true' && 
+                       <div className="w-2 h-2 bg-yellow-500 rounded-full ml-2 inline-block"></div>}
+                    </DropdownMenuLabel>
                     <DropdownMenuItem 
                       className="flex items-center justify-between cursor-pointer"
-                      onClick={() => setDisconnectDialogOpen(true)}
+                      onClick={() => {
+                        if (isConnected) {
+                          setDisconnectDialogOpen(true);
+                        } else {
+                          // Not actively connected, just show notice about cached state
+                          toast({
+                            title: "Cached Wallet",
+                            description: "This wallet is currently in cached state. Reconnect to MetaMask for full functionality.",
+                          });
+                        }
+                      }}
                     >
                       <span className="font-mono text-sm truncate">
-                        {connectedAddress || localStorage.getItem("doge_cached_address")}
+                        {connectedAddress}
                       </span>
-                      <span className="text-sm text-muted-foreground">(Click to disconnect)</span>
+                      <span className="text-sm text-muted-foreground">
+                        {isConnected ? "(Click to disconnect)" : "(Cached)"}
+                      </span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                   </>
