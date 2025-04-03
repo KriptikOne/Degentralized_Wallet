@@ -182,7 +182,7 @@ function simulateTransactionConfirmation(
     if (isDemoMode) {
       const dummyWallet = {
         id: 1,
-        name: "Demo Wallet",
+        name: "Name Your Wallet",
         address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH",
         balance: 14250.75,
         createdAt: new Date().toISOString(),

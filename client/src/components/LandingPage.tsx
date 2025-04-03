@@ -72,7 +72,7 @@ export function LandingPage({ onLogin, onCreateNew, onEnableDemo }: LandingPageP
       // Set up demo wallet
       const demoWallet = {
         id: 1,
-        name: "Demo Wallet",
+        name: "Name Your Wallet",
         address: "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH", // Creator's permanent address
         balance: 14250.75,
         createdAt: new Date().toISOString(),

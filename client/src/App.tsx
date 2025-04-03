@@ -542,7 +542,7 @@ function App() {
         // Create a basic wallet for demo/disconnected mode
         const dummyWallet = {
           id: "demo-wallet-1",
-          name: "Demo Wallet",
+          name: "Name Your Wallet",
           address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
           privateKey: null,  // No real private key for demo mode
           balance: 420.69,
@@ -621,7 +621,7 @@ function App() {
         // Create a basic wallet for demo mode
         const dummyWallet = {
           id: "demo-wallet-1",
-          name: "Demo Wallet",
+          name: "Name Your Wallet",
           address: "DG2YpkgqTzvXcLbvkRNb6GfAoXrdqJCE5w",
           privateKey: null,  // No real private key for demo mode
           balance: 420.69,
