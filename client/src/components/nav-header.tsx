@@ -569,12 +569,20 @@ export default function NavHeader() {
                     <>
                       {/* Green dot shows when actively connected to MetaMask - highest priority */}
                       {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && (
-                        <div className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0" />
+                        <div 
+                          className="w-2 h-2 bg-green-500 rounded-full absolute top-0 right-0 wallet-indicator-dot" 
+                          data-wallet-indicator="true"
+                          data-connection-state="connected"
+                        />
                       )}
                       {/* Yellow dot shows when using cached data - only if not actively connected */}
                       {!(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
                        localStorage.getItem('doge_using_cached_address') === 'true' && (
-                        <div className="w-2 h-2 bg-yellow-500 rounded-full absolute top-0 right-0" />
+                        <div 
+                          className="w-2 h-2 bg-yellow-500 rounded-full absolute top-0 right-0 wallet-indicator-dot" 
+                          data-wallet-indicator="true"
+                          data-connection-state="cached"
+                        />
                       )}
                     </>
                   )}
@@ -589,11 +597,19 @@ export default function NavHeader() {
                     <DropdownMenuLabel>
                       {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ? 'Connected MetaMask Wallet' : 'Cached MetaMask Wallet'}
                       {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
-                        <div className="w-2 h-2 bg-green-500 rounded-full ml-2 inline-block"></div>
+                        <div 
+                          className="w-2 h-2 bg-green-500 rounded-full ml-2 inline-block wallet-indicator-dot"
+                          data-wallet-indicator="true"
+                          data-connection-state="connected"
+                        ></div>
                       }
                       {!(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
                         localStorage.getItem('doge_using_cached_address') === 'true' && 
-                        <div className="w-2 h-2 bg-yellow-500 rounded-full ml-2 inline-block"></div>
+                        <div 
+                          className="w-2 h-2 bg-yellow-500 rounded-full ml-2 inline-block wallet-indicator-dot"
+                          data-wallet-indicator="true"
+                          data-connection-state="cached"
+                        ></div>
                       }
                     </DropdownMenuLabel>
                     <DropdownMenuItem 

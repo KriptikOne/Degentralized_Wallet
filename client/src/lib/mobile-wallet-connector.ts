@@ -740,6 +740,7 @@ export function notifyMobileConnectionFailed(message?: string, error?: string): 
 /**
  * Notify UI that the mobile connection was successful
  * This dispatches an event that the UI can listen for to update connection state
+ * and also directly updates DOM elements for immediate visual feedback
  */
 export function notifyMobileConnectionSuccess(message?: string): void {
   const defaultMessage = 'Successfully connected to MetaMask mobile app.';
@@ -750,6 +751,25 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   
   // Remove any connection pending flags since we're now connected
   localStorage.removeItem('doge_pending_connection');
+  
+  // Directly update any indicators in the DOM for immediate visual feedback
+  try {
+    // Force all wallet connection indicators to update immediately
+    const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+    walletIndicators.forEach(indicator => {
+      // Update attributes to trigger re-render
+      indicator.setAttribute('data-connection-state', 'connected');
+      
+      // If this is a direct indicator element, update its class
+      if (indicator.classList.contains('wallet-indicator-dot')) {
+        indicator.classList.remove('bg-yellow-500');
+        indicator.classList.add('bg-green-500');
+      }
+    });
+    console.log('Successfully updated connection indicators in the DOM');
+  } catch (e) {
+    console.warn('Error directly updating indicator elements:', e);
+  }
   
   // Dispatch both event naming conventions for compatibility
   // 1. With underscores (older convention)
@@ -764,6 +784,11 @@ export function notifyMobileConnectionSuccess(message?: string): void {
     detail: {
       message: message || defaultMessage
     }
+  }));
+  
+  // Also dispatch the general connection updated event
+  window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+    detail: { connected: true }
   }));
 }
 

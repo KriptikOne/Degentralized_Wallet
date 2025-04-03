@@ -24,7 +24,8 @@ import {
   getConnectionState,
   getLastConnectionError,
   verifyConnection,
-  initConnectionChecker
+  initConnectionChecker,
+  markConnectionSuccessful
 } from "@/lib/connection-checker";
 
 /**
@@ -255,6 +256,18 @@ export default function ConnectWallet() {
                       // Mark as attempting to connect (but not fully connected yet)
                       localStorage.setItem('doge_connection_state', 'attempted');
                       
+                      // Directly update any indicators in the DOM for immediate visual feedback
+                      try {
+                        // Force all wallet connection indicators to update
+                        const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+                        walletIndicators.forEach(indicator => {
+                          // Update attributes to trigger re-render
+                          indicator.setAttribute('data-connection-state', 'connecting');
+                        });
+                      } catch (e) {
+                        console.warn('Error updating indicator elements during connection:', e);
+                      }
+                      
                       // Also trigger a connection event for components listening
                       window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
                         detail: { connectionAttempted: true }
@@ -339,7 +352,11 @@ export default function ConnectWallet() {
                           verifyConnection().then(verified => {
                             if (verified) {
                               console.log("Manual connection verified successfully!");
+                              // Explicitly mark the connection as successful
+                              markConnectionSuccessful();
+                              // Update the app status to refresh wallet data
                               checkStatus();
+                              // Also dispatch event for backward compatibility
                               window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
                                 detail: {
                                   message: 'Successfully connected to MetaMask'
@@ -378,6 +395,18 @@ export default function ConnectWallet() {
                     // Set active connection flag for indicators
                     localStorage.setItem('doge_metamask_connected', 'true');
                     
+                    // Directly update any indicators in the DOM for immediate visual feedback
+                    try {
+                      // Force all wallet connection indicators to update
+                      const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+                      walletIndicators.forEach(indicator => {
+                        // Update attributes to trigger re-render
+                        indicator.setAttribute('data-connection-state', 'connecting');
+                      });
+                    } catch (e) {
+                      console.warn('Error updating indicator elements during desktop connection:', e);
+                    }
+                    
                     // Also trigger a connection event for components listening
                     window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
                       detail: { connectionAttempted: true }
@@ -391,6 +420,8 @@ export default function ConnectWallet() {
                       .then(() => {
                         setConnectionStatus('connected');
                         console.log("Successfully connected to MetaMask");
+                        // Mark connection as successful to update indicators
+                        markConnectionSuccessful();
                       })
                       .catch((err) => {
                         console.error("Error connecting to MetaMask:", err);

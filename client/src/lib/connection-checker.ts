@@ -86,6 +86,24 @@ export function markConnectionSuccessful(): void {
   // Set the flag used by nav-header for the connection indicator
   localStorage.setItem('doge_metamask_connected', 'true');
   
+  // Directly update any green indicators in the DOM for immediate visual feedback
+  try {
+    // Force all wallet connection indicators to update immediately
+    const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+    walletIndicators.forEach(indicator => {
+      // Update attributes to trigger re-render
+      indicator.setAttribute('data-connection-state', 'connected');
+      
+      // If this is a direct indicator element, update its class
+      if (indicator.classList.contains('wallet-indicator-dot')) {
+        indicator.classList.remove('bg-yellow-500');
+        indicator.classList.add('bg-green-500');
+      }
+    });
+  } catch (e) {
+    console.warn('Error directly updating indicator elements:', e);
+  }
+  
   // Dispatch an event to notify UI components about the connection
   try {
     window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
