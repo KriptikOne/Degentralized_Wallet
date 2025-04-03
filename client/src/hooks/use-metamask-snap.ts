@@ -5,12 +5,14 @@ import {
   hasMetaMaskExtension, 
   isInAppBrowser,
   openMetaMaskMobile,
+  openMetaMaskMobileForSnap,
   hasActiveConnectionAttempt,
   clearConnectionAttemptState,
   notifyMobileConnectionSuccess,
   notifyMobileConnectionFailed,
   notifyMobileOpening,
-  setConnectionAttemptTimestamp
+  setConnectionAttemptTimestamp,
+  createSnapDeepLink
 } from '@/lib/mobile-wallet-connector';
 
 /**
@@ -303,35 +305,71 @@ export function useMetaMaskSnap() {
           
           console.log("Directly connecting to snap from mobile return...");
           
-          // Use snapService which handles both account request and snap connect in one operation
-          snapService.connectSnap()
-            .then(() => {
-              console.log("Successfully connected snap directly after deep linking return");
-              
-              // Update our internal state
-              setIsConnected(true);
-              setIsInstalled(true);
-              setIsInitialized(true);
-              
-              // On successful connection, remove the timestamp and reconnecting flag
-              clearConnectionAttemptState();
-              
-              // Dispatch success event that UI can listen for
-              notifyMobileConnectionSuccess('Successfully connected to MetaMask mobile app.');
-            })
-            .catch(err => {
-              console.warn("Auto-connection after MetaMask mobile return failed:", err);
-              // Keep the timestamp but mark the last failure time
-              localStorage.setItem('doge_mm_last_failure', Date.now().toString());
-              
-              // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
-              if (err.message?.includes('rejected') || err.message?.includes('denied')) {
+          // IMPORTANT: Focus directly on connecting the SNAP, not just requesting accounts
+          // This is essential for mobile return flow where we need to prompt for snap installation
+          window.ethereum.request({
+            method: 'wallet_requestSnaps',
+            params: {
+              'npm:@doggyfi-official/kobosu': {}
+            }
+          })
+          .then(() => {
+            console.log("Successfully connected snap directly using wallet_requestSnaps");
+            
+            // Update our internal state
+            setIsConnected(true);
+            setIsInstalled(true);
+            setIsInitialized(true);
+            
+            // On successful connection, remove the timestamp and reconnecting flag
+            clearConnectionAttemptState();
+            
+            // Dispatch success event that UI can listen for
+            notifyMobileConnectionSuccess('Successfully connected to Dogecoin snap!');
+            
+            // Get additional wallet info after successful connection
+            snapService.getAddress()
+              .then(address => {
+                if (address) {
+                  localStorage.setItem('doge_cached_address', address);
+                  // You could also dispatch another event with the address if needed
+                }
+              })
+              .catch(err => console.warn("Could not get wallet address after connection:", err));
+          })
+          .catch(err => {
+            console.warn("Direct snap connection failed, trying regular connectSnap flow:", err);
+            
+            // Fall back to the regular connectSnap method
+            snapService.connectSnap()
+              .then(() => {
+                console.log("Successfully connected snap using fallback method");
+                
+                // Update our internal state
+                setIsConnected(true);
+                setIsInstalled(true);
+                setIsInitialized(true);
+                
+                // On successful connection, remove the timestamp and reconnecting flag
                 clearConnectionAttemptState();
-              }
-              
-              // Dispatch failure event
-              notifyMobileConnectionFailed('Failed to connect with MetaMask. Please try again.', err.message);
-            });
+                
+                // Dispatch success event that UI can listen for
+                notifyMobileConnectionSuccess('Successfully connected to MetaMask mobile app.');
+              })
+              .catch(err => {
+                console.warn("All auto-connection attempts after MetaMask mobile return failed:", err);
+                // Keep the timestamp but mark the last failure time
+                localStorage.setItem('doge_mm_last_failure', Date.now().toString());
+                
+                // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
+                if (err.message?.includes('rejected') || err.message?.includes('denied')) {
+                  clearConnectionAttemptState();
+                }
+                
+                // Dispatch failure event
+                notifyMobileConnectionFailed('Failed to connect with MetaMask. Please try again.', err.message);
+              });
+          });
         } else {
           console.log("Returned from MetaMask mobile but extension still not available");
           
@@ -400,36 +438,71 @@ export function useMetaMaskSnap() {
                 throw new Error("MetaMask not available");
               }
               
-              // Use a more direct approach specific to mobile snap connection
-              console.log("Directly connecting to snap from mobile return...");
+              // IMPORTANT: Focus directly on connecting the SNAP, not just requesting accounts
+              // This is essential for mobile return flow where we need to prompt for snap installation
+              console.log("Directly connecting to snap from mobile return after visibility change...");
               
-              // Use snapService which handles both account request and snap connect in one operation
-              snapService.connectSnap()
-                .then(() => {
-                  console.log("Successfully connected snap directly after mobile return");
-                  
-                  // Update our internal state
-                  setIsConnected(true);
-                  setIsInstalled(true);
-                  setIsInitialized(true);
-                  
-                  // On successful connection, remove the timestamp and reconnecting flag
-                  clearConnectionAttemptState();
-                  
-                  // Dispatch success event
-                  notifyMobileConnectionSuccess('Successfully connected to MetaMask via visibility change.');
-                })
-                .catch(err => {
-                  console.warn("Auto-connection after visibility change failed:", err);
-                  
-                  // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
-                  if (err.message?.includes('rejected') || err.message?.includes('denied')) {
+              window.ethereum.request({
+                method: 'wallet_requestSnaps',
+                params: {
+                  'npm:@doggyfi-official/kobosu': {}
+                }
+              })
+              .then(() => {
+                console.log("Successfully connected snap directly using wallet_requestSnaps after visibility change");
+                
+                // Update our internal state
+                setIsConnected(true);
+                setIsInstalled(true);
+                setIsInitialized(true);
+                
+                // On successful connection, remove the timestamp and reconnecting flag
+                clearConnectionAttemptState();
+                
+                // Dispatch success event
+                notifyMobileConnectionSuccess('Successfully connected to Dogecoin snap!');
+                
+                // Get additional wallet info after successful connection
+                snapService.getAddress()
+                  .then(address => {
+                    if (address) {
+                      localStorage.setItem('doge_cached_address', address);
+                      // You could also dispatch another event with the address if needed
+                    }
+                  })
+                  .catch(err => console.warn("Could not get wallet address after connection:", err));
+              })
+              .catch(err => {
+                console.warn("Direct snap connection after visibility change failed, trying regular connectSnap flow:", err);
+                
+                // Fall back to the regular connectSnap method
+                snapService.connectSnap()
+                  .then(() => {
+                    console.log("Successfully connected snap using fallback method after visibility change");
+                    
+                    // Update our internal state
+                    setIsConnected(true);
+                    setIsInstalled(true);
+                    setIsInitialized(true);
+                    
+                    // On successful connection, remove the timestamp and reconnecting flag
                     clearConnectionAttemptState();
-                  }
-                  
-                  // Dispatch failure event that UI can listen for
-                  notifyMobileConnectionFailed('Failed to connect via visibility change. Please try again.', err.message);
-                });
+                    
+                    // Dispatch success event
+                    notifyMobileConnectionSuccess('Successfully connected to MetaMask via visibility change.');
+                  })
+                  .catch(err => {
+                    console.warn("All auto-connection attempts after visibility change failed:", err);
+                    
+                    // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
+                    if (err.message?.includes('rejected') || err.message?.includes('denied')) {
+                      clearConnectionAttemptState();
+                    }
+                    
+                    // Dispatch failure event that UI can listen for
+                    notifyMobileConnectionFailed('Failed to connect via visibility change. Please try again.', err.message);
+                  });
+              });
             } else {
               console.log("MetaMask still not available after visibility change");
               // Keep the timestamp for now, we might get another visibility change when it actually becomes available

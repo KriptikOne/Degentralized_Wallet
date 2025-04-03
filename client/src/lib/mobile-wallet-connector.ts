@@ -19,6 +19,11 @@ const MM_DEEP_LINK = 'metamask://';
 const MM_DAPP_LINK = 'metamask-app://dapp/';  // Alternative URI scheme for some mobile devices
 const MM_ETHEREUM_LINK = 'ethereum://'; // Ethereum protocol handler supported by some wallets
 
+// Special links for snaps
+const MM_SNAP_LINK = 'https://metamask.app.link/snap/';
+const MM_SNAP_LINK_ALT = 'https://metamask.io/snap/';
+const MM_SNAP_DEEP_LINK = 'metamask://snap/';
+
 // Local storage keys for connection state management
 const STORAGE_KEYS = {
   CONNECTION_ATTEMPT: 'doge_mm_connection_attempt',
@@ -113,6 +118,140 @@ export function createMetaMaskDeepLink(path?: string, params?: Record<string, st
   }
   
   return url;
+}
+
+/**
+ * Creates a direct MetaMask snap deep link
+ * This uses the special MetaMask snap-specific format that directly requests snap connection
+ * @param snapId The ID of the snap to connect
+ * @param version Optional version of the snap to use (defaults to 'latest')
+ * @returns The formatted snap-specific deep link
+ */
+export function createSnapDeepLink(snapId: string = 'npm:@doggyfi-official/kobosu', version: string = 'latest'): string {
+  // Encode the snap ID as it contains special characters
+  const encodedSnapId = encodeURIComponent(snapId);
+  
+  // Create links with versions formatted correctly
+  const snapLinks = {
+    // Universal links (most compatible approach)
+    universal: `${MM_SNAP_LINK}${encodedSnapId}/${version}`,
+    universalAlt: `${MM_SNAP_LINK_ALT}${encodedSnapId}/${version}`,
+    
+    // Direct protocol handlers
+    protocol: `${MM_SNAP_DEEP_LINK}${encodedSnapId}/${version}`,
+    
+    // Fallback with query parameters
+    fallback: `${MM_UNIVERSAL_LINK}?snapId=${encodedSnapId}&snapVersion=${version}&metamaskAction=connect`
+  };
+  
+  // Return the primary universal link which is most compatible
+  return snapLinks.universal;
+}
+
+/**
+ * Opens MetaMask mobile app specifically for snap installation/connection
+ * This method uses the dedicated snap protocol/links directly
+ * 
+ * @param snapId The ID of the snap to connect (defaults to DogeWallet snap ID)
+ * @param version The version of the snap to use (defaults to 'latest')
+ * @returns true if deep linking was attempted
+ */
+export function openMetaMaskMobileForSnap(snapId: string = 'npm:@doggyfi-official/kobosu', version: string = 'latest'): boolean {
+  // Only proceed if this is a mobile device
+  if (!isMobileDevice()) return false;
+  
+  // If using a mobile browser that has MetaMask extension, don't deep link
+  if (hasMetaMaskExtension()) return false;
+  
+  console.log('Attempting to directly open MetaMask for snap connection');
+  
+  // Get the direct snap links
+  const snapLink = createSnapDeepLink(snapId, version);
+  
+  // Record attempt timestamp
+  setConnectionAttemptTimestamp();
+  
+  // Try all possible formats to maximize success chance
+  const snapLinks = {
+    // Universal links for direct snap installation
+    universal: snapLink,
+    universalAlt: `${MM_SNAP_LINK_ALT}${encodeURIComponent(snapId)}/${version}`,
+    
+    // Protocol handlers
+    protocol: `${MM_SNAP_DEEP_LINK}${encodeURIComponent(snapId)}/${version}`,
+    
+    // Fallbacks with different formatting
+    fallback1: `${MM_UNIVERSAL_LINK}?snapId=${encodeURIComponent(snapId)}&snapVersion=${version}`,
+    fallback2: `${MM_DEEP_LINK}?snapId=${encodeURIComponent(snapId)}&snapVersion=${version}`
+  };
+  
+  // Create a hidden iframe for each link to maximize chances
+  const createHiddenIframe = (src: string) => {
+    const iframe = document.createElement('iframe');
+    iframe.style.width = '1px';
+    iframe.style.height = '1px';
+    iframe.style.position = 'absolute';
+    iframe.style.top = '-100px';
+    iframe.style.left = '-100px';
+    iframe.style.border = 'none';
+    iframe.style.visibility = 'hidden';
+    iframe.src = src;
+    document.body.appendChild(iframe);
+    
+    // Clean up after delay
+    setTimeout(() => document.body.removeChild(iframe), 3000);
+    return iframe;
+  };
+  
+  // Try multiple approaches in parallel
+  Object.values(snapLinks).forEach(link => {
+    createHiddenIframe(link);
+    
+    // Also try as link and direct click
+    try {
+      const a = document.createElement('a');
+      a.href = link;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => document.body.removeChild(a), 1000);
+    } catch (e) {
+      console.log(`Link click failed for ${link}:`, e);
+    }
+    
+    // Try window.open
+    try {
+      const popup = window.open(link, '_blank');
+      if (popup) setTimeout(() => popup.close(), 500);
+    } catch (e) {
+      console.log(`Window.open failed for ${link}:`, e);
+    }
+  });
+  
+  // As last resort, try direct location change
+  setTimeout(() => {
+    try {
+      window.location.href = snapLinks.universal;
+    } catch (e) {
+      console.log('Direct navigation failed:', e);
+    }
+  }, 1000);
+  
+  // Set up visibility handler to detect when user returns from MetaMask
+  const visibilityHandler = () => {
+    if (document.visibilityState === 'visible') {
+      console.log('User returned from MetaMask, snap connection may be complete');
+      // Remove this handler after first trigger
+      document.removeEventListener('visibilitychange', visibilityHandler);
+    }
+  };
+  
+  document.addEventListener('visibilitychange', visibilityHandler);
+  
+  // Notify UI about the operation
+  notifyMobileOpening('Opening MetaMask to connect the Dogecoin snap. Please approve the connection and return here.');
+  
+  return true;
 }
 
 /**

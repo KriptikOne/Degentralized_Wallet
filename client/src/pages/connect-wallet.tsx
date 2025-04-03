@@ -9,7 +9,13 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { useLocation } from "wouter";
-import { getMobileWalletConnectionMessage } from "@/lib/mobile-wallet-connector";
+import { 
+  getMobileWalletConnectionMessage,
+  openMetaMaskMobileForSnap,
+  openMetaMaskMobile,
+  isMobileDevice,
+  hasMetaMaskExtension
+} from "@/lib/mobile-wallet-connector";
 
 /**
  * Helper function to get search params from URL
@@ -545,7 +551,16 @@ export default function ConnectWallet() {
             
               <Button
                 className="w-full mt-2 bg-amber-600 hover:bg-amber-700 text-white dark:bg-amber-500 dark:hover:bg-amber-400 dark:text-black font-medium text-base py-6"
-                onClick={connectSnap}
+                onClick={() => {
+                  // For mobile devices, use our direct snap deeplink approach
+                  if (isMobileDevice() && !hasMetaMaskExtension()) {
+                    // Use the snap-specific deep link for mobile
+                    openMetaMaskMobileForSnap();
+                  } else {
+                    // For desktop or mobile with extension, use normal connection
+                    connectSnap();
+                  }
+                }}
                 disabled={isInitializing || isReconnecting} 
                 variant="default"
               >
