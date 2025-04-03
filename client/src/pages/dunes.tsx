@@ -928,13 +928,13 @@ export default function Dunes() {
           >
             DRC-20
           </button>
-          <span className="text-primary font-medium">Dunes</span>
+          <span className="text-primary font-medium stable-gold-glow">Dunes</span>
         </div>
 
         {/* Dunes List with Refresh Button */}
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
-            <h2 className="font-semibold dark:text-amber-400">Your Dunes</h2>
+            <h2 className="font-semibold dark:text-amber-400 stable-gold-glow">Your Dunes</h2>
           </div>
 
           <div className="space-y-4 mt-4">
@@ -943,10 +943,10 @@ export default function Dunes() {
                 <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
-                      <SiDogecoin className="w-5 h-5 text-primary" />
+                      <SiDogecoin className="w-5 h-5 text-primary stable-gold-glow" />
                     </div>
                     <div>
-                      <h3 className="font-medium text-black dark:text-primary">{dune.name}</h3>
+                      <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{dune.name}</h3>
                       <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
                     </div>
                   </div>
@@ -963,7 +963,7 @@ export default function Dunes() {
                 <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-[#F5DEB3]/30 dark:bg-amber-900/20 flex items-center justify-center">
                   <SiDogecoin className="w-8 h-8 text-primary/50" />
                 </div>
-                <h3 className="text-lg font-medium text-black dark:text-primary mb-2">No Dunes Found</h3>
+                <h3 className="text-lg font-medium text-black dark:text-primary mb-2 stable-gold-glow">No Dunes Found</h3>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
                   You don't have any Dunes yet. Click on "Deploy Dune" to create your first Dune token, or use "Mint Dunes" to mint existing Dunes.
                 </p>

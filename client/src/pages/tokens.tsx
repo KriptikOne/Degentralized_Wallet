@@ -339,7 +339,7 @@ export default function Tokens() {
 
         {/* DRC-20/Dunes Navigation */}
         <div className="flex gap-2 mb-4">
-          <span className="text-primary font-medium">DRC-20</span>
+          <span className="text-primary font-medium stable-gold-glow">DRC-20</span>
           <button
             className="text-black dark:text-primary/50 hover:text-primary transition-colors"
             onClick={() => navigate("/dunes")}
@@ -351,7 +351,7 @@ export default function Tokens() {
         {/* Token List with Refresh Button */}
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-4 rounded-lg">
           <div className="flex justify-between items-center p-4 border-b border-[#E6C388] dark:border-primary">
-            <h2 className="font-semibold dark:text-amber-400">Your DRC-20 Tokens</h2>
+            <h2 className="font-semibold dark:text-amber-400 stable-gold-glow">Your DRC-20 Tokens</h2>
           </div>
 
           <div className="space-y-4 mt-4">
@@ -360,7 +360,7 @@ export default function Tokens() {
                 <div className="w-24 h-24 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center mb-4">
                   <SiDogecoin className="w-16 h-16 text-primary stable-gold-glow" />
                 </div>
-                <h3 className="text-xl font-['CustomFont'] text-black dark:text-primary mb-2">Much empty, very wow!</h3>
+                <h3 className="text-xl font-['CustomFont'] text-black dark:text-primary mb-2 stable-gold-glow">Much empty, very wow!</h3>
                 <p className="text-sm text-black/70 dark:text-primary/70 max-w-xs">
                   You don't have any DRC-20 tokens yet. Deploy or mint some tokens to get started!
                 </p>
@@ -373,7 +373,7 @@ export default function Tokens() {
                       <SiDogecoin className="w-5 h-5 text-primary stable-gold-glow" />
                     </div>
                     <div>
-                      <h3 className="font-medium text-black dark:text-primary">{token.name}</h3>
+                      <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{token.name}</h3>
                       <p className="text-sm text-black dark:text-primary/70">{token.amount}</p>
                     </div>
                   </div>
