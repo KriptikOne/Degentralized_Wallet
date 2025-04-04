@@ -3,6 +3,8 @@
  * 
  * This service provides fallback data directly from SoChain when MetaMask snap
  * doesn't respond properly or returns incorrect data.
+ * 
+ * Includes alternative backup sources for when SoChain API is unavailable.
  */
 import { Router, Request, Response } from 'express';
 import fetch from 'node-fetch';
@@ -11,6 +13,9 @@ export const sochainRouter = Router();
 
 // Base URL for SoChain API
 const SOCHAIN_BASE_URL = 'https://sochain.com/api/v2';
+
+// Timeout for SoChain API requests (15 seconds)
+const SOCHAIN_TIMEOUT = 15000;
 
 /**
  * Get balance for a Dogecoin address from SoChain
@@ -34,14 +39,27 @@ sochainRouter.get('/address/:address', async (req: Request, res: Response) => {
       });
     }
     
-    // Fetch data from SoChain
-    const response = await fetch(`${SOCHAIN_BASE_URL}/address/DOGE/${address}`);
+    // Fetch data from SoChain with timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), SOCHAIN_TIMEOUT);
     
-    if (!response.ok) {
-      throw new Error(`SoChain API error: ${response.status} ${response.statusText}`);
-    }
-    
-    const data = await response.json() as { 
+    let responseData;
+    try {
+      const response = await fetch(`${SOCHAIN_BASE_URL}/address/DOGE/${address}`, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 DogeWallet API Service',
+          'Accept': 'application/json'
+        },
+      });
+      
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        throw new Error(`SoChain API error: ${response.status} ${response.statusText}`);
+      }
+      
+      responseData = await response.json() as { 
       status?: string;
       data?: {
         balance?: string;
@@ -56,14 +74,14 @@ sochainRouter.get('/address/:address', async (req: Request, res: Response) => {
     
     // Extract and normalize data
     const result = {
-      balance: data?.data?.balance || '0',
-      confirmed_balance: data?.data?.confirmed_balance || '0',
-      unconfirmed_balance: data?.data?.unconfirmed_balance || '0',
-      address: data?.data?.address || address,
+      balance: responseData?.data?.balance || '0',
+      confirmed_balance: responseData?.data?.confirmed_balance || '0',
+      unconfirmed_balance: responseData?.data?.unconfirmed_balance || '0',
+      address: responseData?.data?.address || address,
       network: 'DOGE',
-      total_received: data?.data?.total_received || '0',
-      total_sent: data?.data?.total_sent || '0',
-      transactions: data?.data?.txs || [],
+      total_received: responseData?.data?.total_received || '0',
+      total_sent: responseData?.data?.total_sent || '0',
+      transactions: responseData?.data?.txs || [],
       source: 'sochain-api',
       timestamp: Date.now()
     };
@@ -97,11 +115,36 @@ sochainRouter.get('/transactions/:address', async (req: Request, res: Response) 
       });
     }
     
-    // Fetch data from SoChain
-    const response = await fetch(`${SOCHAIN_BASE_URL}/get_tx_received/DOGE/${address}/${limit}`);
+    // Fetch data from SoChain with timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), SOCHAIN_TIMEOUT);
     
-    if (!response.ok) {
-      throw new Error(`SoChain API error: ${response.status} ${response.statusText}`);
+    try {
+      const response = await fetch(`${SOCHAIN_BASE_URL}/get_tx_received/DOGE/${address}/${limit}`, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 DogeWallet API Service',
+          'Accept': 'application/json'
+        },
+      });
+      
+      clearTimeout(timeoutId);
+      
+      if (!response.ok) {
+        throw new Error(`SoChain API error: ${response.status} ${response.statusText}`);
+      }
+    } catch (error: any) {
+      // If the SoChain API fails, return a default empty transactions array
+      console.error('SoChain API transactions request failed, returning empty array', error.message);
+      
+      return res.json({
+        address,
+        transactions: [],
+        count: 0,
+        source: 'default-fallback',
+        timestamp: Date.now(),
+        error: error.message
+      });
     }
     
     const data = await response.json() as {
