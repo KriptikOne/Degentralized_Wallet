@@ -77,31 +77,14 @@ export function markConnectionFailed(errorMessage?: string): void {
 /**
  * Mark the connection as successful
  * Sets both the connection state and the metamask_connected flag for UI indicators
- * @param mobileConnection Optional parameter to indicate if this is from a mobile connection
- * @param address Optional wallet address from the mobile connection
  */
-export function markConnectionSuccessful(mobileConnection = false, address?: string): void {
+export function markConnectionSuccessful(): void {
   localStorage.removeItem(STORAGE_KEYS.PENDING_CONNECTION);
   localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'connected');
   localStorage.removeItem(STORAGE_KEYS.CONNECTION_ERROR);
   
   // Set the flag used by nav-header for the connection indicator
   localStorage.setItem('doge_metamask_connected', 'true');
-  
-  // If we have an address from a mobile connection, save it and notify
-  if (mobileConnection && address) {
-    localStorage.setItem('doge_cached_address', address);
-    localStorage.removeItem('doge_using_cached_address');
-    
-    // Dispatch an event to notify other components about the mobile connection
-    window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-      detail: {
-        address: address,
-        message: 'Successfully connected to MetaMask Mobile'
-      }
-    }));
-    console.log('Mobile connection successful with address:', address);
-  }
   
   // CRITICAL: Set a last successful connection timestamp to prevent excessive verification
   localStorage.setItem('doge_last_successful_connection', Date.now().toString());
@@ -333,7 +316,7 @@ export async function verifyConnection(): Promise<boolean> {
       
       if (state) {
         console.log('Method 3: Snap state successfully retrieved');
-        markConnectionSuccessful(false); // not a mobile connection
+        markConnectionSuccessful();
         localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
         return true;
       } else {
@@ -349,10 +332,12 @@ export async function verifyConnection(): Promise<boolean> {
       console.log('Method 4: Attempting direct snap connection - essential for mobile');
       await snapService.connectSnap();
       console.log('Method 4: Direct snap connection succeeded!');
-      markConnectionSuccessful(true); // flag as mobile connection
+      markConnectionSuccessful();
       
-      // No need for separate event dispatch as it's now handled in markConnectionSuccessful
-      // when the mobileConnection flag is true
+      // Notify UI of successful connection with event
+      window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+        detail: { message: 'Successfully connected to MetaMask' }
+      }));
       
       // Reset attempt counter on success
       localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
@@ -368,10 +353,12 @@ export async function verifyConnection(): Promise<boolean> {
         await new Promise(resolve => setTimeout(resolve, 500));
         await snapService.connectSnap();
         console.log('Method 4b: Direct snap connection succeeded on retry!');
-        markConnectionSuccessful(true); // flag as mobile connection
+        markConnectionSuccessful();
         
-        // No need for separate event dispatch as it's handled in markConnectionSuccessful
-        // when the mobileConnection flag is true
+        // Notify UI of successful connection with event
+        window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+          detail: { message: 'Successfully connected to MetaMask' }
+        }));
         
         // Reset attempt counter on success
         localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
@@ -495,10 +482,12 @@ export function setupConnectionVerificationHandlers(): () => void {
             // First try direct connection which is most important for mobile
             await snapService.connectSnap();
             console.log('Direct snap connection on return succeeded!');
-            markConnectionSuccessful(true); // Flag as mobile connection
+            markConnectionSuccessful();
             
-            // No need for separate event dispatch as it's now handled in markConnectionSuccessful
-            // when the mobileConnection flag is true
+            // If direct connection succeeds, dispatch event for UI updates
+            window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+              detail: { message: 'Successfully connected to MetaMask' }
+            }));
           } catch (error) {
             console.warn('Direct connection failed, trying standard verification:', error);
             
@@ -507,8 +496,9 @@ export function setupConnectionVerificationHandlers(): () => void {
             
             if (verified) {
               console.log('Verification successful after return');
-              // No need for separate event dispatch as it's now handled in markConnectionSuccessful
-              // when the verified flag is set to true in verifyConnection()
+              window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+                detail: { message: 'Successfully connected to MetaMask' }
+              }));
             } else {
               console.log('Verification failed after return - will try again on next visibility change');
             }

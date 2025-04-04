@@ -3,18 +3,10 @@ import { createServer, Server } from "http";
 import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
-import fixRouter from "./api-fix"; // Import our API fixes
-import sochainRouter from "./api/sochain-fallback"; // Import SoChain fallback API
 
 export function registerRoutes(app: Express): Server {
   // Create HTTP server
   const server = createServer(app);
-  
-  // Register our API fixes with priority (these will override the default routes)
-  app.use("/api", fixRouter);
-  
-  // Register the SoChain fallback API
-  app.use("/api/sochain", sochainRouter);
 
   // Serve the creator's profile picture
   app.get("/CreatorPic.jpeg", (req, res) => {
