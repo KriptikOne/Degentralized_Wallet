@@ -745,7 +745,7 @@ export function notifyMobileConnectionFailed(message?: string, error?: string): 
  * This dispatches an event that the UI can listen for to update connection state
  * and also directly updates DOM elements for immediate visual feedback
  */
-export function notifyMobileConnectionSuccess(message?: string): void {
+export function notifyMobileConnectionSuccess(message?: string, address?: string): void {
   const defaultMessage = 'Successfully connected to MetaMask mobile app.';
 
   console.log('🌈 MOBILE CONNECTION SUCCESS: Aggressively updating all UI elements');
@@ -753,7 +753,36 @@ export function notifyMobileConnectionSuccess(message?: string): void {
   // CRITICAL: Force immediate UI update to connected state
   // This is essential for mobile where navigation between apps can cause state loss
   try {
-    // Force immediate update of status via direct DOM manipulation for maximum reliability
+    // If available, use the global updateWalletIndicator function for consistent updates
+    if (window.updateWalletIndicator) {
+      console.log('Using global updateWalletIndicator for centralized UI update');
+      window.updateWalletIndicator('connected');
+    }
+    
+    // CRITICAL UPDATE 1: Force immediate update of wallet dropdown components
+    // Fix the "Such Wallet So Unconnected" issue by making the disconnected message hidden
+    // and showing the connected wallet section
+    const disconnectedMsgs = document.querySelectorAll('[data-disconnected-wallet-message]');
+    if (disconnectedMsgs.length > 0) {
+      console.log('Found disconnected wallet message, hiding it');
+      disconnectedMsgs.forEach(msg => {
+        (msg as HTMLElement).style.display = 'none';
+        // Also add "hidden" class for components that use CSS visibility
+        msg.classList.add('hidden');
+      });
+    }
+
+    // CRITICAL UPDATE 2: Also ensure the wallet section is visible in the dropdown
+    const walletSections = document.querySelectorAll('[data-connected-wallet-section]');
+    if (walletSections.length > 0) {
+      console.log('Found connected wallet section, making it visible');
+      walletSections.forEach(section => {
+        (section as HTMLElement).style.display = 'block';
+        section.classList.remove('hidden');
+      });
+    }
+    
+    // CRITICAL UPDATE 3: Force all indicators to show green
     const allStatusIndicators = document.querySelectorAll('[data-wallet-indicator]');
     allStatusIndicators.forEach(indicator => {
       indicator.setAttribute('data-connection-state', 'connected');
@@ -778,12 +807,45 @@ export function notifyMobileConnectionSuccess(message?: string): void {
       (element as HTMLElement).style.display = 'block';
     });
 
-    // Display connected address elements with a placeholder until the real address loads
+    // Display connected address elements with the actual address if available
+    const cachedAddress = address || localStorage.getItem('doge_cached_address');
+    const addressText = cachedAddress || 'Loading Dogecoin address...';
+    
     const addressElements = document.querySelectorAll('[data-connected-address]');
     addressElements.forEach(element => {
-      (element as HTMLElement).textContent = 'Loading Dogecoin address...';
+      (element as HTMLElement).textContent = addressText;
       (element as HTMLElement).style.opacity = '1';
     });
+    
+    // CRITICAL UPDATE 4: Force DOM updates for dropdown menu if it exists
+    // This ensures the connected status shows correctly in the wallet dropdown
+    try {
+      // First check if wallet dropdown exists and is open
+      const walletDropdown = document.querySelector('[data-wallet-dropdown]');
+      if (walletDropdown) {
+        console.log('Found wallet dropdown, ensuring it displays connected state');
+        
+        // Find wallet indicator in dropdown
+        const dropdownIndicator = walletDropdown.querySelector('[data-wallet-indicator]');
+        if (dropdownIndicator) {
+          dropdownIndicator.classList.add('bg-green-500');
+        }
+        
+        // Hide "Such Wallet So Unconnected" message if present
+        const unconnectedMsg = walletDropdown.querySelector('[data-disconnected-wallet-message]');
+        if (unconnectedMsg) {
+          (unconnectedMsg as HTMLElement).style.display = 'none';
+        }
+        
+        // Show address information with real address if available
+        const addressElem = walletDropdown.querySelector('[data-connected-address]');
+        if (addressElem && cachedAddress) {
+          (addressElem as HTMLElement).textContent = cachedAddress;
+        }
+      }
+    } catch (dropdownError) {
+      console.warn('Error updating wallet dropdown:', dropdownError);
+    }
   } catch (domError) {
     console.warn('Error updating DOM elements on connection success:', domError);
   }

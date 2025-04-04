@@ -86,37 +86,82 @@ export function markConnectionSuccessful(): void {
   // Set the flag used by nav-header for the connection indicator
   localStorage.setItem('doge_metamask_connected', 'true');
   
-  // Directly update any green indicators in the DOM for immediate visual feedback
+  // MAJOR ENHANCEMENT: Use the aggressive notifyMobileConnectionSuccess function
+  // This is critical to ensure the UI updates immediately and completely
   try {
-    // Force all wallet connection indicators to update immediately
-    const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
-    walletIndicators.forEach(indicator => {
-      // Update attributes to trigger re-render
-      indicator.setAttribute('data-connection-state', 'connected');
+    // First attempt to dynamically import the mobile wallet connector to avoid circular dependencies
+    import('../lib/mobile-wallet-connector').then(({ notifyMobileConnectionSuccess }) => {
+      // Get cached address if we have it
+      const cachedAddress = localStorage.getItem('doge_cached_address') || undefined;
       
-      // If this is a direct indicator element, update its class
-      if (indicator.classList.contains('wallet-indicator-dot')) {
-        indicator.classList.remove('bg-yellow-500');
-        indicator.classList.add('bg-green-500');
-        
-        // Directly modify style for immediate visibility
-        if (indicator.id === 'wallet-indicator-main') {
-          (indicator as HTMLElement).style.display = 'block';
-        }
-      }
+      // Call the enhanced connection success function with the address if available
+      notifyMobileConnectionSuccess('Connection confirmed with balance check', cachedAddress);
+      console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess');
+    }).catch(err => {
+      console.warn('Could not import notifyMobileConnectionSuccess, using fallback method:', err);
+      
+      // Fallback to direct DOM manipulation if import fails
+      fallbackDomUpdate();
     });
-    
-    // CRITICAL FIX: Try to directly grab the main indicator by ID to ensure it's visible
-    const mainIndicator = document.getElementById('wallet-indicator-main');
-    if (mainIndicator) {
-      mainIndicator.classList.remove('bg-yellow-500');
-      mainIndicator.classList.add('bg-green-500');
-      mainIndicator.classList.remove('opacity-0');
-      (mainIndicator as HTMLElement).style.display = 'block';
-      console.log('Successfully updated main wallet indicator to green (connected)');
+  } catch (importErr) {
+    console.warn('Error with dynamic import, using fallback DOM update:', importErr);
+    fallbackDomUpdate();
+  }
+  
+  // Fallback function for direct DOM manipulation if the enhanced method fails
+  function fallbackDomUpdate() {
+    try {
+      // Try to use the global utility function first
+      if (window.updateWalletIndicator) {
+        window.updateWalletIndicator('connected');
+        console.log('Successfully updated wallet indicators using global function');
+        return;
+      }
+      
+      // Otherwise, continue with direct DOM manipulation
+      // Force all wallet connection indicators to update immediately
+      const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+      walletIndicators.forEach(indicator => {
+        // Update attributes to trigger re-render
+        indicator.setAttribute('data-connection-state', 'connected');
+        
+        // If this is a direct indicator element, update its class
+        if (indicator.classList.contains('wallet-indicator-dot')) {
+          indicator.classList.remove('bg-yellow-500');
+          indicator.classList.add('bg-green-500');
+          
+          // Directly modify style for immediate visibility
+          if (indicator.id === 'wallet-indicator-main') {
+            (indicator as HTMLElement).style.display = 'block';
+          }
+        }
+      });
+      
+      // CRITICAL FIX: Try to directly grab the main indicator by ID to ensure it's visible
+      const mainIndicator = document.getElementById('wallet-indicator-main');
+      if (mainIndicator) {
+        mainIndicator.classList.remove('bg-yellow-500');
+        mainIndicator.classList.add('bg-green-500');
+        mainIndicator.classList.remove('opacity-0');
+        (mainIndicator as HTMLElement).style.display = 'block';
+        console.log('Successfully updated main wallet indicator to green (connected)');
+      }
+      
+      // CRITICAL FIX: Also look for any wallet section and disconnected message elements
+      const walletSections = document.querySelectorAll('[data-connected-wallet-section]');
+      walletSections.forEach(section => {
+        (section as HTMLElement).style.display = 'block';
+        section.classList.remove('hidden');
+      });
+      
+      const disconnectedMsgs = document.querySelectorAll('[data-disconnected-wallet-message]');
+      disconnectedMsgs.forEach(msg => {
+        (msg as HTMLElement).style.display = 'none';
+        msg.classList.add('hidden');
+      });
+    } catch (e) {
+      console.warn('Error directly updating indicator elements:', e);
     }
-  } catch (e) {
-    console.warn('Error directly updating indicator elements:', e);
   }
   
   // Dispatch an event to notify UI components about the connection

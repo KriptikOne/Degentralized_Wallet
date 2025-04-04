@@ -798,7 +798,7 @@ export default function NavHeader() {
                     </DropdownMenuItem>
                   ) : (
                     // No wallet connected - show a placeholder in Doge style
-                    <DropdownMenuItem className="flex-col items-start p-3">
+                    <DropdownMenuItem className="flex-col items-start p-3" data-disconnected-wallet-message="true">
                       <div className="flex items-center justify-between w-full mb-1">
                         <span className="font-medium">Such Wallet So Unconnected</span>
                       </div>
@@ -808,6 +808,7 @@ export default function NavHeader() {
                         </span>
                       </div>
                     </DropdownMenuItem>
+                  
                   )}
                   <DropdownMenuSeparator />
                 </div>

@@ -542,6 +542,50 @@ export class SnapService {
                 timestamp: Date.now()
               };
               
+              // CRITICAL ENHANCEMENT: Trigger UI updates when balance is retrieved
+              // This ensures wallet indicators and sections update properly for mobile users
+              try {
+                // Once balance is successfully retrieved, we know the connection is solid
+                // so update all UI components to show connected state
+                
+                // 1. First try using the global utility function
+                if (window.updateWalletIndicator) {
+                  window.updateWalletIndicator('connected');
+                  console.log('Successfully updated wallet indicators via global function after balance retrieval');
+                }
+                
+                // 2. Also trigger a more comprehensive UI update via the notifyMobileConnectionSuccess function
+                // but import it dynamically to avoid circular dependencies
+                import('./mobile-wallet-connector').then(({ notifyMobileConnectionSuccess }) => {
+                  // Get the cached address
+                  const address = this.cache.address?.value || localStorage.getItem('doge_cached_address') || undefined;
+                  
+                  // Call the enhanced function with balance information
+                  notifyMobileConnectionSuccess(`Balance check successful: ${numBalance} DOGE`, address);
+                  console.log('Successfully triggered enhanced UI updates after balance retrieval');
+                }).catch(err => {
+                  console.warn('Error importing notifyMobileConnectionSuccess:', err);
+                });
+                
+                // 3. Dispatch standard events that might be listened for elsewhere
+                window.dispatchEvent(new CustomEvent('balance_retrieved', {
+                  detail: { 
+                    balance: numBalance,
+                    address: this.cache.address?.value
+                  }
+                }));
+                
+                // 4. Also dispatch a wallet ready event
+                window.dispatchEvent(new CustomEvent('wallet_ready', {
+                  detail: { 
+                    address: this.cache.address?.value,
+                    balance: numBalance
+                  }
+                }));
+              } catch (error) {
+                console.warn('Error triggering UI updates after balance retrieval:', error);
+              }
+              
               // Mark request as complete
               this.markRequestComplete(requestKey);
               return balanceStr;
