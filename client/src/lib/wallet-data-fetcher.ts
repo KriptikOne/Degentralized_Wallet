@@ -191,6 +191,15 @@ async function fetchAddress(): Promise<string | null> {
  * Fetch wallet balance from MetaMask
  */
 async function fetchBalance(): Promise<string> {
+  // Check if verification is in cooldown period
+  const lastVerification = parseInt(localStorage.getItem('doge_last_verification_time') || '0', 10);
+  const verificationCooldown = 30 * 1000; // 30 seconds cooldown
+  
+  if (Date.now() - lastVerification < verificationCooldown) {
+    console.log("Balance fetch skipped due to verification cooldown - using cached data if available");
+    return localStorage.getItem('doge_cached_balance') || "0";
+  }
+  
   // If already fetching, don't start another fetch
   if (isFetchingBalance) {
     console.log("Balance fetch already in progress, using cached balance");
@@ -205,86 +214,104 @@ async function fetchBalance(): Promise<string> {
   
   try {
     // First check if we have a cached address
-    const hasAddress = await fetchAddress();
+    const address = await fetchAddress();
     
-    if (!hasAddress) {
+    if (!address) {
       console.log("No address available, cannot fetch balance");
       return localStorage.getItem('doge_cached_balance') || "0";
     }
     
-    // Force a connection check before fetching balance
-    const isConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    // Force connection detection before proceeding
+    await ensureConnected();
     
-    if (!isConnected) {
-      // Try to re-establish connection state
-      try {
-        // Check if ethereum is available
-        const ethereum = window.ethereum;
-        if (ethereum) {
-          try {
-            // First check if snaps are available
-            const snaps = await ethereum.request({
-              method: 'wallet_getSnaps'
-            });
-            
-            if (snaps && Object.keys(snaps).length > 0) {
-              // We have snaps, likely still connected
-              localStorage.setItem('doge_metamask_connected', 'true');
-              console.log("Re-established connection state from available snaps");
-            }
-          } catch (e) {
-            console.warn("Error checking snaps:", e);
-          }
-        }
-      } catch (e) {
-        console.warn("Error checking connection:", e);
-      }
-    }
+    // Set a verification timestamp to prevent excessive attempts
+    localStorage.setItem('doge_last_verification_time', Date.now().toString());
     
     // Use snap service to get balance from MetaMask - more aggressive retries
-    for (let attempt = 1; attempt <= 5; attempt++) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         console.log(`Attempting to get balance (attempt ${attempt})...`);
         
         // Try different methods based on attempt number
         let balance;
         
-        if (attempt <= 3) {
-          // First try the normal method
+        if (attempt === 1) {
+          // First try method 1: Standard snap service approach
           balance = await snapService.getBalance(0);
-        } else if (attempt === 4) {
-          // On 4th attempt, try forcing a refresh
+        } else if (attempt === 2) {
+          // Second try method 2: Force snap reconnection
+          // Reset all snap service caches first
+          if (typeof snapService.resetCache === 'function') {
+            snapService.resetCache();
+            console.log("Reset snap cache before attempt 2");
+          }
+          
+          // Reconnect to MetaMask if possible
           if (window.ethereum) {
             try {
-              // Try to refresh the connection first
-              await window.ethereum.request({
-                method: 'wallet_getSnaps'
+              // Try to get accounts first
+              const accounts = await window.ethereum.request({
+                method: 'eth_requestAccounts'
               });
               
-              // Short delay before retrying balance
-              await new Promise(resolve => setTimeout(resolve, 500));
-              balance = await snapService.getBalance(0);
+              if (accounts && accounts.length > 0) {
+                console.log("Got accounts:", accounts[0].substring(0, 10) + "...");
+                
+                // Short delay before trying snap
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Try to get snap
+                await window.ethereum.request({
+                  method: 'wallet_getSnaps'
+                });
+                
+                // Try to get balance again
+                balance = await snapService.getBalance(0);
+              }
             } catch (e) {
-              console.warn("Error refreshing connection:", e);
+              console.warn("Error reconnecting to MetaMask:", e);
             }
           }
         } else {
-          // Last attempt - use any method available
+          // Final attempt method 3: Direct snap invocation with connection verification
           if (window.ethereum) {
             try {
-              // Try invoking the snap directly as last resort
-              balance = await window.ethereum.request({
-                method: 'wallet_invokeSnap',
-                params: {
-                  snapId: 'npm:@doggyfi-official/kobosu',
-                  request: {
-                    method: 'doge_getBalance',
-                    params: { addressIndex: 0 }
-                  }
-                }
+              // Try a more comprehensive verification approach 
+              console.log("Verification attempt " + attempt + " Method 2: Checking accounts");
+              
+              // First request accounts
+              const accounts = await window.ethereum.request({
+                method: 'eth_requestAccounts'
               });
+              
+              if (accounts && accounts.length > 0) {
+                console.log("Connection verified successfully");
+                
+                // Try a direct snap invoke approach
+                balance = await window.ethereum.request({
+                  method: 'wallet_invokeSnap',
+                  params: {
+                    snapId: 'npm:@doggyfi-official/kobosu',
+                    request: {
+                      method: 'doge_getBalance',
+                      params: { addressIndex: 0 }
+                    }
+                  }
+                });
+              } else {
+                console.log("Verification failed - no accounts available");
+              }
             } catch (e) {
               console.warn("Direct snap invocation failed:", e);
+              
+              // Try one more approach - use the snap service with a fresh request
+              try {
+                console.log("Attempting direct getBalance invocation via snap service...");
+                // Try an alternative approach without the force parameter
+                balance = await snapService.getBalance(0);
+              } catch (innerE) {
+                console.warn("Final balance attempt failed:", innerE);
+              }
             }
           }
         }
@@ -300,12 +327,7 @@ async function fetchBalance(): Promise<string> {
           // Mark connection as successful
           localStorage.setItem('doge_metamask_connected', 'true');
           localStorage.setItem('doge_connection_state', 'connected');
-          
-          // Also set cached address if not already set
-          const address = await fetchAddress();
-          if (address) {
-            localStorage.setItem('doge_cached_address', address);
-          }
+          localStorage.setItem('doge_using_cached_address', 'false');
           
           console.log(`Successfully fetched balance: ${balanceStr} DOGE`);
           
@@ -325,11 +347,20 @@ async function fetchBalance(): Promise<string> {
           
           return balanceStr;
         }
-      } catch (e) {
-        console.warn(`Failed to get balance, attempt ${attempt}:`, e);
+        
+        console.log(`Balance attempt ${attempt} failed, trying next method...`);
         
         // Wait before retry with increasing delay
-        await new Promise(resolve => setTimeout(resolve, attempt * 500));
+        if (attempt < 3) {
+          await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+        }
+      } catch (e) {
+        console.error(`Failed to get balance (attempt ${attempt})`, e);
+        
+        // Wait before retry with increasing delay
+        if (attempt < 3) {
+          await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+        }
       }
     }
     
@@ -337,8 +368,9 @@ async function fetchBalance(): Promise<string> {
     const cachedBalance = localStorage.getItem('doge_cached_balance') || "0";
     
     // If we have a cached address but failed to get fresh balance, mark as using cached
-    if (localStorage.getItem('doge_cached_address')) {
+    if (address) {
       localStorage.setItem('doge_using_cached_address', 'true');
+      localStorage.setItem('doge_connection_state', 'cached');
       
       // Update UI indicators
       if (window.updateWalletIndicator) {
@@ -357,9 +389,114 @@ async function fetchBalance(): Promise<string> {
 }
 
 /**
+ * Helper function to ensure the wallet is connected before operations
+ */
+async function ensureConnected(): Promise<boolean> {
+  // Check if we're already marked as connected
+  const isConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+  
+  // If already connected, quick verification
+  if (isConnected && window.ethereum) {
+    try {
+      // Quick check for access - no popup if already allowed
+      const accounts = await window.ethereum.request({
+        method: 'eth_accounts'
+      });
+      
+      if (accounts && accounts.length > 0) {
+        console.log("Fast connection verification successful");
+        return true;
+      }
+    } catch (e) {
+      console.warn("Fast connection verification failed:", e);
+    }
+  }
+  
+  // More thorough connection verification needed
+  try {
+    // Check if ethereum is available
+    const ethereum = window.ethereum;
+    if (ethereum) {
+      try {
+        // Request account access - may trigger popup
+        console.log("Requesting MetaMask account access...");
+        const accounts = await ethereum.request({
+          method: 'eth_requestAccounts'
+        });
+        
+        if (accounts && accounts.length > 0) {
+          console.log("Account access granted:", accounts[0].substring(0, 10) + "...");
+          
+          // Check for snaps
+          try {
+            const snaps = await ethereum.request({
+              method: 'wallet_getSnaps'
+            });
+            
+            if (snaps && Object.keys(snaps).length > 0) {
+              // We have snaps, we're connected
+              localStorage.setItem('doge_metamask_connected', 'true');
+              localStorage.setItem('doge_connection_state', 'connected');
+              console.log("Connection verified with active snaps");
+              return true;
+            } else {
+              console.log("No snaps found, attempting to connect one");
+              
+              // Try to connect to our snap
+              try {
+                await ethereum.request({
+                  method: 'wallet_requestSnaps',
+                  params: {
+                    'npm:@doggyfi-official/kobosu': {}
+                  }
+                });
+                
+                localStorage.setItem('doge_metamask_connected', 'true');
+                localStorage.setItem('doge_connection_state', 'connected');
+                console.log("Successfully connected to snap");
+                return true;
+              } catch (e) {
+                console.warn("Failed to connect to snap:", e);
+              }
+            }
+          } catch (e) {
+            console.warn("Error checking snaps:", e);
+          }
+        }
+      } catch (e) {
+        console.warn("Error requesting account access:", e);
+      }
+    }
+  } catch (e) {
+    console.warn("Error checking connection:", e);
+  }
+  
+  return false;
+}
+
+/**
  * Fetch transactions from MetaMask
  */
 async function fetchTransactions(): Promise<any[]> {
+  // Check if verification is in cooldown period
+  const lastVerification = parseInt(localStorage.getItem('doge_last_verification_time') || '0', 10);
+  const verificationCooldown = 30 * 1000; // 30 seconds cooldown
+  
+  if (Date.now() - lastVerification < verificationCooldown) {
+    console.log("Transactions fetch skipped due to verification cooldown - using cached data if available");
+    // Return cached transactions if available
+    try {
+      const cachedTx = localStorage.getItem('doge_cached_transactions');
+      if (cachedTx) {
+        const parsed = JSON.parse(cachedTx);
+        return parsed;
+      }
+    } catch (e) {
+      console.warn("Error parsing cached transactions during cooldown:", e);
+    }
+    return [];
+  }
+  
   // If already fetching, don't start another fetch
   if (isFetchingTransactions) {
     console.log("Transactions fetch already in progress");
@@ -379,85 +516,130 @@ async function fetchTransactions(): Promise<any[]> {
     return [];
   }
   
-  // First check if we're connected - if not, we'll still try but with fallbacks
-  const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-  
   // Set flag to prevent concurrent fetches
   isFetchingTransactions = true;
   
   try {
-    // Try to get fresh transactions if we think we're connected
-    if (isExplicitlyConnected || window.ethereum) {
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-          console.log(`Attempting to get transactions (attempt ${attempt})...`);
-          
-          // Direct or indirect approach based on attempt number
-          let txs;
-          
-          if (attempt <= 2) {
-            // Standard approach first
-            txs = await snapService.getTransactions();
-          } else {
-            // Direct approach as last resort
-            if (window.ethereum) {
-              try {
-                // Try direct invocation
-                txs = await window.ethereum.request({
-                  method: 'wallet_invokeSnap',
-                  params: {
-                    snapId: 'npm:@doggyfi-official/kobosu',
-                    request: {
-                      method: 'doge_getTransactions'
-                    }
-                  }
-                });
-              } catch (e) {
-                console.warn("Direct transaction fetch failed:", e);
-              }
-            }
-          }
-          
-          if (txs && Array.isArray(txs)) {
-            // Cache the transactions
-            localStorage.setItem('doge_cached_transactions', JSON.stringify(txs));
-            localStorage.setItem('doge_cached_transactions_timestamp', Date.now().toString());
-            
-            console.log(`Transactions retrieved successfully: ${txs.length} items`);
-            
-            // Ensure wallet connection state is properly set
-            if (!isExplicitlyConnected && txs.length > 0) {
-              localStorage.setItem('doge_metamask_connected', 'true');
-              localStorage.setItem('doge_connection_state', 'connected');
+    // First ensure we're connected
+    await ensureConnected();
+    
+    // Keep track of remaining attempts
+    let attemptsRemaining = 3;
+    
+    while (attemptsRemaining > 0) {
+      console.log(`Requesting transactions (attempts remaining: ${attemptsRemaining})`);
+      
+      try {
+        // Use the appropriate method based on remaining attempts
+        let txs;
+        
+        if (attemptsRemaining === 3) {
+          // First attempt: Standard approach through snap service
+          txs = await snapService.getTransactions();
+        } 
+        else if (attemptsRemaining === 2) {
+          // Second attempt: Try to reconnect and then fetch
+          if (window.ethereum) {
+            try {
+              // Force reconnection
+              const accounts = await window.ethereum.request({
+                method: 'eth_requestAccounts'
+              });
               
-              // Update UI indicators
-              if (window.updateWalletIndicator) {
-                window.updateWalletIndicator('connected');
+              if (accounts && accounts.length > 0) {
+                // Now try to get transactions with snap service
+                txs = await snapService.getTransactions();
               }
+            } catch (e) {
+              console.warn("Error during reconnection attempt for transactions:", e);
             }
-            
-            return txs;
           }
-        } catch (e) {
-          console.warn(`Failed to get transactions, attempt ${attempt}:`, e);
+        }
+        else {
+          // Final attempt: Try direct snap invocation
+          if (window.ethereum) {
+            try {
+              // Direct snap invocation
+              txs = await window.ethereum.request({
+                method: 'wallet_invokeSnap',
+                params: {
+                  snapId: 'npm:@doggyfi-official/kobosu',
+                  request: {
+                    method: 'doge_getTransactions'
+                  }
+                }
+              });
+            } catch (e) {
+              console.error("Failed to get transactions (attempt " + attemptsRemaining + ")", e);
+            }
+          }
+        }
+        
+        // If we got transactions, process and return them
+        if (txs && Array.isArray(txs)) {
+          // Process transactions - normalize format if needed
+          const processedTxs = txs.map(tx => {
+            // Ensure consistent format
+            return {
+              ...tx,
+              // Add default values for any missing fields
+              timestamp: tx.timestamp || Date.now(),
+              confirmed: tx.confirmed !== undefined ? tx.confirmed : true,
+              amount: tx.amount || "0"
+            };
+          });
           
-          // Wait before retry with increasing delay
-          await new Promise(resolve => setTimeout(resolve, attempt * 700));
+          // Cache the processed transactions
+          localStorage.setItem('doge_cached_transactions', JSON.stringify(processedTxs));
+          localStorage.setItem('doge_cached_transactions_timestamp', Date.now().toString());
+          
+          console.log(`Transactions retrieved successfully: ${processedTxs.length} items`);
+          
+          // Mark connection as successful and update UI
+          localStorage.setItem('doge_metamask_connected', 'true');
+          localStorage.setItem('doge_connection_state', 'connected');
+          localStorage.setItem('doge_using_cached_address', 'false');
+          
+          if (window.updateWalletIndicator) {
+            window.updateWalletIndicator('connected');
+          }
+          
+          return processedTxs;
+        }
+        
+        // If we didn't get transactions, decrement attempts and retry
+        attemptsRemaining--;
+        
+        // Wait between attempts with increasing delay
+        if (attemptsRemaining > 0) {
+          await new Promise(resolve => setTimeout(resolve, (4 - attemptsRemaining) * 1000));
+        }
+      } catch (e) {
+        console.error(`Error fetching transactions:`, e);
+        attemptsRemaining--;
+        
+        // Wait between attempts with increasing delay
+        if (attemptsRemaining > 0) {
+          await new Promise(resolve => setTimeout(resolve, (4 - attemptsRemaining) * 1000));
         }
       }
     }
     
-    // If we reach here, either we're not connected or fetching failed
-    // Return cached transactions if available
+    // If all attempts failed, return cached data and update UI state
+    console.log("All transaction fetch attempts failed, using cached transactions");
+    
+    // Get cached transactions
     try {
       const cachedTx = localStorage.getItem('doge_cached_transactions');
       if (cachedTx) {
         const parsed = JSON.parse(cachedTx);
         console.log(`Using cached transactions: ${parsed.length} items`);
         
-        // If we have cached address but fetching failed, mark as using cached mode
-        if (localStorage.getItem('doge_cached_address') && !isExplicitlyConnected) {
+        // Mark as using cached data
+        const address = localStorage.getItem('doge_cached_address');
+        if (address) {
           localStorage.setItem('doge_using_cached_address', 'true');
+          localStorage.setItem('doge_connection_state', 'cached');
           
           // Update UI indicators
           if (window.updateWalletIndicator) {
@@ -471,6 +653,7 @@ async function fetchTransactions(): Promise<any[]> {
       console.warn("Error parsing cached transactions:", e);
     }
     
+    // As a last resort, return empty array
     return [];
   } finally {
     // Clear fetching flag
@@ -533,22 +716,128 @@ export function initWalletDataMonitor(): () => void {
 
 // Export direct refresh method for components to use
 export const refreshWalletDataAndNotify = async () => {
-  try {
-    const data = await refreshWalletData(getCachedWalletData());
-    
-    // Dispatch an event to notify the UI
-    window.dispatchEvent(new CustomEvent('wallet_data_updated', {
-      detail: data
-    }));
-    
-    return data;
-  } catch (e) {
-    console.error("Error refreshing wallet data:", e);
-    return getCachedWalletData() || {
-      address: null,
-      balance: "0",
-      transactions: [],
-      lastUpdated: 0
-    };
-  }
+  console.log("Refreshing wallet data with enhanced resilience...");
+  
+  // Track retry attempts
+  let retryCount = 0;
+  const maxRetries = 3;
+  
+  const attemptRefresh = async (): Promise<WalletData> => {
+    try {
+      // Force reconnection check on first attempt
+      if (retryCount === 0 && window.ethereum) {
+        try {
+          // Check if we have a connection to MetaMask
+          const accounts = await window.ethereum.request({
+            method: 'eth_accounts'
+          });
+          
+          if (accounts && accounts.length > 0) {
+            console.log("MetaMask appears connected with accounts:", accounts[0]);
+            localStorage.setItem('doge_metamask_connected', 'true');
+            
+            // Try to get snaps to verify deep connection
+            try {
+              const snaps = await window.ethereum.request({
+                method: 'wallet_getSnaps'
+              });
+              
+              if (snaps && Object.keys(snaps).length > 0) {
+                console.log("Snap connection verified");
+              }
+            } catch (e) {
+              console.warn("Error checking snaps, continuing anyway:", e);
+            }
+          } else {
+            console.log("No active accounts found in MetaMask");
+          }
+        } catch (e) {
+          console.warn("Error checking connection status:", e);
+        }
+      }
+      
+      // Try to refresh data
+      const data = await refreshWalletData(getCachedWalletData());
+      
+      // Track if we had a successful refresh
+      const hasBalance = data.balance && data.balance !== "0";
+      const hasAddress = data.address && data.address.length > 0;
+      
+      // If we don't have the minimal data we need, and have retries left, try again
+      if ((!hasBalance || !hasAddress) && retryCount < maxRetries) {
+        retryCount++;
+        console.log(`Incomplete data on attempt ${retryCount}, retrying...`);
+        
+        // Wait with exponential backoff
+        await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
+        return attemptRefresh();
+      }
+      
+      // Dispatch an event to notify the UI about the data
+      window.dispatchEvent(new CustomEvent('wallet_data_updated', {
+        detail: data
+      }));
+      
+      // If we got data but still not complete, set appropriate connection state
+      if (data.address && (!data.balance || data.balance === "0")) {
+        localStorage.setItem('doge_using_cached_address', 'true');
+        
+        // Update UI indicators
+        if (window.updateWalletIndicator) {
+          window.updateWalletIndicator('cached');
+          console.log("Set connection indicator to cached due to incomplete data");
+        }
+      } 
+      // If we got complete data, ensure connection state is correct
+      else if (data.address && data.balance && data.balance !== "0") {
+        localStorage.setItem('doge_metamask_connected', 'true');
+        localStorage.setItem('doge_using_cached_address', 'false');
+        
+        // Update UI indicators
+        if (window.updateWalletIndicator) {
+          window.updateWalletIndicator('connected');
+          console.log("Set connection indicator to connected with complete data");
+        }
+      }
+      
+      return data;
+    } catch (e) {
+      console.error("Error in refresh attempt:", e);
+      
+      // If we have retries left, try again
+      if (retryCount < maxRetries) {
+        retryCount++;
+        console.log(`Error on attempt ${retryCount}, retrying...`);
+        
+        // Wait with exponential backoff
+        await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
+        return attemptRefresh();
+      }
+      
+      // Fall back to cached data if all attempts fail
+      console.error("All refresh attempts failed, using cached data");
+      const cachedData = getCachedWalletData() || {
+        address: null,
+        balance: "0",
+        transactions: [],
+        lastUpdated: 0
+      };
+      
+      // Update UI to show cached state if we have an address
+      if (cachedData.address) {
+        localStorage.setItem('doge_using_cached_address', 'true');
+        
+        // Update UI indicators
+        if (window.updateWalletIndicator) {
+          window.updateWalletIndicator('cached');
+          console.log("Set connection indicator to cached due to refresh failure");
+        }
+      }
+      
+      return cachedData;
+    }
+  };
+  
+  // Start the refresh attempt chain
+  return attemptRefresh();
 };
