@@ -99,22 +99,51 @@ export function markConnectionSuccessful(): void {
   try {
     // First attempt to dynamically import the mobile wallet connector to avoid circular dependencies
     import('../lib/mobile-wallet-connector').then(({ notifyMobileConnectionSuccess }) => {
-      // Try to fetch the address first to make sure it's in the cache for UI updates
+      // First immediately use any cached address we have
+  const cachedAddress = localStorage.getItem('doge_cached_address');
+  if (cachedAddress) {
+    // Call the enhanced connection success function with cached address immediately
+    notifyMobileConnectionSuccess('Connection confirmed with cached address', cachedAddress);
+    console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with cached address');
+    
+    // Then schedule a delayed address fetch to update with the real address without throttling
+    setTimeout(() => {
+      // Try to fetch a fresh address after a delay to avoid throttling
+      snapService.getAddress(0).then(freshAddress => {
+        if (freshAddress !== cachedAddress) {
+          console.log(`Updated address from ${cachedAddress.substring(0, 8)}... to ${freshAddress.substring(0, 8)}...`);
+          notifyMobileConnectionSuccess('Connection confirmed with fresh address', freshAddress);
+        }
+        
+        // Wait before trying to fetch balance to prevent throttling
+        setTimeout(() => {
+          snapService.getBalance(0).catch(err => {
+            console.warn('Delayed balance fetch failed:', err);
+          });
+        }, 2000);
+      }).catch(err => {
+        console.warn('Delayed address fetch failed:', err);
+      });
+    }, 1500);
+  } else {
+    // No cached address available, try to fetch one but with a delay
+    setTimeout(() => {
       snapService.getAddress(0).then(address => {
-        // Call the enhanced connection success function with the fresh address
         notifyMobileConnectionSuccess('Connection confirmed with address fetch', address);
         console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with fresh address');
         
-        // Also try to fetch balance to trigger the enhanced UI updates in getBalance method
-        snapService.getBalance(0).catch(err => {
-          console.warn('Balance pre-fetch failed after reconnection:', err);
-        });
+        // Wait before trying to fetch balance
+        setTimeout(() => {
+          snapService.getBalance(0).catch(err => {
+            console.warn('Balance fetch failed:', err);
+          });
+        }, 2000);
       }).catch(addressErr => {
-        // If address fetch fails, fall back to cached address
-        const cachedAddress = localStorage.getItem('doge_cached_address') || undefined;
-        notifyMobileConnectionSuccess('Connection confirmed with cached address', cachedAddress);
-        console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with cached address');
+        console.warn('Address fetch failed after connection:', addressErr);
+        notifyMobileConnectionSuccess('Connection confirmed, but address fetch failed');
       });
+    }, 1000);
+  }
     }).catch(err => {
       console.warn('Could not import notifyMobileConnectionSuccess, using fallback method:', err);
       

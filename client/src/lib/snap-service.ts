@@ -21,8 +21,9 @@ export class SnapService {
   
   // Throttling control - limit frequency of similar requests
   private lastRequestTimes: { [key: string]: number } = {};
-  private readonly THROTTLE_INTERVAL = 3 * 1000; // 3 seconds between similar requests (reduced from 10)
-  private readonly CONNECTION_THROTTLE_INTERVAL = 1000; // 1 second for connection-related requests
+  private readonly THROTTLE_INTERVAL = 5 * 1000; // 5 seconds between similar requests
+  private readonly CONNECTION_THROTTLE_INTERVAL = 2000; // 2 seconds for connection-related requests
+  private readonly INITIAL_CONNECTION_THROTTLE = 500; // Much shorter for very first connection
   private activeRequests: { [key: string]: boolean } = {};
   
   // Keep track of MetaMask connection state
@@ -69,10 +70,19 @@ export class SnapService {
       throttleInterval = this.CONNECTION_THROTTLE_INTERVAL;
     }
     
-    // Special case for initial connection - don't throttle balance during connection
-    if (requestType === 'getBalance-0' && !this.cache.balance && !this.connected) {
-      // For initial balance fetch, practically disable throttling
-      throttleInterval = 100; // Just 100ms throttle for initial balance
+    // Special cases for initial connection to make it more reliable
+    if (!this.connected) {
+      // For initial operations during first connection, use much shorter throttle intervals
+      if (requestType === 'getBalance-0' && !this.cache.balance) {
+        // For initial balance fetch during first connection
+        throttleInterval = this.INITIAL_CONNECTION_THROTTLE;
+      } else if (requestType === 'getAddress-0') {
+        // For address fetch during first connection
+        throttleInterval = this.INITIAL_CONNECTION_THROTTLE;
+      } else if (requestType === 'connectSnap') {
+        // Allow connection attempts with minimal throttling
+        throttleInterval = this.INITIAL_CONNECTION_THROTTLE;
+      }
     }
     
     // Check if we've made this request recently
@@ -111,12 +121,20 @@ export class SnapService {
     // Keep the address if requested
     const addressCache = keepAddress ? this.cache.address : undefined;
     
+    // Always preserve the disconnected address for mobile reconnection flows
+    const disconnectedAddressCache = this.cache.disconnectedAddress;
+    
     // Clear the cache
     this.cache = {};
     
     // Restore the address cache if keeping it
     if (keepAddress && addressCache) {
       this.cache.address = addressCache;
+    }
+    
+    // Always restore the disconnected address (important for mobile reconnection flows)
+    if (disconnectedAddressCache) {
+      this.cache.disconnectedAddress = disconnectedAddressCache;
     }
     
     // Also clear active requests to avoid throttling after reset
@@ -263,6 +281,18 @@ export class SnapService {
     }
     
     // Save the cached address for potential reconnection
+    if (this.cache.address) {
+      // Save the current address to both our cache and localStorage
+      this.cache.disconnectedAddress = { 
+        value: this.cache.address.value,
+        timestamp: Date.now()
+      };
+      
+      // Store in localStorage for UI components to use
+      localStorage.setItem('doge_cached_address', this.cache.address.value);
+      localStorage.setItem('doge_using_cached_address', 'true');
+      console.log(`Storing disconnected address for future reconnection: ${this.cache.address.value.substring(0, 10)}...`);
+    }
     const cachedAddress = this.cache.address?.value || localStorage.getItem('doge_cached_address');
     
     // Actually try to disconnect from MetaMask first
@@ -590,6 +620,29 @@ export class SnapService {
       }
     }
     
+    // Check connection status with additional check for disconnectedAddress
+    const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    if (!isExplicitlyConnected && !this.connected) {
+      console.log('Not connected to MetaMask, checking for disconnectedAddress');
+      this.markRequestComplete(requestKey);
+      
+      // If we have a disconnected address, use it for UI updates but mark as disconnected
+      if (this.cache.disconnectedAddress) {
+        console.log('Using disconnected address for balance UI update - showing cautionary state');
+        // Update localStorage for UI components to use
+        localStorage.setItem('doge_using_cached_address', 'true');
+        localStorage.setItem('doge_cached_address', this.cache.disconnectedAddress.value);
+        
+        // Return cached balance if available, otherwise zero
+        if (this.cache.balance) {
+          return this.cache.balance.value; // Return last known balance if available
+        }
+        return '0'; // Default to zero balance
+      }
+      
+      throw new Error('Not connected to MetaMask');
+    }
+    
     const { ethereum } = window;
     if (!ethereum) {
       this.markRequestComplete(requestKey);
@@ -734,6 +787,26 @@ export class SnapService {
         console.log(`Throttled transactions request - using cached data`);
         return this.cache.transactions.value;
       }
+    }
+    
+    // Check connection status with additional check for disconnectedAddress
+    const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    if (!isExplicitlyConnected && !this.connected) {
+      console.log('Not connected to MetaMask, skipping transactions fetch');
+      this.markRequestComplete(requestKey);
+      
+      // If we have disconnected address and cached transactions, use them
+      if (this.cache.disconnectedAddress && this.cache.transactions) {
+        console.log('Using disconnected address for transactions display');
+        // Update localStorage for UI components to use
+        localStorage.setItem('doge_using_cached_address', 'true');
+        localStorage.setItem('doge_cached_address', this.cache.disconnectedAddress.value);
+        
+        return this.cache.transactions.value;
+      }
+      
+      // Return empty array for transactions if not connected
+      return [];
     }
     
     const { ethereum } = window;
@@ -1128,6 +1201,15 @@ export class SnapService {
 
   // Add this method to fix the TypeScript error
   async getDuneBalancesForAccount(addressIndex: number = 0): Promise<any> {
+    // Check connection status with additional check for disconnectedAddress
+    const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    if (!isExplicitlyConnected && !this.connected) {
+      console.log('Not connected to MetaMask, skipping Dunes fetch');
+      
+      // Return empty dunes object if not connected
+      return { dunes: [] };
+    }
+    
     const { ethereum } = window;
     if (!ethereum) {
       throw new Error('MetaMask is not installed');
