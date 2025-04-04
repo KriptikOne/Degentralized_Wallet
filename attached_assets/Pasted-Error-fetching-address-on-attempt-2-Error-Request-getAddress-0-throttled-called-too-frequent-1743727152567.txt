@@ -1,0 +1,91 @@
+Error fetching address on attempt 2: 
+Error {}
+Request getAddress-0 throttled (called too frequently)
+Error fetching address on attempt 2: 
+Error {}
+Request getAddress-0 throttled (called too frequently)
+Error fetching address on attempt 3: 
+Error {}
+Request getAddress-0 throttled (called too frequently)
+Error fetching address on attempt 3: 
+Error {}
+Request getAddress-0 throttled (called too frequently)
+Error fetching address on attempt 3: 
+Error {}
+Request getAddress-0 throttled (called too frequently)
+Error fetching address on attempt 3: 
+Error {}
+Requesting balance (attempts remaining: 3)
+Request getAddress-0 throttled (called too frequently)
+Failed to get balance (attempt 1) 
+Error {}
+
+Not connected to MetaMask, skipping DRC20 fetch
+Not connected to MetaMask, skipping Dunes fetch
+Not connected to MetaMask, skipping transactions fetch
+Not connected to MetaMask, skipping DRC20 fetch
+Not connected to MetaMask, skipping Dunes fetch
+Not connected to MetaMask, skipping transactions fetch
+Request getAddress-0 throttled (called too frequently)
+Error fetching address on attempt 2: 
+Error {}
+Request getAddress-0 throttled (called too frequently)
+Error fetching address on attempt 2: 
+Error {}
+Not connected to MetaMask, skipping DRC20 fetch
+Not connected to MetaMask, skipping Dunes fetch
+Not connected to MetaMask, skipping transactions fetch
+Request getAddress-0 throttled (called too frequently)
+Error fetching address on attempt 2: 
+Error {}
+Requesting balance (attempts remaining: 1)
+Request getAddress-0 throttled (called too frequently)
+Failed to get balance (attempt 3) 
+Error {}
+
+Error fetching address: 
+Error {}
+
+Error fetching balance: 
+Error {}
+
+Requesting balance (attempts remaining: 1)
+Request getAddress-0 throttled (called too frequently)
+Failed to get balance (attempt 3) 
+Error {}
+
+Error fetching address: 
+Error {}
+
+Error fetching balance: 
+Error {}
+
+Requesting balance (attempts remaining: 1)
+Request getAddress-0 throttled (called too frequently)
+Failed to get balance (attempt 3) 
+Error {}
+
+Error fetching address: 
+Error {}
+
+Error fetching balance: 
+Error {}
+
+Requesting balance (attempts remaining: 2)
+Request getAddress-0 throttled (called too frequently)
+Failed to get balance (attempt 2) 
+Error {}
+
+Requesting balance (attempts remaining: 1)
+Request getAddress-0 throttled (called too frequently)
+Failed to get balance (attempt 3) 
+Error {}
+
+Error fetching address: 
+Error {}
+
+Error fetching balance: 
+Error {}
+
+Requesting balance (attempts remaining: 2)
+Request getAddress-0 throttled (called too frequently)
