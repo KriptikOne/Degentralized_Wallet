@@ -60,7 +60,7 @@ const STORAGE_KEYS = {
 // Extension to Window interface for custom properties
 declare global {
   interface Window {
-    updateWalletIndicator?: (status: string) => void;
+    updateWalletIndicator?: (state: 'connected' | 'cached' | 'disconnected' | 'connecting' | 'failed') => void;
     ethereum?: any;
   }
 }

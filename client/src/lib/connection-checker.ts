@@ -7,7 +7,7 @@
  */
 
 import { snapService } from './snap-service';
-import { wasRecentConnectionAttempt } from '../utils/connection-utils';
+import { wasRecentConnectionAttempt, isInReconnectCooldown } from '../utils/connection-utils';
 
 // Event types for connection events
 export type ConnectionEvent = 'connected' | 'pending' | 'failed' | 'verified';
@@ -245,6 +245,12 @@ export async function verifyConnection(): Promise<boolean> {
   try {
     console.log('Starting connection verification process');
     
+    // Check if we're in the reconnection cooldown period after a disconnect
+    if (isInReconnectCooldown()) {
+      console.log('Connection check failed, but not triggering reconnection');
+      return false;
+    }
+    
     // Update the verification attempt counter
     const currentAttempts = localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
     const attempts = currentAttempts ? parseInt(currentAttempts, 10) + 1 : 1;
@@ -374,6 +380,12 @@ export function setupConnectionVerificationHandlers(): () => void {
   // Handler for when page becomes visible again (user returning from MetaMask)
   const visibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
+      // Check if we're in the reconnection cooldown period
+      if (isInReconnectCooldown()) {
+        console.log('In reconnect cooldown period - skipping auto-connection check');
+        return;
+      }
+      
       const pendingConnection = hasPendingConnection();
       const recentConnectionAttempt = wasRecentConnectionAttempt();
       const connectionState = getConnectionState();
@@ -486,6 +498,12 @@ export function setupConnectionVerificationHandlers(): () => void {
  */
 export function initConnectionChecker(): () => void {
   console.log('Initializing connection checker');
+  
+  // Check if we're in the reconnection cooldown period after a disconnect
+  if (isInReconnectCooldown()) {
+    console.log('In reconnect cooldown period - skipping auto-connection');
+    return setupConnectionVerificationHandlers();
+  }
   
   // Check if there was a recent connection attempt on page load
   if (wasRecentConnectionAttempt()) {

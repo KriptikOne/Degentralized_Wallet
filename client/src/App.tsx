@@ -46,7 +46,7 @@ import Favicon from "@/components/Favicon";
 declare global {
   interface Window {
     autoLockTimerId?: number | NodeJS.Timeout;
-    updateWalletIndicator?: (state: 'connected' | 'cached' | 'disconnected') => void;
+    updateWalletIndicator?: (state: 'connected' | 'cached' | 'disconnected' | 'connecting' | 'failed') => void;
   }
 }
 

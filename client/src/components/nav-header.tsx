@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
  * This ensures the indicator shows the correct state without requiring a page refresh
  * @param state 'connected', 'cached', or 'disconnected'
  */
-export function updateWalletIndicator(state: 'connected' | 'cached' | 'disconnected'): void {
+export function updateWalletIndicator(state: 'connected' | 'cached' | 'disconnected' | 'connecting' | 'failed'): void {
   // Add small delay to ensure DOM is ready
   setTimeout(() => {
     // Target main indicator
@@ -44,7 +44,18 @@ export function updateWalletIndicator(state: 'connected' | 'cached' | 'disconnec
         mainIndicator.classList.add('bg-yellow-500');
         (mainIndicator as HTMLElement).style.display = 'block';
         console.log('Successfully updated main wallet indicator to yellow (cached)');
+      } else if (state === 'connecting') {
+        // For connecting state, use pulsing yellow
+        mainIndicator.classList.add('bg-yellow-500', 'animate-pulse');
+        (mainIndicator as HTMLElement).style.display = 'block';
+        console.log('Successfully updated main wallet indicator to pulsing yellow (connecting)');
+      } else if (state === 'failed') {
+        // For failed state, use red
+        mainIndicator.classList.add('bg-red-500');
+        (mainIndicator as HTMLElement).style.display = 'block';
+        console.log('Successfully updated main wallet indicator to red (failed)');
       } else {
+        // Default for disconnected state
         mainIndicator.classList.add('opacity-0');
         (mainIndicator as HTMLElement).style.display = 'none';
         console.log('Successfully hid main wallet indicator (disconnected)');
@@ -64,13 +75,21 @@ export function updateWalletIndicator(state: 'connected' | 'cached' | 'disconnec
       
       // If this is a direct indicator element with classes, update them
       if (indicator.classList.contains('wallet-indicator-dot')) {
+        // Clear all possible states first
         indicator.classList.remove('bg-green-500');
         indicator.classList.remove('bg-yellow-500');
+        indicator.classList.remove('bg-red-500');
+        indicator.classList.remove('animate-pulse');
         
+        // Apply the appropriate state
         if (state === 'connected') {
           indicator.classList.add('bg-green-500');
         } else if (state === 'cached') {
           indicator.classList.add('bg-yellow-500');
+        } else if (state === 'connecting') {
+          indicator.classList.add('bg-yellow-500', 'animate-pulse');
+        } else if (state === 'failed') {
+          indicator.classList.add('bg-red-500');
         }
       }
     });

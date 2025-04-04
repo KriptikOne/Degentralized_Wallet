@@ -23,7 +23,7 @@ interface WalletContextType {
 
 const WalletContext = createContext<WalletContextType | null>(null);
 
-const AUTO_REFRESH_INTERVAL = 60000; // 1 minute
+const AUTO_REFRESH_INTERVAL = 300000; // 5 minutes instead of 1 minute to reduce API load
 
 export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const [address, setAddress] = useState<string>('');
@@ -51,6 +51,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       // Check if we have a cached address first before trying to fetch everything
       const cachedAddress = localStorage.getItem('doge_cached_address');
       if (cachedAddress) {
+        console.log("Using cached address:", cachedAddress.substring(0, 10) + '...');
         setAddress(cachedAddress);
       }
       
@@ -65,73 +66,58 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
       
-      // Use Promise.allSettled to fetch all data in parallel with independent error handling
-      const results = await Promise.allSettled([
-        // Get address
-        (async () => {
-          try {
-            const address = await snapService.getAddress();
-            // Cache the address for future use
-            if (address) {
-              localStorage.setItem('doge_cached_address', address);
-            }
-            return address;
-          } catch (error) {
-            console.error("Address fetch failed, attempting retry", error);
-            // Add a small delay and retry once more
-            await delay(800);
-            return snapService.getAddress();
-          }
-        })(),
-        
-        // Get balance with a small delay
-        (async () => {
-          await delay(300);
-          try {
-            return snapService.getBalance();
-          } catch (error) {
-            console.error("Balance fetch failed, attempting retry", error);
-            // Add a small delay and retry once more
-            await delay(800);
-            return snapService.getBalance();
-          }
-        })()
-      ]);
+      // Use SEQUENTIAL fetching with larger delays to avoid throttling errors
+      let addressFetched = false;
+      let balanceFetched = false;
       
-      let updateSuccess = false;
-      
-      // Handle address result
-      if (results[0].status === 'fulfilled') {
-        const fetchedAddress = results[0].value;
-        setAddress(fetchedAddress);
-        setIsConnected(true);
-        updateSuccess = true;
-      } else {
-        console.error("Error fetching address:", results[0].reason);
+      // Attempt to get address first
+      try {
+        // Try to fetch address if connected or if no cached address
+        if (isExplicitlyConnected || !cachedAddress) {
+          const address = await snapService.getAddress();
+          if (address) {
+            setAddress(address);
+            localStorage.setItem('doge_cached_address', address);
+            addressFetched = true;
+            setIsConnected(true);
+          }
+        } else {
+          // Mark as successful if we already have cached address
+          addressFetched = true;
+        }
+      } catch (error) {
+        console.warn("Address fetch failed:", error);
+        // Don't retry immediately - this causes throttling errors
       }
       
-      // Handle balance result
-      if (results[1].status === 'fulfilled') {
-        const fetchedBalance = results[1].value;
-        setBalance(fetchedBalance);
+      // Get cached balance first to show data quickly
+      const cachedBalance = localStorage.getItem('doge_cached_balance');
+      if (cachedBalance) {
+        console.log("Using cached balance:", cachedBalance);
+        setBalance(cachedBalance);
+      }
+      
+      // If we're connected, wait a bit then try to get fresh balance
+      if (isExplicitlyConnected) {
+        // Add a significant delay to avoid throttling
+        await delay(2000);
         
-        // Cache the balance for future use
-        localStorage.setItem('doge_cached_balance', fetchedBalance);
-        localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
-        
-        updateSuccess = true;
-      } else {
-        console.error("Error fetching balance:", results[1].reason);
-        
-        // Try to use cached balance if available
-        const cachedBalance = localStorage.getItem('doge_cached_balance');
-        if (cachedBalance) {
-          setBalance(cachedBalance);
+        try {
+          const balance = await snapService.getBalance();
+          if (balance) {
+            setBalance(balance);
+            localStorage.setItem('doge_cached_balance', balance);
+            localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+            balanceFetched = true;
+          }
+        } catch (error) {
+          console.warn("Delayed balance fetch failed:", error);
+          // Don't retry - just use cached balance
         }
       }
-
+      
       // Update last synced timestamp
-      if (updateSuccess) {
+      if (addressFetched || balanceFetched) {
         const now = Date.now();
         setLastSynced(now);
         localStorage.setItem('doge_last_synced', now.toString());
@@ -459,14 +445,27 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     // Listen for MetaMask connection events
     const handleConnectionEvent = () => {
       console.log("MetaMask connection event detected, refreshing wallet data");
-      refreshWalletData(false);
       
-      // Also refresh tokens and transactions after a short delay
+      // First, make sure we give MetaMask time to fully reconnect before fetching data
       setTimeout(() => {
-        refreshDRC20Tokens(false);
-        refreshDuneTokens(false);
-        refreshTransactions(false);
-      }, 2000);
+        // Refresh basic wallet data (address and balance) first
+        refreshWalletData(false);
+        
+        // Then wait a longer time before refreshing tokens and transactions
+        // to avoid throttling errors with sequential API calls
+        setTimeout(() => {
+          // Refresh one at a time with delays to prevent throttling
+          refreshDRC20Tokens(false);
+          
+          setTimeout(() => {
+            refreshDuneTokens(false);
+            
+            setTimeout(() => {
+              refreshTransactions(false);
+            }, 3000); // 3 seconds later
+          }, 3000); // 3 seconds later
+        }, 5000); // 5 seconds after wallet data
+      }, 2000); // Initial 2 second delay
     };
     
     window.addEventListener('metamaskConnected', handleConnectionEvent);

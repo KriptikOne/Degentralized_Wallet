@@ -1,8 +1,9 @@
 import { MetaMaskInpageProvider } from '@metamask/providers';
+import { markDisconnection } from '@/utils/connection-utils';
 
 declare global {
   interface Window {
-    ethereum?: MetaMaskInpageProvider;
+    ethereum?: any;
   }
 }
 
@@ -271,6 +272,10 @@ export class SnapService {
       console.log("Already disconnected from MetaMask");
       return;
     }
+    
+    // Mark the disconnection with timestamp to enforce cooldown
+    // This prevents aggressive reconnection attempts
+    markDisconnection();
     
     // Clear any keep-alive interval
     if (this._keepAliveInterval) {
