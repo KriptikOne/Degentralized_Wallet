@@ -147,10 +147,21 @@ export default function ConnectWallet() {
       const customEvent = event as CustomEvent;
       console.log("MetaMask mobile connected", customEvent.detail?.message || '');
       
-      // Verify the connection after the user returns
+      // Check if we received an address directly in the event
+      const receivedAddress = customEvent.detail?.address;
+      if (receivedAddress) {
+        console.log(`Address received from mobile event: ${receivedAddress.substring(0, 8)}...`);
+        // Directly mark as connected with mobile flag and address
+        markConnectionSuccessful(true, receivedAddress);
+        checkStatus();
+        return;
+      }
+      
+      // No address in event, verify the connection after the user returns
       verifyConnection().then(verified => {
         if (verified) {
           console.log("Connection verified successfully!");
+          // The address will be retrieved during verification
           checkStatus();
         } else {
           console.log("Connection verification failed");
@@ -220,8 +231,7 @@ export default function ConnectWallet() {
           {isConnected ? (
             <div className="space-y-2">
               {/* Check if we're using cached address - show amber warning */}
-              {localStorage.getItem('doge_using_cached_address') === 'true' || 
-               localStorage.getItem('doge_metamask_connected') !== 'true' ? (
+              {localStorage.getItem('doge_using_cached_address') === 'true' ? (
                 <Alert 
                   variant="default" 
                   className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900"
@@ -247,14 +257,26 @@ export default function ConnectWallet() {
                 </Alert>
               )}
               
-              <Button 
-                variant="outline" 
-                className="w-full" 
-                onClick={disconnectSnap}
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Disconnect
-              </Button>
+              {/* Show Connect button for cached wallet, Disconnect for active connection */}
+              {localStorage.getItem('doge_using_cached_address') === 'true' ? (
+                <Button 
+                  variant="default" 
+                  className="w-full bg-amber-600 hover:bg-amber-700" 
+                  onClick={connectSnap}
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Connect
+                </Button>
+              ) : (
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  onClick={disconnectSnap}
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Disconnect
+                </Button>
+              )}
             </div>
           ) : (
             <>
@@ -392,7 +414,7 @@ export default function ConnectWallet() {
                             if (verified) {
                               console.log("Manual connection verified successfully!");
                               // Explicitly mark the connection as successful
-                              markConnectionSuccessful();
+                              markConnectionSuccessful(false); // Desktop connection
                               // Update the app status to refresh wallet data
                               checkStatus();
                               // Also dispatch event for backward compatibility
@@ -459,8 +481,8 @@ export default function ConnectWallet() {
                       .then(() => {
                         setConnectionStatus('connected');
                         console.log("Successfully connected to MetaMask");
-                        // Mark connection as successful to update indicators
-                        markConnectionSuccessful();
+                        // Mark connection as successful to update indicators 
+                        markConnectionSuccessful(false); // Desktop connection
                       })
                       .catch((err) => {
                         console.error("Error connecting to MetaMask:", err);

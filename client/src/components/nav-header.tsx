@@ -781,10 +781,11 @@ export default function NavHeader() {
                         if (isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') {
                           setDisconnectDialogOpen(true);
                         } else {
-                          // Not actively connected, just show notice about cached state
+                          // If we're using cached address, redirect to the connect wallet page
+                          navigate("/connect");
                           toast({
-                            title: "Cached Wallet",
-                            description: "This wallet is currently in cached state. Reconnect to MetaMask for full functionality.",
+                            title: "Connect Wallet",
+                            description: "Redirecting to connect your MetaMask wallet for full functionality.",
                           });
                         }
                       }}
@@ -793,7 +794,7 @@ export default function NavHeader() {
                         <span className="font-medium">MetaMask Wallet</span>
                         <span className="text-xs text-green-500">
                           {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ? 
-                            "(Click to disconnect)" : "(Cached)"}
+                            "(Click to disconnect)" : "(Click to connect)"}
                         </span>
                       </div>
                       <div className="flex items-center justify-between w-full">

@@ -408,7 +408,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         
         // Check connection status
         const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-        setIsConnected(isExplicitlyConnected);
+        setIsConnected(isExplicitlyConnected || localStorage.getItem('doge_using_cached_address') === 'true');
         
         // Load cached balance
         const cachedBalance = localStorage.getItem('doge_cached_balance');
@@ -456,6 +456,43 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     
     loadCachedData();
   }, []);
+
+  // Add a listener specifically for mobile connection events
+  useEffect(() => {
+    // Handler function for mobile connection events
+    const handleMobileConnection = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log("Mobile connection event detected, event type:", event.type);
+      
+      if (customEvent?.detail?.address) {
+        // Update local state with the connected address
+        setAddress(customEvent.detail.address);
+        setIsConnected(true);
+        
+        // Store the address in localStorage for persistence
+        localStorage.setItem('doge_cached_address', customEvent.detail.address);
+        localStorage.setItem('doge_metamask_connected', 'true');
+        localStorage.removeItem('doge_using_cached_address');
+        
+        // Use the global indicator update function if available
+        if (window.updateWalletIndicator) {
+          window.updateWalletIndicator('connected');
+        }
+        
+        // Try to fetch balance after a slight delay
+        setTimeout(() => {
+          refreshWalletData(false);
+        }, 2000);
+      }
+    };
+    
+    // Add event listeners for mobile events
+    window.addEventListener('metamask_mobile_connected', handleMobileConnection);
+    
+    return () => {
+      window.removeEventListener('metamask_mobile_connected', handleMobileConnection);
+    };
+  }, [refreshWalletData]);
 
   // Set up auto-refresh for wallet data with reduced frequency
   useEffect(() => {
