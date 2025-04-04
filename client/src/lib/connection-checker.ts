@@ -86,17 +86,13 @@ export function markConnectionSuccessful(): void {
   // Set the flag used by nav-header for the connection indicator
   localStorage.setItem('doge_metamask_connected', 'true');
   
-  // CRITICAL: Set a last successful connection timestamp to prevent excessive verification
-  localStorage.setItem('doge_last_successful_connection', Date.now().toString());
+  // Clear any previous cached data (important for reconnection)
+  snapService.resetCache();
   
-  // IMPORTANT: Add explicit flag to skip further verification attempts for a while
-  localStorage.setItem('doge_skip_verification', 'true');
-  setTimeout(() => {
-    localStorage.removeItem('doge_skip_verification');
-  }, 30000); // Block further verification for 30 seconds
-  
-  // Don't reset the cache or fetch address immediately - this is causing the throttling loop
-  // We'll use any cached data we have for immediate UI updates
+  // Ensure a proper initial address fetch on reconnection
+  snapService.getAddress(0).catch(err => {
+    console.warn('Address pre-fetch failed during reconnection:', err);
+  });
   
   // MAJOR ENHANCEMENT: Use the aggressive notifyMobileConnectionSuccess function
   // This is critical to ensure the UI updates immediately and completely
@@ -110,38 +106,43 @@ export function markConnectionSuccessful(): void {
     notifyMobileConnectionSuccess('Connection confirmed with cached address', cachedAddress);
     console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with cached address');
     
-    // CRITICAL FIX: Skip redundant address and balance fetches if we just got a successful connection
-    // Only do a single balance fetch after a much longer delay (15 seconds)
-    if (!localStorage.getItem('doge_balance_update_scheduled')) {
-      localStorage.setItem('doge_balance_update_scheduled', 'true');
-      
-      // Schedule a single balance update with significant delay
-      setTimeout(() => {
-        snapService.getBalance(0).catch(err => {
-          console.warn('Scheduled balance fetch failed:', err);
-        }).finally(() => {
-          localStorage.removeItem('doge_balance_update_scheduled');
-        });
-      }, 15000); // Much longer delay (15 seconds) to prevent throttling
-    }
+    // Then schedule a delayed address fetch to update with the real address without throttling
+    setTimeout(() => {
+      // Try to fetch a fresh address after a delay to avoid throttling
+      snapService.getAddress(0).then(freshAddress => {
+        if (freshAddress !== cachedAddress) {
+          console.log(`Updated address from ${cachedAddress.substring(0, 8)}... to ${freshAddress.substring(0, 8)}...`);
+          notifyMobileConnectionSuccess('Connection confirmed with fresh address', freshAddress);
+        }
+        
+        // Wait before trying to fetch balance to prevent throttling
+        setTimeout(() => {
+          snapService.getBalance(0).catch(err => {
+            console.warn('Delayed balance fetch failed:', err);
+          });
+        }, 2000);
+      }).catch(err => {
+        console.warn('Delayed address fetch failed:', err);
+      });
+    }, 1500);
   } else {
-    // No cached address available, try to fetch one but with a significant delay
-    if (!localStorage.getItem('doge_address_update_scheduled')) {
-      localStorage.setItem('doge_address_update_scheduled', 'true');
-      
-      // Schedule a single address fetch with significant delay
-      setTimeout(() => {
-        snapService.getAddress(0).then(address => {
-          notifyMobileConnectionSuccess('Connection confirmed with address fetch', address);
-          console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with fresh address');
-        }).catch(addressErr => {
-          console.warn('Address fetch failed after connection:', addressErr);
-          notifyMobileConnectionSuccess('Connection confirmed, but address fetch failed');
-        }).finally(() => {
-          localStorage.removeItem('doge_address_update_scheduled');
-        });
-      }, 10000); // Much longer delay (10 seconds) to prevent throttling
-    }
+    // No cached address available, try to fetch one but with a delay
+    setTimeout(() => {
+      snapService.getAddress(0).then(address => {
+        notifyMobileConnectionSuccess('Connection confirmed with address fetch', address);
+        console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with fresh address');
+        
+        // Wait before trying to fetch balance
+        setTimeout(() => {
+          snapService.getBalance(0).catch(err => {
+            console.warn('Balance fetch failed:', err);
+          });
+        }, 2000);
+      }).catch(addressErr => {
+        console.warn('Address fetch failed after connection:', addressErr);
+        notifyMobileConnectionSuccess('Connection confirmed, but address fetch failed');
+      });
+    }, 1000);
   }
     }).catch(err => {
       console.warn('Could not import notifyMobileConnectionSuccess, using fallback method:', err);
@@ -244,23 +245,6 @@ export async function verifyConnection(): Promise<boolean> {
   try {
     console.log('Starting connection verification process');
     
-    // CRITICAL FIX: Check for explicit skip verification flag
-    if (localStorage.getItem('doge_skip_verification') === 'true') {
-      console.log('Verification explicitly skipped due to recent success');
-      return true; // Optimistically return true to avoid redundant checks
-    }
-    
-    // Check if we had a successful connection very recently (within 15 seconds)
-    const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
-    if (lastSuccessful) {
-      const lastSuccessTime = parseInt(lastSuccessful, 10);
-      const now = Date.now();
-      if (now - lastSuccessTime < 15000) { // 15 second cooldown
-        console.log('Verification skipped - successful connection in the last 15 seconds');
-        return true; // Optimistically return true to avoid redundant checks
-      }
-    }
-    
     // Check if we're in the reconnection cooldown period after a disconnect
     if (isInReconnectCooldown()) {
       console.log('Connection check failed, but not triggering reconnection');
@@ -270,17 +254,6 @@ export async function verifyConnection(): Promise<boolean> {
     // Update the verification attempt counter
     const currentAttempts = localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
     const attempts = currentAttempts ? parseInt(currentAttempts, 10) + 1 : 1;
-    
-    // CRITICAL FIX: If we have too many attempts in a short period, back off
-    if (attempts > 5) {
-      console.log('Too many verification attempts, forcing cooldown period');
-      localStorage.setItem('doge_skip_verification', 'true');
-      setTimeout(() => {
-        localStorage.removeItem('doge_skip_verification');
-      }, 30000); // Force 30 second cooldown
-      return false;
-    }
-    
     localStorage.setItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS, attempts.toString());
     console.log(`Verification attempt #${attempts}`);
     
@@ -411,23 +384,6 @@ export function setupConnectionVerificationHandlers(): () => void {
   // Handler for when page becomes visible again (user returning from MetaMask)
   const visibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
-      // CRITICAL FIX: Check for explicit skip verification flag
-      if (localStorage.getItem('doge_skip_verification') === 'true') {
-        console.log('Visibility handler - verification explicitly skipped due to recent success');
-        return;
-      }
-      
-      // CRITICAL FIX: Check if we had a successful connection very recently
-      const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
-      if (lastSuccessful) {
-        const lastSuccessTime = parseInt(lastSuccessful, 10);
-        const now = Date.now();
-        if (now - lastSuccessTime < 15000) { // 15 second cooldown
-          console.log('Visibility handler skipped - successful connection in the last 15 seconds');
-          return;
-        }
-      }
-      
       // Prevent too frequent checks - only allow once every 5 seconds
       const now = Date.now();
       if (now - lastVerificationTime < VERIFICATION_COOLDOWN) {
