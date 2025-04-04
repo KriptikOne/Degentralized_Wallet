@@ -14,6 +14,7 @@ export class SnapService {
     address?: { value: string; timestamp: number };
     balance?: { value: string; timestamp: number };
     transactions?: { value: any[]; timestamp: number };
+    disconnectedAddress?: { value: string; timestamp: number };
   };
   // Cache TTL in milliseconds (5 minutes)
   private readonly CACHE_TTL = 5 * 60 * 1000;
@@ -98,6 +99,29 @@ export class SnapService {
    */
   private markRequestComplete(requestType: string): void {
     this.activeRequests[requestType] = false;
+  }
+
+  /**
+   * Reset the connection cache except for address if specified
+   * @param keepAddress Whether to keep the cached address (default: true)
+   */
+  resetCache(keepAddress: boolean = true): void {
+    console.log('Resetting SnapService cache' + (keepAddress ? ' (keeping address)' : ''));
+    
+    // Keep the address if requested
+    const addressCache = keepAddress ? this.cache.address : undefined;
+    
+    // Clear the cache
+    this.cache = {};
+    
+    // Restore the address cache if keeping it
+    if (keepAddress && addressCache) {
+      this.cache.address = addressCache;
+    }
+    
+    // Also clear active requests to avoid throttling after reset
+    this.activeRequests = {};
+    this.lastRequestTimes = {};
   }
 
   static getInstance(): SnapService {
@@ -238,6 +262,9 @@ export class SnapService {
       this._keepAliveInterval = null;
     }
     
+    // Save the cached address for potential reconnection
+    const cachedAddress = this.cache.address?.value || localStorage.getItem('doge_cached_address');
+    
     // Actually try to disconnect from MetaMask first
     try {
       const { ethereum } = window;
@@ -302,14 +329,32 @@ export class SnapService {
     // Clear our connection state
     this.connected = false;
     
-    // Mark as disconnected and completely clear the cache
+    // Mark as disconnected
     localStorage.removeItem('doge_metamask_connected');
     localStorage.setItem('doge_connection_state', 'disconnected');
+    
+    // ENHANCEMENT FOR MOBILE: Keep the cached address in memory for easier reconnection
+    // but mark it clearly as disconnected in localStorage
+    const disconnectedAt = Date.now();
+    if (cachedAddress) {
+      localStorage.setItem('doge_disconnected_address', cachedAddress);
+      localStorage.setItem('doge_disconnected_at', disconnectedAt.toString());
+    }
+    
+    // For UI state, remove the active cached address
     localStorage.removeItem('doge_cached_address');
     localStorage.removeItem('doge_using_cached_address');
     
-    // Clear all cached data
-    this.cache = {};
+    // Reset the cache but keep the disconnected address for potential reconnection
+    this.resetCache(false); // Don't keep address in the main cache
+    
+    // Store disconnected address in the cache for future reconnections
+    if (cachedAddress) {
+      this.cache.disconnectedAddress = {
+        value: cachedAddress,
+        timestamp: disconnectedAt
+      };
+    }
     
     console.log("Disconnected from MetaMask Snap");
     

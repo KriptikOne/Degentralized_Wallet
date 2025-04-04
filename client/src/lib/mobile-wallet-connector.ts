@@ -854,6 +854,21 @@ export function notifyMobileConnectionSuccess(message?: string, address?: string
   localStorage.setItem('doge_metamask_connected', 'true');
   localStorage.setItem('doge_connection_state', 'connected');
   
+  // If we have an address, store it properly in localStorage for reconnection
+  if (address) {
+    localStorage.setItem('doge_cached_address', address);
+    console.log(`Setting cached address in localStorage: ${address.substring(0, 8)}...`);
+  } else {
+    // If we don't have a specific address, try to find if we have a disconnected one to restore
+    const disconnectedAddress = localStorage.getItem('doge_disconnected_address');
+    if (disconnectedAddress) {
+      console.log(`Restoring previously disconnected address: ${disconnectedAddress.substring(0, 8)}...`);
+      localStorage.setItem('doge_cached_address', disconnectedAddress);
+      localStorage.removeItem('doge_disconnected_address');
+      localStorage.removeItem('doge_disconnected_at');
+    }
+  }
+  
   // Set the flag to indicate we're not using a cached address
   localStorage.removeItem('doge_using_cached_address');
   

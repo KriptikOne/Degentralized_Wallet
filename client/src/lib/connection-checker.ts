@@ -86,17 +86,35 @@ export function markConnectionSuccessful(): void {
   // Set the flag used by nav-header for the connection indicator
   localStorage.setItem('doge_metamask_connected', 'true');
   
+  // Clear any previous cached data (important for reconnection)
+  snapService.resetCache();
+  
+  // Ensure a proper initial address fetch on reconnection
+  snapService.getAddress(0).catch(err => {
+    console.warn('Address pre-fetch failed during reconnection:', err);
+  });
+  
   // MAJOR ENHANCEMENT: Use the aggressive notifyMobileConnectionSuccess function
   // This is critical to ensure the UI updates immediately and completely
   try {
     // First attempt to dynamically import the mobile wallet connector to avoid circular dependencies
     import('../lib/mobile-wallet-connector').then(({ notifyMobileConnectionSuccess }) => {
-      // Get cached address if we have it
-      const cachedAddress = localStorage.getItem('doge_cached_address') || undefined;
-      
-      // Call the enhanced connection success function with the address if available
-      notifyMobileConnectionSuccess('Connection confirmed with balance check', cachedAddress);
-      console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess');
+      // Try to fetch the address first to make sure it's in the cache for UI updates
+      snapService.getAddress(0).then(address => {
+        // Call the enhanced connection success function with the fresh address
+        notifyMobileConnectionSuccess('Connection confirmed with address fetch', address);
+        console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with fresh address');
+        
+        // Also try to fetch balance to trigger the enhanced UI updates in getBalance method
+        snapService.getBalance(0).catch(err => {
+          console.warn('Balance pre-fetch failed after reconnection:', err);
+        });
+      }).catch(addressErr => {
+        // If address fetch fails, fall back to cached address
+        const cachedAddress = localStorage.getItem('doge_cached_address') || undefined;
+        notifyMobileConnectionSuccess('Connection confirmed with cached address', cachedAddress);
+        console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with cached address');
+      });
     }).catch(err => {
       console.warn('Could not import notifyMobileConnectionSuccess, using fallback method:', err);
       
