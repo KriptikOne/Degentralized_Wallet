@@ -46,7 +46,19 @@ export class SnapService {
   private shouldThrottle(requestType: string): boolean {
     const now = Date.now();
     
-    // NEVER throttle certain critical operations for mobile
+    // First check if we're in a reconnect cooldown period
+    // Import this directly to avoid circular dependencies
+    const isInCooldown = localStorage.getItem('doge_mm_disconnection_timestamp') !== null;
+    if (isInCooldown && 
+        (requestType !== 'getState' && requestType !== 'getAddress-0' && !requestType.includes('cached'))) {
+      console.log(`Request ${requestType} throttled (in reconnection cooldown)`);
+      return true;
+    }
+    
+    // Set much higher throttle intervals for all operations to reduce "chattiness"
+    let throttleInterval = 10000; // Default: 10 seconds for most operations
+    
+    // NEVER throttle certain critical operations for mobile during initial connection
     const isCriticalMobileOperation = 
       !this.connected && 
       (requestType === 'getAddress-0' || requestType === 'getBalance-0' || 
@@ -73,26 +85,26 @@ export class SnapService {
       return true;
     }
     
-    // Check time since last request with MUCH MORE PERMISSIVE throttling
+    // Check time since last request with MORE AGGRESSIVE throttling
     const lastTime = this.lastRequestTimes[requestType] || 0;
     const timeSinceLastRequest = now - lastTime;
     
     // Use various throttle times depending on request type and connection state
-    let throttleInterval = 2000; // Default to 2 seconds
+    // By default throttle for 10 seconds
     
-    // Very short throttle for wallet-critical operations
+    // More permissive (but still strict) for wallet-critical operations
     if (requestType.startsWith('getAddress') || requestType.startsWith('getBalance')) {
-      throttleInterval = 1000; // 1 second for basic operations
+      throttleInterval = 5000; // 5 seconds for basic operations
       
-      // For disconnected state or initial connection, be even more permissive
+      // For disconnected state or initial connection, be more permissive
       if (!this.connected) {
-        throttleInterval = 500; // 500ms for disconnected/initial operations
+        throttleInterval = 1000; // 1 second for disconnected/initial operations
       }
     }
     
     // If it's too soon, throttle
     if (timeSinceLastRequest < throttleInterval) {
-      console.log(`Request ${requestType} throttled (called too frequently)`);
+      console.log(`Request ${requestType} throttled (called too frequently, min interval: ${throttleInterval}ms)`);
       return true;
     }
     

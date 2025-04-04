@@ -437,46 +437,100 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     loadCachedData();
   }, []);
 
-  // Set up auto-refresh for wallet data
+  // Set up auto-refresh for wallet data with reduced frequency
   useEffect(() => {
-    // First load
-    refreshWalletData(false);
+    // Check for cooldown period before any refresh
+    const isInCooldown = () => {
+      const disconnectTimestamp = localStorage.getItem('doge_mm_disconnection_timestamp');
+      if (!disconnectTimestamp) return false;
+      
+      const cooldownTime = 30000; // 30 seconds cooldown
+      const now = Date.now();
+      const disconnectTime = parseInt(disconnectTimestamp, 10);
+      return (now - disconnectTime) < cooldownTime;
+    };
     
-    // Listen for MetaMask connection events
+    // Avoid immediate refreshes on component mount to reduce API calls
+    // Only load if we have no cached data
+    if (!address && !localStorage.getItem('doge_cached_address')) {
+      console.log("No wallet data, performing initial load");
+      setTimeout(() => refreshWalletData(false), 3000);
+    }
+    
+    // Listen for MetaMask connection events with throttling
     const handleConnectionEvent = () => {
+      // Skip refresh if in cooldown period
+      if (isInCooldown()) {
+        console.log("In reconnect cooldown period - skipping connection refresh");
+        return;
+      }
+      
       console.log("MetaMask connection event detected, refreshing wallet data");
       
       // First, make sure we give MetaMask time to fully reconnect before fetching data
       setTimeout(() => {
+        // Skip if somehow entered cooldown during timeout
+        if (isInCooldown()) return;
+        
         // Refresh basic wallet data (address and balance) first
         refreshWalletData(false);
         
-        // Then wait a longer time before refreshing tokens and transactions
-        // to avoid throttling errors with sequential API calls
+        // Much longer delay before refresh attempts
+        const tokenRefreshDelay = 10000; // 10 seconds
+        
+        // Only do one refresh at a time with long gaps between them
         setTimeout(() => {
-          // Refresh one at a time with delays to prevent throttling
+          if (isInCooldown() || localStorage.getItem('doge_metamask_connected') !== 'true') return;
           refreshDRC20Tokens(false);
-          
-          setTimeout(() => {
-            refreshDuneTokens(false);
-            
-            setTimeout(() => {
-              refreshTransactions(false);
-            }, 3000); // 3 seconds later
-          }, 3000); // 3 seconds later
-        }, 5000); // 5 seconds after wallet data
-      }, 2000); // Initial 2 second delay
+        }, tokenRefreshDelay);
+        
+        // Only refresh dunes 20 seconds after initial connection
+        setTimeout(() => {
+          if (isInCooldown() || localStorage.getItem('doge_metamask_connected') !== 'true') return;
+          refreshDuneTokens(false);
+        }, tokenRefreshDelay + 10000);
+        
+        // Transactions are least important - delay them the most
+        setTimeout(() => {
+          if (isInCooldown() || localStorage.getItem('doge_metamask_connected') !== 'true') return;
+          refreshTransactions(false);
+        }, tokenRefreshDelay + 20000);
+      }, 5000); // Longer initial delay
     };
     
     window.addEventListener('metamaskConnected', handleConnectionEvent);
     
-    // Auto-refresh interval
+    // Greatly reduced auto-refresh frequency - only every 10 minutes
     const interval = setInterval(() => {
-      const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      if (isExplicitlyConnected) {
-        console.log("Auto-refreshing wallet data");
-        refreshWalletData(false);
+      // Skip if in cooldown or not connected
+      if (isInCooldown()) {
+        console.log("Auto-refresh skipped - in reconnection cooldown");
+        return;
       }
+      
+      const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+      if (!isExplicitlyConnected) {
+        console.log("Auto-refresh skipped - not connected");
+        return;
+      }
+      
+      // Check when we last refreshed to avoid redundant refreshes
+      const lastSyncTimestamp = localStorage.getItem('doge_last_synced');
+      if (lastSyncTimestamp) {
+        const lastSyncTime = parseInt(lastSyncTimestamp);
+        const timeSinceLastSync = Date.now() - lastSyncTime;
+        
+        // Only auto-refresh if it's been more than 2 minutes since last sync
+        // This prevents auto-refresh right after manual refreshes
+        if (timeSinceLastSync < 120000) {
+          console.log("Auto-refresh skipped - refreshed recently", 
+                    Math.round(timeSinceLastSync/1000), "seconds ago");
+          return;
+        }
+      }
+      
+      console.log("Auto-refreshing wallet data - only address and balance");
+      refreshWalletData(false);
     }, AUTO_REFRESH_INTERVAL);
     
     return () => {

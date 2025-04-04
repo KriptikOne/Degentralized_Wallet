@@ -377,12 +377,31 @@ export async function verifyConnection(): Promise<boolean> {
 export function setupConnectionVerificationHandlers(): () => void {
   let verificationTimer: number | null = null;
   
+  // Track the last verification time to prevent too frequent checks
+  let lastVerificationTime = 0;
+  const VERIFICATION_COOLDOWN = 5000; // 5 seconds between visibility checks
+  
   // Handler for when page becomes visible again (user returning from MetaMask)
   const visibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
+      // Prevent too frequent checks - only allow once every 5 seconds
+      const now = Date.now();
+      if (now - lastVerificationTime < VERIFICATION_COOLDOWN) {
+        console.log('Visibility handler cooldown - skipping check (too frequent)');
+        return;
+      }
+      lastVerificationTime = now;
+      
       // Check if we're in the reconnection cooldown period
       if (isInReconnectCooldown()) {
         console.log('In reconnect cooldown period - skipping auto-connection check');
+        return;
+      }
+      
+      // Check if we're already connected
+      if (getConnectionState() === 'connected') {
+        // If we're already connected, no need to verify again
+        console.log('Already connected - skipping redundant connection check');
         return;
       }
       
@@ -396,8 +415,8 @@ export function setupConnectionVerificationHandlers(): () => void {
         connectionState
       });
       
-      // Check for either explicit pending connection or recent connection attempt
-      // This handles both the manual flagging approach and timestamp-based detection
+      // Only proceed with verification if we have an explicit reason to believe
+      // a connection attempt is in progress or pending
       if (pendingConnection || connectionState === 'pending' || recentConnectionAttempt) {
         // If there was a recent connection attempt but no pending flag,
         // explicitly mark it as pending for UI state consistency
@@ -405,73 +424,42 @@ export function setupConnectionVerificationHandlers(): () => void {
           markConnectionPending();
         }
         
-        // Wait a moment for everything to initialize after return
+        // Clear any existing timers to prevent multiple parallel verification attempts
         if (verificationTimer) {
           clearTimeout(verificationTimer);
+          verificationTimer = null;
         }
         
-        // On mobile, immediately try to connect the snap - this is critical
-        // for mobile workflow where the snap connection might not be maintained
-        try {
-          console.log('Mobile return detected, directly connecting snap before verification');
-          await snapService.connectSnap();
-          console.log('Direct snap connection on return succeeded!');
-          
-          // Still do verification to make sure everything is working
-          verificationTimer = window.setTimeout(async () => {
-            console.log('Running verification after direct connection');
-            await verifyConnection();
-          }, 500);
-        } catch (snapError) {
-          console.warn('Initial direct snap connection failed:', snapError);
-          
-          // Multiple verification attempts with increasing delays
-          verificationTimer = window.setTimeout(async () => {
-            console.log('Attempting to verify connection after return from MetaMask');
+        // On mobile, use a single attempt with a longer delay
+        // This prevents multiple parallel connection attempts
+        verificationTimer = window.setTimeout(async () => {
+          console.log('Starting verification after return from MetaMask');
+          try {
+            // First try direct connection which is most important for mobile
+            await snapService.connectSnap();
+            console.log('Direct snap connection on return succeeded!');
+            markConnectionSuccessful();
+            
+            // If direct connection succeeds, dispatch event for UI updates
+            window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+              detail: { message: 'Successfully connected to MetaMask' }
+            }));
+          } catch (error) {
+            console.warn('Direct connection failed, trying standard verification:', error);
+            
+            // Fall back to standard verification
             const verified = await verifyConnection();
             
             if (verified) {
-              console.log('Initial verification successful');
-              // Dispatch event for UI updates
+              console.log('Verification successful after return');
               window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-                detail: {
-                  message: 'Successfully connected to MetaMask'
-                }
+                detail: { message: 'Successfully connected to MetaMask' }
               }));
             } else {
-              // If first verification fails, immediately try direct snap connection again
-              try {
-                console.log('First verification failed, trying direct snap connection again');
-                await snapService.connectSnap();
-                console.log('Direct snap connection succeeded on second try!');
-                markConnectionSuccessful();
-                
-                window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-                  detail: { message: 'Successfully connected to MetaMask' }
-                }));
-              } catch (directError) {
-                console.warn('Second direct connection failed:', directError);
-                
-                // Try again with standard verification after delay
-                setTimeout(async () => {
-                  if (getConnectionState() !== 'connected') {
-                    console.log('Trying final verification with longer delay');
-                    const finalVerified = await verifyConnection();
-                    
-                    if (finalVerified) {
-                      console.log('Final verification successful');
-                      window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-                        detail: {
-                          message: 'Successfully connected to MetaMask'
-                        }
-                      }));
-                    }
-                  }
-                }, 1500);
-              }
+              console.log('Verification failed after return - will try again on next visibility change');
             }
-          }, 800);
-        }
+          }
+        }, 2000); // Single attempt with 2 second delay
       }
     }
   };
@@ -499,11 +487,24 @@ export function setupConnectionVerificationHandlers(): () => void {
 export function initConnectionChecker(): () => void {
   console.log('Initializing connection checker');
   
+  // Detect current connection state first
+  const currentState = getConnectionState();
+  console.log(`Current connection state: ${currentState}`);
+  
   // Check if we're in the reconnection cooldown period after a disconnect
   if (isInReconnectCooldown()) {
     console.log('In reconnect cooldown period - skipping auto-connection');
     return setupConnectionVerificationHandlers();
   }
+  
+  // Check if we're already connected - no need to verify again
+  if (currentState === 'connected') {
+    console.log('Already connected - no need for initial verification');
+    return setupConnectionVerificationHandlers();
+  }
+  
+  // Check if we have cached data to use
+  const hasCachedAddress = localStorage.getItem('doge_cached_address') !== null;
   
   // Check if there was a recent connection attempt on page load
   if (wasRecentConnectionAttempt()) {
@@ -511,16 +512,36 @@ export function initConnectionChecker(): () => void {
     
     // If there is no pending connection flag but we have a recent attempt
     // timestamp, set the pending flag to ensure the UI shows proper status
-    if (!hasPendingConnection()) {
+    if (currentState !== 'pending' && !hasPendingConnection()) {
       console.log('Setting pending connection flag for recent attempt');
       markConnectionPending();
     }
     
-    // Attempt automatic verification after a short delay
-    setTimeout(async () => {
-      console.log('Auto-verifying connection after recent attempt');
-      await verifyConnection();
-    }, 1000);
+    // Only attempt automatic verification if we have a good reason to
+    // (recent attempt timestamp within last 2 minutes)
+    const attemptTimestamp = localStorage.getItem('doge_mm_connection_attempt_timestamp');
+    if (attemptTimestamp) {
+      const attemptTime = parseInt(attemptTimestamp, 10);
+      const now = Date.now();
+      const timeSinceAttempt = now - attemptTime;
+      
+      if (timeSinceAttempt < 120000) { // Less than 2 minutes ago
+        // Use longer delay for auto-verification to allow app to fully load first
+        setTimeout(async () => {
+          // Double-check we're still in a valid state for verification
+          if (!isInReconnectCooldown() && getConnectionState() !== 'connected') {
+            console.log('Auto-verifying connection after recent attempt');
+            await verifyConnection();
+          }
+        }, 3000); // More generous delay for initial load
+      } else {
+        console.log('Connection attempt too old, not auto-verifying');
+      }
+    }
+  } else if (hasCachedAddress && currentState !== 'disconnected') {
+    // If we have cached data but no explicit connect/disconnect status
+    // Just use the cached state without attempting automatic verification
+    console.log('Using cached wallet data, not attempting verification');
   }
   
   // Set up visibility change handlers
