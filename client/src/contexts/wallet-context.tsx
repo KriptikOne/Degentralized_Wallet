@@ -48,6 +48,22 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       setIsLoading(true);
       console.log("Fetching wallet information...");
       
+      // CRITICAL FIX: First check if user has explicitly disconnected
+      // This prevents unnecessary requests that might cause throttling errors
+      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
+      if (isExplicitlyDisconnected) {
+        console.log("User explicitly disconnected - skipping ALL wallet data fetches");
+        setIsConnected(false);
+        setIsLoading(false);
+        
+        // Ensure UI reflects disconnected state
+        window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+          detail: { connected: false }
+        }));
+        
+        return;
+      }
+      
       // Check if we have a cached address first before trying to fetch everything
       const cachedAddress = localStorage.getItem('doge_cached_address');
       if (cachedAddress) {
@@ -159,6 +175,14 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsDrc20Loading(true);
       
+      // CRITICAL FIX: First check if user has explicitly disconnected
+      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
+      if (isExplicitlyDisconnected) {
+        console.log("User explicitly disconnected - skipping DRC20 fetch");
+        setIsDrc20Loading(false);
+        return;
+      }
+      
       // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
       if (!isExplicitlyConnected) {
@@ -209,6 +233,14 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const refreshDuneTokens = useCallback(async function(showToast = true) {
     try {
       setIsDunesLoading(true);
+      
+      // CRITICAL FIX: First check if user has explicitly disconnected
+      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
+      if (isExplicitlyDisconnected) {
+        console.log("User explicitly disconnected - skipping Dunes fetch");
+        setIsDunesLoading(false);
+        return;
+      }
       
       // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
@@ -313,6 +345,14 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const refreshTransactions = useCallback(async function(showToast = true) {
     try {
       setIsTransactionsLoading(true);
+      
+      // CRITICAL FIX: First check if user has explicitly disconnected
+      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
+      if (isExplicitlyDisconnected) {
+        console.log("User explicitly disconnected - skipping transactions fetch");
+        setIsTransactionsLoading(false);
+        return;
+      }
       
       // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
@@ -472,6 +512,13 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     
     // Auto-refresh interval
     const interval = setInterval(() => {
+      // CRITICAL FIX: First check for explicit disconnection flag
+      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
+      if (isExplicitlyDisconnected) {
+        // Skip auto-refresh if explicitly disconnected
+        return;
+      }
+      
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
       if (isExplicitlyConnected) {
         console.log("Auto-refreshing wallet data");

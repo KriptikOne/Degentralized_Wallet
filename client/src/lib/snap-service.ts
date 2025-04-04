@@ -46,6 +46,20 @@ export class SnapService {
   private shouldThrottle(requestType: string): boolean {
     const now = Date.now();
     
+    // Check if user has explicitly disconnected - this is the most important check
+    // Only connectSnap operations should be allowed if user has explicitly disconnected
+    if (!requestType.includes('connect') && !requestType.includes('disconnect')) {
+      try {
+        const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
+        if (isExplicitlyDisconnected) {
+          console.log(`Request ${requestType} blocked due to explicit user disconnection`);
+          return true; // Block all operations if explicitly disconnected except reconnection
+        }
+      } catch (e) {
+        // Ignore localStorage errors
+      }
+    }
+    
     // NEVER throttle certain critical operations for mobile
     const isCriticalMobileOperation = 
       !this.connected && 
