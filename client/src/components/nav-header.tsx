@@ -712,29 +712,21 @@ export default function NavHeader() {
                       <div 
                         id="wallet-indicator-main"
                         className={`w-2 h-2 rounded-full absolute top-0 right-0 wallet-indicator-dot ${
-                          // First priority: Active connection (green)
-                          (isConnected && isConnectedFromMetaMask && localStorage.getItem('doge_metamask_connected') === 'true')
+                          (isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true')
                             ? 'bg-green-500' 
-                            // Second priority: Cached connection (yellow)
-                            : (localStorage.getItem('doge_using_cached_address') === 'true' || 
-                               (connectedAddress && localStorage.getItem('doge_metamask_connected') !== 'true'))
+                            : localStorage.getItem('doge_using_cached_address') === 'true'
                               ? 'bg-yellow-500'
-                              // No indicator when completely disconnected
-                              : 'opacity-0'
+                              : 'opacity-0' /* Hide when neither connected nor cached */
                         }`}
                         style={{
                           display: (
-                            // Show if we have any kind of connection or cached state
-                            (isConnected || isConnectedFromMetaMask || 
-                             localStorage.getItem('doge_metamask_connected') === 'true' ||
-                             localStorage.getItem('doge_using_cached_address') === 'true' ||
-                             connectedAddress !== null)
+                            (isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') ||
+                            localStorage.getItem('doge_using_cached_address') === 'true'
                           ) ? 'block' : 'none'
                         }}
                         data-wallet-indicator="true"
                         data-connection-state={
-                          // Set appropriate data attribute for DOM manipulation
-                          (isConnected && isConnectedFromMetaMask && localStorage.getItem('doge_metamask_connected') === 'true')
+                          (isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true')
                             ? 'connected' 
                             : localStorage.getItem('doge_using_cached_address') === 'true'
                               ? 'cached'
@@ -753,7 +745,7 @@ export default function NavHeader() {
                   <DropdownMenuLabel className="flex items-center">
                     Connected Wallets
                     {/* Green indicator for active connection */}
-                    {(isConnected && isConnectedFromMetaMask && localStorage.getItem('doge_metamask_connected') === 'true') && 
+                    {(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
                       <div 
                         className="w-2 h-2 bg-green-500 rounded-full ml-2 inline-block wallet-indicator-dot"
                         data-wallet-indicator="true"
@@ -762,8 +754,8 @@ export default function NavHeader() {
                     }
                     
                     {/* Yellow indicator for cached state */}
-                    {((localStorage.getItem('doge_using_cached_address') === 'true') || 
-                      (connectedAddress && localStorage.getItem('doge_metamask_connected') !== 'true')) && 
+                    {!(isConnected || isConnectedFromMetaMask || localStorage.getItem('doge_metamask_connected') === 'true') && 
+                      localStorage.getItem('doge_using_cached_address') === 'true' && 
                       <div 
                         className="w-2 h-2 bg-yellow-500 rounded-full ml-2 inline-block wallet-indicator-dot"
                         data-wallet-indicator="true"

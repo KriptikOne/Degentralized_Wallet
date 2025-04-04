@@ -103,25 +103,6 @@ export default function ConnectWallet() {
     }
   };
 
-  // Check for cached wallet status
-  useEffect(() => {
-    // Check if we have a cached address but no active connection
-    const cachedAddress = localStorage.getItem('doge_cached_address');
-    const isUsingCache = localStorage.getItem('doge_using_cached_address') === 'true';
-    const isActivelyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-    
-    if (cachedAddress && (!isActivelyConnected || isUsingCache)) {
-      console.log('Connect page detected cached address without active connection');
-      setCachedAddress(cachedAddress);
-      setConnectionStatus('cached');
-      
-      // Ensure the cached flag is set
-      if (!isUsingCache) {
-        localStorage.setItem('doge_using_cached_address', 'true');
-      }
-    }
-  }, []);
-
   // Set up connection verification and event listeners 
   useEffect(() => {
     // Initialize the connection checker
@@ -219,33 +200,13 @@ export default function ConnectWallet() {
         <CardContent className="space-y-4">
           {isConnected ? (
             <div className="space-y-2">
-              {/* Check if we're using cached address - show amber warning */}
-              {localStorage.getItem('doge_using_cached_address') === 'true' || 
-               localStorage.getItem('doge_metamask_connected') !== 'true' ? (
-                <Alert 
-                  variant="default" 
-                  className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900"
-                  data-cached-wallet-message="true"
-                >
-                  <AlertTriangle className="h-4 w-4 text-amber-500" />
-                  <AlertTitle className="text-amber-700 dark:text-amber-300">Using Cached Wallet</AlertTitle>
-                  <AlertDescription className="text-amber-600 dark:text-amber-400 text-sm">
-                    Using saved wallet information. Reconnect to MetaMask for full functionality.
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <Alert 
-                  variant="default" 
-                  className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-900"
-                  data-connected-wallet-message="true"
-                >
-                  <Shield className="h-4 w-4 text-green-500" />
-                  <AlertTitle className="text-green-700 dark:text-green-300">Connected Successfully</AlertTitle>
-                  <AlertDescription className="text-green-600 dark:text-green-400 text-sm">
-                    Your MetaMask Snap is connected and ready to use.
-                  </AlertDescription>
-                </Alert>
-              )}
+              <Alert variant="default" className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-900">
+                <Shield className="h-4 w-4 text-green-500" />
+                <AlertTitle className="text-green-700 dark:text-green-300">Connected Successfully</AlertTitle>
+                <AlertDescription className="text-green-600 dark:text-green-400 text-sm">
+                  Your MetaMask Snap is connected and ready to use.
+                </AlertDescription>
+              </Alert>
               
               <Button 
                 variant="outline" 
