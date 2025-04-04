@@ -46,20 +46,6 @@ export class SnapService {
   private shouldThrottle(requestType: string): boolean {
     const now = Date.now();
     
-    // Check if user has explicitly disconnected - this is the most important check
-    // Only connectSnap operations should be allowed if user has explicitly disconnected
-    if (!requestType.includes('connect') && !requestType.includes('disconnect')) {
-      try {
-        const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
-        if (isExplicitlyDisconnected) {
-          console.log(`Request ${requestType} blocked due to explicit user disconnection`);
-          return true; // Block all operations if explicitly disconnected except reconnection
-        }
-      } catch (e) {
-        // Ignore localStorage errors
-      }
-    }
-    
     // NEVER throttle certain critical operations for mobile
     const isCriticalMobileOperation = 
       !this.connected && 
@@ -177,18 +163,6 @@ export class SnapService {
       throw new Error('MetaMask is not installed');
     }
     
-    // Clear explicit disconnection flag - this is a user-initiated reconnection attempt
-    try {
-      // Import the connection-utils module dynamically
-      const connectionUtils = await import('../utils/connection-utils');
-      if (connectionUtils.isExplicitlyDisconnected()) {
-        console.log('User is attempting to reconnect - clearing explicit disconnection flag');
-        connectionUtils.clearExplicitDisconnection();
-      }
-    } catch (importError) {
-      console.warn('Error importing connection utils:', importError);
-    }
-    
     try {
       console.log("Requesting MetaMask account access...");
       
@@ -299,24 +273,9 @@ export class SnapService {
       return;
     }
     
-    // Mark the disconnection as user-initiated to permanently disable
-    // automatic reconnection until the user explicitly tries to connect again
-    try {
-      // Import connection-utils to avoid circular dependencies
-      const connectionUtils = await import('../utils/connection-utils');
-      // Explicit true parameter indicates user-initiated disconnection
-      if (connectionUtils && typeof connectionUtils.markDisconnection === 'function') {
-        connectionUtils.markDisconnection(true);
-        console.log('User-initiated disconnection marked - automatic reconnection disabled until user attempts to reconnect');
-      } else {
-        // Fallback to direct import if dynamic import fails
-        markDisconnection(true);
-      }
-    } catch (error) {
-      console.warn('Error marking disconnection:', error);
-      // Fallback to direct import if dynamic import fails
-      markDisconnection(true);
-    }
+    // Mark the disconnection with timestamp to enforce cooldown
+    // This prevents aggressive reconnection attempts
+    markDisconnection();
     
     // Clear any keep-alive interval
     if (this._keepAliveInterval) {
@@ -418,9 +377,6 @@ export class SnapService {
     // For UI state, remove the active cached address
     localStorage.removeItem('doge_cached_address');
     localStorage.removeItem('doge_using_cached_address');
-    
-    // CRITICAL FIX: Clear any in-progress balance request flags to prevent throttling on reconnect
-    localStorage.removeItem('doge_balance_request_in_progress');
     
     // Reset the cache but keep the disconnected address for potential reconnection
     this.resetCache(false); // Don't keep address in the main cache

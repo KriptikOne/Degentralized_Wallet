@@ -48,22 +48,6 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       setIsLoading(true);
       console.log("Fetching wallet information...");
       
-      // CRITICAL FIX: First check if user has explicitly disconnected
-      // This prevents unnecessary requests that might cause throttling errors
-      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
-      if (isExplicitlyDisconnected) {
-        console.log("User explicitly disconnected - skipping ALL wallet data fetches");
-        setIsConnected(false);
-        setIsLoading(false);
-        
-        // Ensure UI reflects disconnected state
-        window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-          detail: { connected: false }
-        }));
-        
-        return;
-      }
-      
       // Check if we have a cached address first before trying to fetch everything
       const cachedAddress = localStorage.getItem('doge_cached_address');
       if (cachedAddress) {
@@ -116,32 +100,19 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       // If we're connected, wait a bit then try to get fresh balance
       if (isExplicitlyConnected) {
         // Add a significant delay to avoid throttling
-        await delay(4000); // INCREASED delay to prevent throttling errors
+        await delay(2000);
         
-        // CRITICAL FIX: Check for in-progress balance requests using a custom flag
-        const balanceRequestInProgress = localStorage.getItem('doge_balance_request_in_progress') === 'true';
-        if (balanceRequestInProgress) {
-          console.log("Balance request already in progress, skipping to avoid throttling");
-          // Don't make a second request, just use cached balance
-        } else {
-          try {
-            // Set flag before making request
-            localStorage.setItem('doge_balance_request_in_progress', 'true');
-            
-            const balance = await snapService.getBalance();
-            if (balance) {
-              setBalance(balance);
-              localStorage.setItem('doge_cached_balance', balance);
-              localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
-              balanceFetched = true;
-            }
-          } catch (error) {
-            console.warn("Delayed balance fetch failed:", error);
-            // Don't retry - just use cached balance
-          } finally {
-            // Clear flag whether success or failure
-            localStorage.removeItem('doge_balance_request_in_progress');
+        try {
+          const balance = await snapService.getBalance();
+          if (balance) {
+            setBalance(balance);
+            localStorage.setItem('doge_cached_balance', balance);
+            localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+            balanceFetched = true;
           }
+        } catch (error) {
+          console.warn("Delayed balance fetch failed:", error);
+          // Don't retry - just use cached balance
         }
       }
       
@@ -187,14 +158,6 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const refreshDRC20Tokens = useCallback(async function(showToast = true) {
     try {
       setIsDrc20Loading(true);
-      
-      // CRITICAL FIX: First check if user has explicitly disconnected
-      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
-      if (isExplicitlyDisconnected) {
-        console.log("User explicitly disconnected - skipping DRC20 fetch");
-        setIsDrc20Loading(false);
-        return;
-      }
       
       // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
@@ -246,14 +209,6 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const refreshDuneTokens = useCallback(async function(showToast = true) {
     try {
       setIsDunesLoading(true);
-      
-      // CRITICAL FIX: First check if user has explicitly disconnected
-      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
-      if (isExplicitlyDisconnected) {
-        console.log("User explicitly disconnected - skipping Dunes fetch");
-        setIsDunesLoading(false);
-        return;
-      }
       
       // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
@@ -358,14 +313,6 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const refreshTransactions = useCallback(async function(showToast = true) {
     try {
       setIsTransactionsLoading(true);
-      
-      // CRITICAL FIX: First check if user has explicitly disconnected
-      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
-      if (isExplicitlyDisconnected) {
-        console.log("User explicitly disconnected - skipping transactions fetch");
-        setIsTransactionsLoading(false);
-        return;
-      }
       
       // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
@@ -525,13 +472,6 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     
     // Auto-refresh interval
     const interval = setInterval(() => {
-      // CRITICAL FIX: First check for explicit disconnection flag
-      const isExplicitlyDisconnected = localStorage.getItem('doge_mm_user_disconnected') === 'true';
-      if (isExplicitlyDisconnected) {
-        // Skip auto-refresh if explicitly disconnected
-        return;
-      }
-      
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
       if (isExplicitlyConnected) {
         console.log("Auto-refreshing wallet data");
