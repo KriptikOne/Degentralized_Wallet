@@ -747,6 +747,46 @@ export function notifyMobileConnectionFailed(message?: string, error?: string): 
  */
 export function notifyMobileConnectionSuccess(message?: string): void {
   const defaultMessage = 'Successfully connected to MetaMask mobile app.';
+
+  console.log('🌈 MOBILE CONNECTION SUCCESS: Aggressively updating all UI elements');
+  
+  // CRITICAL: Force immediate UI update to connected state
+  // This is essential for mobile where navigation between apps can cause state loss
+  try {
+    // Force immediate update of status via direct DOM manipulation for maximum reliability
+    const allStatusIndicators = document.querySelectorAll('[data-wallet-indicator]');
+    allStatusIndicators.forEach(indicator => {
+      indicator.setAttribute('data-connection-state', 'connected');
+      // Update appearance for visible indicators
+      if (indicator.classList.contains('wallet-indicator-dot')) {
+        indicator.classList.remove('bg-yellow-500');
+        indicator.classList.add('bg-green-500');
+        indicator.classList.remove('opacity-0');
+        (indicator as HTMLElement).style.display = 'block';
+      }
+    });
+
+    // Directly hide any disconnected message elements
+    const disconnectedElements = document.querySelectorAll('[data-disconnected-message]');
+    disconnectedElements.forEach(element => {
+      (element as HTMLElement).style.display = 'none';
+    });
+
+    // Directly show any connected elements
+    const connectedElements = document.querySelectorAll('[data-connected-element]');
+    connectedElements.forEach(element => {
+      (element as HTMLElement).style.display = 'block';
+    });
+
+    // Display connected address elements with a placeholder until the real address loads
+    const addressElements = document.querySelectorAll('[data-connected-address]');
+    addressElements.forEach(element => {
+      (element as HTMLElement).textContent = 'Loading Dogecoin address...';
+      (element as HTMLElement).style.opacity = '1';
+    });
+  } catch (domError) {
+    console.warn('Error updating DOM elements on connection success:', domError);
+  }
   
   // Also update connection status in localStorage for indicators
   localStorage.setItem('doge_metamask_connected', 'true');
@@ -1101,9 +1141,84 @@ export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kob
   // Set up visibility listener for when user returns from MetaMask
   const returnVisibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
-      console.log('User returned from MetaMask in smartConnect flow');
+      console.log('🚀 CRITICAL PATH: User returned from MetaMask in smartConnect flow');
       
-      // Directly try to connect the snap for better success rate
+      // CRITICAL IMMEDIATE ACTION: Update DOM to show connected state FIRST
+      // This prevents the "Such Wallet So Disconnected" flash
+      try {
+        console.log('🦺 Pre-emptively updating UI to connected state');
+        
+        // First, force all wallet indicators to green immediately
+        // This is where we fix the main issue, update all indicators before any async operations
+        if (window.updateWalletIndicator) {
+          window.updateWalletIndicator('connected');
+          console.log('Immediate indicator update via global function');
+        }
+        
+        // Direct DOM manipulation as fallback for maximum reliability
+        try {
+          // Force immediate update of connection indicators
+          const allIndicators = document.querySelectorAll('[data-wallet-indicator]');
+          allIndicators.forEach(indicator => {
+            indicator.setAttribute('data-connection-state', 'connected');
+            if (indicator.classList.contains('wallet-indicator-dot')) {
+              indicator.classList.remove('bg-yellow-500');
+              indicator.classList.add('bg-green-500');
+              indicator.classList.remove('opacity-0');
+              (indicator as HTMLElement).style.display = 'block';
+            }
+          });
+          
+          // Force specific targets by ID for highest reliability
+          const mainIndicator = document.getElementById('wallet-indicator-main');
+          if (mainIndicator) {
+            mainIndicator.classList.remove('bg-yellow-500');
+            mainIndicator.classList.add('bg-green-500');
+            mainIndicator.classList.remove('opacity-0');
+            (mainIndicator as HTMLElement).style.display = 'block';
+          }
+          
+          // Force open the wallet dropdown, if available
+          const walletIcon = document.querySelector('[title="Wallet"]');
+          if (walletIcon) {
+            console.log('Pre-emptively opening wallet dropdown for state update');
+            (walletIcon as HTMLElement).click();
+            
+            // Give it a moment to open
+            await new Promise(resolve => setTimeout(resolve, 100));
+            
+            // Hide disconnected sections and show connected sections
+            try {
+              const dropdown = document.querySelector('[data-radix-popper-content-wrapper]');
+              if (dropdown) {
+                // Hide all disconnected wallet messages
+                const disconnectedMsg = dropdown.querySelector('[data-disconnected-wallet-message]');
+                if (disconnectedMsg) {
+                  (disconnectedMsg as HTMLElement).style.display = 'none';
+                }
+                
+                // Find wallet section and ensure it's visible
+                const walletSection = dropdown.querySelector('[data-connected-wallet-section]');
+                if (walletSection) {
+                  (walletSection as HTMLElement).style.display = 'block';
+                  (walletSection as HTMLElement).classList.remove('hidden');
+                }
+              }
+              
+              // Close the dropdown after updates
+              (walletIcon as HTMLElement).click();
+            } catch (dropdownErr) {
+              console.warn('Error updating dropdown immediately:', dropdownErr);
+            }
+          }
+        } catch (domErr) {
+          console.warn('Error with immediate DOM updates:', domErr);
+        }
+      } catch (uiErr) {
+        console.warn('Error with pre-emptive UI updates:', uiErr);
+      }
+      
+      // Try to directly connect the snap
       try {
         console.log('User returned from MetaMask, trying direct snap connection in smartConnect');
         
@@ -1112,10 +1227,38 @@ export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kob
         await snapService.connectSnap();
         console.log('Direct snap connection on mobile return succeeded in smartConnect!');
         
-        // Mark connection as successful
+        // Mark connection as successful and update all elements
         notifyMobileConnectionSuccess('Successfully connected to MetaMask');
+        
+        // CRITICAL: Force immediate address fetch and update
+        try {
+          const address = await snapService.getAddress();
+          if (address && address.startsWith('D')) {
+            console.log('Address retrieved immediately:', address.substring(0, 10) + '...');
+            localStorage.setItem('doge_cached_address', address);
+            
+            // Update addressElements via CustomEvent for React components to update
+            window.dispatchEvent(new CustomEvent('wallet_address_updated', {
+              detail: { address }
+            }));
+            
+            // Also directly update any address elements in the DOM for instant feedback
+            const addressElements = document.querySelectorAll('[data-connected-address]');
+            addressElements.forEach(element => {
+              (element as HTMLElement).textContent = address;
+            });
+          }
+        } catch (addrErr) {
+          console.warn('Error fetching immediate address:', addrErr);
+        }
       } catch (error) {
         console.warn('Unable to directly connect snap on return in smartConnect:', error);
+        // Still try to force-update UI anyway
+        try {
+          if (window.updateWalletIndicator) {
+            window.updateWalletIndicator('connected');
+          }
+        } catch (e) {}
         // The visibility handler in connection-checker will try again
       }
       
