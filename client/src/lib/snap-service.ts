@@ -1,5 +1,6 @@
 import { MetaMaskInpageProvider } from '@metamask/providers';
 import { markDisconnection } from '@/utils/connection-utils';
+import logger from '@/utils/logger';
 
 declare global {
   interface Window {
@@ -51,7 +52,7 @@ export class SnapService {
     const isInCooldown = localStorage.getItem('doge_mm_disconnection_timestamp') !== null;
     if (isInCooldown && 
         (requestType !== 'getState' && requestType !== 'getAddress-0' && !requestType.includes('cached'))) {
-      console.log(`Request ${requestType} throttled (in reconnection cooldown)`);
+      logger.debug(`Request ${requestType} throttled (in reconnection cooldown)`);
       return true;
     }
     
@@ -65,7 +66,7 @@ export class SnapService {
        requestType === 'connectSnap' || requestType === 'getState');
        
     if (isCriticalMobileOperation) {
-      console.log(`Bypassing throttle for critical operation: ${requestType}`);
+      logger.debug(`Bypassing throttle for critical operation: ${requestType}`);
       // Still update the last request time
       this.lastRequestTimes[requestType] = now;
       return false;
@@ -77,11 +78,11 @@ export class SnapService {
       // If it's a critical operation during connection, allow parallel requests
       if (!this.connected && 
           (requestType.startsWith('getAddress') || requestType.startsWith('getBalance'))) {
-        console.log(`Request ${requestType} in progress but allowing for initial connection`);
+        logger.debug(`Request ${requestType} in progress but allowing for initial connection`);
         return false;
       }
       
-      console.log(`Request ${requestType} already in progress, throttling`);
+      logger.sampled('FETCHING', `Request ${requestType} already in progress, throttling`);
       return true;
     }
     
@@ -104,7 +105,7 @@ export class SnapService {
     
     // If it's too soon, throttle
     if (timeSinceLastRequest < throttleInterval) {
-      console.log(`Request ${requestType} throttled (called too frequently, min interval: ${throttleInterval}ms)`);
+      logger.debug(`Request ${requestType} throttled (min interval: ${throttleInterval}ms)`);
       return true;
     }
     
@@ -484,7 +485,7 @@ export class SnapService {
         };
       }
       
-      console.log(`Using cached address: ${localStorageAddress.substring(0, 8)}...`);
+      logger.sampled('CACHE_USAGE', `Using cached address: ${localStorageAddress.substring(0, 8)}...`);
       return localStorageAddress;
     }
     
@@ -492,7 +493,7 @@ export class SnapService {
     if (this.cache.address) {
       const now = Date.now();
       if (now - this.cache.address.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached address: ${this.cache.address.value.substring(0, 8)}...`);
+        logger.sampled('CACHE_USAGE', `Using cached address: ${this.cache.address.value.substring(0, 8)}...`);
         return this.cache.address.value;
       }
     }
@@ -502,7 +503,7 @@ export class SnapService {
     if (!isExplicitlyConnected && !this.connected) {
       // If we have a cached address, return it rather than trying to reconnect automatically
       if (this.cache.address) {
-        console.log(`Not connected, using cached address: ${this.cache.address.value.substring(0, 8)}...`);
+        logger.debug(`Not connected, using cached address: ${this.cache.address.value.substring(0, 8)}...`);
         return this.cache.address.value;
       }
       
@@ -514,7 +515,7 @@ export class SnapService {
     if (this.shouldThrottle(requestKey)) {
       // If we have cached data, return it instead of making a new request
       if (this.cache.address) {
-        console.log(`Throttled address request - using cached data`);
+        logger.debug(`Throttled address request - using cached data`);
         return this.cache.address.value;
       }
       
@@ -534,7 +535,7 @@ export class SnapService {
     try {
       while (retries > 0) {
         try {
-          console.log(`Requesting address (attempts remaining: ${retries})`);
+          logger.debug(`Requesting address (attempts remaining: ${retries})`);
           const address = await ethereum.request({
             method: 'wallet_invokeSnap',
             params: {
@@ -548,7 +549,7 @@ export class SnapService {
           
           // Validate the address format
           if (typeof address === 'string' && address.startsWith('D')) {
-            console.log(`Address retrieved successfully: ${address.substring(0, 8)}...`);
+            logger.sampled('WALLET', `Address retrieved successfully: ${address.substring(0, 8)}...`);
             
             // Update both caches
             this.cache.address = {
@@ -568,10 +569,10 @@ export class SnapService {
             return address;
           }
           
-          console.warn(`Invalid address format received: ${address}`);
+          logger.warn(`Invalid address format received: ${address}`);
           throw new Error('Invalid address format received from wallet');
         } catch (error) {
-          console.error(`Failed to get address (attempt ${4-retries})`, error);
+          logger.error(`Failed to get address (attempt ${4-retries})`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
           
@@ -585,7 +586,7 @@ export class SnapService {
       
       // If we have a cached address and all retries failed, return cached value with warning
       if (this.cache.address) {
-        console.warn('Using stale cached address after failed refresh');
+        logger.warn('Using stale cached address after failed refresh');
         return this.cache.address.value;
       }
       
@@ -602,7 +603,7 @@ export class SnapService {
     // and this is the first balance request, set connected state sooner
     if (localStorage.getItem('doge_metamask_connected') === 'true' && 
         !this.connected && this.cache.address) {
-      console.log("Early connection detection in getBalance - marking as connected");
+      logger.info("Early connection detection in getBalance - marking as connected");
       this.connected = true;
       
       // Dispatch a connection event to update UI
@@ -615,7 +616,7 @@ export class SnapService {
     if (this.cache.balance) {
       const now = Date.now();
       if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached balance: ${this.cache.balance.value} DOGE`);
+        logger.sampled('CACHE_USAGE', `Using cached balance: ${this.cache.balance.value} DOGE`);
         return this.cache.balance.value;
       }
     }
@@ -625,7 +626,7 @@ export class SnapService {
     if (this.shouldThrottle(requestKey)) {
       // If we have cached data, return it instead of making a new request
       if (this.cache.balance) {
-        console.log(`Throttled balance request - using cached data`);
+        logger.debug(`Throttled balance request - using cached data`);
         // Even for throttled requests, notify the UI of the balance to ensure
         // indicators are updated
         window.dispatchEvent(new CustomEvent('metamask_wallet_updated', {
@@ -638,12 +639,12 @@ export class SnapService {
     // Check connection status with additional check for disconnectedAddress
     const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
     if (!isExplicitlyConnected && !this.connected) {
-      console.log('Not connected to MetaMask, checking for disconnectedAddress');
+      logger.debug('Not connected to MetaMask, checking for disconnectedAddress');
       this.markRequestComplete(requestKey);
       
       // If we have a disconnected address, use it for UI updates but mark as disconnected
       if (this.cache.disconnectedAddress) {
-        console.log('Using disconnected address for balance UI update - showing cautionary state');
+        logger.debug('Using disconnected address for balance UI update - showing cautionary state');
         // Update localStorage for UI components to use
         localStorage.setItem('doge_using_cached_address', 'true');
         localStorage.setItem('doge_cached_address', this.cache.disconnectedAddress.value);
@@ -671,7 +672,7 @@ export class SnapService {
     try {
       while (retries > 0) {
         try {
-          console.log(`Requesting balance (attempts remaining: ${retries})`);
+          logger.debug(`Requesting balance (attempts remaining: ${retries})`);
           
           // Make sure we have a connected address before requesting balance
           if (!this.cache.address) {
@@ -697,7 +698,7 @@ export class SnapService {
             const numBalance = parseFloat(balanceStr);
             
             if (!isNaN(numBalance)) {
-              console.log(`Balance retrieved successfully: ${numBalance} DOGE`);
+              logger.sampled('WALLET', `Balance retrieved successfully: ${numBalance} DOGE`);
               
               // Update cache
               this.cache.balance = {
@@ -714,7 +715,7 @@ export class SnapService {
                   // Update wallet indicator only if needed and available
                   if (window.updateWalletIndicator) {
                     window.updateWalletIndicator('connected');
-                    console.log('Updated wallet indicators after initial balance retrieval');
+                    logger.debug('Updated wallet indicators after initial balance retrieval');
                     localStorage.setItem('doge_balance_updated', 'true');
                   }
                   
@@ -727,9 +728,9 @@ export class SnapService {
                       
                       // Call function with balance info but only for initial connection
                       notifyMobileConnectionSuccess(`Connected: ${numBalance} DOGE`, address);
-                      console.log('Triggered UI update for initial connection');
+                      logger.info('Triggered UI update for initial connection');
                     }).catch(err => {
-                      console.warn('Error importing notifyMobileConnectionSuccess:', err);
+                      logger.warn('Error importing notifyMobileConnectionSuccess:', err);
                     });
                   }
                 }
@@ -750,7 +751,7 @@ export class SnapService {
                   }
                 }));
               } catch (error) {
-                console.warn('Error triggering UI updates after balance retrieval:', error);
+                logger.warn('Error triggering UI updates after balance retrieval:', error);
               }
               
               // Mark request as complete
@@ -759,10 +760,10 @@ export class SnapService {
             }
           }
           
-          console.warn(`Invalid balance format received: ${balance}`);
+          logger.warn(`Invalid balance format received: ${balance}`);
           throw new Error('Invalid balance format received from wallet');
         } catch (error) {
-          console.error(`Failed to get balance (attempt ${4-retries})`, error);
+          logger.error(`Failed to get balance (attempt ${4-retries})`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
           
@@ -776,7 +777,7 @@ export class SnapService {
       
       // If we have a cached balance and all retries failed, return cached value with warning
       if (this.cache.balance) {
-        console.warn('Using stale cached balance after failed refresh');
+        logger.warn('Using stale cached balance after failed refresh');
         return this.cache.balance.value;
       }
       
