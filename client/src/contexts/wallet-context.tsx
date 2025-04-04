@@ -23,7 +23,7 @@ interface WalletContextType {
 
 const WalletContext = createContext<WalletContextType | null>(null);
 
-const AUTO_REFRESH_INTERVAL = 60000; // 1 minute
+const AUTO_REFRESH_INTERVAL = 300000; // 5 minutes instead of 1 minute to reduce API load
 
 export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const [address, setAddress] = useState<string>('');
@@ -51,6 +51,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       // Check if we have a cached address first before trying to fetch everything
       const cachedAddress = localStorage.getItem('doge_cached_address');
       if (cachedAddress) {
+        console.log("Using cached address:", cachedAddress.substring(0, 10) + '...');
         setAddress(cachedAddress);
       }
       
@@ -65,73 +66,58 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
       
-      // Use Promise.allSettled to fetch all data in parallel with independent error handling
-      const results = await Promise.allSettled([
-        // Get address
-        (async () => {
-          try {
-            const address = await snapService.getAddress();
-            // Cache the address for future use
-            if (address) {
-              localStorage.setItem('doge_cached_address', address);
-            }
-            return address;
-          } catch (error) {
-            console.error("Address fetch failed, attempting retry", error);
-            // Add a small delay and retry once more
-            await delay(800);
-            return snapService.getAddress();
-          }
-        })(),
-        
-        // Get balance with a small delay
-        (async () => {
-          await delay(300);
-          try {
-            return snapService.getBalance();
-          } catch (error) {
-            console.error("Balance fetch failed, attempting retry", error);
-            // Add a small delay and retry once more
-            await delay(800);
-            return snapService.getBalance();
-          }
-        })()
-      ]);
+      // Use SEQUENTIAL fetching with larger delays to avoid throttling errors
+      let addressFetched = false;
+      let balanceFetched = false;
       
-      let updateSuccess = false;
-      
-      // Handle address result
-      if (results[0].status === 'fulfilled') {
-        const fetchedAddress = results[0].value;
-        setAddress(fetchedAddress);
-        setIsConnected(true);
-        updateSuccess = true;
-      } else {
-        console.error("Error fetching address:", results[0].reason);
+      // Attempt to get address first
+      try {
+        // Try to fetch address if connected or if no cached address
+        if (isExplicitlyConnected || !cachedAddress) {
+          const address = await snapService.getAddress();
+          if (address) {
+            setAddress(address);
+            localStorage.setItem('doge_cached_address', address);
+            addressFetched = true;
+            setIsConnected(true);
+          }
+        } else {
+          // Mark as successful if we already have cached address
+          addressFetched = true;
+        }
+      } catch (error) {
+        console.warn("Address fetch failed:", error);
+        // Don't retry immediately - this causes throttling errors
       }
       
-      // Handle balance result
-      if (results[1].status === 'fulfilled') {
-        const fetchedBalance = results[1].value;
-        setBalance(fetchedBalance);
+      // Get cached balance first to show data quickly
+      const cachedBalance = localStorage.getItem('doge_cached_balance');
+      if (cachedBalance) {
+        console.log("Using cached balance:", cachedBalance);
+        setBalance(cachedBalance);
+      }
+      
+      // If we're connected, wait a bit then try to get fresh balance
+      if (isExplicitlyConnected) {
+        // Add a significant delay to avoid throttling
+        await delay(2000);
         
-        // Cache the balance for future use
-        localStorage.setItem('doge_cached_balance', fetchedBalance);
-        localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
-        
-        updateSuccess = true;
-      } else {
-        console.error("Error fetching balance:", results[1].reason);
-        
-        // Try to use cached balance if available
-        const cachedBalance = localStorage.getItem('doge_cached_balance');
-        if (cachedBalance) {
-          setBalance(cachedBalance);
+        try {
+          const balance = await snapService.getBalance();
+          if (balance) {
+            setBalance(balance);
+            localStorage.setItem('doge_cached_balance', balance);
+            localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+            balanceFetched = true;
+          }
+        } catch (error) {
+          console.warn("Delayed balance fetch failed:", error);
+          // Don't retry - just use cached balance
         }
       }
-
+      
       // Update last synced timestamp
-      if (updateSuccess) {
+      if (addressFetched || balanceFetched) {
         const now = Date.now();
         setLastSynced(now);
         localStorage.setItem('doge_last_synced', now.toString());
@@ -451,33 +437,100 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     loadCachedData();
   }, []);
 
-  // Set up auto-refresh for wallet data
+  // Set up auto-refresh for wallet data with reduced frequency
   useEffect(() => {
-    // First load
-    refreshWalletData(false);
-    
-    // Listen for MetaMask connection events
-    const handleConnectionEvent = () => {
-      console.log("MetaMask connection event detected, refreshing wallet data");
-      refreshWalletData(false);
+    // Check for cooldown period before any refresh
+    const isInCooldown = () => {
+      const disconnectTimestamp = localStorage.getItem('doge_mm_disconnection_timestamp');
+      if (!disconnectTimestamp) return false;
       
-      // Also refresh tokens and transactions after a short delay
+      const cooldownTime = 30000; // 30 seconds cooldown
+      const now = Date.now();
+      const disconnectTime = parseInt(disconnectTimestamp, 10);
+      return (now - disconnectTime) < cooldownTime;
+    };
+    
+    // Avoid immediate refreshes on component mount to reduce API calls
+    // Only load if we have no cached data
+    if (!address && !localStorage.getItem('doge_cached_address')) {
+      console.log("No wallet data, performing initial load");
+      setTimeout(() => refreshWalletData(false), 3000);
+    }
+    
+    // Listen for MetaMask connection events with throttling
+    const handleConnectionEvent = () => {
+      // Skip refresh if in cooldown period
+      if (isInCooldown()) {
+        console.log("In reconnect cooldown period - skipping connection refresh");
+        return;
+      }
+      
+      console.log("MetaMask connection event detected, refreshing wallet data");
+      
+      // First, make sure we give MetaMask time to fully reconnect before fetching data
       setTimeout(() => {
-        refreshDRC20Tokens(false);
-        refreshDuneTokens(false);
-        refreshTransactions(false);
-      }, 2000);
+        // Skip if somehow entered cooldown during timeout
+        if (isInCooldown()) return;
+        
+        // Refresh basic wallet data (address and balance) first
+        refreshWalletData(false);
+        
+        // Much longer delay before refresh attempts
+        const tokenRefreshDelay = 10000; // 10 seconds
+        
+        // Only do one refresh at a time with long gaps between them
+        setTimeout(() => {
+          if (isInCooldown() || localStorage.getItem('doge_metamask_connected') !== 'true') return;
+          refreshDRC20Tokens(false);
+        }, tokenRefreshDelay);
+        
+        // Only refresh dunes 20 seconds after initial connection
+        setTimeout(() => {
+          if (isInCooldown() || localStorage.getItem('doge_metamask_connected') !== 'true') return;
+          refreshDuneTokens(false);
+        }, tokenRefreshDelay + 10000);
+        
+        // Transactions are least important - delay them the most
+        setTimeout(() => {
+          if (isInCooldown() || localStorage.getItem('doge_metamask_connected') !== 'true') return;
+          refreshTransactions(false);
+        }, tokenRefreshDelay + 20000);
+      }, 5000); // Longer initial delay
     };
     
     window.addEventListener('metamaskConnected', handleConnectionEvent);
     
-    // Auto-refresh interval
+    // Greatly reduced auto-refresh frequency - only every 10 minutes
     const interval = setInterval(() => {
-      const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      if (isExplicitlyConnected) {
-        console.log("Auto-refreshing wallet data");
-        refreshWalletData(false);
+      // Skip if in cooldown or not connected
+      if (isInCooldown()) {
+        console.log("Auto-refresh skipped - in reconnection cooldown");
+        return;
       }
+      
+      const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+      if (!isExplicitlyConnected) {
+        console.log("Auto-refresh skipped - not connected");
+        return;
+      }
+      
+      // Check when we last refreshed to avoid redundant refreshes
+      const lastSyncTimestamp = localStorage.getItem('doge_last_synced');
+      if (lastSyncTimestamp) {
+        const lastSyncTime = parseInt(lastSyncTimestamp);
+        const timeSinceLastSync = Date.now() - lastSyncTime;
+        
+        // Only auto-refresh if it's been more than 2 minutes since last sync
+        // This prevents auto-refresh right after manual refreshes
+        if (timeSinceLastSync < 120000) {
+          console.log("Auto-refresh skipped - refreshed recently", 
+                    Math.round(timeSinceLastSync/1000), "seconds ago");
+          return;
+        }
+      }
+      
+      console.log("Auto-refreshing wallet data - only address and balance");
+      refreshWalletData(false);
     }, AUTO_REFRESH_INTERVAL);
     
     return () => {

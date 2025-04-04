@@ -1,0 +1,56 @@
+Not connected to MetaMask, skipping Dunes fetch
+Not connected to MetaMask, skipping transactions fetch
+Not connected to MetaMask, skipping DRC20 fetch
+Not connected to MetaMask, skipping Dunes fetch
+Not connected to MetaMask, skipping transactions fetch
+Successfully updated main wallet indicator to green (connected)
+Dispatched wallet state update event: connected
+Not connected to MetaMask, skipping DRC20 fetch
+Not connected to MetaMask, skipping Dunes fetch
+Not connected to MetaMask, skipping transactions fetch
+MetaMask connection event detected, refreshing wallet data
+Fetching wallet information...
+Request getAddress-0 already in progress, throttling
+Dogecoin snap connected successfully!
+Request getAddress-0 already in progress, throttling
+Address fetch failed, attempting retry 
+Error {}
+
+Initial address fetch failed: 
+Error {}
+Method 4: Direct snap connection succeeded!
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+MetaMask mobile connected Successfully connected to MetaMask
+Starting connection verification process
+Verification attempt #1
+Method 2: Checking accounts
+Connection verified successfully!
+Request getAddress-0 already in progress, throttling
+🌈 MOBILE CONNECTION SUCCESS: Aggressively updating all UI elements
+Using global updateWalletIndicator for centralized UI update
+Found disconnected wallet message, hiding it
+Found connected wallet section, making it visible
+Successfully updated wallet indicators to connected state using global function
+Found open wallet dropdown, attempting to update immediately
+Ensured wallet section is visible in dropdown
+Successfully updated connection indicators using utility function
+Successfully updated main indicator to green (connected)
+Found an open dropdown menu, updating content...
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+MetaMask mobile connected Connection confirmed with balance check
+Starting connection verification process
+Verification attempt #1
+Method 2: Checking accounts
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+MetaMask mobile connected Connection confirmed with balance check
+Starting connection verification process
+Verification attempt #2
+Method 2: Checking accounts
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Enhanced UI updates applied via notifyMobileConnectionSuccess

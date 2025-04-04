@@ -1,8 +1,10 @@
 import { MetaMaskInpageProvider } from '@metamask/providers';
+import { markDisconnection } from '@/utils/connection-utils';
+import logger from '@/utils/logger';
 
 declare global {
   interface Window {
-    ethereum?: MetaMaskInpageProvider;
+    ethereum?: any;
   }
 }
 
@@ -14,13 +16,17 @@ export class SnapService {
     address?: { value: string; timestamp: number };
     balance?: { value: string; timestamp: number };
     transactions?: { value: any[]; timestamp: number };
+    disconnectedAddress?: { value: string; timestamp: number };
+    duneBalances?: { value: any; timestamp: number };
   };
   // Cache TTL in milliseconds (5 minutes)
   private readonly CACHE_TTL = 5 * 60 * 1000;
   
   // Throttling control - limit frequency of similar requests
   private lastRequestTimes: { [key: string]: number } = {};
-  private readonly THROTTLE_INTERVAL = 10 * 1000; // 10 seconds between similar requests
+  private readonly THROTTLE_INTERVAL = 5 * 1000; // 5 seconds between similar requests
+  private readonly CONNECTION_THROTTLE_INTERVAL = 2000; // 2 seconds for connection-related requests
+  private readonly INITIAL_CONNECTION_THROTTLE = 500; // Much shorter for very first connection
   private activeRequests: { [key: string]: boolean } = {};
   
   // Keep track of MetaMask connection state
@@ -41,16 +47,65 @@ export class SnapService {
   private shouldThrottle(requestType: string): boolean {
     const now = Date.now();
     
-    // If same request is already in progress, throttle it
-    if (this.activeRequests[requestType]) {
-      console.log(`Request ${requestType} already in progress, throttling`);
+    // First check if we're in a reconnect cooldown period
+    // Import this directly to avoid circular dependencies
+    const isInCooldown = localStorage.getItem('doge_mm_disconnection_timestamp') !== null;
+    if (isInCooldown && 
+        (requestType !== 'getState' && requestType !== 'getAddress-0' && !requestType.includes('cached'))) {
+      logger.debug(`Request ${requestType} throttled (in reconnection cooldown)`);
       return true;
     }
     
-    // Check if we've made this request recently
+    // Set much higher throttle intervals for all operations to reduce "chattiness"
+    let throttleInterval = 10000; // Default: 10 seconds for most operations
+    
+    // NEVER throttle certain critical operations for mobile during initial connection
+    const isCriticalMobileOperation = 
+      !this.connected && 
+      (requestType === 'getAddress-0' || requestType === 'getBalance-0' || 
+       requestType === 'connectSnap' || requestType === 'getState');
+       
+    if (isCriticalMobileOperation) {
+      logger.debug(`Bypassing throttle for critical operation: ${requestType}`);
+      // Still update the last request time
+      this.lastRequestTimes[requestType] = now;
+      return false;
+    }
+    
+    // Skip throttling for parallel address and balance fetches during initial connection
+    // This is crucial for mobile where requestSnaps may disconnect and reconnect
+    if (this.activeRequests[requestType]) {
+      // If it's a critical operation during connection, allow parallel requests
+      if (!this.connected && 
+          (requestType.startsWith('getAddress') || requestType.startsWith('getBalance'))) {
+        logger.debug(`Request ${requestType} in progress but allowing for initial connection`);
+        return false;
+      }
+      
+      logger.sampled('FETCHING', `Request ${requestType} already in progress, throttling`);
+      return true;
+    }
+    
+    // Check time since last request with MORE AGGRESSIVE throttling
     const lastTime = this.lastRequestTimes[requestType] || 0;
-    if (now - lastTime < this.THROTTLE_INTERVAL) {
-      console.log(`Request ${requestType} throttled (called too frequently)`);
+    const timeSinceLastRequest = now - lastTime;
+    
+    // Use various throttle times depending on request type and connection state
+    // By default throttle for 10 seconds
+    
+    // More permissive (but still strict) for wallet-critical operations
+    if (requestType.startsWith('getAddress') || requestType.startsWith('getBalance')) {
+      throttleInterval = 5000; // 5 seconds for basic operations
+      
+      // For disconnected state or initial connection, be more permissive
+      if (!this.connected) {
+        throttleInterval = 1000; // 1 second for disconnected/initial operations
+      }
+    }
+    
+    // If it's too soon, throttle
+    if (timeSinceLastRequest < throttleInterval) {
+      logger.debug(`Request ${requestType} throttled (min interval: ${throttleInterval}ms)`);
       return true;
     }
     
@@ -66,6 +121,37 @@ export class SnapService {
    */
   private markRequestComplete(requestType: string): void {
     this.activeRequests[requestType] = false;
+  }
+
+  /**
+   * Reset the connection cache except for address if specified
+   * @param keepAddress Whether to keep the cached address (default: true)
+   */
+  resetCache(keepAddress: boolean = true): void {
+    console.log('Resetting SnapService cache' + (keepAddress ? ' (keeping address)' : ''));
+    
+    // Keep the address if requested
+    const addressCache = keepAddress ? this.cache.address : undefined;
+    
+    // Always preserve the disconnected address for mobile reconnection flows
+    const disconnectedAddressCache = this.cache.disconnectedAddress;
+    
+    // Clear the cache
+    this.cache = {};
+    
+    // Restore the address cache if keeping it
+    if (keepAddress && addressCache) {
+      this.cache.address = addressCache;
+    }
+    
+    // Always restore the disconnected address (important for mobile reconnection flows)
+    if (disconnectedAddressCache) {
+      this.cache.disconnectedAddress = disconnectedAddressCache;
+    }
+    
+    // Also clear active requests to avoid throttling after reset
+    this.activeRequests = {};
+    this.lastRequestTimes = {};
   }
 
   static getInstance(): SnapService {
@@ -200,11 +286,30 @@ export class SnapService {
       return;
     }
     
+    // Mark the disconnection with timestamp to enforce cooldown
+    // This prevents aggressive reconnection attempts
+    markDisconnection();
+    
     // Clear any keep-alive interval
     if (this._keepAliveInterval) {
       clearInterval(this._keepAliveInterval);
       this._keepAliveInterval = null;
     }
+    
+    // Save the cached address for potential reconnection
+    if (this.cache.address) {
+      // Save the current address to both our cache and localStorage
+      this.cache.disconnectedAddress = { 
+        value: this.cache.address.value,
+        timestamp: Date.now()
+      };
+      
+      // Store in localStorage for UI components to use
+      localStorage.setItem('doge_cached_address', this.cache.address.value);
+      localStorage.setItem('doge_using_cached_address', 'true');
+      console.log(`Storing disconnected address for future reconnection: ${this.cache.address.value.substring(0, 10)}...`);
+    }
+    const cachedAddress = this.cache.address?.value || localStorage.getItem('doge_cached_address');
     
     // Actually try to disconnect from MetaMask first
     try {
@@ -270,17 +375,40 @@ export class SnapService {
     // Clear our connection state
     this.connected = false;
     
-    // Mark as disconnected and completely clear the cache
-    localStorage.setItem('doge_metamask_connected', 'false');
-    localStorage.removeItem('doge_cached_address');
+    // Mark as disconnected
+    localStorage.removeItem('doge_metamask_connected');
+    localStorage.setItem('doge_connection_state', 'disconnected');
     
-    // Clear all cached data
-    this.cache = {};
+    // ENHANCEMENT FOR MOBILE: Keep the cached address in memory for easier reconnection
+    // but mark it clearly as disconnected in localStorage
+    const disconnectedAt = Date.now();
+    if (cachedAddress) {
+      localStorage.setItem('doge_disconnected_address', cachedAddress);
+      localStorage.setItem('doge_disconnected_at', disconnectedAt.toString());
+    }
+    
+    // For UI state, remove the active cached address
+    localStorage.removeItem('doge_cached_address');
+    localStorage.removeItem('doge_using_cached_address');
+    
+    // Reset the cache but keep the disconnected address for potential reconnection
+    this.resetCache(false); // Don't keep address in the main cache
+    
+    // Store disconnected address in the cache for future reconnections
+    if (cachedAddress) {
+      this.cache.disconnectedAddress = {
+        value: cachedAddress,
+        timestamp: disconnectedAt
+      };
+    }
     
     console.log("Disconnected from MetaMask Snap");
     
-    // Dispatch disconnection event so other components can react
+    // Dispatch disconnection events so all components can react
     window.dispatchEvent(new CustomEvent('metamaskDisconnected'));
+    window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+      detail: { connected: false }
+    }));
   }
 
   async importWallet(seedPhrase: string): Promise<void> {
@@ -306,6 +434,45 @@ export class SnapService {
   }
 
   // Account and transaction methods
+  /**
+   * Get the snap's current state - useful for checking if connected
+   * @returns The current state of the snap or undefined if not connected
+   */
+  async getState(): Promise<any | undefined> {
+    const { ethereum } = window;
+    if (!ethereum) {
+      throw new Error('MetaMask is not installed');
+    }
+    
+    try {
+      // First check if the snap is installed
+      const snaps: any = await ethereum.request({
+        method: 'wallet_getSnaps'
+      });
+      
+      // If snap is not installed, return undefined
+      if (!snaps || !(SNAP_ID in snaps)) {
+        return undefined;
+      }
+      
+      // Try to get state from the snap
+      const state = await ethereum.request({
+        method: 'wallet_invokeSnap',
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: 'doge_getState'
+          }
+        }
+      });
+      
+      return state;
+    } catch (error) {
+      console.warn('Error getting snap state:', error);
+      return undefined;
+    }
+  }
+  
   async getAddress(addressIndex: number = 0): Promise<string> {
     // Always check for localStorage cached address first, regardless of internal cache
     const localStorageAddress = localStorage.getItem('doge_cached_address');
@@ -318,7 +485,7 @@ export class SnapService {
         };
       }
       
-      console.log(`Using cached address: ${localStorageAddress.substring(0, 8)}...`);
+      logger.sampled('CACHE_USAGE', `Using cached address: ${localStorageAddress.substring(0, 8)}...`);
       return localStorageAddress;
     }
     
@@ -326,7 +493,7 @@ export class SnapService {
     if (this.cache.address) {
       const now = Date.now();
       if (now - this.cache.address.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached address: ${this.cache.address.value.substring(0, 8)}...`);
+        logger.sampled('CACHE_USAGE', `Using cached address: ${this.cache.address.value.substring(0, 8)}...`);
         return this.cache.address.value;
       }
     }
@@ -336,7 +503,7 @@ export class SnapService {
     if (!isExplicitlyConnected && !this.connected) {
       // If we have a cached address, return it rather than trying to reconnect automatically
       if (this.cache.address) {
-        console.log(`Not connected, using cached address: ${this.cache.address.value.substring(0, 8)}...`);
+        logger.debug(`Not connected, using cached address: ${this.cache.address.value.substring(0, 8)}...`);
         return this.cache.address.value;
       }
       
@@ -348,7 +515,7 @@ export class SnapService {
     if (this.shouldThrottle(requestKey)) {
       // If we have cached data, return it instead of making a new request
       if (this.cache.address) {
-        console.log(`Throttled address request - using cached data`);
+        logger.debug(`Throttled address request - using cached data`);
         return this.cache.address.value;
       }
       
@@ -368,7 +535,7 @@ export class SnapService {
     try {
       while (retries > 0) {
         try {
-          console.log(`Requesting address (attempts remaining: ${retries})`);
+          logger.debug(`Requesting address (attempts remaining: ${retries})`);
           const address = await ethereum.request({
             method: 'wallet_invokeSnap',
             params: {
@@ -382,7 +549,7 @@ export class SnapService {
           
           // Validate the address format
           if (typeof address === 'string' && address.startsWith('D')) {
-            console.log(`Address retrieved successfully: ${address.substring(0, 8)}...`);
+            logger.sampled('WALLET', `Address retrieved successfully: ${address.substring(0, 8)}...`);
             
             // Update both caches
             this.cache.address = {
@@ -402,10 +569,10 @@ export class SnapService {
             return address;
           }
           
-          console.warn(`Invalid address format received: ${address}`);
+          logger.warn(`Invalid address format received: ${address}`);
           throw new Error('Invalid address format received from wallet');
         } catch (error) {
-          console.error(`Failed to get address (attempt ${4-retries})`, error);
+          logger.error(`Failed to get address (attempt ${4-retries})`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
           
@@ -419,7 +586,7 @@ export class SnapService {
       
       // If we have a cached address and all retries failed, return cached value with warning
       if (this.cache.address) {
-        console.warn('Using stale cached address after failed refresh');
+        logger.warn('Using stale cached address after failed refresh');
         return this.cache.address.value;
       }
       
@@ -432,12 +599,65 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
+    // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
+    if (localStorage.getItem('doge_skip_verification') === 'true') {
+      logger.info("Balance fetch skipped due to verification cooldown - using cached data if available");
+      if (this.cache.balance) {
+        return this.cache.balance.value;
+      }
+      // If no cache, return a placeholder to avoid errors
+      return "0";
+    }
+    
+    // CRITICAL FIX: Check if there's an explicit balance fetch scheduled
+    // If there isn't, and we're recently connected, don't fetch
+    const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
+    if (lastSuccessful) {
+      const lastSuccessTime = parseInt(lastSuccessful, 10);
+      const now = Date.now();
+      if (now - lastSuccessTime < 15000 && !localStorage.getItem('doge_balance_update_scheduled')) {
+        logger.info("Balance fetch skipped - successful connection in last 15s, no explicit fetch scheduled");
+        if (this.cache.balance) {
+          return this.cache.balance.value;
+        }
+      }
+    }
+    
+    // Special early connection detection: If we're in the process of connecting,
+    // and this is the first balance request, set connected state sooner
+    if (localStorage.getItem('doge_metamask_connected') === 'true' && 
+        !this.connected && this.cache.address) {
+      logger.info("Early connection detection in getBalance - marking as connected");
+      this.connected = true;
+      
+      // Dispatch a connection event to update UI
+      window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+        detail: { connected: true }
+      }));
+    }
+    
     // Check cache first
     if (this.cache.balance) {
       const now = Date.now();
       if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached balance: ${this.cache.balance.value} DOGE`);
+        logger.sampled('CACHE_USAGE', `Using cached balance: ${this.cache.balance.value} DOGE`);
         return this.cache.balance.value;
+      }
+    }
+    
+    // CRITICAL FIX: Check for explicit balance update cooldown to prevent freezing
+    const balanceCooldownKey = 'doge_balance_fetch_cooldown';
+    const balanceCooldown = localStorage.getItem(balanceCooldownKey);
+    if (balanceCooldown) {
+      const cooldownTime = parseInt(balanceCooldown, 10);
+      const now = Date.now();
+      if (now - cooldownTime < 20000) { // 20 second cooldown between balance fetches
+        logger.debug("Balance fetch in cooldown period - using cached data");
+        if (this.cache.balance) {
+          return this.cache.balance.value;
+        }
+        // If no cache, return a placeholder to avoid errors
+        return "0";
       }
     }
     
@@ -446,9 +666,42 @@ export class SnapService {
     if (this.shouldThrottle(requestKey)) {
       // If we have cached data, return it instead of making a new request
       if (this.cache.balance) {
-        console.log(`Throttled balance request - using cached data`);
+        logger.debug(`Throttled balance request - using cached data`);
+        // Even for throttled requests, notify the UI of the balance to ensure
+        // indicators are updated
+        window.dispatchEvent(new CustomEvent('metamask_wallet_updated', {
+          detail: { connected: this.connected }
+        }));
         return this.cache.balance.value;
       }
+      // If no cache but throttled, return "0" to avoid errors
+      return "0";
+    }
+    
+    // Set the balance fetch cooldown immediately
+    localStorage.setItem(balanceCooldownKey, Date.now().toString());
+    
+    // Check connection status with additional check for disconnectedAddress
+    const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    if (!isExplicitlyConnected && !this.connected) {
+      logger.debug('Not connected to MetaMask, checking for disconnectedAddress');
+      this.markRequestComplete(requestKey);
+      
+      // If we have a disconnected address, use it for UI updates but mark as disconnected
+      if (this.cache.disconnectedAddress) {
+        logger.debug('Using disconnected address for balance UI update - showing cautionary state');
+        // Update localStorage for UI components to use
+        localStorage.setItem('doge_using_cached_address', 'true');
+        localStorage.setItem('doge_cached_address', this.cache.disconnectedAddress.value);
+        
+        // Return cached balance if available, otherwise zero
+        if (this.cache.balance) {
+          return this.cache.balance.value; // Return last known balance if available
+        }
+        return '0'; // Default to zero balance
+      }
+      
+      throw new Error('Not connected to MetaMask');
     }
     
     const { ethereum } = window;
@@ -464,7 +717,7 @@ export class SnapService {
     try {
       while (retries > 0) {
         try {
-          console.log(`Requesting balance (attempts remaining: ${retries})`);
+          logger.debug(`Requesting balance (attempts remaining: ${retries})`);
           
           // Make sure we have a connected address before requesting balance
           if (!this.cache.address) {
@@ -490,7 +743,7 @@ export class SnapService {
             const numBalance = parseFloat(balanceStr);
             
             if (!isNaN(numBalance)) {
-              console.log(`Balance retrieved successfully: ${numBalance} DOGE`);
+              logger.sampled('WALLET', `Balance retrieved successfully: ${numBalance} DOGE`);
               
               // Update cache
               this.cache.balance = {
@@ -498,16 +751,64 @@ export class SnapService {
                 timestamp: Date.now()
               };
               
+              // UPDATE: More selective UI updates to avoid excessive calls
+              // Only trigger full updates when absolutely necessary 
+              try {
+                // Only update wallet indicator if it's the first successful balance retrieval
+                // since reconnection, avoiding excessive UI refreshes which cause throttling
+                if (!this.connected || !localStorage.getItem('doge_balance_updated')) {
+                  // Update wallet indicator only if needed and available
+                  if (window.updateWalletIndicator) {
+                    window.updateWalletIndicator('connected');
+                    logger.debug('Updated wallet indicators after initial balance retrieval');
+                    localStorage.setItem('doge_balance_updated', 'true');
+                  }
+                  
+                  // Import notifyMobileConnectionSuccess only for initial connection
+                  if (!this.connected) {
+                    // Use dynamic import to avoid circular dependencies
+                    import('./mobile-wallet-connector').then(({ notifyMobileConnectionSuccess }) => {
+                      // Get the cached address
+                      const address = this.cache.address?.value || localStorage.getItem('doge_cached_address') || undefined;
+                      
+                      // Call function with balance info but only for initial connection
+                      notifyMobileConnectionSuccess(`Connected: ${numBalance} DOGE`, address);
+                      logger.info('Triggered UI update for initial connection');
+                    }).catch(err => {
+                      logger.warn('Error importing notifyMobileConnectionSuccess:', err);
+                    });
+                  }
+                }
+                
+                // Always dispatch the balance event for components that need it
+                window.dispatchEvent(new CustomEvent('balance_retrieved', {
+                  detail: { 
+                    balance: numBalance,
+                    address: this.cache.address?.value
+                  }
+                }));
+                
+                // 4. Also dispatch a wallet ready event
+                window.dispatchEvent(new CustomEvent('wallet_ready', {
+                  detail: { 
+                    address: this.cache.address?.value,
+                    balance: numBalance
+                  }
+                }));
+              } catch (error) {
+                logger.warn('Error triggering UI updates after balance retrieval:', error);
+              }
+              
               // Mark request as complete
               this.markRequestComplete(requestKey);
               return balanceStr;
             }
           }
           
-          console.warn(`Invalid balance format received: ${balance}`);
+          logger.warn(`Invalid balance format received: ${balance}`);
           throw new Error('Invalid balance format received from wallet');
         } catch (error) {
-          console.error(`Failed to get balance (attempt ${4-retries})`, error);
+          logger.error(`Failed to get balance (attempt ${4-retries})`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
           
@@ -521,7 +822,7 @@ export class SnapService {
       
       // If we have a cached balance and all retries failed, return cached value with warning
       if (this.cache.balance) {
-        console.warn('Using stale cached balance after failed refresh');
+        logger.warn('Using stale cached balance after failed refresh');
         return this.cache.balance.value;
       }
       
@@ -534,12 +835,51 @@ export class SnapService {
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
+    // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
+    if (localStorage.getItem('doge_skip_verification') === 'true') {
+      logger.info("Transactions fetch skipped due to verification cooldown - using cached data if available");
+      if (this.cache.transactions) {
+        return this.cache.transactions.value;
+      }
+      // If no cache, return empty array to avoid errors
+      return [];
+    }
+    
+    // CRITICAL FIX: Check if there's a recent successful connection
+    const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
+    if (lastSuccessful) {
+      const lastSuccessTime = parseInt(lastSuccessful, 10);
+      const now = Date.now();
+      if (now - lastSuccessTime < 20000) { // 20 second cooldown
+        logger.info("Transactions fetch skipped - successful connection in last 20s");
+        if (this.cache.transactions) {
+          return this.cache.transactions.value;
+        }
+      }
+    }
+    
     // Check cache first
     if (this.cache.transactions) {
       const now = Date.now();
       if (now - this.cache.transactions.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached transactions: ${this.cache.transactions.value.length} items`);
+        logger.sampled('CACHE_USAGE', `Using cached transactions: ${this.cache.transactions.value.length} items`);
         return this.cache.transactions.value;
+      }
+    }
+    
+    // CRITICAL FIX: Check for explicit transactions update cooldown to prevent freezing
+    const txCooldownKey = 'doge_transactions_fetch_cooldown';
+    const txCooldown = localStorage.getItem(txCooldownKey);
+    if (txCooldown) {
+      const cooldownTime = parseInt(txCooldown, 10);
+      const now = Date.now();
+      if (now - cooldownTime < 30000) { // 30 second cooldown between transaction fetches
+        logger.debug("Transactions fetch in cooldown period - using cached data");
+        if (this.cache.transactions) {
+          return this.cache.transactions.value;
+        }
+        // If no cache, return empty array to avoid errors
+        return [];
       }
     }
     
@@ -548,9 +888,34 @@ export class SnapService {
     if (this.shouldThrottle(requestKey)) {
       // If we have cached data, return it instead of making a new request
       if (this.cache.transactions) {
-        console.log(`Throttled transactions request - using cached data`);
+        logger.debug(`Throttled transactions request - using cached data`);
         return this.cache.transactions.value;
       }
+      // If no cache but throttled, return empty array to avoid errors
+      return [];
+    }
+    
+    // Set the transactions fetch cooldown immediately
+    localStorage.setItem(txCooldownKey, Date.now().toString());
+    
+    // Check connection status with additional check for disconnectedAddress
+    const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    if (!isExplicitlyConnected && !this.connected) {
+      console.log('Not connected to MetaMask, skipping transactions fetch');
+      this.markRequestComplete(requestKey);
+      
+      // If we have disconnected address and cached transactions, use them
+      if (this.cache.disconnectedAddress && this.cache.transactions) {
+        console.log('Using disconnected address for transactions display');
+        // Update localStorage for UI components to use
+        localStorage.setItem('doge_using_cached_address', 'true');
+        localStorage.setItem('doge_cached_address', this.cache.disconnectedAddress.value);
+        
+        return this.cache.transactions.value;
+      }
+      
+      // Return empty array for transactions if not connected
+      return [];
     }
     
     const { ethereum } = window;
@@ -945,25 +1310,143 @@ export class SnapService {
 
   // Add this method to fix the TypeScript error
   async getDuneBalancesForAccount(addressIndex: number = 0): Promise<any> {
-    const { ethereum } = window;
-    if (!ethereum) {
-      throw new Error('MetaMask is not installed');
+    // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
+    if (localStorage.getItem('doge_skip_verification') === 'true') {
+      logger.info("Dunes fetch skipped due to verification cooldown - using cached data if available");
+      if (this.cache.duneBalances) {
+        return this.cache.duneBalances.value;
+      }
+      // If no cache, return empty object to avoid errors
+      return {};
     }
+    
+    // CRITICAL FIX: Check if there's a recent successful connection
+    const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
+    if (lastSuccessful) {
+      const lastSuccessTime = parseInt(lastSuccessful, 10);
+      const now = Date.now();
+      if (now - lastSuccessTime < 30000) { // 30 second cooldown
+        logger.info("Dunes fetch skipped - successful connection in last 30s");
+        if (this.cache.duneBalances) {
+          return this.cache.duneBalances.value;
+        }
+      }
+    }
+    
+    // Check cache first
+    if (this.cache.duneBalances) {
+      const now = Date.now();
+      if (now - this.cache.duneBalances.timestamp < this.CACHE_TTL) {
+        logger.sampled('CACHE_USAGE', `Using cached Dune balances`);
+        return this.cache.duneBalances.value;
+      }
+    }
+    
+    // CRITICAL FIX: Check for explicit dunes update cooldown to prevent freezing
+    const dunesCooldownKey = 'doge_dunes_fetch_cooldown';
+    const dunesCooldown = localStorage.getItem(dunesCooldownKey);
+    if (dunesCooldown) {
+      const cooldownTime = parseInt(dunesCooldown, 10);
+      const now = Date.now();
+      if (now - cooldownTime < 45000) { // 45 second cooldown between dunes fetches
+        logger.debug("Dunes fetch in cooldown period - using cached data");
+        if (this.cache.duneBalances) {
+          return this.cache.duneBalances.value;
+        }
+        // If no cache, return empty object to avoid errors
+        return {};
+      }
+    }
+    
+    // Check if this request should be throttled
+    const requestKey = `getDuneBalances-${addressIndex}`;
+    if (this.shouldThrottle(requestKey)) {
+      // If we have cached data, return it instead of making a new request
+      if (this.cache.duneBalances) {
+        logger.debug(`Throttled Dune balances request - using cached data`);
+        return this.cache.duneBalances.value;
+      }
+      // If no cache but throttled, return empty object to avoid errors
+      return {};
+    }
+    
+    // Set the dunes fetch cooldown immediately
+    localStorage.setItem(dunesCooldownKey, Date.now().toString());
+    
     try {
-      const balances = await ethereum.request({
-        method: 'wallet_invokeSnap',
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: 'doge_getDuneBalances',
-            params: { addressIndex }
+      // Check connection status with additional check for disconnectedAddress
+      const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+      if (!isExplicitlyConnected && !this.connected) {
+        console.log('Not connected to MetaMask, skipping Dunes fetch');
+        this.markRequestComplete(requestKey);
+        
+        // Return cached data if available, otherwise empty array
+        if (this.cache.duneBalances) {
+          return this.cache.duneBalances.value;
+        }
+        return { dunes: [] };
+      }
+      
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error('MetaMask is not installed');
+      }
+      
+      // Add retry logic for more reliable Dune balances retrieval
+      let retries = 2; // Fewer retries for Dunes to avoid excessive MetaMask popups
+      let lastError: Error | null = null;
+      
+      while (retries > 0) {
+        try {
+          console.log(`Requesting Dune balances (attempts remaining: ${retries})`);
+          
+          const balances = await ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: 'doge_getDuneBalances',
+                params: { addressIndex }
+              }
+            }
+          });
+          
+          // Update cache
+          this.cache.duneBalances = {
+            value: balances,
+            timestamp: Date.now()
+          };
+          
+          // Mark request as complete
+          this.markRequestComplete(requestKey);
+          return balances;
+          
+        } catch (error) {
+          console.error(`Failed to get Dune balances (attempt ${3-retries})`, error);
+          lastError = error instanceof Error ? error : new Error(String(error));
+          retries--;
+          
+          // If this is the last attempt, don't delay before throwing
+          if (retries > 0) {
+            // Add a small delay between retries with exponential backoff
+            await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, 2-retries))); 
           }
         }
-      });
-      return balances;
-    } catch (error) {
-      console.error('Failed to get Dune balances:', error);
-      throw new Error('Failed to get Dune balances');
+      }
+      
+      // If we have cached Dune balances and all retries failed, return cached with warning
+      if (this.cache.duneBalances) {
+        console.warn('Using stale cached Dune balances after failed refresh');
+        return this.cache.duneBalances.value;
+      }
+      
+      // If we got here, all retries failed and we have no cache
+      throw lastError || new Error('Failed to get Dune balances after multiple attempts');
+      
+    } finally {
+      // Always mark request as complete, even on error
+      this.markRequestComplete(requestKey);
     }
   }
 

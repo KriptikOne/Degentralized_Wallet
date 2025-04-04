@@ -42,10 +42,11 @@ import ViewProfile from "./pages/view-profile";
 import { DogeGuide } from "@/components/DogeGuide";
 import Favicon from "@/components/Favicon";
 
-// Add autoLockTimerId to Window interface
+// Add autoLockTimerId and updateWalletIndicator to Window interface
 declare global {
   interface Window {
     autoLockTimerId?: number | NodeJS.Timeout;
+    updateWalletIndicator?: (state: 'connected' | 'cached' | 'disconnected' | 'connecting' | 'failed') => void;
   }
 }
 
@@ -110,6 +111,18 @@ function App() {
   const [requiresAuth, setRequiresAuth] = useState(false);
   const [_, navigate] = useLocation();
   const { toast } = useToast();
+  
+  // Register the updateWalletIndicator function globally
+  useEffect(() => {
+    // Import the function from nav-header and expose it globally
+    import('@/components/nav-header').then(navModule => {
+      if (navModule.updateWalletIndicator) {
+        // Assign it to the window object for global access
+        (window as any).updateWalletIndicator = navModule.updateWalletIndicator;
+        console.log('Registered global updateWalletIndicator function');
+      }
+    });
+  }, []);
   
   // First check if user is logged in
   useEffect(() => {
