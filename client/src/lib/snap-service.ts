@@ -163,6 +163,18 @@ export class SnapService {
       throw new Error('MetaMask is not installed');
     }
     
+    // Clear explicit disconnection flag - this is a user-initiated reconnection attempt
+    try {
+      // Import the connection-utils module dynamically
+      const connectionUtils = await import('../utils/connection-utils');
+      if (connectionUtils.isExplicitlyDisconnected()) {
+        console.log('User is attempting to reconnect - clearing explicit disconnection flag');
+        connectionUtils.clearExplicitDisconnection();
+      }
+    } catch (importError) {
+      console.warn('Error importing connection utils:', importError);
+    }
+    
     try {
       console.log("Requesting MetaMask account access...");
       
@@ -273,9 +285,24 @@ export class SnapService {
       return;
     }
     
-    // Mark the disconnection with timestamp to enforce cooldown
-    // This prevents aggressive reconnection attempts
-    markDisconnection();
+    // Mark the disconnection as user-initiated to permanently disable
+    // automatic reconnection until the user explicitly tries to connect again
+    try {
+      // Import connection-utils to avoid circular dependencies
+      const connectionUtils = await import('../utils/connection-utils');
+      // Explicit true parameter indicates user-initiated disconnection
+      if (connectionUtils && typeof connectionUtils.markDisconnection === 'function') {
+        connectionUtils.markDisconnection(true);
+        console.log('User-initiated disconnection marked - automatic reconnection disabled until user attempts to reconnect');
+      } else {
+        // Fallback to direct import if dynamic import fails
+        markDisconnection(true);
+      }
+    } catch (error) {
+      console.warn('Error marking disconnection:', error);
+      // Fallback to direct import if dynamic import fails
+      markDisconnection(true);
+    }
     
     // Clear any keep-alive interval
     if (this._keepAliveInterval) {

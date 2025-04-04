@@ -380,6 +380,15 @@ export function setupConnectionVerificationHandlers(): () => void {
   // Handler for when page becomes visible again (user returning from MetaMask)
   const visibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
+      // Import the isExplicitlyDisconnected function
+      const { isExplicitlyDisconnected } = await import('../utils/connection-utils');
+      
+      // Check first if user has explicitly disconnected
+      if (isExplicitlyDisconnected()) {
+        console.log('User explicitly disconnected - skipping automatic connection check on visibility change');
+        return;
+      }
+      
       // Check if we're in the reconnection cooldown period
       if (isInReconnectCooldown()) {
         console.log('In reconnect cooldown period - skipping auto-connection check');
@@ -499,29 +508,54 @@ export function setupConnectionVerificationHandlers(): () => void {
 export function initConnectionChecker(): () => void {
   console.log('Initializing connection checker');
   
-  // Check if we're in the reconnection cooldown period after a disconnect
+  // First check if we're in the reconnection cooldown period after a disconnect
   if (isInReconnectCooldown()) {
-    console.log('In reconnect cooldown period - skipping auto-connection');
+    console.log('In reconnect cooldown period or explicitly disconnected - skipping auto-connection');
     return setupConnectionVerificationHandlers();
   }
   
-  // Check if there was a recent connection attempt on page load
-  if (wasRecentConnectionAttempt()) {
-    console.log('Detected recent connection attempt on page load');
-    
-    // If there is no pending connection flag but we have a recent attempt
-    // timestamp, set the pending flag to ensure the UI shows proper status
-    if (!hasPendingConnection()) {
-      console.log('Setting pending connection flag for recent attempt');
-      markConnectionPending();
+  // For more reliable disconnection state detection, use dynamic import
+  // to ensure we load the latest state of the connection utilities
+  const connUtilsPromise = import('../utils/connection-utils');
+  
+  // Set up a promise chain to handle the explicit disconnection check
+  connUtilsPromise.then(({ isExplicitlyDisconnected }) => {
+    // Check for explicit disconnection first
+    if (isExplicitlyDisconnected()) {
+      console.log('User explicitly disconnected - automatic reconnection disabled');
+      // Just set up handlers for when user manually initiates a connection
+      // but don't attempt any automatic connections
+      return;
     }
     
-    // Attempt automatic verification after a short delay
-    setTimeout(async () => {
-      console.log('Auto-verifying connection after recent attempt');
-      await verifyConnection();
-    }, 1000);
-  }
+    // Only proceed with auto-reconnection logic if no explicit disconnect
+    
+    // Check if there was a recent connection attempt on page load
+    if (wasRecentConnectionAttempt()) {
+      console.log('Detected recent connection attempt on page load');
+      
+      // If there is no pending connection flag but we have a recent attempt
+      // timestamp, set the pending flag to ensure the UI shows proper status
+      if (!hasPendingConnection()) {
+        console.log('Setting pending connection flag for recent attempt');
+        markConnectionPending();
+      }
+      
+      // Attempt automatic verification after a short delay
+      setTimeout(async () => {
+        // Double-check explicit disconnection hasn't been set before verifying
+        const { isExplicitlyDisconnected: checkAgain } = await import('../utils/connection-utils');
+        if (!checkAgain()) {
+          console.log('Auto-verifying connection after recent attempt');
+          await verifyConnection();
+        } else {
+          console.log('Explicit disconnection detected - aborting verification');
+        }
+      }, 1000);
+    }
+  }).catch(err => {
+    console.warn('Error checking disconnection state:', err);
+  });
   
   // Set up visibility change handlers
   const cleanup = setupConnectionVerificationHandlers();

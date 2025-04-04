@@ -7,6 +7,8 @@
 // Connection attempt storage key
 const CONNECTION_ATTEMPT_KEY = 'doge_mm_connection_attempt';
 const DISCONNECTION_TIMESTAMP_KEY = 'doge_mm_disconnection_timestamp';
+// Key for explicitly marking user-initiated disconnection
+const EXPLICIT_DISCONNECT_KEY = 'doge_mm_user_disconnected';
 // Default cooldown period after disconnect (in seconds)
 const DEFAULT_RECONNECT_COOLDOWN = 30;
 
@@ -40,21 +42,55 @@ export function clearConnectionAttemptState(): void {
 /**
  * Mark a disconnection with timestamp to enforce cooldown
  * This prevents aggressive reconnection attempts
+ * @param isUserInitiated Whether the disconnection was explicitly initiated by the user
  */
-export function markDisconnection(): void {
+export function markDisconnection(isUserInitiated: boolean = true): void {
   if (typeof window === 'undefined') return;
   localStorage.setItem(DISCONNECTION_TIMESTAMP_KEY, Date.now().toString());
-  console.log('Disconnection marked - enforcing reconnection cooldown period');
+  
+  // If the disconnection was initiated by the user (not due to connection errors),
+  // set a permanent flag to prevent automatic reconnection
+  if (isUserInitiated) {
+    localStorage.setItem(EXPLICIT_DISCONNECT_KEY, 'true');
+    console.log('User-initiated disconnection marked - automatic reconnection disabled');
+  } else {
+    console.log('Connection error disconnection marked - temporary cooldown enforced');
+  }
+}
+
+/**
+ * Clear the explicit disconnection flag to allow future automatic reconnections
+ */
+export function clearExplicitDisconnection(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(EXPLICIT_DISCONNECT_KEY);
+  console.log('Explicit disconnection flag cleared - automatic reconnection now allowed');
+}
+
+/**
+ * Check if the user has explicitly disconnected
+ * @returns true if user has explicitly disconnected
+ */
+export function isExplicitlyDisconnected(): boolean {
+  if (typeof window === 'undefined') return false;
+  return localStorage.getItem(EXPLICIT_DISCONNECT_KEY) === 'true';
 }
 
 /**
  * Check if we're in the reconnection cooldown period
  * @param cooldownSeconds Optional cooldown period in seconds
- * @returns true if still in cooldown period after recent disconnect
+ * @returns true if still in cooldown period or explicitly disconnected
  */
 export function isInReconnectCooldown(cooldownSeconds?: number): boolean {
   if (typeof window === 'undefined') return false;
   
+  // First check if user explicitly disconnected - this always takes precedence
+  if (isExplicitlyDisconnected()) {
+    console.log('User explicitly disconnected - automatic reconnection disabled');
+    return true; // Always block automatic reconnection if user disconnected
+  }
+  
+  // Otherwise, check the regular cooldown period
   const disconnectTimestamp = localStorage.getItem(DISCONNECTION_TIMESTAMP_KEY);
   if (!disconnectTimestamp) return false;
   
@@ -78,6 +114,12 @@ export function isInReconnectCooldown(cooldownSeconds?: number): boolean {
  * @returns true if a recent connection attempt was detected
  */
 export function wasRecentConnectionAttempt(timeoutSeconds?: number): boolean {
+  // First check if user explicitly disconnected - this prevents reconnection attempts
+  if (isExplicitlyDisconnected()) {
+    console.log('User explicitly disconnected - ignoring recent connection attempt');
+    return false;
+  }
+  
   const timestamp = getConnectionAttemptTimestamp();
   if (!timestamp) return false;
   
@@ -85,7 +127,13 @@ export function wasRecentConnectionAttempt(timeoutSeconds?: number): boolean {
   // Default to 5 minutes if not specified
   const timeoutMs = (timeoutSeconds || 5 * 60) * 1000;
   
-  return now - timestamp < timeoutMs;
+  const isRecent = now - timestamp < timeoutMs;
+  
+  if (isRecent) {
+    console.log(`Recent connection attempt detected (${Math.floor((now - timestamp) / 1000)}s ago)`);
+  }
+  
+  return isRecent;
 }
 
 /**
