@@ -179,10 +179,27 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsDrc20Loading(true);
       
-      // Check connection status
+      // Check connection status or if we have cached address
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      if (!isExplicitlyConnected) {
-        console.log("Not connected to MetaMask, skipping DRC20 fetch");
+      const cachedAddress = localStorage.getItem('doge_cached_address');
+      
+      // First load cached tokens to display something immediately
+      const cachedDrc20Json = localStorage.getItem('doge_cached_drc20');
+      if (cachedDrc20Json) {
+        try {
+          const cachedTokens = JSON.parse(cachedDrc20Json);
+          if (Array.isArray(cachedTokens) && cachedTokens.length > 0) {
+            console.log(`Using ${cachedTokens.length} cached DRC20 tokens for immediate display`);
+            setDrc20Tokens(cachedTokens);
+          }
+        } catch (e) {
+          console.warn("Error parsing cached DRC20 tokens:", e);
+        }
+      }
+      
+      // If we have neither active connection nor cached address, don't proceed with fetch
+      if (!isExplicitlyConnected && !cachedAddress) {
+        console.log("Not connected to MetaMask and no cached address, skipping DRC20 fetch");
         setIsDrc20Loading(false);
         return;
       }
@@ -230,10 +247,27 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsDunesLoading(true);
       
-      // Check connection status
+      // Check connection status or if we have cached address
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      if (!isExplicitlyConnected) {
-        console.log("Not connected to MetaMask, skipping Dunes fetch");
+      const cachedAddress = localStorage.getItem('doge_cached_address');
+      
+      // First load cached dunes to display something immediately
+      const cachedDunesJson = localStorage.getItem('doge_cached_dunes');
+      if (cachedDunesJson) {
+        try {
+          const cachedDunes = JSON.parse(cachedDunesJson);
+          if (Array.isArray(cachedDunes) && cachedDunes.length > 0) {
+            console.log(`Using ${cachedDunes.length} cached Dune tokens for immediate display`);
+            setDuneTokens(cachedDunes);
+          }
+        } catch (e) {
+          console.warn("Error parsing cached Dune tokens:", e);
+        }
+      }
+      
+      // If we have neither active connection nor cached address, don't proceed with fetch
+      if (!isExplicitlyConnected && !cachedAddress) {
+        console.log("Not connected to MetaMask and no cached address, skipping Dunes fetch");
         setIsDunesLoading(false);
         return;
       }
@@ -334,12 +368,29 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsTransactionsLoading(true);
       
-      // Check connection status
+      // Check connection status or if we have cached address
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      if (!isExplicitlyConnected) {
-        console.log("Not connected to MetaMask, skipping transactions fetch");
+      const cachedAddress = localStorage.getItem('doge_cached_address');
+      
+      // If we have neither active connection nor cached address, don't proceed
+      if (!isExplicitlyConnected && !cachedAddress) {
+        console.log("Not connected to MetaMask and no cached address, skipping transactions fetch");
         setIsTransactionsLoading(false);
         return;
+      }
+      
+      // First try to use cached transactions for faster UI response
+      const cachedTransactionsJson = localStorage.getItem('doge_cached_transactions');
+      if (cachedTransactionsJson) {
+        try {
+          const cachedTransactions = JSON.parse(cachedTransactionsJson);
+          if (Array.isArray(cachedTransactions) && cachedTransactions.length > 0) {
+            console.log(`Using ${cachedTransactions.length} cached transactions for immediate display`);
+            setTransactions(cachedTransactions);
+          }
+        } catch (e) {
+          console.warn("Error parsing cached transactions:", e);
+        }
       }
       
       try {

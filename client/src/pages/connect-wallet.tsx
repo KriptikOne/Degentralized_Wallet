@@ -248,7 +248,8 @@ export default function ConnectWallet() {
           {isConnected ? (
             <div className="space-y-2">
               {/* Show appropriate message based on connection type */}
-              {localStorage.getItem('doge_using_cached_address') === 'true' ? (
+                              {/* Check the actual connection state, not just the localStorage cached flag */}
+                {localStorage.getItem('doge_metamask_connected') !== 'true' && localStorage.getItem('doge_using_cached_address') === 'true' ? (
                 <Alert 
                   variant="default" 
                   className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900"
