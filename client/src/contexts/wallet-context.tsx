@@ -97,22 +97,50 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         setBalance(cachedBalance);
       }
       
-      // If we're connected, wait a bit then try to get fresh balance
+      // If we're connected, use a more aggressive retry strategy for initial balance fetch
       if (isExplicitlyConnected) {
-        // Add a significant delay to avoid throttling
-        await delay(2000);
+        // Initial balance fetching with multiple retries and shorter delays for first fetch
+        const isInitialFetch = !localStorage.getItem('doge_balance_fetched_once');
+        const maxRetries = isInitialFetch ? 5 : 2; // More aggressive retries for initial fetch
+        const initialDelay = isInitialFetch ? 1000 : 2000; // Shorter delay for initial fetch
         
-        try {
-          const balance = await snapService.getBalance();
-          if (balance) {
-            setBalance(balance);
-            localStorage.setItem('doge_cached_balance', balance);
-            localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
-            balanceFetched = true;
+        let attempt = 0;
+        let fetchSuccessful = false;
+        
+        while (attempt < maxRetries && !fetchSuccessful) {
+          attempt++;
+          await delay(initialDelay + (attempt > 1 ? (attempt - 1) * 1000 : 0));
+          
+          try {
+            console.log(`Attempting to fetch balance (attempt ${attempt}/${maxRetries})...`);
+            const balance = await snapService.getBalance();
+            if (balance) {
+              setBalance(balance);
+              localStorage.setItem('doge_cached_balance', balance);
+              localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+              
+              // Mark that we've successfully fetched balance at least once
+              if (isInitialFetch) {
+                localStorage.setItem('doge_balance_fetched_once', 'true');
+                // Also trigger a wallet UI update event
+                window.dispatchEvent(new CustomEvent('wallet_balance_updated', { 
+                  detail: { balance, address }
+                }));
+              }
+              
+              balanceFetched = true;
+              fetchSuccessful = true;
+              console.log(`Balance fetch successful on attempt ${attempt}: ${balance} DOGE`);
+            }
+          } catch (error) {
+            console.warn(`Balance fetch attempt ${attempt} failed:`, error);
+            // Brief delay before next retry
+            await delay(500);
           }
-        } catch (error) {
-          console.warn("Delayed balance fetch failed:", error);
-          // Don't retry - just use cached balance
+        }
+        
+        if (!fetchSuccessful) {
+          console.warn(`All ${maxRetries} balance fetch attempts failed, using cached balance`);
         }
       }
       

@@ -261,6 +261,31 @@ export default function NavHeader() {
       }
     };
     
+    // Handle wallet balance update events
+    const handleWalletBalanceUpdated = (event: CustomEvent) => {
+      console.log('Wallet balance updated event detected');
+      if (event.detail && event.detail.balance) {
+        console.log('New balance received:', event.detail.balance);
+        
+        // Ensure wallet indicator is properly updated with connected state
+        if (window.updateWalletIndicator && localStorage.getItem('doge_metamask_connected') === 'true') {
+          updateWalletIndicator('connected');
+        } else if (window.updateWalletIndicator && localStorage.getItem('doge_using_cached_address') === 'true') {
+          updateWalletIndicator('cached');
+        }
+        
+        // Update the wallet dropdown by forcing a refresh on next open
+        const walletButton = document.querySelector('[data-wallet-button]');
+        if (walletButton) {
+          const updateEvent = new CustomEvent('doge-wallet-state-updated', { 
+            detail: { balance: event.detail.balance } 
+          });
+          document.dispatchEvent(updateEvent);
+          console.log('Dispatched wallet dropdown refresh event with new balance');
+        }
+      }
+    };
+    
     // Listen for relevant connection events
     window.addEventListener('metamask_mobile_connected', handleConnectionUpdated);
     window.addEventListener('metamaskMobileConnected', handleConnectionUpdated);
@@ -268,6 +293,7 @@ export default function NavHeader() {
     window.addEventListener('ethereum#initialized', handleConnectionUpdated);
     window.addEventListener('wallet_disconnected', handleConnectionUpdated);
     window.addEventListener('wallet_address_updated', handleWalletAddressUpdated as EventListener);
+    window.addEventListener('wallet_balance_updated', handleWalletBalanceUpdated as EventListener);
     window.addEventListener('storage', event => {
       // Listen for specific storage events related to wallet/profile
       if (event.key === 'doge_logged_in' || event.key === 'doge_cached_address') {
@@ -283,6 +309,7 @@ export default function NavHeader() {
       window.removeEventListener('ethereum#initialized', handleConnectionUpdated);
       window.removeEventListener('wallet_disconnected', handleConnectionUpdated);
       window.removeEventListener('wallet_address_updated', handleWalletAddressUpdated as EventListener);
+      window.removeEventListener('wallet_balance_updated', handleWalletBalanceUpdated as EventListener);
       window.removeEventListener('storage', event => {
         if (event.key === 'doge_logged_in' || event.key === 'doge_cached_address') {
           fetchConnectedAddress();
