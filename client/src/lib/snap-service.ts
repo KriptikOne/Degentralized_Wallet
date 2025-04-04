@@ -20,7 +20,8 @@ export class SnapService {
   
   // Throttling control - limit frequency of similar requests
   private lastRequestTimes: { [key: string]: number } = {};
-  private readonly THROTTLE_INTERVAL = 10 * 1000; // 10 seconds between similar requests
+  private readonly THROTTLE_INTERVAL = 3 * 1000; // 3 seconds between similar requests (reduced from 10)
+  private readonly CONNECTION_THROTTLE_INTERVAL = 1000; // 1 second for connection-related requests
   private activeRequests: { [key: string]: boolean } = {};
   
   // Keep track of MetaMask connection state
@@ -41,17 +42,48 @@ export class SnapService {
   private shouldThrottle(requestType: string): boolean {
     const now = Date.now();
     
-    // If same request is already in progress, throttle it
+    // If same request is already in progress, throttle it, but with an exception
+    // for connection-critical functions
     if (this.activeRequests[requestType]) {
+      // Don't throttle on the first connection attempt - this is critical for mobile
+      if (requestType === 'getAddress-0' && !this.connected) {
+        console.log(`Request ${requestType} in progress but allowing parallel request for initial connection`);
+        // Reset the active flag so we can retry immediately
+        this.activeRequests[requestType] = false;
+        return false;
+      }
+      
       console.log(`Request ${requestType} already in progress, throttling`);
       return true;
     }
     
+    // Use different throttle intervals based on request type
+    let throttleInterval = this.THROTTLE_INTERVAL;
+    
+    // For critical connection operations, use a shorter throttle interval
+    if (requestType.startsWith('getAddress') || 
+        requestType.startsWith('getState') ||
+        requestType.startsWith('getBalance') ||  // Critical for UI updates showing balance
+        requestType === 'connectSnap') {
+      throttleInterval = this.CONNECTION_THROTTLE_INTERVAL;
+    }
+    
+    // Special case for initial connection - don't throttle balance during connection
+    if (requestType === 'getBalance-0' && !this.cache.balance && !this.connected) {
+      // For initial balance fetch, practically disable throttling
+      throttleInterval = 100; // Just 100ms throttle for initial balance
+    }
+    
     // Check if we've made this request recently
     const lastTime = this.lastRequestTimes[requestType] || 0;
-    if (now - lastTime < this.THROTTLE_INTERVAL) {
-      console.log(`Request ${requestType} throttled (called too frequently)`);
-      return true;
+    if (now - lastTime < throttleInterval) {
+      // Again, special case for initial connection - don't throttle at all
+      if (requestType === 'getAddress-0' && !this.connected) {
+        console.log(`Bypassing throttle for initial address fetch during connection`);
+      } else {
+        console.log(`Request ${requestType} throttled (called too frequently)`);
+        return true;
+      }
     }
     
     // Update last request time and mark as active
@@ -476,6 +508,19 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
+    // Special early connection detection: If we're in the process of connecting,
+    // and this is the first balance request, set connected state sooner
+    if (localStorage.getItem('doge_metamask_connected') === 'true' && 
+        !this.connected && this.cache.address) {
+      console.log("Early connection detection in getBalance - marking as connected");
+      this.connected = true;
+      
+      // Dispatch a connection event to update UI
+      window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+        detail: { connected: true }
+      }));
+    }
+    
     // Check cache first
     if (this.cache.balance) {
       const now = Date.now();
@@ -491,6 +536,11 @@ export class SnapService {
       // If we have cached data, return it instead of making a new request
       if (this.cache.balance) {
         console.log(`Throttled balance request - using cached data`);
+        // Even for throttled requests, notify the UI of the balance to ensure
+        // indicators are updated
+        window.dispatchEvent(new CustomEvent('metamask_wallet_updated', {
+          detail: { connected: this.connected }
+        }));
         return this.cache.balance.value;
       }
     }
