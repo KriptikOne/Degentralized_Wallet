@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { snapService } from '@/lib/snap-service';
 import { useToast } from '@/hooks/use-toast';
+import { getWalletData, initWalletDataMonitor, refreshWalletDataAndNotify } from '@/lib/wallet-data-fetcher';
 
 interface WalletContextType {
   address: string;
@@ -48,19 +49,30 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       setIsLoading(true);
       console.log("Fetching wallet information...");
       
-      // Check if we have a cached address first before trying to fetch everything
-      const cachedAddress = localStorage.getItem('doge_cached_address');
-      if (cachedAddress) {
-        console.log("Using cached address:", cachedAddress.substring(0, 10) + '...');
-        setAddress(cachedAddress);
+      // Use our enhanced wallet data fetcher
+      const walletData = await getWalletData();
+      
+      // Update UI with wallet data
+      if (walletData.address) {
+        setAddress(walletData.address);
+        console.log("Using cached address:", walletData.address.substring(0, 10) + '...');
+      }
+      
+      if (walletData.balance) {
+        setBalance(walletData.balance);
+        console.log("Using cached balance:", walletData.balance);
+      }
+      
+      if (walletData.transactions && walletData.transactions.length > 0) {
+        setTransactions(walletData.transactions);
       }
       
       // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      setIsConnected(isExplicitlyConnected || !!cachedAddress); // Consider connected if we have cached address
+      setIsConnected(isExplicitlyConnected || !!walletData.address); // Consider connected if we have address
       
       // Set the cached flag appropriately
-      if (!isExplicitlyConnected && cachedAddress) {
+      if (!isExplicitlyConnected && walletData.address) {
         console.log("In cached wallet mode - setting UI indicators to yellow state");
         localStorage.setItem('doge_using_cached_address', 'true');
         
@@ -78,76 +90,17 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         // If explicitly connected, we're not in cached mode
         localStorage.removeItem('doge_using_cached_address');
       }
-
-      // If not connected and no cached address, don't try to fetch data
-      if (!isExplicitlyConnected && !cachedAddress) {
-        console.log("Not connected to MetaMask, skipping wallet data fetch");
-        setIsLoading(false);
-        return;
-      }
-      
-      // Use SEQUENTIAL fetching with larger delays to avoid throttling errors
-      let addressFetched = false;
-      let balanceFetched = false;
-      
-      // Attempt to get address first
-      try {
-        // Try to fetch address if connected or if no cached address
-        if (isExplicitlyConnected || !cachedAddress) {
-          const address = await snapService.getAddress();
-          if (address) {
-            setAddress(address);
-            localStorage.setItem('doge_cached_address', address);
-            addressFetched = true;
-            setIsConnected(true);
-          }
-        } else {
-          // Mark as successful if we already have cached address
-          addressFetched = true;
-        }
-      } catch (error) {
-        console.warn("Address fetch failed:", error);
-        // Don't retry immediately - this causes throttling errors
-      }
-      
-      // Get cached balance first to show data quickly
-      const cachedBalance = localStorage.getItem('doge_cached_balance');
-      if (cachedBalance) {
-        console.log("Using cached balance:", cachedBalance);
-        setBalance(cachedBalance);
-      }
-      
-      // If we're connected, wait a bit then try to get fresh balance
-      if (isExplicitlyConnected) {
-        // Add a significant delay to avoid throttling
-        await delay(2000);
-        
-        try {
-          const balance = await snapService.getBalance();
-          if (balance) {
-            setBalance(balance);
-            localStorage.setItem('doge_cached_balance', balance);
-            localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
-            balanceFetched = true;
-          }
-        } catch (error) {
-          console.warn("Delayed balance fetch failed:", error);
-          // Don't retry - just use cached balance
-        }
-      }
       
       // Update last synced timestamp
-      if (addressFetched || balanceFetched) {
-        const now = Date.now();
-        setLastSynced(now);
-        localStorage.setItem('doge_last_synced', now.toString());
-        
-        if (showToast) {
-          toast({
-            title: "Wallet Updated",
-            description: "Wallet information has been refreshed",
-          });
-        }
+      const now = Date.now();
+      setLastSynced(now);
+      localStorage.setItem('doge_last_synced', now.toString());
+      
+      if (showToast) {
+        toast({
+          title: "Wallet Updated",
+          description: "Wallet information has been refreshed",
+        });
       }
     } catch (error) {
       console.error("Error in refreshWalletData:", error);
@@ -160,15 +113,18 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       }
       
       // Try to use cached data
-      const cachedAddress = localStorage.getItem('doge_cached_address');
-      const cachedBalance = localStorage.getItem('doge_cached_balance');
+      const cachedData = await getWalletData(false);
       
-      if (cachedAddress && !address) {
-        setAddress(cachedAddress);
+      if (cachedData.address && !address) {
+        setAddress(cachedData.address);
       }
       
-      if (cachedBalance && !balance) {
-        setBalance(cachedBalance);
+      if (cachedData.balance && !balance) {
+        setBalance(cachedData.balance);
+      }
+      
+      if (cachedData.transactions && cachedData.transactions.length > 0) {
+        setTransactions(cachedData.transactions);
       }
     } finally {
       setIsLoading(false);
@@ -496,6 +452,10 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Set up auto-refresh for wallet data with reduced frequency
   useEffect(() => {
+    // Initialize the wallet data monitor from the enhanced fetcher
+    const cleanupWalletMonitor = initWalletDataMonitor();
+    console.log("Initializing wallet data monitor");
+    
     // Check for cooldown period before any refresh
     const isInCooldown = () => {
       const disconnectTimestamp = localStorage.getItem('doge_mm_disconnection_timestamp');
@@ -505,6 +465,30 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       const now = Date.now();
       const disconnectTime = parseInt(disconnectTimestamp, 10);
       return (now - disconnectTime) < cooldownTime;
+    };
+    
+    // Listen for wallet data update events from our enhanced fetcher
+    const handleWalletDataUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log("Wallet data updated event received");
+      
+      if (customEvent?.detail) {
+        const data = customEvent.detail;
+        
+        if (data.address) {
+          setAddress(data.address);
+        }
+        
+        if (data.balance) {
+          setBalance(data.balance);
+        }
+        
+        if (data.transactions && Array.isArray(data.transactions)) {
+          setTransactions(data.transactions);
+        }
+        
+        setLastSynced(Date.now());
+      }
     };
     
     // Avoid immediate refreshes on component mount to reduce API calls
@@ -555,9 +539,6 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       }, 5000); // Longer initial delay
     };
     
-    // Listen for both older events and the new unified event
-    window.addEventListener('metamaskConnected', handleConnectionEvent);
-    
     // Define the handler function separately so we can keep a reference for cleanup
     const handleConnectionUpdateEvent = (event: Event) => {
       // Cast the event to CustomEvent to access the detail property
@@ -584,7 +565,9 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       }
     };
     
-    // Add the event listener with our named function
+    // Add all event listeners
+    window.addEventListener('wallet_data_updated', handleWalletDataUpdate);
+    window.addEventListener('metamaskConnected', handleConnectionEvent);
     window.addEventListener('metamask_connection_updated', handleConnectionUpdateEvent);
     
     // Greatly reduced auto-refresh frequency - only every 10 minutes
@@ -618,15 +601,18 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       }
       
       console.log("Auto-refreshing wallet data - only address and balance");
-      refreshWalletData(false);
+      refreshWalletDataAndNotify(); // Use the enhanced direct refresh method
     }, AUTO_REFRESH_INTERVAL);
     
+    // Clean up all event listeners and intervals
     return () => {
+      cleanupWalletMonitor(); // Clean up the wallet data monitor
+      window.removeEventListener('wallet_data_updated', handleWalletDataUpdate);
       window.removeEventListener('metamaskConnected', handleConnectionEvent);
       window.removeEventListener('metamask_connection_updated', handleConnectionUpdateEvent);
       clearInterval(interval);
     };
-  }, [refreshWalletData, refreshDRC20Tokens, refreshDuneTokens, refreshTransactions]);
+  }, [refreshWalletData, refreshDRC20Tokens, refreshDuneTokens, refreshTransactions, address]);
 
   return (
     <WalletContext.Provider
