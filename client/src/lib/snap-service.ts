@@ -600,13 +600,20 @@ export class SnapService {
 
   async getBalance(addressIndex: number = 0): Promise<string> {
     // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
-    if (localStorage.getItem('doge_skip_verification') === 'true') {
+    // UPDATED: Unless we're explicitly allowed to fetch balance during initial load
+    if (localStorage.getItem('doge_skip_verification') === 'true' && 
+        localStorage.getItem('doge_allow_balance_fetch') !== 'true') {
       logger.info("Balance fetch skipped due to verification cooldown - using cached data if available");
       if (this.cache.balance) {
         return this.cache.balance.value;
       }
       // If no cache, return a placeholder to avoid errors
       return "0";
+    }
+    
+    // Log that we're allowing balance fetch during initial connection
+    if (localStorage.getItem('doge_allow_balance_fetch') === 'true') {
+      logger.info("Balance fetch allowed during initial connection");
     }
     
     // CRITICAL FIX: Check if there's an explicit balance fetch scheduled
@@ -836,13 +843,20 @@ export class SnapService {
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
     // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
-    if (localStorage.getItem('doge_skip_verification') === 'true') {
+    // UPDATED: Unless we're explicitly allowed to fetch during initial load
+    if (localStorage.getItem('doge_skip_verification') === 'true' && 
+        localStorage.getItem('doge_allow_balance_fetch') !== 'true') {
       logger.info("Transactions fetch skipped due to verification cooldown - using cached data if available");
       if (this.cache.transactions) {
         return this.cache.transactions.value;
       }
       // If no cache, return empty array to avoid errors
       return [];
+    }
+    
+    // Log that we're allowing transactions fetch during initial connection
+    if (localStorage.getItem('doge_allow_balance_fetch') === 'true') {
+      logger.info("Transactions fetch allowed during initial connection");
     }
     
     // CRITICAL FIX: Check if there's a recent successful connection
@@ -1311,13 +1325,20 @@ export class SnapService {
   // Add this method to fix the TypeScript error
   async getDuneBalancesForAccount(addressIndex: number = 0): Promise<any> {
     // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
-    if (localStorage.getItem('doge_skip_verification') === 'true') {
+    // UPDATED: Unless we're explicitly allowed to fetch during initial load
+    if (localStorage.getItem('doge_skip_verification') === 'true' && 
+        localStorage.getItem('doge_allow_balance_fetch') !== 'true') {
       logger.info("Dunes fetch skipped due to verification cooldown - using cached data if available");
       if (this.cache.duneBalances) {
         return this.cache.duneBalances.value;
       }
       // If no cache, return empty object to avoid errors
       return {};
+    }
+    
+    // Log that we're allowing dunes fetch during initial connection
+    if (localStorage.getItem('doge_allow_balance_fetch') === 'true') {
+      logger.info("Dunes fetch allowed during initial connection");
     }
     
     // CRITICAL FIX: Check if there's a recent successful connection

@@ -90,10 +90,20 @@ export function markConnectionSuccessful(): void {
   localStorage.setItem('doge_last_successful_connection', Date.now().toString());
   
   // IMPORTANT: Add explicit flag to skip further verification attempts for a while
+  // but still allow initial balance fetches
   localStorage.setItem('doge_skip_verification', 'true');
+  
+  // CRITICAL FIX: Allow balance update on initial connection
+  localStorage.setItem('doge_allow_balance_fetch', 'true');
+  
   setTimeout(() => {
     localStorage.removeItem('doge_skip_verification');
-  }, 30000); // Block further verification for 30 seconds
+    
+    // After 10 seconds, also allow initial data loading
+    setTimeout(() => {
+      localStorage.removeItem('doge_allow_balance_fetch');
+    }, 10000);
+  }, 20000); // Block further verification for 20 seconds
   
   // Don't reset the cache or fetch address immediately - this is causing the throttling loop
   // We'll use any cached data we have for immediate UI updates
