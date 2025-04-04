@@ -115,10 +115,27 @@ export default function ConnectWallet() {
       setCachedAddress(cachedAddress);
       setConnectionStatus('cached');
       
+      // Load cached wallet balance if available
+      const cachedBalance = localStorage.getItem('doge_cached_balance');
+      if (cachedBalance) {
+        setWalletBalance(cachedBalance);
+        console.log(`Loaded cached balance: ${cachedBalance} DOGE`);
+      }
+      
       // Ensure the cached flag is set
       if (!isUsingCache) {
         localStorage.setItem('doge_using_cached_address', 'true');
       }
+      
+      // Dispatch event to update UI with cached wallet info
+      window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
+        detail: {
+          connected: false,
+          usingCachedAddress: true,
+          address: cachedAddress,
+          balance: cachedBalance || "0"
+        }
+      }));
     }
   }, []);
 
@@ -230,7 +247,7 @@ export default function ConnectWallet() {
         <CardContent className="space-y-4">
           {isConnected ? (
             <div className="space-y-2">
-              {/* Check if we're using cached address - show amber warning */}
+              {/* Show appropriate message based on connection type */}
               {localStorage.getItem('doge_using_cached_address') === 'true' ? (
                 <Alert 
                   variant="default" 
