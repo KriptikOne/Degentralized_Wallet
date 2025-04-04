@@ -249,7 +249,7 @@ export default function ConnectWallet() {
             <div className="space-y-2">
               {/* Show appropriate message based on connection type */}
                               {/* Check the actual connection state, not just the localStorage cached flag */}
-                {localStorage.getItem('doge_metamask_connected') !== 'true' && localStorage.getItem('doge_using_cached_address') === 'true' ? (
+                {localStorage.getItem('doge_metamask_connected') !== 'true' && localStorage.getItem('doge_cached_address') ? (
                 <Alert 
                   variant="default" 
                   className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900"
@@ -276,7 +276,7 @@ export default function ConnectWallet() {
               )}
               
               {/* Show Connect button for cached wallet, Disconnect for active connection */}
-              {localStorage.getItem('doge_using_cached_address') === 'true' ? (
+              {localStorage.getItem('doge_metamask_connected') !== 'true' ? (
                 <Button 
                   variant="default" 
                   className="w-full bg-amber-600 hover:bg-amber-700" 
