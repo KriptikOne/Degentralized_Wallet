@@ -116,19 +116,32 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       // If we're connected, wait a bit then try to get fresh balance
       if (isExplicitlyConnected) {
         // Add a significant delay to avoid throttling
-        await delay(2000);
+        await delay(4000); // INCREASED delay to prevent throttling errors
         
-        try {
-          const balance = await snapService.getBalance();
-          if (balance) {
-            setBalance(balance);
-            localStorage.setItem('doge_cached_balance', balance);
-            localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
-            balanceFetched = true;
+        // CRITICAL FIX: Check for in-progress balance requests using a custom flag
+        const balanceRequestInProgress = localStorage.getItem('doge_balance_request_in_progress') === 'true';
+        if (balanceRequestInProgress) {
+          console.log("Balance request already in progress, skipping to avoid throttling");
+          // Don't make a second request, just use cached balance
+        } else {
+          try {
+            // Set flag before making request
+            localStorage.setItem('doge_balance_request_in_progress', 'true');
+            
+            const balance = await snapService.getBalance();
+            if (balance) {
+              setBalance(balance);
+              localStorage.setItem('doge_cached_balance', balance);
+              localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+              balanceFetched = true;
+            }
+          } catch (error) {
+            console.warn("Delayed balance fetch failed:", error);
+            // Don't retry - just use cached balance
+          } finally {
+            // Clear flag whether success or failure
+            localStorage.removeItem('doge_balance_request_in_progress');
           }
-        } catch (error) {
-          console.warn("Delayed balance fetch failed:", error);
-          // Don't retry - just use cached balance
         }
       }
       

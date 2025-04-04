@@ -419,6 +419,9 @@ export class SnapService {
     localStorage.removeItem('doge_cached_address');
     localStorage.removeItem('doge_using_cached_address');
     
+    // CRITICAL FIX: Clear any in-progress balance request flags to prevent throttling on reconnect
+    localStorage.removeItem('doge_balance_request_in_progress');
+    
     // Reset the cache but keep the disconnected address for potential reconnection
     this.resetCache(false); // Don't keep address in the main cache
     
