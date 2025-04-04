@@ -188,6 +188,11 @@ export default function NavHeader() {
             localStorage.setItem('doge_cached_address', address);
             localStorage.setItem('doge_metamask_connected', 'true');
             
+            // Save the wallet to the saved wallets list automatically
+            console.log('Saving connected MetaMask wallet to saved wallets list');
+            secureStorage.saveCachedMetaMaskWallet(address);
+            setWallets(secureStorage.getWallets());
+            
             // Dispatch event for other components to update
             window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
               detail: { connected: true, address }
@@ -200,6 +205,13 @@ export default function NavHeader() {
             if (cachedAddress && cachedAddress.startsWith('D')) {
               console.log('Using cached address as fallback:', cachedAddress);
               setConnectedAddress(cachedAddress);
+              
+              // Make sure the cached wallet is saved in the saved wallets list
+              if (!secureStorage.getWalletByAddress(cachedAddress)) {
+                console.log('Saving cached address to saved wallets list (fallback case)');
+                secureStorage.saveCachedMetaMaskWallet(cachedAddress);
+                setWallets(secureStorage.getWallets());
+              }
             } else {
               setConnectedAddress(null);
             }
@@ -212,6 +224,13 @@ export default function NavHeader() {
           if (cachedAddress && cachedAddress.startsWith('D')) {
             console.log('Using cached address after error:', cachedAddress);
             setConnectedAddress(cachedAddress);
+            
+            // Make sure the cached wallet is saved to appear in saved wallets list
+            if (!secureStorage.getWalletByAddress(cachedAddress)) {
+              console.log('Saving cached address to saved wallets list (after error)');
+              secureStorage.saveCachedMetaMaskWallet(cachedAddress);
+              setWallets(secureStorage.getWallets());
+            }
           } else {
             setConnectedAddress(null);
           }
@@ -228,6 +247,14 @@ export default function NavHeader() {
           
           // Remember we're using cached state
           localStorage.setItem('doge_using_cached_address', 'true');
+          
+          // Make sure the cached wallet is saved in the saved wallets list
+          // this ensures it appears in the saved wallets dropdown section
+          if (!secureStorage.getWalletByAddress(cachedAddress)) {
+            console.log('Saving cached address to saved wallets list');
+            secureStorage.saveCachedMetaMaskWallet(cachedAddress);
+            setWallets(secureStorage.getWallets());
+          }
         } else {
           console.log('No valid cached address found or user has no profile/wallet');
           setConnectedAddress(null);
@@ -253,8 +280,20 @@ export default function NavHeader() {
       console.log('Wallet address updated event detected, updating dropdown immediately');
       if (event.detail && event.detail.address) {
         // Set the connected address directly without a full fetch
-        setConnectedAddress(event.detail.address);
-        console.log('Updated wallet dropdown with address:', event.detail.address);
+        const address = event.detail.address;
+        setConnectedAddress(address);
+        console.log('Updated wallet dropdown with address:', address);
+        
+        // Save wallet to saved wallets list for display in dropdown
+        if (address && address.startsWith('D')) {
+          console.log('Saving/updating wallet in wallet address update event');
+          secureStorage.saveCachedMetaMaskWallet(address);
+          setWallets(secureStorage.getWallets());
+          
+          // Cache the address for future use
+          localStorage.setItem('doge_cached_address', address);
+          localStorage.setItem('doge_metamask_connected', 'true');
+        }
       } else {
         // Fall back to full address fetch if no address provided in event
         fetchConnectedAddress();
@@ -266,6 +305,16 @@ export default function NavHeader() {
       console.log('Wallet balance updated event detected');
       if (event.detail && event.detail.balance) {
         console.log('New balance received:', event.detail.balance);
+        
+        // Save the cached wallet with updated balance to ensure it appears in the saved wallets list
+        const address = localStorage.getItem('doge_cached_address');
+        if (address && address.startsWith('D')) {
+          console.log('Saving/updating cached wallet with latest balance data');
+          secureStorage.saveCachedMetaMaskWallet(address, event.detail.balance);
+          
+          // Update wallets list in state to reflect changes
+          setWallets(secureStorage.getWallets());
+        }
         
         // Ensure wallet indicator is properly updated with connected state
         if (window.updateWalletIndicator && localStorage.getItem('doge_metamask_connected') === 'true') {
