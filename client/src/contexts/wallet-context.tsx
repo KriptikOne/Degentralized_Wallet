@@ -57,9 +57,29 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       
       // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      setIsConnected(isExplicitlyConnected);
+      setIsConnected(isExplicitlyConnected || !!cachedAddress); // Consider connected if we have cached address
+      
+      // Set the cached flag appropriately
+      if (!isExplicitlyConnected && cachedAddress) {
+        console.log("In cached wallet mode - setting UI indicators to yellow state");
+        localStorage.setItem('doge_using_cached_address', 'true');
+        
+        // Update wallet indicators in the DOM
+        try {
+          // Force wallet indicators to show yellow (cached) state
+          const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
+          walletIndicators.forEach(indicator => {
+            indicator.setAttribute('data-using-cached', 'true');
+          });
+        } catch (e) {
+          console.warn('Error updating indicator elements for cached state:', e);
+        }
+      } else if (isExplicitlyConnected) {
+        // If explicitly connected, we're not in cached mode
+        localStorage.removeItem('doge_using_cached_address');
+      }
 
-      // If not connected, don't try to fetch fresh data
+      // If not connected and no cached address, don't try to fetch data
       if (!isExplicitlyConnected && !cachedAddress) {
         console.log("Not connected to MetaMask, skipping wallet data fetch");
         setIsLoading(false);
@@ -498,7 +518,37 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       }, 5000); // Longer initial delay
     };
     
+    // Listen for both older events and the new unified event
     window.addEventListener('metamaskConnected', handleConnectionEvent);
+    
+    // Define the handler function separately so we can keep a reference for cleanup
+    const handleConnectionUpdateEvent = (event: Event) => {
+      // Cast the event to CustomEvent to access the detail property
+      const customEvent = event as CustomEvent;
+      
+      // Check if event is for a confirmed active connection
+      if (customEvent?.detail?.connected) {
+        console.log("MetaMask explicit connection event detected, refreshing");
+        handleConnectionEvent();
+      } else if (customEvent?.detail?.usingCachedAddress) {
+        // Handle cached address mode differently - we want to show the address
+        // but not do active refreshes which could cause API throttling
+        console.log("Cached address mode detected, showing cached data only");
+        setAddress(customEvent?.detail?.address || localStorage.getItem('doge_cached_address') || '');
+        
+        // Check if we have cached balance data
+        const cachedBalance = localStorage.getItem('doge_cached_balance');
+        if (cachedBalance) {
+          setBalance(cachedBalance);
+        }
+        
+        // Indicate we're using a cached connection, not an active one
+        setIsConnected(false); 
+      }
+    };
+    
+    // Add the event listener with our named function
+    window.addEventListener('metamask_connection_updated', handleConnectionUpdateEvent);
     
     // Greatly reduced auto-refresh frequency - only every 10 minutes
     const interval = setInterval(() => {
@@ -508,6 +558,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         return;
       }
       
+      // Only auto-refresh if we have an active connection, not just a cached address
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
       if (!isExplicitlyConnected) {
         console.log("Auto-refresh skipped - not connected");
@@ -535,6 +586,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     
     return () => {
       window.removeEventListener('metamaskConnected', handleConnectionEvent);
+      window.removeEventListener('metamask_connection_updated', handleConnectionUpdateEvent);
       clearInterval(interval);
     };
   }, [refreshWalletData, refreshDRC20Tokens, refreshDuneTokens, refreshTransactions]);
