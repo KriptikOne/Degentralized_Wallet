@@ -117,45 +117,22 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         setBalance(cachedBalance);
       }
       
-      // If we're connected or have cached address, try to get balance
-      // For connected state, we try to get fresh data; for cached state we use cached data
+      // If we're connected, wait a bit then try to get fresh balance
       if (isExplicitlyConnected) {
-        // Add a slight delay to avoid throttling
-        await delay(1000);
+        // Add a significant delay to avoid throttling
+        await delay(2000);
         
         try {
-          console.log("Getting fresh balance for connected wallet...");
           const balance = await snapService.getBalance();
-          
           if (balance) {
-            console.log(`Got fresh balance: ${balance} DOGE`);
             setBalance(balance);
             localStorage.setItem('doge_cached_balance', balance);
             localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
             balanceFetched = true;
-            
-            // Force an immediate update of wallet indicators with new balance
-            if (window.updateWalletIndicator) {
-              window.updateWalletIndicator('connected');
-            }
-            
-            // Since we have fresh balance, let's also trigger transaction refresh
-            setTimeout(() => refreshTransactions(false), 2000);
           }
         } catch (error) {
-          console.warn("Balance fetch failed:", error);
-          // Try to use cached balance if fetch fails
-          const cachedBalance = localStorage.getItem('doge_cached_balance');
-          if (cachedBalance && !balance) {
-            setBalance(cachedBalance);
-          }
-        }
-      } else if (cachedAddress) {
-        // For cached address, we'll rely on cached data
-        const cachedBalance = localStorage.getItem('doge_cached_balance');
-        if (cachedBalance) {
-          console.log(`Using cached balance: ${cachedBalance} DOGE`);
-          setBalance(cachedBalance);
+          console.warn("Delayed balance fetch failed:", error);
+          // Don't retry - just use cached balance
         }
       }
       
@@ -202,27 +179,10 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsDrc20Loading(true);
       
-      // Check connection status or if we have cached address
+      // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      const cachedAddress = localStorage.getItem('doge_cached_address');
-      
-      // First load cached tokens to display something immediately
-      const cachedDrc20Json = localStorage.getItem('doge_cached_drc20');
-      if (cachedDrc20Json) {
-        try {
-          const cachedTokens = JSON.parse(cachedDrc20Json);
-          if (Array.isArray(cachedTokens) && cachedTokens.length > 0) {
-            console.log(`Using ${cachedTokens.length} cached DRC20 tokens for immediate display`);
-            setDrc20Tokens(cachedTokens);
-          }
-        } catch (e) {
-          console.warn("Error parsing cached DRC20 tokens:", e);
-        }
-      }
-      
-      // If we have neither active connection nor cached address, don't proceed with fetch
-      if (!isExplicitlyConnected && !cachedAddress) {
-        console.log("Not connected to MetaMask and no cached address, skipping DRC20 fetch");
+      if (!isExplicitlyConnected) {
+        console.log("Not connected to MetaMask, skipping DRC20 fetch");
         setIsDrc20Loading(false);
         return;
       }
@@ -270,27 +230,10 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsDunesLoading(true);
       
-      // Check connection status or if we have cached address
+      // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      const cachedAddress = localStorage.getItem('doge_cached_address');
-      
-      // First load cached dunes to display something immediately
-      const cachedDunesJson = localStorage.getItem('doge_cached_dunes');
-      if (cachedDunesJson) {
-        try {
-          const cachedDunes = JSON.parse(cachedDunesJson);
-          if (Array.isArray(cachedDunes) && cachedDunes.length > 0) {
-            console.log(`Using ${cachedDunes.length} cached Dune tokens for immediate display`);
-            setDuneTokens(cachedDunes);
-          }
-        } catch (e) {
-          console.warn("Error parsing cached Dune tokens:", e);
-        }
-      }
-      
-      // If we have neither active connection nor cached address, don't proceed with fetch
-      if (!isExplicitlyConnected && !cachedAddress) {
-        console.log("Not connected to MetaMask and no cached address, skipping Dunes fetch");
+      if (!isExplicitlyConnected) {
+        console.log("Not connected to MetaMask, skipping Dunes fetch");
         setIsDunesLoading(false);
         return;
       }
@@ -391,29 +334,12 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsTransactionsLoading(true);
       
-      // Check connection status or if we have cached address
+      // Check connection status
       const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-      const cachedAddress = localStorage.getItem('doge_cached_address');
-      
-      // If we have neither active connection nor cached address, don't proceed
-      if (!isExplicitlyConnected && !cachedAddress) {
-        console.log("Not connected to MetaMask and no cached address, skipping transactions fetch");
+      if (!isExplicitlyConnected) {
+        console.log("Not connected to MetaMask, skipping transactions fetch");
         setIsTransactionsLoading(false);
         return;
-      }
-      
-      // First try to use cached transactions for faster UI response
-      const cachedTransactionsJson = localStorage.getItem('doge_cached_transactions');
-      if (cachedTransactionsJson) {
-        try {
-          const cachedTransactions = JSON.parse(cachedTransactionsJson);
-          if (Array.isArray(cachedTransactions) && cachedTransactions.length > 0) {
-            console.log(`Using ${cachedTransactions.length} cached transactions for immediate display`);
-            setTransactions(cachedTransactions);
-          }
-        } catch (e) {
-          console.warn("Error parsing cached transactions:", e);
-        }
       }
       
       try {
@@ -639,46 +565,13 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       
       // Check if event is for a confirmed active connection
       if (customEvent?.detail?.connected) {
-        // This is an active connection - we need to fully refresh wallet data
-        console.log("MetaMask explicit connection event detected, refreshing all wallet data");
-        
-        // Store explicit connection state
-        localStorage.setItem('doge_metamask_connected', 'true');
-        localStorage.removeItem('doge_using_cached_address');
-        
-        // If we have address info, update immediately
-        if (customEvent?.detail?.address) {
-          setAddress(customEvent.detail.address);
-          setIsConnected(true);
-          
-          // Store the address for later cached access
-          localStorage.setItem('doge_cached_address', customEvent.detail.address);
-        }
-        
-        // Early connection detection for fast UI updates
-        console.log("Early connection detection in handleConnectionUpdateEvent - marking as connected");
-        
-        // Trigger the indicator updates immediately for UI responsiveness
-        if (window.updateWalletIndicator) {
-          window.updateWalletIndicator('connected');
-        }
-        
-        // Refresh wallet data (with small delay to allow MetaMask to fully connect)
-        setTimeout(() => {
-          refreshWalletData(false).then(() => {
-            // After basic wallet data, refresh transactions and tokens
-            setTimeout(() => refreshTransactions(false), 2000);
-            setTimeout(() => refreshDRC20Tokens(false), 3000);
-            setTimeout(() => refreshDuneTokens(false), 5000);
-          });
-        }, 1000);
+        console.log("MetaMask explicit connection event detected, refreshing");
+        handleConnectionEvent();
       } else if (customEvent?.detail?.usingCachedAddress) {
         // Handle cached address mode differently - we want to show the address
         // but not do active refreshes which could cause API throttling
         console.log("Cached address mode detected, showing cached data only");
-        
-        const cachedAddress = customEvent?.detail?.address || localStorage.getItem('doge_cached_address') || '';
-        setAddress(cachedAddress);
+        setAddress(customEvent?.detail?.address || localStorage.getItem('doge_cached_address') || '');
         
         // Check if we have cached balance data
         const cachedBalance = localStorage.getItem('doge_cached_balance');
@@ -686,17 +579,8 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
           setBalance(cachedBalance);
         }
         
-        // Set proper cached flags
-        localStorage.setItem('doge_using_cached_address', 'true');
-        localStorage.removeItem('doge_metamask_connected');
-        
         // Indicate we're using a cached connection, not an active one
-        setIsConnected(true); // We still show as connected in UI, just with cached data
-        
-        // Update wallet indicator to show cached state
-        if (window.updateWalletIndicator) {
-          window.updateWalletIndicator('cached');
-        }
+        setIsConnected(false); 
       }
     };
     

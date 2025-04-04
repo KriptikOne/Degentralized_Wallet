@@ -115,27 +115,10 @@ export default function ConnectWallet() {
       setCachedAddress(cachedAddress);
       setConnectionStatus('cached');
       
-      // Load cached wallet balance if available
-      const cachedBalance = localStorage.getItem('doge_cached_balance');
-      if (cachedBalance) {
-        setWalletBalance(cachedBalance);
-        console.log(`Loaded cached balance: ${cachedBalance} DOGE`);
-      }
-      
       // Ensure the cached flag is set
       if (!isUsingCache) {
         localStorage.setItem('doge_using_cached_address', 'true');
       }
-      
-      // Dispatch event to update UI with cached wallet info
-      window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-        detail: {
-          connected: false,
-          usingCachedAddress: true,
-          address: cachedAddress,
-          balance: cachedBalance || "0"
-        }
-      }));
     }
   }, []);
 
@@ -247,9 +230,8 @@ export default function ConnectWallet() {
         <CardContent className="space-y-4">
           {isConnected ? (
             <div className="space-y-2">
-              {/* Show appropriate message based on connection type */}
-                              {/* Check the actual connection state, not just the localStorage cached flag */}
-                {localStorage.getItem('doge_metamask_connected') !== 'true' && localStorage.getItem('doge_cached_address') ? (
+              {/* Check if we're using cached address - show amber warning */}
+              {localStorage.getItem('doge_using_cached_address') === 'true' ? (
                 <Alert 
                   variant="default" 
                   className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900"
@@ -276,7 +258,7 @@ export default function ConnectWallet() {
               )}
               
               {/* Show Connect button for cached wallet, Disconnect for active connection */}
-              {localStorage.getItem('doge_metamask_connected') !== 'true' ? (
+              {localStorage.getItem('doge_using_cached_address') === 'true' ? (
                 <Button 
                   variant="default" 
                   className="w-full bg-amber-600 hover:bg-amber-700" 
