@@ -599,6 +599,30 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
+    // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
+    if (localStorage.getItem('doge_skip_verification') === 'true') {
+      logger.info("Balance fetch skipped due to verification cooldown - using cached data if available");
+      if (this.cache.balance) {
+        return this.cache.balance.value;
+      }
+      // If no cache, return a placeholder to avoid errors
+      return "0";
+    }
+    
+    // CRITICAL FIX: Check if there's an explicit balance fetch scheduled
+    // If there isn't, and we're recently connected, don't fetch
+    const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
+    if (lastSuccessful) {
+      const lastSuccessTime = parseInt(lastSuccessful, 10);
+      const now = Date.now();
+      if (now - lastSuccessTime < 15000 && !localStorage.getItem('doge_balance_update_scheduled')) {
+        logger.info("Balance fetch skipped - successful connection in last 15s, no explicit fetch scheduled");
+        if (this.cache.balance) {
+          return this.cache.balance.value;
+        }
+      }
+    }
+    
     // Special early connection detection: If we're in the process of connecting,
     // and this is the first balance request, set connected state sooner
     if (localStorage.getItem('doge_metamask_connected') === 'true' && 
@@ -621,6 +645,22 @@ export class SnapService {
       }
     }
     
+    // CRITICAL FIX: Check for explicit balance update cooldown to prevent freezing
+    const balanceCooldownKey = 'doge_balance_fetch_cooldown';
+    const balanceCooldown = localStorage.getItem(balanceCooldownKey);
+    if (balanceCooldown) {
+      const cooldownTime = parseInt(balanceCooldown, 10);
+      const now = Date.now();
+      if (now - cooldownTime < 20000) { // 20 second cooldown between balance fetches
+        logger.debug("Balance fetch in cooldown period - using cached data");
+        if (this.cache.balance) {
+          return this.cache.balance.value;
+        }
+        // If no cache, return a placeholder to avoid errors
+        return "0";
+      }
+    }
+    
     // Check if this request should be throttled
     const requestKey = `getBalance-${addressIndex}`;
     if (this.shouldThrottle(requestKey)) {
@@ -634,7 +674,12 @@ export class SnapService {
         }));
         return this.cache.balance.value;
       }
+      // If no cache but throttled, return "0" to avoid errors
+      return "0";
     }
+    
+    // Set the balance fetch cooldown immediately
+    localStorage.setItem(balanceCooldownKey, Date.now().toString());
     
     // Check connection status with additional check for disconnectedAddress
     const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
@@ -790,12 +835,51 @@ export class SnapService {
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
+    // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
+    if (localStorage.getItem('doge_skip_verification') === 'true') {
+      logger.info("Transactions fetch skipped due to verification cooldown - using cached data if available");
+      if (this.cache.transactions) {
+        return this.cache.transactions.value;
+      }
+      // If no cache, return empty array to avoid errors
+      return [];
+    }
+    
+    // CRITICAL FIX: Check if there's a recent successful connection
+    const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
+    if (lastSuccessful) {
+      const lastSuccessTime = parseInt(lastSuccessful, 10);
+      const now = Date.now();
+      if (now - lastSuccessTime < 20000) { // 20 second cooldown
+        logger.info("Transactions fetch skipped - successful connection in last 20s");
+        if (this.cache.transactions) {
+          return this.cache.transactions.value;
+        }
+      }
+    }
+    
     // Check cache first
     if (this.cache.transactions) {
       const now = Date.now();
       if (now - this.cache.transactions.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached transactions: ${this.cache.transactions.value.length} items`);
+        logger.sampled('CACHE_USAGE', `Using cached transactions: ${this.cache.transactions.value.length} items`);
         return this.cache.transactions.value;
+      }
+    }
+    
+    // CRITICAL FIX: Check for explicit transactions update cooldown to prevent freezing
+    const txCooldownKey = 'doge_transactions_fetch_cooldown';
+    const txCooldown = localStorage.getItem(txCooldownKey);
+    if (txCooldown) {
+      const cooldownTime = parseInt(txCooldown, 10);
+      const now = Date.now();
+      if (now - cooldownTime < 30000) { // 30 second cooldown between transaction fetches
+        logger.debug("Transactions fetch in cooldown period - using cached data");
+        if (this.cache.transactions) {
+          return this.cache.transactions.value;
+        }
+        // If no cache, return empty array to avoid errors
+        return [];
       }
     }
     
@@ -804,10 +888,15 @@ export class SnapService {
     if (this.shouldThrottle(requestKey)) {
       // If we have cached data, return it instead of making a new request
       if (this.cache.transactions) {
-        console.log(`Throttled transactions request - using cached data`);
+        logger.debug(`Throttled transactions request - using cached data`);
         return this.cache.transactions.value;
       }
+      // If no cache but throttled, return empty array to avoid errors
+      return [];
     }
+    
+    // Set the transactions fetch cooldown immediately
+    localStorage.setItem(txCooldownKey, Date.now().toString());
     
     // Check connection status with additional check for disconnectedAddress
     const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
@@ -1221,12 +1310,51 @@ export class SnapService {
 
   // Add this method to fix the TypeScript error
   async getDuneBalancesForAccount(addressIndex: number = 0): Promise<any> {
+    // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
+    if (localStorage.getItem('doge_skip_verification') === 'true') {
+      logger.info("Dunes fetch skipped due to verification cooldown - using cached data if available");
+      if (this.cache.duneBalances) {
+        return this.cache.duneBalances.value;
+      }
+      // If no cache, return empty object to avoid errors
+      return {};
+    }
+    
+    // CRITICAL FIX: Check if there's a recent successful connection
+    const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
+    if (lastSuccessful) {
+      const lastSuccessTime = parseInt(lastSuccessful, 10);
+      const now = Date.now();
+      if (now - lastSuccessTime < 30000) { // 30 second cooldown
+        logger.info("Dunes fetch skipped - successful connection in last 30s");
+        if (this.cache.duneBalances) {
+          return this.cache.duneBalances.value;
+        }
+      }
+    }
+    
     // Check cache first
     if (this.cache.duneBalances) {
       const now = Date.now();
       if (now - this.cache.duneBalances.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached Dune balances`);
+        logger.sampled('CACHE_USAGE', `Using cached Dune balances`);
         return this.cache.duneBalances.value;
+      }
+    }
+    
+    // CRITICAL FIX: Check for explicit dunes update cooldown to prevent freezing
+    const dunesCooldownKey = 'doge_dunes_fetch_cooldown';
+    const dunesCooldown = localStorage.getItem(dunesCooldownKey);
+    if (dunesCooldown) {
+      const cooldownTime = parseInt(dunesCooldown, 10);
+      const now = Date.now();
+      if (now - cooldownTime < 45000) { // 45 second cooldown between dunes fetches
+        logger.debug("Dunes fetch in cooldown period - using cached data");
+        if (this.cache.duneBalances) {
+          return this.cache.duneBalances.value;
+        }
+        // If no cache, return empty object to avoid errors
+        return {};
       }
     }
     
@@ -1235,10 +1363,15 @@ export class SnapService {
     if (this.shouldThrottle(requestKey)) {
       // If we have cached data, return it instead of making a new request
       if (this.cache.duneBalances) {
-        console.log(`Throttled Dune balances request - using cached data`);
+        logger.debug(`Throttled Dune balances request - using cached data`);
         return this.cache.duneBalances.value;
       }
+      // If no cache but throttled, return empty object to avoid errors
+      return {};
     }
+    
+    // Set the dunes fetch cooldown immediately
+    localStorage.setItem(dunesCooldownKey, Date.now().toString());
     
     try {
       // Check connection status with additional check for disconnectedAddress
