@@ -104,10 +104,21 @@ sochainRouter.get('/transactions/:address', async (req: Request, res: Response) 
       throw new Error(`SoChain API error: ${response.status} ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const data = await response.json() as {
+      status?: string;
+      data?: {
+        txs?: Array<{
+          txid: string;
+          value: string;
+          time: number;
+          block_no: string;
+          inputs: Array<{address?: string}>;
+        }>;
+      };
+    };
     
     // Extract and normalize transactions
-    const transactions = data.data.txs.map((tx: any) => {
+    const transactions = data?.data?.txs?.map((tx: any) => {
       return {
         txid: tx.txid,
         amount: tx.value,
@@ -117,7 +128,7 @@ sochainRouter.get('/transactions/:address', async (req: Request, res: Response) 
         sender: tx.inputs[0]?.address || 'Unknown',
         receiver: address
       };
-    });
+    }) || [];
     
     // Cache result for 2 minutes
     res.set('Cache-Control', 'public, max-age=120');

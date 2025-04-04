@@ -3,9 +3,12 @@
  * 
  * This module handles fetching wallet data (balance, transactions, etc.) from MetaMask
  * and ensures consistent data is available even during connection issues.
+ * 
+ * Includes fallback to SoChain API when MetaMask data is unavailable or incorrect.
  */
 
 import { snapService } from './snap-service';
+import axios from 'axios';
 
 // Maximum age of cached data in milliseconds (5 minutes)
 const MAX_CACHE_AGE = 5 * 60 * 1000; 
@@ -320,9 +323,51 @@ async function fetchBalance(): Promise<string> {
           // Normalize the balance to a string
           const balanceStr = typeof balance === 'string' ? balance : String(balance);
           
-          // Cache the balance
+          // Check if balance is "0" or "0.0" when it shouldn't be - use SoChain API as fallback
+          if (parseFloat(balanceStr) === 0) {
+            console.log("MetaMask Snap returned zero balance, trying SoChain fallback API...");
+            try {
+              const sochainBalance = await fetchBalanceFromSoChain(address);
+              if (sochainBalance && parseFloat(sochainBalance) > 0) {
+                console.log(`SoChain API returned non-zero balance: ${sochainBalance}`);
+                
+                // Use the SoChain balance instead
+                localStorage.setItem('doge_cached_balance', sochainBalance);
+                localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+                localStorage.setItem('doge_balance_source', 'sochain');
+                
+                // Mark connection as "mixed" - using MetaMask for address but SoChain for data
+                localStorage.setItem('doge_metamask_connected', 'true');
+                localStorage.setItem('doge_connection_state', 'connected');
+                localStorage.setItem('doge_using_cached_address', 'false');
+                
+                console.log(`Using SoChain balance: ${sochainBalance} DOGE`);
+                
+                // Update UI as connected
+                if (window.updateWalletIndicator) {
+                  window.updateWalletIndicator('connected');
+                }
+                
+                // Dispatch event with SoChain balance
+                window.dispatchEvent(new CustomEvent('wallet_data_updated', {
+                  detail: {
+                    address,
+                    balance: sochainBalance,
+                    lastUpdated: Date.now()
+                  }
+                }));
+                
+                return sochainBalance;
+              }
+            } catch (sochainError) {
+              console.warn("Error fetching from SoChain fallback:", sochainError);
+            }
+          }
+          
+          // Cache the balance from MetaMask if SoChain fallback wasn't used or failed
           localStorage.setItem('doge_cached_balance', balanceStr);
           localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+          localStorage.setItem('doge_balance_source', 'metamask');
           
           // Mark connection as successful
           localStorage.setItem('doge_metamask_connected', 'true');
@@ -712,6 +757,64 @@ export function initWalletDataMonitor(): () => void {
     window.removeEventListener('metamaskConnected', handleConnectionEvent);
     clearInterval(intervalId);
   };
+}
+
+/**
+ * Fetch wallet balance from SoChain API when MetaMask fails
+ */
+async function fetchBalanceFromSoChain(address: string): Promise<string | null> {
+  try {
+    console.log(`Fetching balance from SoChain API for address: ${address}`);
+    
+    // Call our server-side fallback endpoint
+    const response = await axios.get(`/api/sochain/address/${address}`);
+    
+    if (response.status === 200 && response.data) {
+      const balance = response.data.balance;
+      console.log(`SoChain balance for ${address}: ${balance} DOGE`);
+      
+      // Verify balance is a valid number
+      const numBalance = parseFloat(balance);
+      if (!isNaN(numBalance)) {
+        return balance;
+      } else {
+        console.warn(`SoChain returned invalid balance format: ${balance}`);
+        return null;
+      }
+    } else {
+      console.warn("SoChain API returned an invalid response");
+      return null;
+    }
+  } catch (error) {
+    console.error("Error fetching balance from SoChain:", error);
+    return null;
+  }
+}
+
+/**
+ * Fetch transactions from SoChain API when MetaMask fails
+ */
+async function fetchTransactionsFromSoChain(address: string): Promise<any[]> {
+  try {
+    console.log(`Fetching transactions from SoChain API for address: ${address}`);
+    
+    // Call our server-side fallback endpoint
+    const response = await axios.get(`/api/sochain/transactions/${address}?limit=50`);
+    
+    if (response.status === 200 && response.data && Array.isArray(response.data.transactions)) {
+      const transactions = response.data.transactions;
+      console.log(`SoChain returned ${transactions.length} transactions for ${address}`);
+      
+      // Return the transactions
+      return transactions;
+    } else {
+      console.warn("SoChain API returned invalid transaction data");
+      return [];
+    }
+  } catch (error) {
+    console.error("Error fetching transactions from SoChain:", error);
+    return [];
+  }
 }
 
 // Export direct refresh method for components to use
