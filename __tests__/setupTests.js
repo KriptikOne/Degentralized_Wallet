@@ -1,5 +1,8 @@
 // __tests__/setupTests.js
 
+// Define mock function for use throughout
+const mockFn = () => {};
+
 // Mock CustomEvent for test environment
 global.CustomEvent = class CustomEvent {
   constructor(event, options) {
@@ -13,20 +16,20 @@ global.CustomEvent = class CustomEvent {
 // Mock localStorage
 if (!global.localStorage) {
   global.localStorage = {
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-    clear: jest.fn(),
+    getItem: mockFn,
+    setItem: mockFn,
+    removeItem: mockFn,
+    clear: mockFn,
   };
 }
 
 // Mock sessionStorage
 if (!global.sessionStorage) {
   global.sessionStorage = {
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-    clear: jest.fn(),
+    getItem: mockFn,
+    setItem: mockFn,
+    removeItem: mockFn,
+    clear: mockFn,
   };
 }
 
@@ -41,9 +44,9 @@ Object.defineProperty(window, 'location', {
     pathname: '/',
     search: '',
     hash: '',
-    reload: jest.fn(),
-    assign: jest.fn(),
-    replace: jest.fn(),
+    reload: mockFn,
+    assign: mockFn,
+    replace: mockFn,
   },
   writable: true,
 });
@@ -51,16 +54,16 @@ Object.defineProperty(window, 'location', {
 // Mock matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: jest.fn().mockImplementation(query => ({
+  value: () => ({
     matches: false,
-    media: query,
+    media: '',
     onchange: null,
-    addListener: jest.fn(), // Deprecated
-    removeListener: jest.fn(), // Deprecated
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-    dispatchEvent: jest.fn(),
-  })),
+    addListener: mockFn, // Deprecated
+    removeListener: mockFn, // Deprecated
+    addEventListener: mockFn,
+    removeEventListener: mockFn,
+    dispatchEvent: mockFn,
+  }),
 });
 
 // Mock ResizeObserver
