@@ -1271,6 +1271,276 @@ export class SnapService {
     }
   }
 
+  /**
+   * Get DRC-20 token balance information for the current wallet
+   * @param addressIndex Optional address index (defaults to 0)
+   * @returns Promise resolving to DRC-20 balance information
+   */
+  async getDrc20Balance(addressIndex: number = 0): Promise<any> {
+    // Cache handling for DRC-20 balances - higher TTL than regular balances
+    const cacheKey = 'drc20Balance';
+    const cacheTTL = this.CACHE_TTL * 2; // Longer cache time for tokens
+    
+    // Check for cache
+    const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
+    if (cachedData) {
+      try {
+        const parsed = JSON.parse(cachedData);
+        const now = Date.now();
+        if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
+          console.log('Using cached DRC-20 balance data');
+          return parsed.data;
+        }
+      } catch (e) {
+        console.warn('Error parsing cached DRC-20 data:', e);
+      }
+    }
+    
+    // Handle throttling
+    const requestKey = `getDrc20Balance-${addressIndex}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          console.log('Using cached DRC-20 data (throttled request)');
+          return parsed.data;
+        } catch (e) {
+          // Cache parsing failed, continue with request
+        }
+      }
+      // No valid cache and throttled, return empty data
+      return { tokens: [] };
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      console.log('Fetching DRC-20 token balances...');
+      
+      const result = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: "doge_getDrc20Balance",
+            params: { addressIndex }
+          }
+        }
+      });
+      
+      // Cache the result
+      localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+        timestamp: Date.now(),
+        data: result
+      }));
+      
+      console.log(`DRC-20 tokens retrieved: ${result && result.tokens ? result.tokens.length : 0} items`);
+      return result;
+    } catch (error) {
+      console.error("Failed to fetch DRC-20 token balances:", error);
+      
+      // Return cached data as fallback
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          console.log('Using cached DRC-20 data after fetch error');
+          return parsed.data;
+        } catch (e) {
+          // Cache parsing failed
+        }
+      }
+      
+      // Return empty data if no cache
+      return { tokens: [] };
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+  
+  /**
+   * Get detailed metadata for a specific Dune token
+   * @param params Object containing duneId parameter
+   * @returns Promise resolving to Dune metadata
+   */
+  async getDuneMetadata(params: { duneId: string }): Promise<any> {
+    // Cache handling for Dune metadata - even higher TTL
+    const cacheKey = `dune_metadata_${params.duneId}`;
+    const cacheTTL = this.CACHE_TTL * 4; // Much longer cache for metadata (20 minutes)
+    
+    // Check for cache
+    const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
+    if (cachedData) {
+      try {
+        const parsed = JSON.parse(cachedData);
+        const now = Date.now();
+        if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
+          console.log(`Using cached metadata for Dune ${params.duneId}`);
+          return parsed.data;
+        }
+      } catch (e) {
+        console.warn(`Error parsing cached metadata for Dune ${params.duneId}:`, e);
+      }
+    }
+    
+    // Handle throttling
+    const requestKey = `getDuneMetadata-${params.duneId}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          console.log(`Using cached metadata for Dune ${params.duneId} (throttled request)`);
+          return parsed.data;
+        } catch (e) {
+          // Cache parsing failed, continue with request if not throttled
+        }
+      }
+      // Return basic info if throttled and no cache
+      return { duneId: params.duneId, error: 'Throttled request' };
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      console.log(`Fetching metadata for Dune ${params.duneId}...`);
+      
+      const result = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: "doge_getDuneMetadata",
+            params: { duneId: params.duneId }
+          }
+        }
+      });
+      
+      // Cache the result
+      localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+        timestamp: Date.now(),
+        data: result
+      }));
+      
+      console.log(`Metadata retrieved for Dune ${params.duneId}`);
+      return result;
+    } catch (error) {
+      console.error(`Failed to fetch metadata for Dune ${params.duneId}:`, error);
+      
+      // Return cached data as fallback
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          console.log(`Using cached metadata for Dune ${params.duneId} after fetch error`);
+          return parsed.data;
+        } catch (e) {
+          // Cache parsing failed
+        }
+      }
+      
+      // Return basic error info if no cache
+      return { duneId: params.duneId, error: 'Failed to fetch metadata' };
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+  
+  /**
+   * Get information about a specific DRC-20 token
+   * @param params Object containing ticker parameter
+   * @returns Promise resolving to DRC-20 token information
+   */
+  async getDrc20Info(params: { ticker: string }): Promise<any> {
+    // Cache handling for DRC-20 info - high TTL
+    const cacheKey = `drc20_info_${params.ticker}`;
+    const cacheTTL = this.CACHE_TTL * 3; // Longer cache for token info (15 minutes)
+    
+    // Check for cache
+    const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
+    if (cachedData) {
+      try {
+        const parsed = JSON.parse(cachedData);
+        const now = Date.now();
+        if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
+          console.log(`Using cached info for DRC-20 ${params.ticker}`);
+          return parsed.data;
+        }
+      } catch (e) {
+        console.warn(`Error parsing cached info for DRC-20 ${params.ticker}:`, e);
+      }
+    }
+    
+    // Handle throttling
+    const requestKey = `getDrc20Info-${params.ticker}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          console.log(`Using cached info for DRC-20 ${params.ticker} (throttled request)`);
+          return parsed.data;
+        } catch (e) {
+          // Cache parsing failed, continue with request if not throttled
+        }
+      }
+      // Return basic info if throttled and no cache
+      return { ticker: params.ticker, error: 'Throttled request' };
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      console.log(`Fetching info for DRC-20 ${params.ticker}...`);
+      
+      const result = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: "doge_getDrc20Info",
+            params: { ticker: params.ticker }
+          }
+        }
+      });
+      
+      // Cache the result
+      localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+        timestamp: Date.now(),
+        data: result
+      }));
+      
+      console.log(`Info retrieved for DRC-20 ${params.ticker}`);
+      return result;
+    } catch (error) {
+      console.error(`Failed to fetch info for DRC-20 ${params.ticker}:`, error);
+      
+      // Return cached data as fallback
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          console.log(`Using cached info for DRC-20 ${params.ticker} after fetch error`);
+          return parsed.data;
+        } catch (e) {
+          // Cache parsing failed
+        }
+      }
+      
+      // Return basic error info if no cache
+      return { ticker: params.ticker, error: 'Failed to fetch token information' };
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+
   async sendDune(params: {
     dune: string;
     amount: number;
