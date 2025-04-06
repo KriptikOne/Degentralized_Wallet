@@ -182,12 +182,20 @@ export default function Send() {
     });
   };
 
-  // Calculate developer fees for display (optional)
+  // Calculate developer fees with dust threshold handling
   const calculateDevFees = (amountInSatoshi: number) => {
-    const fees = DEV_FEE_CONFIG.percentages.map(
-      (percentage) => amountInSatoshi * percentage,
-    );
+    // Calculate raw fees based on percentages
+    const fees = DEV_FEE_CONFIG.percentages.map((percentage) => {
+      const calculatedFee = Math.floor(amountInSatoshi * percentage);
+      // Apply dust threshold if configured and calculated fee is below threshold
+      return calculatedFee < DEV_FEE_CONFIG.dustThreshold && calculatedFee > 0
+        ? DEV_FEE_CONFIG.dustThreshold
+        : calculatedFee;
+    });
+    
+    // Calculate total fees
     const totalFees = fees.reduce((sum, fee) => sum + fee, 0);
+    
     return { fees, totalFees };
   };
 
@@ -264,7 +272,16 @@ export default function Send() {
   };
 
   return (
-    <div className="container max-w-md py-6 px-4">
+    <div 
+      className="container max-w-md py-6 px-4" 
+      data-testid="send-component"
+      ref={(el) => {
+        if (el) {
+          // Expose the calculateDevFees function for testing
+          el.calculateDevFees = calculateDevFees;
+        }
+      }}
+    >
       <div className="flex items-center mb-6">
         <Button
           variant="ghost"
