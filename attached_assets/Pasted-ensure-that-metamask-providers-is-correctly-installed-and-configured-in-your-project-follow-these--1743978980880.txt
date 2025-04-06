@@ -1,0 +1,124 @@
+ensure that @metamask/providers is correctly installed and configured in your project, follow these detailed steps. This guide will also take into account your provided @/utils/connection-utils file to ensure compatibility and proper setup.
+1. Install the @metamask/providers Package
+You need to install the @metamask/providers package in your project. Use one of the following commands based on your package manager:
+Using npm:
+bash
+npm install @metamask/providers
+Using yarn:
+bash
+yarn add @metamask/providers
+This package provides the MetaMaskInpageProvider type, which you'll use to interact with MetaMask's injected Ethereum provider.
+2. Verify the Installation
+After running the installation command, check your package.json file to ensure the package is listed under dependencies. It should look something like this:
+json
+"dependencies": {
+  "@metamask/providers": "^x.x.x"
+}
+
+Replace x.x.x with the installed version number. If it’s not present, repeat the installation step.
+3. Import the Provider in Your Code
+In your TypeScript file (e.g., snap-service.ts), import MetaMaskInpageProvider from @metamask/providers. Here’s an example:
+typescript
+import { MetaMaskInpageProvider } from '@metamask/providers';
+
+This import allows you to type-check interactions with the window.ethereum object, which MetaMask injects into the browser.
+4. Check for MetaMask Availability
+Before using the provider, confirm that MetaMask is installed in the browser by checking for window.ethereum. Here’s how you can do it:
+typescript
+const { ethereum } = window;
+if (!ethereum) {
+  throw new Error('MetaMask is not installed');
+}
+
+This ensures your application fails gracefully if MetaMask isn’t available.
+5. Use the Provider Correctly
+Once you’ve confirmed MetaMask is installed, use ethereum.request to interact with it. For example, to request the user’s accounts:
+typescript
+const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+console.log('Connected accounts:', accounts);
+
+You can also use it to invoke MetaMask Snap methods or other Ethereum RPC calls, depending on your needs.
+6. Integrate with Your connection-utils File
+Your @/utils/connection-utils file manages connection states and cooldowns, which is great for handling MetaMask connections. Here’s how to ensure it works with @metamask/providers:
+Set Connection Attempt Timestamp: When initiating a connection, call setConnectionAttemptTimestamp() to track the attempt:
+typescript
+import { setConnectionAttemptTimestamp } from '@/utils/connection-utils';
+
+async function connectToMetaMask() {
+  setConnectionAttemptTimestamp();
+  const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+  // Handle success
+}
+Check Reconnect Cooldown: Before attempting a connection, use isInReconnectCooldown() to avoid aggressive retries:
+typescript
+import { isInReconnectCooldown } from '@/utils/connection-utils';
+
+if (isInReconnectCooldown()) {
+  console.log('Please wait before reconnecting.');
+  return;
+}
+Notify Success: After a successful connection, call notifyMobileConnectionSuccess() to update the UI and state:
+typescript
+import { notifyMobileConnectionSuccess } from '@/utils/connection-utils';
+
+async function connectToMetaMask() {
+  const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+  notifyMobileConnectionSuccess(); // Updates flags and reloads the page
+}
+Your notifyMobileConnectionSuccess function already handles setting connection flags and updating the UI, which aligns well with MetaMask’s connection flow.
+7. Handle Errors and Edge Cases
+Add error handling to manage common MetaMask scenarios, such as user rejection or network issues:
+typescript
+async function connectToMetaMask() {
+  try {
+    const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+    notifyMobileConnectionSuccess();
+    return accounts;
+  } catch (error) {
+    if (error.code === 4001) {
+      console.error('User rejected the request.');
+    } else {
+      console.error('Connection error:', error);
+    }
+    throw error;
+  }
+}
+
+Your connection-utils file already supports marking disconnections with markDisconnection(), which you can call in the error case:
+typescript
+import { markDisconnection } from '@/utils/connection-utils';
+
+if (error) {
+  markDisconnection();
+  throw error;
+}
+
+8. Test the Setup
+To confirm everything works, create a simple test function:
+typescript
+import { MetaMaskInpageProvider } from '@metamask/providers';
+import { notifyMobileConnectionSuccess } from '@/utils/connection-utils';
+
+async function testMetaMaskConnection() {
+  try {
+    const { ethereum } = window;
+    if (!ethereum) throw new Error('MetaMask is not installed');
+
+    const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+    console.log('Connected accounts:', accounts);
+    notifyMobileConnectionSuccess();
+  } catch (error) {
+    console.error('Test failed:', error);
+  }
+}
+
+testMetaMaskConnection();
+
+Run this in your browser with MetaMask installed to verify connectivity.
+9. Ensure Dependency Updates
+Check for updates to @metamask/providers periodically to avoid compatibility issues:
+Using npm:
+bash
+npm outdated
+npm update @metamask/providers
+
