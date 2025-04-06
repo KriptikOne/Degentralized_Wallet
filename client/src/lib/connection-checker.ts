@@ -86,13 +86,95 @@ export function markConnectionSuccessful(): void {
   // Set the flag used by nav-header for the connection indicator
   localStorage.setItem('doge_metamask_connected', 'true');
   
-  // Clear any previous cached data (important for reconnection)
-  snapService.resetCache();
+  // Clear any previous cached data but NOT address (important for reconnection)
+  snapService.resetCache(true); // Keep address if available
   
-  // Ensure a proper initial address fetch on reconnection
-  snapService.getAddress(0).catch(err => {
-    console.warn('Address pre-fetch failed during reconnection:', err);
-  });
+  // Use a more reliable method for initial data fetching
+  setTimeout(async () => {
+    try {
+      console.log('Fetching initial wallet data after successful connection...');
+      
+      // First, try to get the address directly using ethereum.request() if available
+      if (window.ethereum) {
+        try {
+          const result = await window.ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: 'npm:@doggyfi-official/kobosu',
+              request: {
+                method: 'doge_getAddress',
+                params: { addressIndex: 0 }
+              }
+            }
+          });
+          
+          if (result && typeof result === 'string') {
+            console.log(`Direct address fetch successful: ${result.substring(0, 10)}...`);
+            
+            // Store address in localStorage immediately (no direct cache access)
+            localStorage.setItem('doge_cached_address', result);
+            
+            // Use snapService methods to update cache properly
+            snapService.setCachedAddress(result);
+            
+            // Trigger balance fetch with delay to prevent throttling
+            setTimeout(async () => {
+              try {
+                const balance = await window.ethereum.request({
+                  method: 'wallet_invokeSnap',
+                  params: {
+                    snapId: 'npm:@doggyfi-official/kobosu',
+                    request: {
+                      method: 'doge_getBalance',
+                      params: { addressIndex: 0 }
+                    }
+                  }
+                });
+                
+                if (balance && typeof balance === 'string') {
+                  console.log(`Direct balance fetch successful: ${balance} DOGE`);
+                  localStorage.setItem('doge_cached_balance', balance);
+                  
+                  // Use snapService methods to update cache properly
+                  snapService.setCachedBalance(balance);
+                }
+              } catch (balanceErr) {
+                console.warn('Direct balance fetch failed:', balanceErr);
+              }
+            }, 1000);
+            
+            return; // Exit early if direct fetch worked
+          }
+        } catch (directErr) {
+          console.warn('Direct ethereum.request address fetch failed, trying snapService:', directErr);
+        }
+      }
+      
+      // Fallback to snapService methods if direct ethereum.request fails
+      const address = await snapService.getAddress(0);
+      console.log(`Address fetch via snapService successful: ${address.substring(0, 10)}...`);
+      
+      // Wait before fetching balance to avoid throttling
+      setTimeout(async () => {
+        try {
+          const balance = await snapService.getBalance(0);
+          console.log(`Balance fetch successful: ${balance} DOGE`);
+        } catch (balanceErr) {
+          console.warn('Balance fetch via snapService failed:', balanceErr);
+        }
+      }, 1500);
+      
+    } catch (err) {
+      console.warn('Initial wallet data fetch failed:', err);
+      
+      // Even if direct fetch fails, still attempt one last time with a longer timeout
+      setTimeout(() => {
+        snapService.getAddress(0).catch(finalErr => {
+          console.warn('Final address fetch attempt failed:', finalErr);
+        });
+      }, 3000);
+    }
+  }, 500); // Short delay after connection before fetching data
   
   // MAJOR ENHANCEMENT: Use the aggressive notifyMobileConnectionSuccess function
   // This is critical to ensure the UI updates immediately and completely

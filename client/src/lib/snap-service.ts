@@ -132,6 +132,32 @@ export class SnapService {
     this.activeRequests = {};
     this.lastRequestTimes = {};
   }
+  
+  /**
+   * Set the cached address directly
+   * This bypasses normal service methods and is used for direct updates
+   * @param address The Dogecoin address to cache
+   */
+  setCachedAddress(address: string): void {
+    if (!address || !address.startsWith('D')) {
+      console.warn('Invalid Dogecoin address format:', address);
+      return;
+    }
+    this.cache.address = { value: address, timestamp: Date.now() };
+    localStorage.setItem('doge_cached_address', address);
+    console.log(`Explicitly set cached address: ${address.substring(0, 8)}...`);
+  }
+  
+  /**
+   * Set the cached balance directly
+   * This bypasses normal service methods and is used for direct updates
+   * @param balance The Dogecoin balance to cache
+   */
+  setCachedBalance(balance: string): void {
+    this.cache.balance = { value: balance, timestamp: Date.now() };
+    localStorage.setItem('doge_cached_balance', balance);
+    console.log(`Explicitly set cached balance: ${balance} DOGE`);
+  }
 
   static getInstance(): SnapService {
     if (!SnapService.instance) {
