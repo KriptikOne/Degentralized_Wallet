@@ -303,8 +303,29 @@ export async function verifyConnection(): Promise<boolean> {
     // We do this earlier in the process, even on the first attempt
     try {
       console.log('Method 4: Attempting direct snap connection - essential for mobile');
+      
+      // First try the wallet_requestSnaps method which is more reliable for mobile
+      if (window.ethereum) {
+        try {
+          // Try requestSnaps first which works more reliably on mobile
+          await window.ethereum.request({
+            method: 'wallet_requestSnaps',
+            params: {
+              'npm:@doggyfi-official/kobosu': {}
+            }
+          });
+          console.log('Method 4: Direct wallet_requestSnaps connection succeeded!');
+          markConnectionSuccessful();
+          return true;
+        } catch (requestSnapsError) {
+          console.warn('wallet_requestSnaps failed, falling back to connectSnap:', requestSnapsError);
+          // Continue to connectSnap fallback
+        }
+      }
+      
+      // Fallback to snapService.connectSnap()
       await snapService.connectSnap();
-      console.log('Method 4: Direct snap connection succeeded!');
+      console.log('Method 4: Fallback direct connection with snapService succeeded!');
       markConnectionSuccessful();
       
       // Notify UI of successful connection with event
@@ -323,9 +344,28 @@ export async function verifyConnection(): Promise<boolean> {
       // This helps in mobile environments where the wallet might need a moment
       try {
         console.log('Method 4b: Retrying direct snap connection after delay');
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise(resolve => setTimeout(resolve, 800)); // Increased delay for mobile
+        
+        // Try requestSnaps again after delay - this often helps on mobile
+        if (window.ethereum) {
+          try {
+            await window.ethereum.request({
+              method: 'wallet_requestSnaps',
+              params: {
+                'npm:@doggyfi-official/kobosu': {}
+              }
+            });
+            console.log('Method 4b: Delayed wallet_requestSnaps succeeded!');
+            markConnectionSuccessful();
+            return true;
+          } catch (delayedRequestError) {
+            console.warn('Delayed wallet_requestSnaps failed, trying connectSnap:', delayedRequestError);
+          }
+        }
+        
+        // Final attempt with snapService.connectSnap()
         await snapService.connectSnap();
-        console.log('Method 4b: Direct snap connection succeeded on retry!');
+        console.log('Method 4b: Fallback direct connection succeeded on retry!');
         markConnectionSuccessful();
         
         // Notify UI of successful connection with event
@@ -435,9 +475,26 @@ export function setupConnectionVerificationHandlers(): () => void {
         verificationTimer = window.setTimeout(async () => {
           console.log('Starting verification after return from MetaMask');
           try {
-            // First try direct connection which is most important for mobile
+            // First try direct connection with wallet_requestSnaps - best for mobile
+            if (window.ethereum) {
+              try {
+                await window.ethereum.request({
+                  method: 'wallet_requestSnaps',
+                  params: {
+                    'npm:@doggyfi-official/kobosu': {}
+                  }
+                });
+                console.log('Direct wallet_requestSnaps succeeded after visibility change!');
+                markConnectionSuccessful();
+                return;
+              } catch (requestError) {
+                console.warn('wallet_requestSnaps failed after visibility change, trying connectSnap:', requestError);
+              }
+            }
+            
+            // Fallback to snapService for compatibility
             await snapService.connectSnap();
-            console.log('Direct snap connection on return succeeded!');
+            console.log('Fallback connectSnap succeeded after visibility change!');
             markConnectionSuccessful();
             
             // If direct connection succeeds, dispatch event for UI updates
