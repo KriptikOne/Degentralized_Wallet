@@ -179,9 +179,11 @@ export class WalletSyncManager {
       
       // These can fail if tokens don't exist, so we handle errors gracefully
       try {
+        console.log('⏳ About to fetch DRC-20 tokens in sync process...');
         await this.fetchDrc20Tokens();
+        console.log('✅ Successfully completed DRC-20 tokens fetch in sync process');
       } catch (error) {
-        console.log('Error fetching DRC-20 tokens, likely none available:', error);
+        console.log('❌ Error fetching DRC-20 tokens, likely none available:', error);
         this.updateSyncStatus('drc20', false, undefined, error as Error);
       }
       
@@ -357,26 +359,39 @@ export class WalletSyncManager {
     try {
       this.updateSyncStatus(dataType, true);
       
-      console.log('Fetching DRC-20 tokens...');
-      console.log('Requesting DRC-20 tokens data...');
+      console.log('🔍 Fetching DRC-20 tokens with getDrc20Balance...');
+      console.log('📤 Requesting DRC-20 tokens data via snapService.getDrc20Balance(0)...');
       
-      // Use getDrc20Balance instead of getDrc20Tokens
-      const result = await this.snapService.getDrc20Balance(0);
-      this.updateSyncStatus(dataType, false, Date.now());
-      
+      // Initialize tokens array outside the inner try block
       let tokens: any[] = [];
-      if (result && result.tokens && Array.isArray(result.tokens)) {
-        tokens = result.tokens.map((token: any) => ({
-          name: token.ticker,
-          ticker: token.ticker,
-          amount: token.balance || "0",
-          price: "N/A"
-        }));
+      
+      try {
+        // Use getDrc20Balance instead of getDrc20Tokens
+        console.log('🚀 Making API call to getDrc20Balance...');
+        const result = await this.snapService.getDrc20Balance(0);
+        console.log('📥 Raw response from getDrc20Balance:', result);
+        this.updateSyncStatus(dataType, false, Date.now());
+        
+        if (result && result.tokens && Array.isArray(result.tokens)) {
+          tokens = result.tokens.map((token: any) => ({
+            name: token.ticker,
+            ticker: token.ticker,
+            amount: token.balance || "0",
+            price: "N/A"
+          }));
+          console.log('🔄 Transformed token data:', tokens);
+        } else {
+          console.log('⚠️ Unexpected response format from getDrc20Balance:', result);
+        }
+        
+        console.log('✅ DRC-20 tokens fetch successful:', tokens);
+      } catch (innerError) {
+        console.error('❌ Inner error in getDrc20Balance call:', innerError);
+        throw innerError;
       }
       
-      console.log('DRC-20 tokens fetch successful:', tokens);
-      
-      if (tokens) {
+      // Emit event if we have tokens
+      if (tokens.length > 0) {
         this.emit(SyncEvent.TOKENS_UPDATED, tokens);
       }
       

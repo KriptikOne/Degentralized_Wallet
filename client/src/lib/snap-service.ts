@@ -1509,11 +1509,14 @@ export class SnapService {
   }
 
   async getDuneBalancesForAccount(addressIndex: number = 0): Promise<any> {
-    // Use cached Dunes data whenever possible (no logging to reduce noise)
+    console.log('🧪 getDuneBalancesForAccount called with addressIndex:', addressIndex);
+    
+    // Use cached Dunes data whenever possible
     if (this.cache.duneBalances) {
       const now = Date.now();
       // Use a much longer cache time for Dunes - they don't change that often
       if (now - this.cache.duneBalances.timestamp < this.CACHE_TTL * 2) {
+        console.log('🔄 Using cached Dunes data');
         return this.cache.duneBalances.value;
       }
     }
@@ -1521,9 +1524,13 @@ export class SnapService {
     // Handle throttling
     const requestKey = `getDuneBalances-${addressIndex}`;
     if (this.shouldThrottle(requestKey)) {
+      console.log('⏱️ Dunes data request is being throttled');
       if (this.cache.duneBalances) {
-        // Quietly return cached data
+        // Return cached data when throttled
+        console.log('🔄 Using cached Dunes data (throttled request)');
         return this.cache.duneBalances.value;
+      } else {
+        console.log('📊 No cached Dunes data available for throttled request');
       }
     }
 
@@ -1532,6 +1539,7 @@ export class SnapService {
       const isExplicitlyConnected =
         localStorage.getItem("doge_metamask_connected") === "true";
       if (!isExplicitlyConnected && !this.connected) {
+        console.log('🔌 Not connected to MetaMask, skipping Dunes fetch');
         this.markRequestComplete(requestKey);
         return this.cache.duneBalances
           ? this.cache.duneBalances.value
@@ -1540,65 +1548,98 @@ export class SnapService {
 
       const { ethereum } = window;
       if (!ethereum) {
+        console.error('❌ MetaMask is not installed or accessible');
         this.markRequestComplete(requestKey);
         throw new Error("MetaMask is not installed");
       }
 
-      // Only 2 retries for Dunes data - it's less essential than core wallet data
-      let retries = 2;
-      let lastError: Error | null = null;
-
-      while (retries > 0) {
+      // Try both methods with preference for the plural version
+      try {
+        console.log('📤 Attempting with doge_getDuneBalances method first...');
+        
+        const balances = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: "doge_getDuneBalances",
+              params: { addressIndex },
+            },
+          },
+        });
+        
+        // Only log successful retrieval (not the full data object)
+        const duneCount = balances && balances.dunes ? balances.dunes.length : 0;
+        console.log(`✅ Dunes retrieved via plural method: ${duneCount} items`);
+        
+        this.cache.duneBalances = {
+          value: balances as any,
+          timestamp: Date.now(),
+        };
+        
+        this.markRequestComplete(requestKey);
+        return balances as any;
+      } catch (pluralMethodError) {
+        console.log('⚠️ Method doge_getDuneBalances failed:', pluralMethodError);
+        console.log('🔄 Falling back to doge_getDuneBalance (singular) method...');
+        
         try {
-          // Only log on first attempt
-          if (retries === 2) {
-            console.log("Requesting Dunes data...");
-          }
-          
+          // Try singular method as fallback
           const balances = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: {
-                method: "doge_getDuneBalances",
+                method: "doge_getDuneBalance",
                 params: { addressIndex },
               },
             },
           });
-
-          // Only log successful retrieval (not the full data object)
+          
+          // Only log successful retrieval
           const duneCount = balances && balances.dunes ? balances.dunes.length : 0;
-          console.log(`Dunes retrieved: ${duneCount} items`);
+          console.log(`✅ Dunes retrieved via singular method: ${duneCount} items`);
           
           this.cache.duneBalances = {
             value: balances as any,
             timestamp: Date.now(),
           };
+          
           this.markRequestComplete(requestKey);
           return balances as any;
-        } catch (error) {
-          // Only log on final attempt
-          if (retries === 1) {
-            console.error("Failed to get Dunes data on final attempt", error);
+        } catch (singularMethodError) {
+          console.log('⚠️ Singular method also failed:', singularMethodError);
+          
+          // Check if the error indicates no Dunes methods are available
+          if ((pluralMethodError instanceof Error && pluralMethodError.message.includes("Method not found")) ||
+              (singularMethodError instanceof Error && singularMethodError.message.includes("Method not found"))) {
+            console.log('📌 No Dunes support in wallet (methods not found)');
+            this.markRequestComplete(requestKey);
+            return { dunes: [] };
           }
           
-          lastError = error instanceof Error ? error : new Error(String(error));
-          retries--;
-          
-          if (retries > 0) {
-            // Longer backoff for Dunes requests
-            const backoffDelay = 2000 * Math.pow(2, 2 - retries);
-            await new Promise(resolve => setTimeout(resolve, backoffDelay));
+          // Use cached data as fallback if available
+          if (this.cache.duneBalances) {
+            console.log('🔄 Using cached Dunes data after fetch errors');
+            return this.cache.duneBalances.value;
           }
+          
+          // If we get here, both methods failed and no cache is available
+          console.error('❌ All Dunes fetch methods failed and no cache available');
+          throw singularMethodError;
         }
       }
-
+    } catch (error) {
+      console.error("❌ Error fetching Dunes:", error);
+      
       // Use cached data if available
       if (this.cache.duneBalances) {
+        console.log('🔄 Using cached Dunes data after general error');
         return this.cache.duneBalances.value;
       }
-
-      // Return empty data if no cache is available
+      
+      // Return empty data when cache is not available
+      console.log('📊 Returning empty Dunes array after error');
       return { dunes: [] };
     } finally {
       this.markRequestComplete(requestKey);
@@ -1615,6 +1656,8 @@ export class SnapService {
     const cacheKey = 'drc20Balance';
     const cacheTTL = this.CACHE_TTL * 2; // Longer cache time for tokens
     
+    console.log('🧪 getDrc20Balance called with addressIndex:', addressIndex);
+    
     // Check for cache
     const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
     if (cachedData) {
@@ -1622,73 +1665,111 @@ export class SnapService {
         const parsed = JSON.parse(cachedData);
         const now = Date.now();
         if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
-          console.log('Using cached DRC-20 balance data');
+          console.log('🔄 Using cached DRC-20 balance data');
           return parsed.data;
         }
       } catch (e) {
-        console.warn('Error parsing cached DRC-20 data:', e);
+        console.warn('⚠️ Error parsing cached DRC-20 data:', e);
       }
     }
     
     // Handle throttling
     const requestKey = `getDrc20Balance-${addressIndex}`;
     if (this.shouldThrottle(requestKey)) {
+      console.log('⏱️ DRC-20 balance request is being throttled');
       if (cachedData) {
         try {
           const parsed = JSON.parse(cachedData);
-          console.log('Using cached DRC-20 data (throttled request)');
+          console.log('🔄 Using cached DRC-20 data (throttled request)');
           return parsed.data;
         } catch (e) {
+          console.warn('⚠️ Cache parsing failed for throttled request:', e);
           // Cache parsing failed, continue with request
         }
       }
       // No valid cache and throttled, return empty data
+      console.log('📊 No valid cache and request throttled, returning empty token list');
       return { tokens: [] };
     }
     
     try {
       const { ethereum } = window;
       if (!ethereum) {
+        console.error('❌ MetaMask is not installed or accessible');
         this.markRequestComplete(requestKey);
         throw new Error("MetaMask is not installed");
       }
       
-      console.log('Fetching DRC-20 token balances...');
+      console.log('🚀 Fetching DRC-20 token balances via MetaMask snap...');
       
-      const result = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "doge_getDrc20Balance",
-            params: { addressIndex }
+      // Try both methods - first the plural version which some snap versions implement
+      try {
+        console.log('📤 Attempting with doge_getDrc20Balances method first...');
+        const result = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: "doge_getDrc20Balances",
+              params: { addressIndex }
+            }
           }
-        }
-      });
-      
-      // Cache the result
-      localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
-        timestamp: Date.now(),
-        data: result
-      }));
-      
-      console.log(`DRC-20 tokens retrieved: ${result && result.tokens ? result.tokens.length : 0} items`);
-      return result;
+        });
+        
+        console.log('📥 DRC-20 Balances response (plural method):', result);
+        
+        // Cache the result
+        localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+          timestamp: Date.now(),
+          data: result
+        }));
+        
+        console.log(`✅ DRC-20 tokens retrieved via plural method: ${result && result.tokens ? result.tokens.length : 0} items`);
+        return result;
+      } catch (methodError) {
+        console.log('⚠️ Method doge_getDrc20Balances failed:', methodError);
+        console.log('🔄 Falling back to doge_getDrc20Balance (singular) method...');
+        
+        // Try the singular version as fallback
+        const result = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: "doge_getDrc20Balance",
+              params: { addressIndex }
+            }
+          }
+        });
+        
+        console.log('📥 DRC-20 Balance response (singular method):', result);
+        
+        // Cache the result
+        localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+          timestamp: Date.now(),
+          data: result
+        }));
+        
+        console.log(`✅ DRC-20 tokens retrieved via singular method: ${result && result.tokens ? result.tokens.length : 0} items`);
+        return result;
+      }
     } catch (error) {
-      console.error("Failed to fetch DRC-20 token balances:", error);
+      console.error("❌ Failed to fetch DRC-20 token balances:", error);
       
       // Return cached data as fallback
       if (cachedData) {
         try {
           const parsed = JSON.parse(cachedData);
-          console.log('Using cached DRC-20 data after fetch error');
+          console.log('🔄 Using cached DRC-20 data after fetch error');
           return parsed.data;
         } catch (e) {
+          console.warn('⚠️ Cache parsing failed after fetch error:', e);
           // Cache parsing failed
         }
       }
       
       // Return empty data if no cache
+      console.log('📊 No cache available after fetch error, returning empty token list');
       return { tokens: [] };
     } finally {
       this.markRequestComplete(requestKey);
