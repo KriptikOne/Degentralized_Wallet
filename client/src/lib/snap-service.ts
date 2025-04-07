@@ -1529,81 +1529,204 @@ export class SnapService {
     }
   }
   
+  /**
+   * Get DOGE balance for the specified address index
+   * Follows the exact documented API and matches the pattern of getAddress which works reliably
+   * @param addressIndex Optional index of the address to get balance for (defaults to 0)
+   * @returns Promise that resolves to the balance as a string
+   */
   async getBalance(addressIndex: number = 0): Promise<string> {
-    // Try the new focused approach first (that exactly mirrors the getAddress method)
-    try {
-      console.log("Starting enhanced balance fetch with extreme retry strategy...");
-      return await this.getBalanceFocused(addressIndex);
-    } catch (focusedError) {
-      console.warn("Focused balance fetch approach failed, trying simpler method:", focusedError);
-      try {
-        return await this.getBalanceSimple(addressIndex);
-      } catch (simpleError) {
-        console.warn("Simple balance fetch failed, trying reduce error workaround:", simpleError);
-        
-        // Try the specialized reduce error workaround
-        try {
-          return await this.getBalanceWithReduceWorkaround(addressIndex);
-        } catch (reduceWorkaroundError) {
-          console.warn("Reduce error workaround failed, falling back to original implementation:", reduceWorkaroundError);
+    // Check localStorage first for most recent balance
+    const localStorageBalance = localStorage.getItem("doge_cached_balance");
+    if (localStorageBalance) {
+      const numericBalance = parseFloat(localStorageBalance);
+      if (!isNaN(numericBalance)) {
+        if (!this.cache.balance || this.cache.balance.value !== localStorageBalance) {
+          this.cache.balance = {
+            value: localStorageBalance,
+            timestamp: Date.now(),
+          };
         }
+        console.log(`Using cached balance: ${localStorageBalance} DOGE`);
+        return localStorageBalance;
       }
     }
-    
-    // PERFORMANCE OPTIMIZATION: Use cached balance whenever possible
-    // This includes during initial connection where we want to be responsive
+
+    // Check memory cache next if it's still valid
     if (this.cache.balance) {
       const now = Date.now();
       if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
-        // Quietly use cached balance (reducing console noise)
-        return this.cache.balance.value;
-      }
-    }
-    
-    // Connection state detection for UI - only log once during startup
-    if (
-      localStorage.getItem("doge_metamask_connected") === "true" &&
-      !this.connected &&
-      this.cache.address
-    ) {
-      this.connected = true;
-      window.dispatchEvent(
-        new CustomEvent("metamask_connection_updated", {
-          detail: { connected: true },
-        }),
-      );
-    }
-
-    // Throttle balance requests to avoid rate limits
-    const requestKey = `getBalance-${addressIndex}`;
-    if (this.shouldThrottle(requestKey)) {
-      if (this.cache.balance) {
-        // Quietly return cached balance (reducing console noise)
+        console.log(`Using memory cached balance: ${this.cache.balance.value} DOGE`);
         return this.cache.balance.value;
       }
     }
 
-    // Handle disconnected state gracefully
-    const isExplicitlyConnected =
-      localStorage.getItem("doge_metamask_connected") === "true";
+    // Check connection status
+    const isExplicitlyConnected = localStorage.getItem("doge_metamask_connected") === "true";
     if (!isExplicitlyConnected && !this.connected) {
-      this.markRequestComplete(requestKey);
-      if (this.cache.disconnectedAddress) {
-        localStorage.setItem("doge_using_cached_address", "true");
-        localStorage.setItem(
-          "doge_cached_address",
-          this.cache.disconnectedAddress.value,
-        );
-        return this.cache.balance ? this.cache.balance.value : "0";
+      if (this.cache.balance) {
+        console.log(`Not connected, using cached balance: ${this.cache.balance.value} DOGE`);
+        return this.cache.balance.value;
       }
       throw new Error("Not connected to MetaMask");
     }
 
+    // Apply request throttling 
+    const requestKey = `getBalance-${addressIndex}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (this.cache.balance) {
+        console.log(`Throttled balance request - using cached data`);
+        return this.cache.balance.value;
+      }
+      throw new Error("Request throttled");
+    }
+
+    // Prepare for the MetaMask request
     const { ethereum } = window;
     if (!ethereum) {
       this.markRequestComplete(requestKey);
       throw new Error("MetaMask is not installed");
     }
+
+    // Setup retry logic
+    let retries = 5; // Same as getAddress for consistency
+    let lastError: Error | null = null;
+    let usingAlternativeMethod = false;
+    
+    try {
+      // Dispatch sync start event for UI updates
+      window.dispatchEvent(new CustomEvent('doge-wallet-sync-start', { 
+        detail: { type: 'balance' } 
+      }));
+      
+      while (retries > 0) {
+        try {
+          const attemptNumber = 6 - retries;
+          console.log(`Requesting balance (attempt ${attemptNumber}, attempts remaining: ${retries})`);
+          
+          // Update UI with progress
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-progress', { 
+            detail: { 
+              type: 'balance', 
+              attempt: attemptNumber,
+              message: `Fetching balance (attempt ${attemptNumber})...` 
+            } 
+          }));
+          
+          // Try alternative method name if previous attempts failed with method not found
+          const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeMethod;
+          const methodName = useAltMethodName ? "getBalance" : DOGGYFI_METHODS.GET_BALANCE;
+          
+          // Set a timeout to prevent hanging requests
+          const timeoutPromise = new Promise<string>((_, reject) => {
+            setTimeout(() => reject(new Error("Balance request timeout")), 8000);
+          });
+          
+          // Make the request using the official MetaMask API
+          const balancePromise = ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: methodName, params: { addressIndex } },
+            },
+          }) as Promise<string>;
+          
+          // Race the promises to handle timeouts
+          const balance = await Promise.race([balancePromise, timeoutPromise]);
+
+          // Validate the response
+          if (typeof balance === "string") {
+            const balanceNumber = parseFloat(balance);
+            if (!isNaN(balanceNumber)) {
+              console.log(`Balance retrieved successfully: ${balance} DOGE`);
+              
+              // Update both memory cache and localStorage
+              this.cache.balance = { value: balance, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_balance", balance);
+              localStorage.setItem("doge_metamask_connected", "true");
+              this.connected = true;
+              
+              // Notify UI of success
+              window.dispatchEvent(new CustomEvent('doge-wallet-sync-complete', { 
+                detail: { 
+                  type: 'balance',
+                  balance: balanceNumber
+                } 
+              }));
+              
+              this.markRequestComplete(requestKey);
+              return balance;
+            }
+          }
+          
+          // Handle invalid response format
+          console.error(`Invalid balance format received:`, balance);
+          lastError = new Error("Invalid balance format");
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-error', { 
+            detail: { 
+              type: 'balance',
+              error: lastError,
+              attempt: attemptNumber
+            } 
+          }));
+          
+          // Try alternative method name on next attempt
+          usingAlternativeMethod = true;
+          retries--;
+          
+          // Add delay before retry with exponential backoff
+          if (retries > 0) {
+            const delay = Math.min(1000 * (2 ** (attemptNumber)), 8000);
+            console.log(`Retrying balance fetch in ${delay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+        } catch (error) {
+          console.error(`Failed to get balance (attempt ${6 - retries})`, error);
+          lastError = error instanceof Error ? error : new Error(String(error));
+          
+          // Notify UI of error
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-error', { 
+            detail: { 
+              type: 'balance',
+              error: lastError,
+              attempt: 6 - retries
+            } 
+          }));
+          
+          // Adjust strategy based on error type
+          if (isMethodNotFoundError(error)) {
+            usingAlternativeMethod = true;
+          }
+          
+          retries--;
+          
+          // Add delay before retry with exponential backoff
+          if (retries > 0) {
+            const delay = Math.min(1000 * (2 ** (5 - retries)), 8000);
+            console.log(`Retrying balance fetch in ${delay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+        }
+      }
+      
+      // All attempts failed
+      console.error(`All balance fetch attempts failed and no cache available`);
+      window.dispatchEvent(new CustomEvent('doge-wallet-sync-failed', { 
+        detail: { 
+          type: 'balance',
+          error: lastError
+        } 
+      }));
+      
+      this.markRequestComplete(requestKey);
+      throw new Error("Failed to retrieve balance after multiple attempts");
+    } catch (error) {
+      this.markRequestComplete(requestKey);
+      throw error;
+    }
+  }
+
+
 
     // PERFORMANCE OPTIMIZATION: Prioritize cached address to avoid extra requests
     if (!this.cache.address) {
