@@ -578,7 +578,13 @@ export class SnapService {
       if (!snaps || !(SNAP_ID in snaps)) return undefined;
       const state = await ethereum.request({
         method: "wallet_invokeSnap",
-        params: { snapId: SNAP_ID, request: { method: "doge_getState" } },
+        params: { 
+          snapId: SNAP_ID, 
+          request: { 
+            method: "doge_getState",
+            params: {} // Empty object as params - important for API compatibility
+          } 
+        },
       });
       return state;
     } catch (error) {
@@ -824,8 +830,89 @@ export class SnapService {
    */
   private async getDrc20TokenInfo(params: { ticker: string }): Promise<any> {
     console.log(`Getting token info for ${params.ticker} via private implementation`);
-    // Use the original implementation for now
-    return this.getDrc20Info(params.ticker);
+    
+    // Cache handling for DRC-20 token info
+    const cacheKey = `drc20_info_${params.ticker}`;
+    const cacheTTL = this.CACHE_TTL * 4; // Longer cache for token info (20 minutes)
+    
+    // Check for cache
+    const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
+    if (cachedData) {
+      try {
+        const parsed = JSON.parse(cachedData);
+        const now = Date.now();
+        if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
+          console.log(`Using cached info for token ${params.ticker}`);
+          return parsed.data;
+        }
+      } catch (e) {
+        console.warn(`Error parsing cached info for token ${params.ticker}:`, e);
+      }
+    }
+    
+    // Handle throttling
+    const requestKey = `getDrc20Info-${params.ticker}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          console.log(`Using cached info for token ${params.ticker} (throttled request)`);
+          return parsed.data;
+        } catch (e) {
+          // Cache parsing failed
+        }
+      }
+      // Return basic info if throttled and no cache
+      return { ticker: params.ticker, error: 'Throttled request' };
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      console.log(`Fetching info for token ${params.ticker}...`);
+      
+      const result = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: "doge_getDrc20Info",
+            params: { ticker: params.ticker }
+          }
+        }
+      });
+      
+      // Cache the result
+      localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+        timestamp: Date.now(),
+        data: result
+      }));
+      
+      console.log(`Info retrieved for token ${params.ticker}`);
+      return result;
+    } catch (error) {
+      console.error(`Failed to fetch info for token ${params.ticker}:`, error);
+      
+      // Return cached data as fallback
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          console.log(`Using cached info for token ${params.ticker} after fetch error`);
+          return parsed.data;
+        } catch (e) {
+          // Cache parsing failed
+        }
+      }
+      
+      // Return basic error info if no cache
+      return { ticker: params.ticker, error: 'Failed to fetch token info' };
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
   }
   
   /**
@@ -1067,11 +1154,15 @@ export class SnapService {
             console.log(`Requesting wallet balance...`);
           }
           
+          // Ensure we're using the correct parameter format
           const balance = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
-              request: { method: "doge_getBalance", params: { addressIndex } },
+              request: { 
+                method: "doge_getBalance", 
+                params: { addressIndex } 
+              },
             },
           });
 
@@ -1833,7 +1924,7 @@ export class SnapService {
               snapId: SNAP_ID,
               request: {
                 method: "doge_getDuneBalancesForAccount",
-                params: { addressIndex },
+                params: { addressIndex: addressIndex },
               },
             },
           });
@@ -1973,7 +2064,7 @@ export class SnapService {
           snapId: SNAP_ID,
           request: {
             method: "doge_getDrc20Tokens",
-            params: { addressIndex }
+            params: { addressIndex: addressIndex }
           }
         }
       });
@@ -2104,7 +2195,8 @@ export class SnapService {
    */
   // This method is a wrapper for compatibility with existing code
   async getDrc20InfoObject(params: { ticker: string }): Promise<any> {
-    return this.getDrc20Info(params.ticker);
+    // Use correct API format with object params
+    return this.getDrc20TokenInfo({ ticker: params.ticker });
   }
 
   async sendDune(params: {
