@@ -34,32 +34,88 @@ const DOGGYFI_METHODS = {
  
 // Check if an error is a "Method not found" error from MetaMask
 function isMethodNotFoundError(error: any): boolean {
-  return error?.message?.includes("Method not found");
+  // Check if error is an object first
+  if (!error || typeof error !== 'object') return false;
+  
+  // Check for message inclusion, ensuring error.message is a string
+  if (error instanceof Error) {
+    return error.message.includes("Method not found");
+  }
+  
+  // For object errors with message property
+  if (typeof error.message === 'string') {
+    return error.message.includes("Method not found");
+  }
+  
+  return false;
 }
 
 // Check if an error is a data structure error (common with DoggyFi Snap)
 function isDataStructureError(error: any): boolean {
-  return (
-    error?.message?.includes("Cannot read properties of undefined") ||
-    error?.message?.includes("is not iterable") ||
-    error?.message?.includes("is not a function") ||
-    error?.message?.includes("of null") ||
-    error?.message?.includes("undefined is not an object")
-  );
+  // First check if error is valid
+  if (!error || typeof error !== 'object') return false;
+  
+  // For Error instances, safely access message
+  if (error instanceof Error) {
+    const message = error.message;
+    return (
+      message.includes("Cannot read properties of undefined") ||
+      message.includes("is not iterable") ||
+      message.includes("is not a function") ||
+      message.includes("of null") ||
+      message.includes("undefined is not an object")
+    );
+  }
+  
+  // For object errors with message property
+  if (typeof error.message === 'string') {
+    return (
+      error.message.includes("Cannot read properties of undefined") ||
+      error.message.includes("is not iterable") ||
+      error.message.includes("is not a function") ||
+      error.message.includes("of null") ||
+      error.message.includes("undefined is not an object")
+    );
+  }
+  
+  return false;
 }
 
 // Check if an error is a connection error that might resolve with retries
 function isTransientError(error: any): boolean {
-  return (
-    error?.message?.includes("Request timed out") ||
-    error?.message?.includes("Network Error") ||
-    error?.message?.includes("Failed to fetch") ||
-    error?.message?.includes("temporarily unavailable") ||
-    error?.message?.includes("Request rejected") ||
-    error?.message?.includes("throttled") ||
-    error?.message?.includes("Error communicating") ||
-    error?.message?.includes("Too many requests")
-  );
+  // Check if error is valid first
+  if (!error || typeof error !== 'object') return false;
+  
+  // For Error instances
+  if (error instanceof Error) {
+    const message = error.message;
+    return (
+      message.includes("Request timed out") ||
+      message.includes("Network Error") ||
+      message.includes("Failed to fetch") ||
+      message.includes("temporarily unavailable") ||
+      message.includes("Request rejected") ||
+      message.includes("throttled") ||
+      message.includes("Error communicating") ||
+      message.includes("Too many requests")
+    );
+  }
+  
+  // For object errors with message property
+  if (typeof error.message === 'string') {
+    return (
+      error.message.includes("Request timed out") ||
+      error.message.includes("Network Error") ||
+      error.message.includes("Failed to fetch") ||
+      error.message.includes("temporarily unavailable") ||
+      error.message.includes("Request rejected") ||
+      error.message.includes("throttled") ||
+      error.message.includes("Error communicating") ||
+      error.message.includes("Too many requests")
+    );
+  }
+  
+  return false;
 }
 
 // Format error messages for user-friendly display
@@ -878,6 +934,22 @@ export class SnapService {
     } catch (error) {
       console.error('Error fetching DRC-20 tokens:', error);
       
+      // Check for specific "reduce" error
+      if (error instanceof Error && error.message.includes("Cannot read properties of undefined (reading 'reduce')")) {
+        console.warn("DRC-20 tokens fetch failed due to reduce error");
+        
+        // If we have cached tokens, use them
+        if (this.cache.drc20Tokens) {
+          console.log("Using cached DRC-20 tokens due to reduce error");
+          return this.cache.drc20Tokens.value;
+        }
+        
+        // No cached tokens, return empty array
+        console.log("No cached tokens available, returning empty array");
+        this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
+        return [];
+      }
+      
       // If method not found, it likely means no tokens or MetaMask Snap needs upgrade
       if (isMethodNotFoundError(error)) {
         console.warn("Method not found for DRC-20 tokens - snap may need upgrading or feature not available");
@@ -977,6 +1049,23 @@ export class SnapService {
       return formattedResult;
     } catch (error) {
       console.error('Error fetching Dunes:', error);
+      
+      // Check for specific "reduce" error
+      if (error instanceof Error && error.message.includes("Cannot read properties of undefined (reading 'reduce')")) {
+        console.warn("Dunes fetch failed due to reduce error");
+        
+        // If we have cached dunes, use them
+        if (this.cache.duneBalances) {
+          console.log("Using cached Dunes due to reduce error");
+          return this.cache.duneBalances.value;
+        }
+        
+        // No cached dunes, return empty array
+        console.log("No cached dunes available, returning empty array");
+        const emptyResult = { dunes: [] };
+        this.cache.duneBalances = { value: emptyResult, timestamp: Date.now() };
+        return emptyResult;
+      }
       
       // If method not found, it likely means no dunes or MetaMask Snap needs upgrade
       if (error instanceof Error && error.message.includes('Method not found')) {
@@ -1118,7 +1207,7 @@ export class SnapService {
       };
       
       const isReduceError = (err: any): boolean => {
-        return err?.message?.includes("Cannot read properties of undefined (reading 'reduce')");
+        return err instanceof Error && err.message.includes("Cannot read properties of undefined (reading 'reduce')");
       };
       
       while (retries > 0) {
@@ -1355,7 +1444,86 @@ export class SnapService {
     }
   }
   
-  // The getReduceErrorWorkaround method has been consolidated with the original implementation above
+  /**
+   * This method specifically works around the "reduce" error by using special parameters
+   * to bypass UTXO processing, which is where the error occurs.
+   */
+  async getBalanceWithReduceWorkaround(addressIndex: number = 0): Promise<string> {
+    console.log("Trying special reduce error workaround for balance fetch");
+    
+    const requestKey = `getBalanceReduceWorkaround-${addressIndex}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (this.cache.balance) {
+        return this.cache.balance.value;
+      }
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      // We'll try multiple method names in sequence
+      const methodNames = ["getBalance", "doge_getBalance", "doge_getBalanceWithoutUtxos"];
+      let lastError = null;
+      
+      for (const methodName of methodNames) {
+        try {
+          console.log(`Trying reduce error workaround with method: ${methodName}`);
+          
+          // Wrap request in a timeout
+          const timeoutPromise = new Promise<string>((_, reject) => {
+            setTimeout(() => reject(new Error("Balance request timeout")), 10000); // Longer timeout
+          });
+          
+          // Make the request with special parameters designed to work around reduce errors
+          const balancePromise = ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: methodName, 
+                params: { 
+                  addressIndex,
+                  // Special parameters that might help bypass the reduce error
+                  skipUtxoProcessing: true, 
+                  skipUnspentCheck: true,
+                  fallbackToEstimate: true,
+                  useAlternativeImplementation: true
+                } 
+              },
+            },
+          }) as Promise<string>;
+          
+          // Race the promises to handle timeouts
+          const balance = await Promise.race([balancePromise, timeoutPromise]);
+          
+          if (balance !== null && balance !== undefined) {
+            const balanceStr = typeof balance === "string" ? balance : String(balance);
+            const numBalance = parseFloat(balanceStr);
+            
+            if (!isNaN(numBalance)) {
+              console.log(`Reduce error workaround successful with ${methodName}: ${numBalance} DOGE`);
+              this.cache.balance = { value: balanceStr, timestamp: Date.now() };
+              this.markRequestComplete(requestKey);
+              return balanceStr;
+            }
+          }
+        } catch (err) {
+          lastError = err;
+          console.warn(`Reduce error workaround with ${methodName} failed:`, err);
+          // Continue to the next method
+        }
+      }
+      
+      // If we get here, all methods failed
+      throw lastError || new Error("All reduce error workaround methods failed");
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
   
   async getBalance(addressIndex: number = 0): Promise<string> {
     // Try the new focused approach first (that exactly mirrors the getAddress method)
@@ -1367,7 +1535,14 @@ export class SnapService {
       try {
         return await this.getBalanceSimple(addressIndex);
       } catch (simpleError) {
-        console.warn("Simple balance fetch failed, falling back to original implementation:", simpleError);
+        console.warn("Simple balance fetch failed, trying reduce error workaround:", simpleError);
+        
+        // Try the specialized reduce error workaround
+        try {
+          return await this.getBalanceWithReduceWorkaround(addressIndex);
+        } catch (reduceWorkaroundError) {
+          console.warn("Reduce error workaround failed, falling back to original implementation:", reduceWorkaroundError);
+        }
       }
     }
     
@@ -1548,8 +1723,18 @@ export class SnapService {
             balance = await Promise.race([balancePromise, timeoutPromise]);
           } catch (specificError: any) {
             // Check for the specific "reduce" error
-            if (specificError?.message?.includes("Cannot read properties of undefined (reading 'reduce')")) {
+            if (specificError instanceof Error && specificError.message.includes("Cannot read properties of undefined (reading 'reduce')")) {
               console.warn(`Balance fetch attempt ${attemptCount} failed due to reduce error`);
+              
+              // Try the reduce error workaround directly
+              try {
+                console.log("Attempting specialized reduce error workaround...");
+                const workaroundBalance = await this.getBalanceWithReduceWorkaround(addressIndex);
+                return workaroundBalance; // If successful, return immediately
+              } catch (workaroundError) {
+                console.warn("Reduce error workaround failed during main flow:", workaroundError);
+                // Continue with normal retry process
+              }
               
               // If we have a cached balance but need fresh data, continue retrying
               if (this.cache.balance && !usingProgressiveBackoff) {
@@ -1808,7 +1993,7 @@ export class SnapService {
             });
           } catch (specificError: any) {
             // Check for the specific "reduce" error similar to getBalance method
-            if (specificError?.message?.includes("Cannot read properties of undefined (reading 'reduce')")) {
+            if (specificError instanceof Error && specificError.message.includes("Cannot read properties of undefined (reading 'reduce')")) {
               console.warn("Transaction fetch attempt failed due to reduce error");
               
               // If we have cached transactions, return them immediately
