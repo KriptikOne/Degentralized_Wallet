@@ -4,6 +4,7 @@ import { markDisconnection } from "@/utils/connection-utils";
 declare global {
   interface Window {
     ethereum?: any;
+    updateWalletIndicator?: (status: string) => void;
   }
 }
 
@@ -11,16 +12,19 @@ import { DEV_FEE_CONFIG } from './developer-fee-config';
 
 const SNAP_ID = "npm:@doggyfi-official/kobosu";
 
-// These are the exact method names provided by the DoggyFi Snap as documented
+/**
+ * DoggyFi Snap method names as documented in the official documentation
+ * These are the exact method names that should be used when calling the snap
+ */
 const DOGGYFI_METHODS = {
   GET_ADDRESS: 'doge_getAddress',
-  GET_BALANCE: 'doge_getBalance',  // Try both with and without doge_ prefix
+  GET_BALANCE: 'doge_getBalance',
   GET_TRANSACTIONS: 'doge_getTransactions',
-  GET_DRC20_BALANCES: 'doge_getDrc20Balance', // Note: Documentation shows getDrc20Balance (not plural)
-  GET_DUNE_BALANCES: 'doge_getDuneBalances', // GetDuneBalances is the official method name
+  GET_DRC20_BALANCE: 'doge_getDrc20Balance', // Notice: singular "Balance"
+  GET_DUNE_BALANCES: 'doge_getDuneBalances',
   GET_DUNE_METADATA: 'doge_getDuneMetadata',
   GET_DRC20_INFO: 'doge_getDrc20Info',
-  SEND_TRANSACTION: 'doge_makeTransaction', // Note: Documentation shows makeTransaction not sendTransaction
+  MAKE_TRANSACTION: 'doge_makeTransaction', // This is the correct name from docs
   SIGN_MESSAGE: 'doge_signMessage',
   SIGN_PSBT: 'doge_signPsbt',
   VERIFY_MESSAGE: 'doge_verifyMessage',
