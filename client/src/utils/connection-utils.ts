@@ -146,7 +146,7 @@ export async function fetchWalletDataDirectly(): Promise<string | null> {
       params: {
         snapId: 'npm:@doggyfi-official/kobosu',
         request: {
-          method: 'doge_getAddress',
+          method: 'getAddress',
           params: { addressIndex: 0 }
         }
       }
@@ -166,7 +166,7 @@ export async function fetchWalletDataDirectly(): Promise<string | null> {
             params: {
               snapId: 'npm:@doggyfi-official/kobosu',
               request: {
-                method: 'doge_getBalance',
+                method: 'getBalance',
                 params: { addressIndex: 0 }
               }
             }
