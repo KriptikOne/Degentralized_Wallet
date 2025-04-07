@@ -41,6 +41,7 @@ if (typeof window !== 'undefined') {
   console.log("- window.superOverride() - Super override to forcibly reset all auth state and redirect home");
   console.log("- window.testWalletSync() - Test wallet data sync sequence (address→balance→transactions→tokens)");
   console.log("- window.testCriticalSync() - Test critical data sync only (address→balance→transactions)");
+  console.log("- window.checkConnectionStatus() - Run connection diagnostics and show connection state details");
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

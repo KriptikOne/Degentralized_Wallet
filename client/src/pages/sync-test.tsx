@@ -27,14 +27,24 @@ export default function SyncTestPage() {
   
   // Run a full wallet sync
   const runFullSync = () => {
-    addLog('🚀 Running full wallet sync test...');
-    triggerWalletSync(true);
+    addLog('🚀 Running full wallet sync test (address→balance→transactions→tokens)...');
+    console.log('==== MANUALLY TRIGGERED FULL WALLET SYNC ====');
+    
+    // Use setTimeout to make sure the log entry appears before sync logs
+    setTimeout(() => {
+      triggerWalletSync(true);
+    }, 100);
   };
   
   // Run a critical data sync only
   const runCriticalSync = () => {
-    addLog('🚀 Running critical data sync test...');
-    (window as any).testCriticalSync();
+    addLog('🚀 Running critical data sync test (address→balance→transactions)...');
+    console.log('==== MANUALLY TRIGGERED CRITICAL WALLET SYNC ====');
+    
+    // Use setTimeout to make sure the log entry appears before sync logs
+    setTimeout(() => {
+      (window as any).testCriticalSync();
+    }, 100);
   };
   
   // Clear the logs
@@ -43,10 +53,27 @@ export default function SyncTestPage() {
     addLog('Logs cleared');
   };
   
+  // Run connection diagnostics
+  const runDiagnostics = () => {
+    addLog('🔍 Running connection diagnostics...');
+    console.log('==== RUNNING CONNECTION DIAGNOSTICS ====');
+    
+    setTimeout(() => {
+      if (typeof (window as any).checkConnectionStatus === 'function') {
+        (window as any).checkConnectionStatus();
+      } else {
+        console.log('Diagnostic function not available');
+        addLog('❌ Diagnostic function not available');
+      }
+    }, 100);
+  };
+  
   // Process console logs to display them in the UI
   useEffect(() => {
-    // Keep a reference to the original console.log
+    // Keep a reference to the original console methods
     const originalLog = console.log;
+    const originalWarn = console.warn;
+    const originalError = console.error;
     
     // Override console.log to capture messages
     console.log = (...args) => {
@@ -65,17 +92,69 @@ export default function SyncTestPage() {
         return String(arg);
       }).join(' ');
       
-      // Filter for wallet sync related logs
+      // Filter for wallet sync related logs (broader filter)
       if (message.includes('sync') || 
           message.includes('wallet') || 
           message.includes('fetch') || 
           message.includes('MetaMask') ||
           message.includes('connection') ||
+          message.includes('connect') ||
           message.includes('balance') ||
           message.includes('address') ||
-          message.includes('transaction')) {
+          message.includes('transaction') ||
+          message.includes('Request') ||
+          message.includes('ethereum') ||
+          message.includes('🚨') ||
+          message.includes('📊') ||
+          message.includes('📥') ||
+          message.includes('Step') ||
+          message.includes('snap') ||
+          message.includes('getAddress') ||
+          message.includes('getBalance')) {
         addLog(message);
       }
+    };
+    
+    // Also capture warnings
+    console.warn = (...args) => {
+      // Call the original console.warn
+      originalWarn(...args);
+      
+      // Format the warning message
+      const message = "⚠️ " + args.map(arg => {
+        if (typeof arg === 'object') {
+          try {
+            return JSON.stringify(arg);
+          } catch (e) {
+            return String(arg);
+          }
+        }
+        return String(arg);
+      }).join(' ');
+      
+      // Add all warnings to log
+      addLog(message);
+    };
+    
+    // Also capture errors
+    console.error = (...args) => {
+      // Call the original console.error
+      originalError(...args);
+      
+      // Format the error message
+      const message = "❌ " + args.map(arg => {
+        if (typeof arg === 'object') {
+          try {
+            return JSON.stringify(arg);
+          } catch (e) {
+            return String(arg);
+          }
+        }
+        return String(arg);
+      }).join(' ');
+      
+      // Add all errors to log
+      addLog(message);
     };
     
     // Check connection state
@@ -115,6 +194,8 @@ export default function SyncTestPage() {
     // Clean up
     return () => {
       console.log = originalLog;
+      console.warn = originalWarn;
+      console.error = originalError;
       window.removeEventListener('metamask_connection_updated', handleConnectionUpdate);
       // No need to unsubscribe from syncManager events as they return cleanup functions
     };
@@ -148,6 +229,9 @@ export default function SyncTestPage() {
             </Button>
             <Button onClick={runCriticalSync} variant="outline">
               Run Critical Sync
+            </Button>
+            <Button onClick={runDiagnostics} variant="outline" className="bg-blue-50">
+              Run Diagnostics
             </Button>
             <Button onClick={clearLogs} variant="secondary">
               Clear Logs

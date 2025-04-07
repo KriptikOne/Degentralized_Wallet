@@ -287,15 +287,34 @@ export function triggerWalletSync(force: boolean = true): void {
   if (typeof window !== 'undefined') {
     (window as any).testWalletSync = () => {
       console.log('🧪 Manual wallet sync test triggered from console');
+      console.log('🔍 Connection state:', isConnected() ? 'Connected' : 'Not connected');
+      console.log('🔍 Cached address:', localStorage.getItem('doge_wallet_address') || 'None');
+      console.log('🔍 Ethereum available:', typeof window.ethereum !== 'undefined');
       syncManager.syncAllWalletData(true);
     };
     
     (window as any).testCriticalSync = () => {
       console.log('🧪 Manual critical wallet sync test triggered from console');
+      console.log('🔍 Connection state:', isConnected() ? 'Connected' : 'Not connected');
+      console.log('🔍 Cached address:', localStorage.getItem('doge_wallet_address') || 'None');
+      console.log('🔍 Ethereum available:', typeof window.ethereum !== 'undefined');
       syncManager.syncCriticalData();
     };
     
-    console.log('✅ Test functions registered: window.testWalletSync() and window.testCriticalSync()');
+    // Add diagnostic function to check connection status
+    (window as any).checkConnectionStatus = () => {
+      console.log('=== CONNECTION DIAGNOSTIC INFO ===');
+      console.log('🔍 isConnected():', isConnected());
+      console.log('🔍 localStorage flag:', localStorage.getItem('doge_metamask_connected'));
+      console.log('🔍 Connection state:', localStorage.getItem('doge_connection_state'));
+      console.log('🔍 Ethereum available:', typeof window.ethereum !== 'undefined');
+      console.log('🔍 Last connection:', localStorage.getItem('doge_last_connection_time'));
+      console.log('🔍 Last disconnection:', localStorage.getItem('doge_last_disconnect_time'));
+      console.log('🔍 Cached address:', localStorage.getItem('doge_wallet_address'));
+      return 'Connection check complete - see console for details';
+    };
+    
+    console.log('✅ Test functions registered: window.testWalletSync(), window.testCriticalSync(), and window.checkConnectionStatus()');
   }
   
   // Execute the actual sync
