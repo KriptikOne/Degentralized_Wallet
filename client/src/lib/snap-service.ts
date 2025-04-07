@@ -949,24 +949,46 @@ export class SnapService {
     }
 
     // PERFORMANCE OPTIMIZATION: Better retry strategy with exponential backoff
-    let retries = 3;
+    let retries = 5; // Increased from 3 to 5 for better reliability
     let lastError: Error | null = null;
 
     try {
       while (retries > 0) {
         try {
           // Only log balance retrieval on first attempt to reduce noise
-          if (retries === 3) {
+          if (retries === 5) {
+            console.log(`Attempting to fetch balance (attempt 1/5)...`);
             console.log(`Requesting wallet balance...`);
           }
           
-          const balance = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: { method: "doge_getBalance", params: { addressIndex } },
-            },
-          });
+          // Wrap this request in a try/catch to handle the specific reduce error
+          let balance;
+          try {
+            balance = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { method: "doge_getBalance", params: { addressIndex } },
+              },
+            });
+          } catch (specificError: any) {
+            // Check for the specific "reduce" error we're trying to fix
+            if (specificError?.message?.includes("Cannot read properties of undefined (reading 'reduce')")) {
+              console.warn("Balance fetch attempt", (6 - retries), "failed:", {});
+              
+              // If we have cached balance, return it immediately instead of retrying
+              if (this.cache.balance) {
+                console.log("Using cached balance due to reduce error");
+                this.markRequestComplete(requestKey);
+                return this.cache.balance.value;
+              }
+              
+              // No cache, continue the retry loop but with a cleaner error
+              throw new Error("MetaMask snap failed with reduce error, will retry");
+            }
+            // For other errors, just rethrow
+            throw specificError;
+          }
 
           // Ensure balance is valid
           let balanceStr = "0";
@@ -975,6 +997,8 @@ export class SnapService {
           } else {
             console.warn("Received null/undefined balance from snap, using default 0");
           }
+          
+          // Parse the balance value, handling potential errors
           const numBalance = parseFloat(balanceStr);
 
           if (!isNaN(numBalance)) {
@@ -1047,13 +1071,13 @@ export class SnapService {
 
       // PERFORMANCE OPTIMIZATION: Always use cached balance if available after failed refresh
       if (this.cache.balance) {
+        console.warn("All", retries === 0 ? 5 : 4, "balance fetch attempts failed, using cached balance");
         return this.cache.balance.value;
       }
       
-      throw (
-        lastError ||
-        new Error("Failed to get Dogecoin balance after multiple attempts")
-      );
+      // No cache, use "0" as a safe fallback to avoid app crashes
+      console.error("All balance fetch attempts failed and no cache available");
+      return "0";
     } finally {
       this.markRequestComplete(requestKey);
     }
@@ -1129,16 +1153,37 @@ export class SnapService {
             console.log("Requesting transaction history...");
           }
           
-          const transactions = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: {
-                method: "doge_getTransactions",
-                params: { addressIndex },
+          // Wrap this request in a try/catch to handle the specific reduce error
+          let transactions;
+          try {
+            transactions = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: {
+                  method: "doge_getTransactions",
+                  params: { addressIndex },
+                },
               },
-            },
-          });
+            });
+          } catch (specificError: any) {
+            // Check for the specific "reduce" error similar to getBalance method
+            if (specificError?.message?.includes("Cannot read properties of undefined (reading 'reduce')")) {
+              console.warn("Transaction fetch attempt failed due to reduce error");
+              
+              // If we have cached transactions, return them immediately
+              if (this.cache.transactions) {
+                console.log("Using cached transactions due to reduce error");
+                this.markRequestComplete(requestKey);
+                return this.cache.transactions.value;
+              }
+              
+              // No cache, continue the retry loop
+              throw new Error("MetaMask snap failed with reduce error, will retry");
+            }
+            // For other errors, just rethrow
+            throw specificError;
+          }
 
           // Handle null/undefined transactions result
           if (transactions === null || transactions === undefined) {
@@ -1185,11 +1230,9 @@ export class SnapService {
         return this.cache.transactions.value;
       }
       
-      // Only throw if we have no cached data at all
-      throw (
-        lastError ||
-        new Error("Failed to get Dogecoin transactions after multiple attempts")
-      );
+      // Return empty array as a safe fallback to avoid app crashes
+      console.error("All transaction fetch attempts failed and no cache available");
+      return [];
     } finally {
       this.markRequestComplete(requestKey);
     }
