@@ -30,9 +30,9 @@ export class SnapService {
   };
   private readonly CACHE_TTL = 5 * 60 * 1000; // Cache TTL in milliseconds (5 minutes)
   private lastRequestTimes: { [key: string]: number } = {};
-  private readonly THROTTLE_INTERVAL = 5 * 1000; // 5 seconds between similar requests
-  private readonly CONNECTION_THROTTLE_INTERVAL = 2000; // 2 seconds for connection-related requests
-  private readonly INITIAL_CONNECTION_THROTTLE = 500; // Much shorter for very first connection
+  private readonly THROTTLE_INTERVAL = 3 * 1000; // 3 seconds between similar requests (reduced from 5s)
+  private readonly CONNECTION_THROTTLE_INTERVAL = 1000; // 1 second for connection-related requests (reduced from 2s)
+  private readonly INITIAL_CONNECTION_THROTTLE = 100; // Very short for first connection (reduced from 500ms)
   private activeRequests: { [key: string]: boolean } = {};
   private connected: boolean = false;
   private _keepAliveInterval: any = null;
@@ -918,26 +918,37 @@ export class SnapService {
       }
     }
 
-    // PERFORMANCE OPTIMIZATION: Better retry strategy with exponential backoff
-    let retries = 3;
+    // PERFORMANCE OPTIMIZATION: More aggressive retry strategy with shorter backoff
+    let retries = 5; // Increased from 3 to 5
     let lastError: Error | null = null;
+    let attemptNumber = 1;
 
     try {
       while (retries > 0) {
         try {
-          // Only log balance retrieval on first attempt to reduce noise
-          if (retries === 3) {
-            console.log(`Requesting wallet balance...`);
-          }
+          // Log every attempt for better debugging
+          console.log(`Attempting to fetch balance (attempt ${attemptNumber}/5)...`);
+          console.log(`Requesting wallet balance...`);
           
-          const balance = await ethereum.request({
+          // Set a timeout to avoid hanging indefinitely
+          const balancePromise = ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: { method: "doge_getBalance", params: { addressIndex } },
             },
           });
+          
+          // Wrap in a race with a timeout
+          const balance = await Promise.race([
+            balancePromise,
+            new Promise((_, reject) => 
+              setTimeout(() => reject(new Error('Balance request timed out after 10s')), 10000)
+            )
+          ]);
 
+          console.log('Direct balance fetch successful:', balance);
+          
           const balanceStr =
             typeof balance === "string" ? balance : String(balance);
           const numBalance = parseFloat(balanceStr);
@@ -999,26 +1010,84 @@ export class SnapService {
             console.error(`Failed to get balance (attempt ${4 - retries})`, error);
           }
           
+          // Log detailed error information for easy debugging
+          console.log(`Direct balance fetch failed: `, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
+          attemptNumber++;
+          
+          // Backup balance retrieval with shorter timeout if we've already retried a few times
+          if (retries > 0 && retries <= 3) {
+            try {
+              // Try a delayed fetch with shorter timeout as backup
+              console.log('Attempting delayed balance fetch...');
+              await new Promise(resolve => setTimeout(resolve, 300)); // Brief pause
+              
+              const delayedBalancePromise = ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { method: "doge_getBalance", params: { addressIndex } },
+                },
+              });
+              
+              // Shorter timeout for desperate attempts
+              const delayedBalance = await Promise.race([
+                delayedBalancePromise,
+                new Promise((_, reject) => 
+                  setTimeout(() => reject(new Error('Delayed balance request timed out')), 6000)
+                )
+              ]);
+              
+              if (delayedBalance) {
+                console.log('Delayed balance fetch successful:', delayedBalance);
+                const balanceStr = typeof delayedBalance === "string" 
+                  ? delayedBalance 
+                  : String(delayedBalance);
+                
+                const numBalance = parseFloat(balanceStr);
+                if (!isNaN(numBalance)) {
+                  this.cache.balance = { value: balanceStr, timestamp: Date.now() };
+                  if (window.updateWalletIndicator) window.updateWalletIndicator("connected");
+                  this.markRequestComplete(requestKey);
+                  return balanceStr;
+                }
+              }
+            } catch (delayedError) {
+              console.log('Delayed balance fetch failed: ', delayedError);
+            }
+          }
           
           if (retries > 0) {
-            // PERFORMANCE OPTIMIZATION: True exponential backoff with longer delays
-            const backoffDelay = 1000 * Math.pow(2, 3 - retries);
+            // Use shorter backoff during initial attempts, longer for later ones
+            const backoffDelay = 500 * Math.pow(1.5, 5 - retries); // Much more aggressive backoff
+            console.log(`Balance fetch attempt ${attemptNumber-1} failed: `, error);
             await new Promise((resolve) => setTimeout(resolve, backoffDelay));
           }
         }
       }
 
-      // PERFORMANCE OPTIMIZATION: Always use cached balance if available after failed refresh
+      // All attempts failed, try our best to recover
+      console.warn("All 5 balance fetch attempts failed, using cached balance");
+      
+      // First, try to use cached balance if available
       if (this.cache.balance) {
         return this.cache.balance.value;
       }
       
-      throw (
-        lastError ||
-        new Error("Failed to get Dogecoin balance after multiple attempts")
-      );
+      // If no cached balance, try to return a placeholder until we can get a real one
+      // This prevents UI from breaking completely
+      const placeholderBalance = "0"; // Safe placeholder that won't break UI
+      this.cache.balance = { value: placeholderBalance, timestamp: Date.now() - (this.CACHE_TTL / 2) }; // Set shorter cache TTL
+      
+      // Try one last desperate attempt to get balance in background (non-blocking)
+      setTimeout(() => {
+        this.getBalance(addressIndex).catch(() => {
+          console.log('Background balance fetch failed as well');
+        });
+      }, 3000);
+      
+      return placeholderBalance; // Return placeholder to prevent UI breakage
     } finally {
       this.markRequestComplete(requestKey);
     }
@@ -1081,20 +1150,19 @@ export class SnapService {
       }
     }
 
-    // Better retry logic with longer backoff for transaction requests
-    // since they're more expensive
-    let retries = 2; // Reduced number of retries for transactions
+    // Use a timer-limited transaction fetching approach
+    // More retries but with better timeout limits
+    let retries = 3; // Increased from 2 to 3
     let lastError: Error | null = null;
+    let attemptNumber = 1;
 
     try {
       while (retries > 0) {
         try {
-          // Only log on first attempt to reduce noise
-          if (retries === 2) {
-            console.log("Requesting transaction history...");
-          }
+          console.log(`Requesting transaction history...`);
           
-          const transactions = await ethereum.request({
+          // Set a timeout to avoid hanging indefinitely on transaction requests
+          const txPromise = ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
@@ -1104,14 +1172,33 @@ export class SnapService {
               },
             },
           });
+          
+          // Wrap with a timeout - different for first attempt and retry attempts
+          const timeoutDuration = retries === 3 ? 15000 : 8000; // First try gets longer timeout
+          
+          // Race with a timeout
+          const transactions = await Promise.race([
+            txPromise,
+            new Promise((_, reject) => 
+              setTimeout(() => reject(new Error(`Transaction fetch timed out after ${timeoutDuration/1000}s`)), timeoutDuration)
+            )
+          ]);
 
           if (Array.isArray(transactions)) {
-            console.log(`Transactions retrieved: ${transactions.length} items`);
+            console.log(`✅ Transactions retrieved: ${transactions.length} items`);
             this.cache.transactions = {
               value: transactions as any[],
               timestamp: Date.now(),
             };
             this.markRequestComplete(requestKey);
+            
+            // Dispatch event to notify transaction update
+            window.dispatchEvent(
+              new CustomEvent("transactions_updated", {
+                detail: { transactions },
+              })
+            );
+            
             return transactions as any[];
           }
 
@@ -1133,16 +1220,31 @@ export class SnapService {
         }
       }
 
+      console.warn("All transaction fetch attempts failed, trying recovery options");
+      
       // Always use cached data if available
       if (this.cache.transactions) {
+        console.log("Using previous cached transactions as fallback");
         return this.cache.transactions.value;
       }
       
-      // Only throw if we have no cached data at all
-      throw (
-        lastError ||
-        new Error("Failed to get Dogecoin transactions after multiple attempts")
-      );
+      // If no cache is available, return empty array rather than throwing
+      // This prevents UI from breaking when transactions can't be fetched
+      console.warn("No cached transactions available, using empty array as fallback");
+      const emptyTransactions: any[] = [];
+      this.cache.transactions = { 
+        value: emptyTransactions, 
+        timestamp: Date.now() - (this.CACHE_TTL / 2) // Set shorter cache life
+      };
+      
+      // Try one more background fetch in 3 seconds (non-blocking)
+      setTimeout(() => {
+        this.getTransactions(addressIndex).catch(() => {
+          console.log('Background transaction fetch failed as well');
+        });
+      }, 3000);
+      
+      return emptyTransactions;
     } finally {
       this.markRequestComplete(requestKey);
     }
@@ -1648,6 +1750,7 @@ export class SnapService {
 
   /**
    * Get DRC-20 token balance information for the current wallet
+   * Enhanced with timeout protection and more aggressive retries
    * @param addressIndex Optional address index (defaults to 0)
    * @returns Promise resolving to DRC-20 balance information
    */
@@ -1658,7 +1761,7 @@ export class SnapService {
     
     console.log('🧪 getDrc20Balance called with addressIndex:', addressIndex);
     
-    // Check for cache
+    // Check for cache first - prioritize cached data for speed
     const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
     if (cachedData) {
       try {
@@ -1667,6 +1770,8 @@ export class SnapService {
         if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
           console.log('🔄 Using cached DRC-20 balance data');
           return parsed.data;
+        } else {
+          console.log('⏰ Cached DRC-20 data expired, fetching fresh data');
         }
       } catch (e) {
         console.warn('⚠️ Error parsing cached DRC-20 data:', e);
@@ -1702,57 +1807,105 @@ export class SnapService {
       
       console.log('🚀 Fetching DRC-20 token balances via MetaMask snap...');
       
-      // Try both methods - first the plural version which some snap versions implement
-      try {
-        console.log('📤 Attempting with doge_getDrc20Balances method first...');
-        const result = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: {
-              method: "doge_getDrc20Balances",
-              params: { addressIndex }
+      // Enhanced retry logic with timeouts
+      let retries = 3;
+      let attemptNumber = 1;
+      
+      while (retries > 0) {
+        try {
+          console.log(`📤 Attempting DRC-20 fetch (attempt ${attemptNumber}/3)`);
+          
+          // Set a timeout to avoid hanging indefinitely
+          const pluralPromise = ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: "doge_getDrc20Balances",
+                params: { addressIndex }
+              }
+            }
+          });
+          
+          // Race with a timeout - longer for first attempt, shorter for retries
+          const timeoutDuration = retries === 3 ? 12000 : 8000;
+          
+          console.log(`Using ${timeoutDuration/1000}s timeout for this attempt`);
+          
+          const result = await Promise.race([
+            pluralPromise,
+            new Promise((_, reject) => 
+              setTimeout(() => reject(new Error(`DRC-20 fetch timed out after ${timeoutDuration/1000}s`)), 
+              timeoutDuration)
+            )
+          ]);
+          
+          console.log('📥 DRC-20 Balances response (plural method):', result);
+          
+          // Cache the result
+          localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+            timestamp: Date.now(),
+            data: result
+          }));
+          
+          // Dispatch event to signal tokens updated
+          window.dispatchEvent(
+            new CustomEvent("drc20_tokens_updated", {
+              detail: { tokens: result.tokens || [] }
+            })
+          );
+          
+          console.log(`✅ DRC-20 tokens retrieved via plural method: ${result && result.tokens ? result.tokens.length : 0} items`);
+          this.markRequestComplete(requestKey);
+          
+          return result;
+        } catch (methodError) {
+          console.log('⚠️ Method doge_getDrc20Balances failed:', methodError);
+          console.log('🔄 Falling back to doge_getDrc20Balance (singular) method...');
+          
+          try {
+            // Try the singular version as fallback
+            const result = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: {
+                  method: "doge_getDrc20Balance",
+                  params: { addressIndex }
+                }
+              }
+            });
+            
+            console.log('📥 DRC-20 Balance response (singular method):', result);
+            
+            // Cache the result
+            localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+              timestamp: Date.now(),
+              data: result
+            }));
+            
+            console.log(`✅ DRC-20 tokens retrieved via singular method: ${result && result.tokens ? result.tokens.length : 0} items`);
+            return result;
+          } catch (singularError) {
+            console.log('⚠️ Singular method also failed:', singularError);
+            
+            // Check if we've tried all attempts
+            retries--;
+            attemptNumber++;
+            
+            if (retries > 0) {
+              const backoffDelay = 1000 * Math.pow(1.5, 3 - retries);
+              console.log(`Retrying DRC-20 fetch in ${backoffDelay/1000}s...`);
+              await new Promise(resolve => setTimeout(resolve, backoffDelay));
+            } else {
+              throw new Error('All DRC-20 fetch methods failed');
             }
           }
-        });
-        
-        console.log('📥 DRC-20 Balances response (plural method):', result);
-        
-        // Cache the result
-        localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
-          timestamp: Date.now(),
-          data: result
-        }));
-        
-        console.log(`✅ DRC-20 tokens retrieved via plural method: ${result && result.tokens ? result.tokens.length : 0} items`);
-        return result;
-      } catch (methodError) {
-        console.log('⚠️ Method doge_getDrc20Balances failed:', methodError);
-        console.log('🔄 Falling back to doge_getDrc20Balance (singular) method...');
-        
-        // Try the singular version as fallback
-        const result = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: {
-              method: "doge_getDrc20Balance",
-              params: { addressIndex }
-            }
-          }
-        });
-        
-        console.log('📥 DRC-20 Balance response (singular method):', result);
-        
-        // Cache the result
-        localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
-          timestamp: Date.now(),
-          data: result
-        }));
-        
-        console.log(`✅ DRC-20 tokens retrieved via singular method: ${result && result.tokens ? result.tokens.length : 0} items`);
-        return result;
+        }
       }
+      
+      // If we reach here, all retries failed
+      throw new Error('Failed to fetch DRC-20 tokens after all attempts');
     } catch (error) {
       console.error("❌ Failed to fetch DRC-20 token balances:", error);
       
@@ -1777,92 +1930,20 @@ export class SnapService {
   }
   
   /**
-   * Get detailed metadata for a specific Dune token
-   * @param params Object containing duneId parameter
+   * Get detailed metadata for a specific Dune token - enhanced implementation
+   * This is the implementation of the fetchDuneMetadata function 
+   * @param duneIdObj Object containing duneId parameter
    * @returns Promise resolving to Dune metadata
    */
-  async fetchDuneMetadata(params: { duneId: string }): Promise<any> {
-    // Cache handling for Dune metadata - even higher TTL
-    const cacheKey = `dune_metadata_${params.duneId}`;
-    const cacheTTL = this.CACHE_TTL * 4; // Much longer cache for metadata (20 minutes)
-    
-    // Check for cache
-    const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
-    if (cachedData) {
-      try {
-        const parsed = JSON.parse(cachedData);
-        const now = Date.now();
-        if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
-          console.log(`Using cached metadata for Dune ${params.duneId}`);
-          return parsed.data;
-        }
-      } catch (e) {
-        console.warn(`Error parsing cached metadata for Dune ${params.duneId}:`, e);
-      }
-    }
-    
-    // Handle throttling
-    const requestKey = `getDuneMetadata-${params.duneId}`;
-    if (this.shouldThrottle(requestKey)) {
-      if (cachedData) {
-        try {
-          const parsed = JSON.parse(cachedData);
-          console.log(`Using cached metadata for Dune ${params.duneId} (throttled request)`);
-          return parsed.data;
-        } catch (e) {
-          // Cache parsing failed, continue with request if not throttled
-        }
-      }
-      // Return basic info if throttled and no cache
-      return { duneId: params.duneId, error: 'Throttled request' };
-    }
-    
+  async fetchDuneMetadata(duneIdObj: { duneId: string }): Promise<any> {
+    // Call our existing getDuneMetadata method with the right parameter format
     try {
-      const { ethereum } = window;
-      if (!ethereum) {
-        this.markRequestComplete(requestKey);
-        throw new Error("MetaMask is not installed");
-      }
-      
-      console.log(`Fetching metadata for Dune ${params.duneId}...`);
-      
-      const result = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "doge_getDuneMetadata",
-            params: { duneId: params.duneId }
-          }
-        }
-      });
-      
-      // Cache the result
-      localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
-        timestamp: Date.now(),
-        data: result
-      }));
-      
-      console.log(`Metadata retrieved for Dune ${params.duneId}`);
-      return result;
+      return await this.getDuneMetadata(duneIdObj.duneId);
     } catch (error) {
-      console.error(`Failed to fetch metadata for Dune ${params.duneId}:`, error);
+      console.error(`❌ Error in fetchDuneMetadata for dune ${duneIdObj.duneId}:`, error);
       
-      // Return cached data as fallback
-      if (cachedData) {
-        try {
-          const parsed = JSON.parse(cachedData);
-          console.log(`Using cached metadata for Dune ${params.duneId} after fetch error`);
-          return parsed.data;
-        } catch (e) {
-          // Cache parsing failed
-        }
-      }
-      
-      // Return basic error info if no cache
-      return { duneId: params.duneId, error: 'Failed to fetch metadata' };
-    } finally {
-      this.markRequestComplete(requestKey);
+      // Return basic error info 
+      return { duneId: duneIdObj.duneId, error: 'Failed to fetch metadata' };
     }
   }
   
