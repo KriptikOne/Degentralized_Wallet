@@ -165,7 +165,10 @@ export class SnapService {
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
-            request: { method: "doge_cancelOperations" },
+            request: { 
+              method: "doge_cancelOperations",
+              params: {} 
+            },
           },
         });
         console.log("Cancelled any in-progress operations");
@@ -197,7 +200,13 @@ export class SnapService {
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
-            request: { method: "doge_resetState", params: { type: "transactions" } },
+            request: { 
+              method: "doge_resetState", 
+              params: { 
+                type: "transactions",
+                addressIndex: 0  // Include addressIndex parameter to ensure compatibility
+              } 
+            },
           },
         });
         console.log("Transaction cache reset request sent");
@@ -494,7 +503,7 @@ export class SnapService {
             try {
               await ethereum.request({
                 method: "wallet_invokeSnap",
-                params: { snapId: SNAP_ID, request: { method: "disconnect" } },
+                params: { snapId: SNAP_ID, request: { method: "disconnect", params: {} } },
               });
               console.log("Used snap's disconnect method");
             } catch (alternateError) {
