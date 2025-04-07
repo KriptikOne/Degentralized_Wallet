@@ -1,0 +1,102 @@
+Complete DoggyFi MetaMask Snap RPC Methods
+The DoggyFi Snap offers a much more extensive set of RPC methods than I initially listed. Here's a more complete list organized by category:
+
+Core Wallet Methods:
+
+getAddress - Gets Dogecoin address using BIP44 path m/44'/3'/0'/0/0
+getBalance - Retrieves wallet balance
+getTransactions - Gets transaction history
+makeTransaction - Creates and broadcasts a transaction
+Signature & PSBT Methods
+signPsbt - Signs a Partially Signed Bitcoin Transaction
+signMessage - Signs a message with private key
+verifyMessage - Verifies a signed message
+pushPsbt - Finalizes and broadcasts a signed PSBT
+Doginals (Ordinals) Methods
+inscribeData - Inscribes arbitrary data onto the blockchain
+sendDoginal - Transfers doginal inscriptions to another address
+
+
+DRC-20 Token Methods:
+
+deployDRC20 - Creates a new DRC-20 token with ticker, supply, limit
+mintDrc20 - Mints a specific amount of tokens
+mintTransferDrc20 - Mints and prepares tokens for transfer
+getDrc20Tokens - Gets all tokens in wallet
+getDrc20Info - Gets info for a specific token
+getDrc20Balance - Gets token balances
+sendDRC20 - Transfers tokens to another address
+
+
+Dunes Methods:
+
+openDune - Creates a new Dune token on the network
+mintDune - Mints a specific amount of a Dune token
+sendDune - Transfers Dunes to another address
+splitDune - Splits a Dune into multiple amounts
+getDuneBalancesForAccount - Gets all Dunes in wallet
+getDuneMetadata - Gets detailed info about a Dune
+
+
+Advanced Transaction Management:
+
+getFeeRate - Gets recommended fee rates
+getUtxos - Gets unspent transaction outputs
+buildTransaction - Creates custom transactions
+estimateTransaction - Calculates transaction size/fees
+
+
+
+Implementation Example: 
+
+When integrating with the DoggyFi Snap, you would typically implement a wallet provider like this:
+
+const snapOrigin = "npm:@doggyfi-official/kobosu"
+const doggyfi = {
+  connect: async () => {
+    const sdk = getSdk()
+    await sdk.connect()
+    const provider = sdk.getProvider()!
+    await provider.request({
+      method: "wallet_requestSnaps",
+      params: {
+        [snapOrigin]: {
+          version: "0.1.10", // current version
+        },
+      },
+    })
+    const address = await invokeSnap("doge_getAddress", { addressIndex: 0 })
+    return { address, publicKey: "" }
+  },
+  
+  getAddress: async () => {
+    return invokeSnap("doge_getAddress", { addressIndex: 0 })
+  },
+  
+  signMessage: async (message) => {
+    return invokeSnap("doge_signMessage", { addressIndex: 0, message })
+  },
+  
+  // Additional methods as needed
+}
+
+
+
+And the invokeSnap helper would be:
+
+const invokeSnap = async (method, params) => {
+  return window.ethereum.request({
+    method: 'wallet_invokeSnap',
+    params: {
+      snapId: snapOrigin,
+      request: {
+        method: method,
+        params: params
+      },
+    },
+  });
+};
+
+
+
+This is significantly more comprehensive than my initial response. Our application is leveraging many of these capabilities for wallet management, transactions, and token handling. Would you like me to explore any specific category of these RPC methods in more detail?

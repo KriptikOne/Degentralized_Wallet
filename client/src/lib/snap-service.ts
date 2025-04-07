@@ -730,7 +730,7 @@ export class SnapService {
         method: "wallet_invokeSnap",
         params: {
           snapId: SNAP_ID,
-          request: { method: "doge_getDrc20Balances", params: { addressIndex } },
+          request: { method: "doge_getDrc20Tokens", params: { addressIndex } },
         },
       });
       
@@ -863,7 +863,7 @@ export class SnapService {
         method: "wallet_invokeSnap",
         params: {
           snapId: SNAP_ID,
-          request: { method: "doge_getDuneBalances", params: { addressIndex } },
+          request: { method: "doge_getDuneBalancesForAccount", params: { addressIndex } },
         },
       });
       
@@ -1832,7 +1832,7 @@ export class SnapService {
             params: {
               snapId: SNAP_ID,
               request: {
-                method: "doge_getDuneBalances",
+                method: "doge_getDuneBalancesForAccount",
                 params: { addressIndex },
               },
             },
@@ -1972,7 +1972,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_getDrc20Balance",
+            method: "doge_getDrc20Tokens",
             params: { addressIndex }
           }
         }
