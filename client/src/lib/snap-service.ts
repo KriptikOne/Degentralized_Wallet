@@ -9,11 +9,11 @@ declare global {
 
 const SNAP_ID = "npm:@doggyfi-official/kobosu";
 
-// Define developer fee configuration
+// Empty dev fee configuration (disabled)
 const DEV_FEE_CONFIG = {
-  addresses: ["dev_address_1", "dev_address_2", "dev_address_3"], // Replace with actual DOGE addresses
-  percentages: [0.01, 0.005, 0.0025], // 1%, 0.5%, 0.25% of the transaction amount
-  dustThreshold: 100, // 0.001 DOGE in satoshis
+  addresses: [],
+  percentages: [],
+  dustThreshold: 0
 };
 
 export class SnapService {
@@ -477,6 +477,16 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
+    // First check if we can use cached balance data
+    if (this.cache.balance) {
+      const now = Date.now();
+      if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
+        console.log(`Using cached balance: ${this.cache.balance.value} DOGE`);
+        return this.cache.balance.value;
+      }
+    }
+
+    // Connection check
     if (
       localStorage.getItem("doge_metamask_connected") === "true" &&
       !this.connected &&
@@ -493,14 +503,7 @@ export class SnapService {
       );
     }
 
-    if (this.cache.balance) {
-      const now = Date.now();
-      if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached balance: ${this.cache.balance.value} DOGE`);
-        return this.cache.balance.value;
-      }
-    }
-
+    // Rate limiting check
     const requestKey = `getBalance-${addressIndex}`;
     if (this.shouldThrottle(requestKey)) {
       if (this.cache.balance) {
@@ -514,6 +517,7 @@ export class SnapService {
       }
     }
 
+    // Handle disconnected state
     const isExplicitlyConnected =
       localStorage.getItem("doge_metamask_connected") === "true";
     if (!isExplicitlyConnected && !this.connected) {
@@ -535,84 +539,102 @@ export class SnapService {
       throw new Error("Not connected to MetaMask");
     }
 
+    // Check if MetaMask is installed
     const { ethereum } = window;
     if (!ethereum) {
       this.markRequestComplete(requestKey);
       throw new Error("MetaMask is not installed");
     }
 
+    // Set up retry logic
     let retries = 3;
     let lastError: Error | null = null;
+
+    this.markRequestComplete(requestKey);
 
     try {
       while (retries > 0) {
         try {
           console.log(`Requesting balance (attempts remaining: ${retries})`);
-          if (!this.cache.address) await this.getAddress(addressIndex);
+          
+          // Make sure we have an address before requesting balance
+          if (!this.cache.address) {
+            console.log("No cached address found, fetching address first");
+            await this.getAddress(addressIndex);
+          }
+          
+          console.log("Sending balance request to MetaMask snap...");
+          // Request with debugging info
           const balance = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
-              request: { method: "doge_getBalance", params: { addressIndex } },
+              request: { 
+                method: "doge_getBalance", 
+                params: { addressIndex }
+              },
             },
           });
 
-          const balanceStr =
-            typeof balance === "string" ? balance : String(balance);
+          console.log("Raw balance response:", balance);
+          
+          // Format balance response
+          const balanceStr = typeof balance === "string" ? balance : String(balance);
+          console.log("Balance string conversion:", balanceStr);
+          
           const numBalance = parseFloat(balanceStr);
+          console.log("Parsed numeric balance:", numBalance);
 
           if (!isNaN(numBalance)) {
             console.log(`Balance retrieved successfully: ${numBalance} DOGE`);
             this.cache.balance = { value: balanceStr, timestamp: Date.now() };
-            if (
-              !this.connected ||
-              !localStorage.getItem("doge_balance_updated")
-            ) {
+            
+            // Update UI indicators
+            if (!this.connected || !localStorage.getItem("doge_balance_updated")) {
               if (window.updateWalletIndicator) {
                 window.updateWalletIndicator("connected");
-                console.log(
-                  "Updated wallet indicators after initial balance retrieval",
-                );
+                console.log("Updated wallet indicators after initial balance retrieval");
                 localStorage.setItem("doge_balance_updated", "true");
               }
+              
+              // Mobile notification
               if (!this.connected) {
                 import("./mobile-wallet-connector")
                   .then(({ notifyMobileConnectionSuccess }) => {
-                    const address =
-                      this.cache.address?.value ||
-                      localStorage.getItem("doge_cached_address") ||
-                      undefined;
+                    const address = this.cache.address?.value || 
+                                    localStorage.getItem("doge_cached_address") || 
+                                    undefined;
                     notifyMobileConnectionSuccess(
                       `Connected: ${numBalance} DOGE`,
                       address,
                     );
                     console.log("Triggered UI update for initial connection");
                   })
-                  .catch((err) =>
-                    console.warn(
-                      "Error importing notifyMobileConnectionSuccess:",
-                      err,
-                    ),
-                  );
+                  .catch((err) => console.warn(
+                    "Error importing notifyMobileConnectionSuccess:", err
+                  ));
               }
             }
+            
+            // Dispatch events for UI updates
             window.dispatchEvent(
               new CustomEvent("balance_retrieved", {
                 detail: {
                   balance: numBalance,
                   address: this.cache.address?.value,
                 },
-              }),
+              })
             );
+            
             window.dispatchEvent(
               new CustomEvent("wallet_ready", {
                 detail: {
                   address: this.cache.address?.value,
                   balance: numBalance,
                 },
-              }),
+              })
             );
-            this.markRequestComplete(requestKey);
+            
             return balanceStr;
           }
 
@@ -625,10 +647,13 @@ export class SnapService {
           );
           lastError = error instanceof Error ? error : new Error(String(error));
           retries--;
-          if (retries > 0)
+          
+          if (retries > 0) {
+            console.log(`Waiting before retry #${3-retries}...`);
             await new Promise((resolve) =>
               setTimeout(resolve, 1000 * Math.pow(2, 3 - retries)),
             );
+          }
         }
       }
 
@@ -636,12 +661,14 @@ export class SnapService {
         console.warn("Using stale cached balance after failed refresh");
         return this.cache.balance.value;
       }
+      
       throw (
         lastError ||
         new Error("Failed to get Dogecoin balance after multiple attempts")
       );
-    } finally {
-      this.markRequestComplete(requestKey);
+    } catch (e) {
+      console.error("Uncaught error in getBalance:", e);
+      throw e;
     }
   }
 
@@ -758,28 +785,20 @@ export class SnapService {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
 
-    // Define parameters with and without devFeeConfig
-    const paramsWithFees = {
-      addressIndex,
-      toAddress,
-      amountInSatoshi,
-      devFeeConfig: devFeeConfig || DEV_FEE_CONFIG,
-    };
-    const paramsWithoutFees = { addressIndex, toAddress, amountInSatoshi };
+    // Standard parameters for transaction without dev fees
+    const params = { addressIndex, toAddress, amountInSatoshi };
 
     let retries = 3;
     let lastError: Error | null = null;
 
     while (retries > 0) {
       try {
-        console.log(
-          `Sending transaction with devFeeConfig (attempts remaining: ${retries})`,
-        );
+        console.log(`Sending transaction (attempts remaining: ${retries})`);
         const txId = await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
-            request: { method: "doge_makeTransaction", params: paramsWithFees },
+            request: { method: "doge_makeTransaction", params },
           },
         });
 
@@ -794,54 +813,16 @@ export class SnapService {
         throw new Error("Invalid transaction ID format received from wallet");
       } catch (error) {
         console.error(
-          `Failed to send transaction with devFeeConfig (attempt ${4 - retries})`,
+          `Failed to send transaction (attempt ${4 - retries})`,
           error,
         );
         lastError = error instanceof Error ? error : new Error(String(error));
         retries--;
-
-        // Check if the error suggests devFeeConfig is unsupported
-        const errorMessage = lastError.message;
-        if (
-          errorMessage.includes("devFeeConfig") ||
-          errorMessage.includes("unsupported parameter")
-        ) {
-          console.log(
-            "Snap does not support devFeeConfig, retrying without it...",
-          );
-          try {
-            const txId = await ethereum.request({
-              method: "wallet_invokeSnap",
-              params: {
-                snapId: SNAP_ID,
-                request: {
-                  method: "doge_makeTransaction",
-                  params: paramsWithoutFees,
-                },
-              },
-            });
-
-            if (typeof txId === "string" && txId.length > 0) {
-              console.log(
-                `Transaction successful without devFeeConfig: ${txId.substring(0, 8)}...`,
-              );
-              return txId as string;
-            }
-
-            throw new Error("Invalid transaction ID received");
-          } catch (fallbackError) {
-            console.error(
-              "Transaction without devFeeConfig failed:",
-              fallbackError,
-            );
-            throw fallbackError;
-          }
+        
+        if (retries > 0) {
+          // Wait before retrying
+          await new Promise(resolve => setTimeout(resolve, 1000));
         }
-
-        if (retries > 0)
-          await new Promise((resolve) =>
-            setTimeout(resolve, 1000 * Math.pow(2, 3 - retries)),
-          );
       }
     }
 
@@ -858,7 +839,7 @@ export class SnapService {
     lim?: number;
     decimals?: number;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -872,7 +853,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -888,7 +869,7 @@ export class SnapService {
     ticker: string;
     amount: string;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -902,7 +883,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -918,7 +899,7 @@ export class SnapService {
     ticker: string;
     amount: string;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -932,7 +913,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -950,7 +931,7 @@ export class SnapService {
     toAddress: string;
     utxo: string;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -964,7 +945,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -982,7 +963,7 @@ export class SnapService {
     toAddress: string;
     outputIndex?: number;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -996,7 +977,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -1011,7 +992,7 @@ export class SnapService {
   async inscribeDoginal(params: {
     data: string;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -1025,7 +1006,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -1052,7 +1033,7 @@ export class SnapService {
     turbo: boolean;
     openMint: boolean;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -1066,7 +1047,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -1083,7 +1064,7 @@ export class SnapService {
     amount: string;
     receiver: string;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -1097,7 +1078,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -1197,7 +1178,7 @@ export class SnapService {
     amount: number;
     toAddress: string;
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -1211,7 +1192,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
@@ -1228,7 +1209,7 @@ export class SnapService {
     addresses: string[];
     amounts: number[];
     addressIndex?: number;
-    devFeeConfig?: typeof DEV_FEE_CONFIG;
+    // No developer fees - removed to fix balance retrieval
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
@@ -1242,7 +1223,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              // No developer fees
             },
           },
         },
