@@ -28,8 +28,7 @@ import {
   setConnectionAttemptTimestamp,
   getConnectionAttemptTimestamp,
   clearConnectionAttemptState,
-  wasRecentConnectionAttempt,
-  notifyMobileConnectionSuccess as notifySuccess
+  wasRecentConnectionAttempt
 } from '../utils/connection-utils';
 
 // MetaMask deep links - multiple formats for different device types
@@ -403,94 +402,6 @@ export function notifyMobileConnectionSuccess(message?: string, walletAddress?: 
  * @param snapId The ID of the snap to connect (defaults to DogeWallet snap ID)
  * @returns true if the connection process was initiated
  */
-
-/**
- * Enhance document visibility change detection for reconnection when user returns from MetaMask mobile
- * Sets up event listeners to detect when the application regains focus after being in the background
- */
-export function setupVisibilityChangeDetection(): void {
-  console.log('📱 Setting up enhanced visibility change detection for mobile reconnection...');
-  
-  // Clean up any existing handlers first to avoid duplicates
-  document.removeEventListener('visibilitychange', handleVisibilityChange);
-  window.removeEventListener('focus', handleWindowFocus);
-  window.removeEventListener('pageshow', handlePageShow);
-  
-  // Set up the visibility change handler
-  document.addEventListener('visibilitychange', handleVisibilityChange);
-  
-  // Also listen for window focus events which can occur when switching back to the browser
-  window.addEventListener('focus', handleWindowFocus);
-  
-  // Listen for pageshow events which fire when the page is shown after being hidden
-  window.addEventListener('pageshow', handlePageShow);
-  
-  console.log('✅ Enhanced visibility change detection setup complete');
-}
-
-/**
- * Handle document visibility change events
- * Triggers when the user switches tabs or apps, and returns to our app
- */
-async function handleVisibilityChange() {
-  if (document.visibilityState === 'visible') {
-    console.log('📱 Document visibility changed to visible - likely mobile app return detected');
-    
-    // Check if there was a recent connection attempt
-    if (wasRecentConnectionAttempt(120)) { // 2 minute window for return
-      console.log('🔄 Recent connection attempt detected - triggering reconnection flow');
-      
-      try {
-        // Import reconnect-helper dynamically to avoid circular dependencies 
-        const { attemptReconnection } = await import('@/utils/reconnect-helper');
-        await attemptReconnection();
-      } catch (error) {
-        console.error('❌ Error during reconnection attempt:', error);
-      }
-    }
-  }
-}
-
-/**
- * Handle window focus events
- * Similar to visibility change, but can catch some cases that visibility change misses
- */
-async function handleWindowFocus() {
-  console.log('📱 Window focus event detected - possible mobile app return');
-  
-  // Check if there was a recent connection attempt
-  if (wasRecentConnectionAttempt(120)) {
-    console.log('🔄 Recent connection attempt detected from focus event - triggering reconnection');
-    
-    try {
-      // Import reconnect-helper dynamically to avoid circular dependencies
-      const { attemptReconnection } = await import('@/utils/reconnect-helper');
-      await attemptReconnection();
-    } catch (error) {
-      console.error('❌ Error during reconnection attempt from focus event:', error);
-    }
-  }
-}
-
-/**
- * Handle pageshow events
- * Fires when page is shown after being in a background tab or after a page is restored from bfcache
- */
-async function handlePageShow(event: PageTransitionEvent) {
-  // If the page is coming from the bfcache (persisted), we definitely need to reconnect
-  if (event.persisted) {
-    console.log('📱 Page restored from back/forward cache - definite return from other app');
-    
-    try {
-      // Import reconnect-helper dynamically to avoid circular dependencies
-      const { attemptReconnection } = await import('@/utils/reconnect-helper');
-      await attemptReconnection();
-    } catch (error) {
-      console.error('❌ Error during reconnection attempt from pageshow event:', error);
-    }
-  }
-}
-
 export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kobosu'): boolean {
   // Only proceed if this is a mobile device
   if (!isMobileDevice()) {
@@ -514,9 +425,6 @@ export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kob
   
   // Mark the connection explicitly as pending for state tracking
   markConnectionPending();
-  
-  // Ensure the visibility change detection is set up
-  setupVisibilityChangeDetection();
   
   // Get the current page URL to include in the deep link
   // This makes the app open our site directly in MetaMask's browser

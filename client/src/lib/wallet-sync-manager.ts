@@ -157,54 +157,39 @@ export class WalletSyncManager {
    * Manually trigger a full sync of all wallet data
    */
   public async syncAllWalletData(force: boolean = false): Promise<void> {
-    console.log('🔄 syncAllWalletData called with force =', force);
-    
     // Skip if already syncing or not connected (unless forced)
     if (this.isSyncInProgress && !force) {
-      console.log('⏳ Sync already in progress, skipping this request');
+      console.log('Sync already in progress, skipping');
       return;
     }
     
     if (!isConnected() && !force) {
-      console.log('❌ Auto-refresh skipped - not connected and force=false');
+      console.log('Auto-refresh skipped - not connected');
       return;
     }
     
     try {
       this.isSyncInProgress = true;
       this.emit(SyncEvent.SYNC_STARTED);
-      console.log('📊 Auto-refreshing wallet data - full sync started');
+      console.log('Auto-refreshing wallet data - full sync');
       
       // Fetch data in sequence
-      console.log('📥 Step 1: Fetching wallet address...');
-      const address = await this.fetchAddress();
-      console.log('📬 Address fetch result:', address);
-      
-      console.log('📥 Step 2: Fetching wallet balance...');
-      const balance = await this.fetchBalance();
-      console.log('💰 Balance fetch result:', balance);
+      await this.fetchAddress();
+      await this.fetchBalance();
       
       // These can fail if tokens don't exist, so we handle errors gracefully
-      console.log('📥 Step 3: About to fetch DRC-20 tokens...');
       try {
-        console.log('⏳ Attempting DRC-20 tokens fetch...');
-        const tokens = await this.fetchDrc20Tokens();
-        console.log('✅ DRC-20 tokens fetch succeeded:', tokens);
+        await this.fetchDrc20Tokens();
       } catch (error) {
-        console.log('❌ Error fetching DRC-20 tokens:', error);
+        console.log('Error fetching DRC-20 tokens, likely none available:', error);
         this.updateSyncStatus('drc20', false, undefined, error as Error);
-        console.log('🔍 DRC-20 tokens sync status updated with error');
       }
       
-      console.log('📥 Step 4: About to fetch Dunes tokens...');
       try {
-        console.log('⏳ Attempting Dunes fetch...');
-        const dunes = await this.fetchDunes();
-        console.log('✅ Dunes fetch succeeded:', dunes);
+        await this.fetchDunes();
       } catch (error) {
-        console.log('❌ Error fetching Dunes, likely none available:', error);
+        console.log('Error fetching Dunes, likely none available:', error);
         this.updateSyncStatus('dunes', false, undefined, error as Error);
-        console.log('🔍 Dunes sync status updated with error');
       }
       
       await this.fetchTransactions();
@@ -306,76 +291,51 @@ export class WalletSyncManager {
     
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
-      console.log('🔄 Using cached balance:', this.snapService.getCachedBalance());
+      console.log('Using cached balance:', this.snapService.getCachedBalance());
       return this.snapService.getCachedBalance();
     }
     
     try {
       this.updateSyncStatus(dataType, true);
       
-      // Try multiple attempts with progressive backoff
-      const maxAttempts = 5;
-      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        console.log(`🔄 Attempting to fetch balance (attempt ${attempt}/${maxAttempts})...`);
-        
-        try {
-          const balanceString = await this.snapService.getBalance();
-          const balance = parseFloat(balanceString);
-          
-          // Update sync status and emit event on success
-          this.updateSyncStatus(dataType, false, Date.now());
-          console.log(`✅ Balance fetch successful on attempt ${attempt}:`, balance, 'DOGE');
-          
-          if (!isNaN(balance)) {
-            this.emit(SyncEvent.BALANCE_UPDATED, balance);
-            return balance;
-          } else {
-            console.warn(`⚠️ Balance response was not a valid number:`, balanceString);
-            throw new Error('Invalid balance format');
-          }
-        } catch (attemptError) {
-          console.warn(`⚠️ Balance fetch attempt ${attempt} failed:`, attemptError);
-          
-          // On last attempt, throw the error
-          if (attempt === maxAttempts) {
-            // Import diagnostics on repeated failures 
-            if (attempt === maxAttempts) {
-              try {
-                const { diagnoseMetaMask } = await import('@/utils/metamask-diagnostics');
-                console.log('🔍 Running MetaMask diagnostics after multiple balance fetch failures...');
-                await diagnoseMetaMask();
-              } catch (diagError) {
-                console.error('❌ Failed to run diagnostics:', diagError);
-              }
-            }
-            
-            // Only update error status on final failure
-            this.updateSyncStatus(dataType, false, undefined, attemptError as Error);
-            throw attemptError;
-          }
-          
-          // Otherwise, wait before retrying
-          const backoffMs = Math.min(1000 * Math.pow(2, attempt - 1), 8000);
-          console.log(`⏱️ Waiting ${backoffMs}ms before retry ${attempt + 1}...`);
-          await new Promise(resolve => setTimeout(resolve, backoffMs));
-        }
+      console.log('Attempting to fetch balance (attempt 1/2)...');
+      const balanceString = await this.snapService.getBalance();
+      // Convert string balance to number
+      const balance = parseFloat(balanceString);
+      this.updateSyncStatus(dataType, false, Date.now());
+      
+      console.log('Balance fetch successful on attempt 1:', balance, 'DOGE');
+      
+      if (!isNaN(balance)) {
+        this.emit(SyncEvent.BALANCE_UPDATED, balance);
+        return balance;
       }
       
-      // This should never be reached due to the throw inside the loop
-      throw new Error('Failed to get balance after all attempts');
+      throw new Error('Invalid balance format');
     } catch (error) {
-      console.error('❌ All balance fetch attempts failed:', error);
+      console.error('Error fetching balance (attempt 1):', error);
       
-      // Last resort: use cached balance if available (even if expired)
-      const cachedBalance = this.snapService.getCachedBalance();
-      if (cachedBalance !== undefined) {
-        console.log('📊 All balance fetch attempts failed, using cached balance:', cachedBalance);
-        return cachedBalance;
+      // Try one more time for balance as it's critical
+      try {
+        console.log('Retrying balance fetch (attempt 2/2)...');
+        const balanceString = await this.snapService.getBalance();
+        // Convert string balance to number
+        const balance = parseFloat(balanceString);
+        this.updateSyncStatus(dataType, false, Date.now());
+        
+        console.log('Balance fetch successful on attempt 2:', balance, 'DOGE');
+        
+        if (!isNaN(balance)) {
+          this.emit(SyncEvent.BALANCE_UPDATED, balance);
+          return balance;
+        }
+        
+        throw new Error('Invalid balance format on retry');
+      } catch (retryError) {
+        console.error('Error fetching balance on retry (attempt 2):', retryError);
+        this.updateSyncStatus(dataType, false, undefined, retryError as Error);
+        throw retryError;
       }
-      
-      // No cache available, must throw
-      console.error('❌ No cached balance available after failed fetches');
-      throw error;
     }
   }
 
@@ -397,39 +357,13 @@ export class WalletSyncManager {
     try {
       this.updateSyncStatus(dataType, true);
       
-      console.log('🔍 Fetching DRC-20 tokens with getDrc20Balance...');
-      console.log('📤 Requesting DRC-20 tokens data via snapService.getDrc20Balance(0)...');
+      console.log('Fetching DRC-20 tokens...');
+      const tokens = await this.snapService.getDrc20Tokens();
+      this.updateSyncStatus(dataType, false, Date.now());
       
-      // Initialize tokens array outside the inner try block
-      let tokens: any[] = [];
+      console.log('DRC-20 tokens fetch successful:', tokens);
       
-      try {
-        // Use getDrc20Balance instead of getDrc20Tokens
-        console.log('🚀 Making API call to getDrc20Balance...');
-        const result = await this.snapService.getDrc20Balance(0);
-        console.log('📥 Raw response from getDrc20Balance:', result);
-        this.updateSyncStatus(dataType, false, Date.now());
-        
-        if (result && result.tokens && Array.isArray(result.tokens)) {
-          tokens = result.tokens.map((token: any) => ({
-            name: token.ticker,
-            ticker: token.ticker,
-            amount: token.balance || "0",
-            price: "N/A"
-          }));
-          console.log('🔄 Transformed token data:', tokens);
-        } else {
-          console.log('⚠️ Unexpected response format from getDrc20Balance:', result);
-        }
-        
-        console.log('✅ DRC-20 tokens fetch successful:', tokens);
-      } catch (innerError) {
-        console.error('❌ Inner error in getDrc20Balance call:', innerError);
-        throw innerError;
-      }
-      
-      // Emit event if we have tokens
-      if (tokens.length > 0) {
+      if (tokens) {
         this.emit(SyncEvent.TOKENS_UPDATED, tokens);
       }
       
@@ -497,13 +431,12 @@ export class WalletSyncManager {
    */
   private async fetchTransactions(): Promise<any[] | undefined> {
     const dataType: DataType = 'transactions';
-    console.log('📥 Step 5: About to fetch transaction history...');
     
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
       const cachedTxs = this.snapService.getCachedTransactions();
       if (cachedTxs) {
-        console.log('🔄 Using cached transactions');
+        console.log('Using cached transactions');
         return cachedTxs;
       }
     }
@@ -511,63 +444,21 @@ export class WalletSyncManager {
     try {
       this.updateSyncStatus(dataType, true);
       
-      // Try multiple attempts with progressive backoff
-      const maxAttempts = 3;
-      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        console.log(`⏳ Requesting transaction history (attempt ${attempt}/${maxAttempts})...`);
-        
-        try {
-          const transactions = await this.snapService.getTransactions();
-          this.updateSyncStatus(dataType, false, Date.now());
-          
-          if (transactions && transactions.length) {
-            console.log(`✅ Transactions retrieved on attempt ${attempt}:`, transactions.length, 'items');
-            this.emit(SyncEvent.TRANSACTIONS_UPDATED, transactions);
-          } else {
-            console.log('📄 No transactions found in wallet');
-          }
-          
-          return transactions;
-        } catch (attemptError) {
-          console.warn(`⚠️ Transaction fetch attempt ${attempt} failed:`, attemptError);
-          
-          // Run diagnostics on last failed attempt
-          if (attempt === maxAttempts) {
-            // Only run diagnostics on final failure
-            try {
-              const { diagnoseMetaMask } = await import('@/utils/metamask-diagnostics');
-              console.log('🔍 Running MetaMask diagnostics after multiple transaction fetch failures...');
-              await diagnoseMetaMask();
-            } catch (diagError) {
-              console.error('❌ Failed to run diagnostics:', diagError);
-            }
-            
-            // Update error status
-            this.updateSyncStatus(dataType, false, undefined, attemptError as Error);
-            
-            // Use cached data if available, even if expired
-            const cachedTxs = this.snapService.getCachedTransactions();
-            if (cachedTxs) {
-              console.log(`📊 All ${maxAttempts} transaction fetch attempts failed, using cached transactions`);
-              return cachedTxs;
-            }
-            
-            console.error('❌ Error fetching transactions after all attempts, no cache available:', attemptError);
-            throw attemptError;
-          }
-          
-          // Wait before retrying with exponential backoff
-          const backoffMs = Math.min(1000 * Math.pow(2, attempt - 1), 4000);
-          console.log(`⏱️ Waiting ${backoffMs}ms before retry ${attempt + 1}...`);
-          await new Promise(resolve => setTimeout(resolve, backoffMs));
-        }
+      console.log('Requesting transaction history...');
+      const transactions = await this.snapService.getTransactions();
+      this.updateSyncStatus(dataType, false, Date.now());
+      
+      if (transactions && transactions.length) {
+        console.log('Transactions retrieved:', transactions.length, 'items');
+        this.emit(SyncEvent.TRANSACTIONS_UPDATED, transactions);
+      } else {
+        console.log('No transactions found');
       }
       
-      throw new Error('Failed to get transactions after all attempts (should not reach here)');
+      return transactions;
     } catch (error) {
-      console.error('❌ Error fetching transactions:', error);
+      console.error('Error fetching transactions:', error);
       this.updateSyncStatus(dataType, false, undefined, error as Error);
-      console.log('🔍 Transaction sync status updated with error');
       throw error;
     }
   }
