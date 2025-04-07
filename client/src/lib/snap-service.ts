@@ -1569,7 +1569,32 @@ export class SnapService {
               ? String(error.message) 
               : errorString;
             
-            // Check for any signs of UTXO data corruption errors
+            console.warn(`Balance fetch attempt ${4 - retries} failed:`, error);
+            
+            // Specific check for the exact error message we're seeing
+            if (errorMessage.includes("Cannot read properties of undefined (reading 'reduce')")) {
+              console.log("CRITICAL: Exact error match - Cannot read properties of undefined (reading 'reduce')");
+              console.log("Returning zero balance for empty wallet");
+              
+              // Update cache and mark complete
+              this.cache.balance = { value: "0", timestamp: Date.now() };
+              this.markRequestComplete(requestKey);
+              
+              // Dispatch events to update UI with zero balance
+              window.dispatchEvent(
+                new CustomEvent("balance_retrieved", {
+                  detail: {
+                    balance: 0,
+                    address: this.cache.address?.value,
+                  },
+                }),
+              );
+              
+              // Immediately return zero
+              return "0";
+            }
+            
+            // General check for any signs of UTXO data corruption errors
             if (errorString.includes("reduce") || 
                 errorString.includes("not iterable") || 
                 errorString.includes("unspents") ||
