@@ -4,6 +4,33 @@
  * to avoid circular dependencies
  */
 
+/**
+ * Check if the wallet is currently connected
+ * @returns true if connected to MetaMask
+ */
+export function isConnected(): boolean {
+  if (typeof window === 'undefined') return false;
+  
+  // Check for explicit connection flag
+  const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+  
+  // Also check connection state
+  const connectionState = localStorage.getItem('doge_connection_state');
+  const stateConnected = connectionState === 'connected';
+  
+  // Short circuit if we have a direct connected flag
+  if (isExplicitlyConnected && stateConnected) {
+    return true;
+  }
+  
+  // Check ethereum object and permissions as a backup
+  try {
+    return !!(window.ethereum && Object.keys(window.ethereum).length > 0);
+  } catch (e) {
+    return false;
+  }
+}
+
 // Connection attempt storage key
 const CONNECTION_ATTEMPT_KEY = 'doge_mm_connection_attempt';
 const DISCONNECTION_TIMESTAMP_KEY = 'doge_mm_disconnection_timestamp';

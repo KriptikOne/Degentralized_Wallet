@@ -24,6 +24,9 @@ export class SnapService {
     transactions?: { value: any[]; timestamp: number };
     disconnectedAddress?: { value: string; timestamp: number };
     duneBalances?: { value: any; timestamp: number };
+    drc20Tokens?: { value: any[]; timestamp: number };
+    drc20Info?: { [ticker: string]: { value: any; timestamp: number } };
+    duneMetadata?: { [duneId: string]: { value: any; timestamp: number } };
   };
   private readonly CACHE_TTL = 5 * 60 * 1000; // Cache TTL in milliseconds (5 minutes)
   private lastRequestTimes: { [key: string]: number } = {};
@@ -157,6 +160,97 @@ export class SnapService {
     this.cache.balance = { value: balance, timestamp: Date.now() };
     localStorage.setItem('doge_cached_balance', balance);
     console.log(`Explicitly set cached balance: ${balance} DOGE`);
+  }
+  
+  /**
+   * Get the cached address
+   * @returns The cached Dogecoin address, or undefined if not in cache
+   */
+  getCachedAddress(): string | undefined {
+    const now = Date.now();
+    
+    // Always check localStorage first for most up-to-date values
+    const localStorageAddress = localStorage.getItem('doge_cached_address');
+    if (localStorageAddress) {
+      if (!this.cache.address || this.cache.address.value !== localStorageAddress) {
+        this.cache.address = { value: localStorageAddress, timestamp: now };
+      }
+      return localStorageAddress;
+    }
+    
+    if (this.cache.address && now - this.cache.address.timestamp < this.CACHE_TTL) {
+      return this.cache.address.value;
+    }
+    
+    return undefined;
+  }
+  
+  /**
+   * Get the cached balance
+   * @returns The cached Dogecoin balance, or undefined if not in cache
+   */
+  getCachedBalance(): number | undefined {
+    const now = Date.now();
+    
+    // Always check localStorage first for most up-to-date values
+    const localStorageBalance = localStorage.getItem('doge_cached_balance');
+    if (localStorageBalance) {
+      const numericBalance = parseFloat(localStorageBalance);
+      if (!isNaN(numericBalance)) {
+        if (!this.cache.balance || this.cache.balance.value !== localStorageBalance) {
+          this.cache.balance = { value: localStorageBalance, timestamp: now };
+        }
+        return numericBalance;
+      }
+    }
+    
+    if (this.cache.balance && now - this.cache.balance.timestamp < this.CACHE_TTL) {
+      return parseFloat(this.cache.balance.value);
+    }
+    
+    return undefined;
+  }
+  
+  /**
+   * Get cached DRC-20 tokens
+   * @returns The cached DRC-20 tokens, or undefined if not in cache
+   */
+  getCachedDrc20Tokens(): any[] | undefined {
+    const now = Date.now();
+    
+    if (this.cache.drc20Tokens && now - this.cache.drc20Tokens.timestamp < this.CACHE_TTL) {
+      return this.cache.drc20Tokens.value;
+    }
+    
+    return undefined;
+  }
+  
+  /**
+   * Get cached Dune balances
+   * @returns The cached Dune balances, or undefined if not in cache
+   */
+  getCachedDuneBalances(): any | undefined {
+    const now = Date.now();
+    
+    if (this.cache.duneBalances && now - this.cache.duneBalances.timestamp < this.CACHE_TTL) {
+      return this.cache.duneBalances.value;
+    }
+    
+    return undefined;
+  }
+  
+  /**
+   * Get cached transactions
+   * @returns The cached transactions, or undefined if not in cache
+   */
+  getCachedTransactions(): any[] | undefined {
+    const now = Date.now();
+    
+    if (this.cache.transactions && now - this.cache.transactions.timestamp < this.CACHE_TTL) {
+      return this.cache.transactions.value;
+    }
+    
+    return undefined;
   }
 
   static getInstance(): SnapService {
@@ -506,6 +600,274 @@ export class SnapService {
         lastError ||
         new Error("Failed to get Dogecoin address after multiple attempts")
       );
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+
+  /**
+   * Fetch DRC-20 tokens for the current wallet
+   * @param addressIndex The address index to use
+   * @returns Promise resolving to an array of DRC-20 tokens
+   */
+  async getDrc20Tokens(addressIndex: number = 0): Promise<any[]> {
+    // Use cached tokens if available and not expired
+    if (this.cache.drc20Tokens) {
+      const now = Date.now();
+      if (now - this.cache.drc20Tokens.timestamp < this.CACHE_TTL) {
+        return this.cache.drc20Tokens.value;
+      }
+    }
+    
+    const requestKey = `getDrc20Tokens-${addressIndex}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (this.cache.drc20Tokens) {
+        return this.cache.drc20Tokens.value;
+      }
+      throw new Error("Request throttled");
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      console.log('Fetching DRC-20 tokens...');
+      const tokens = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: { method: "doge_getDrc20Balances", params: { addressIndex } },
+        },
+      });
+      
+      // Cache the result
+      this.cache.drc20Tokens = { value: tokens || [], timestamp: Date.now() };
+      
+      // Log success or empty result
+      if (tokens && Array.isArray(tokens) && tokens.length > 0) {
+        console.log(`DRC-20 tokens retrieved: ${tokens.length} tokens`);
+      } else {
+        console.log('No DRC-20 tokens found in wallet');
+      }
+      
+      return tokens || [];
+    } catch (error) {
+      console.error('Error fetching DRC-20 tokens:', error);
+      
+      // If method not found, it likely means no tokens or MetaMask Snap needs upgrade
+      if (error instanceof Error && error.message.includes('Method not found')) {
+        // Create empty cache to prevent repeated failed calls
+        this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
+        return [];
+      }
+      
+      throw error;
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+  
+  /**
+   * Fetch DRC-20 token information for a specific ticker
+   * @param ticker The token ticker to get info for, or an object with ticker property
+   * @returns Promise resolving to token info object
+   */
+  async getDrc20Info(tickerOrParams: string | { ticker: string }): Promise<any> {
+    // Extract ticker from either string or object parameter
+    const ticker = typeof tickerOrParams === 'string' 
+      ? tickerOrParams 
+      : tickerOrParams.ticker;
+    
+    // Check cache first
+    if (this.cache.drc20Info && this.cache.drc20Info[ticker]) {
+      const now = Date.now();
+      if (now - this.cache.drc20Info[ticker].timestamp < this.CACHE_TTL) {
+        return this.cache.drc20Info[ticker].value;
+      }
+    }
+    
+    const requestKey = `getDrc20Info-${ticker}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (this.cache.drc20Info && this.cache.drc20Info[ticker]) {
+        return this.cache.drc20Info[ticker].value;
+      }
+      throw new Error("Request throttled");
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      console.log(`Fetching DRC-20 info for ticker: ${ticker}`);
+      const info = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: { method: "doge_getDrc20Info", params: { ticker } },
+        },
+      });
+      
+      // Initialize cache object if needed
+      if (!this.cache.drc20Info) {
+        this.cache.drc20Info = {};
+      }
+      
+      // Cache the result
+      this.cache.drc20Info[ticker] = { value: info || {}, timestamp: Date.now() };
+      
+      console.log(`DRC-20 info for ${ticker} retrieved`);
+      return info || {};
+    } catch (error) {
+      console.error(`Error fetching DRC-20 info for ${ticker}:`, error);
+      throw error;
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+  
+  /**
+   * Fetch Dune balances for the current wallet
+   * @param addressIndex The address index to use
+   * @returns Promise resolving to Dune balances object
+   */
+  async getDuneBalances(addressIndex: number = 0): Promise<any> {
+    // Use cached dunes if available and not expired
+    if (this.cache.duneBalances) {
+      const now = Date.now();
+      if (now - this.cache.duneBalances.timestamp < this.CACHE_TTL) {
+        return this.cache.duneBalances.value;
+      }
+    }
+    
+    const requestKey = `getDuneBalances-${addressIndex}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (this.cache.duneBalances) {
+        return this.cache.duneBalances.value;
+      }
+      throw new Error("Request throttled");
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      console.log('Requesting Dunes data...');
+      const duneBalances = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: { method: "doge_getDuneBalances", params: { addressIndex } },
+        },
+      });
+      
+      // Cache the result
+      const formattedResult = duneBalances || { dunes: [] };
+      this.cache.duneBalances = { value: formattedResult, timestamp: Date.now() };
+      
+      // Log success or empty result
+      if (duneBalances && duneBalances.dunes && duneBalances.dunes.length > 0) {
+        console.log(`Dunes retrieved: ${duneBalances.dunes.length} dunes`);
+      } else {
+        console.log('No Dunes found in wallet');
+      }
+      
+      return formattedResult;
+    } catch (error) {
+      console.error('Error fetching Dunes:', error);
+      
+      // If method not found, it likely means no dunes or MetaMask Snap needs upgrade
+      if (error instanceof Error && error.message.includes('Method not found')) {
+        // Create empty cache to prevent repeated failed calls
+        const emptyResult = { dunes: [] };
+        this.cache.duneBalances = { value: emptyResult, timestamp: Date.now() };
+        return emptyResult;
+      }
+      
+      throw error;
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+  
+  /**
+   * Fetch metadata for a specific Dune
+   * @param duneIdOrParams The ID of the Dune to get metadata for, or an object with duneId property
+   * @returns Promise resolving to Dune metadata object
+   */
+  async getDuneMetadata(duneIdOrParams: string | { duneId: string }): Promise<any> {
+    // Extract duneId from either string or object parameter
+    const duneId = typeof duneIdOrParams === 'string' 
+      ? duneIdOrParams 
+      : duneIdOrParams.duneId;
+    
+    // Check cache first
+    if (this.cache.duneMetadata && this.cache.duneMetadata[duneId]) {
+      const now = Date.now();
+      if (now - this.cache.duneMetadata[duneId].timestamp < this.CACHE_TTL) {
+        return this.cache.duneMetadata[duneId].value;
+      }
+    }
+    
+    const requestKey = `getDuneMetadata-${duneId}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (this.cache.duneMetadata && this.cache.duneMetadata[duneId]) {
+        return this.cache.duneMetadata[duneId].value;
+      }
+      throw new Error("Request throttled");
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      console.log(`Fetching metadata for Dune: ${duneId}`);
+      const metadata = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: { method: "doge_getDuneMetadata", params: { duneId } },
+        },
+      });
+      
+      // Initialize cache object if needed
+      if (!this.cache.duneMetadata) {
+        this.cache.duneMetadata = {};
+      }
+      
+      // Cache the result
+      this.cache.duneMetadata[duneId] = { value: metadata || {}, timestamp: Date.now() };
+      
+      console.log(`Dune metadata for ${duneId} retrieved`);
+      return metadata || {};
+    } catch (error) {
+      console.error(`Error fetching Dune metadata for ${duneId}:`, error);
+      
+      // If method not found, return empty metadata
+      if (error instanceof Error && error.message.includes('Method not found')) {
+        // Initialize cache if needed
+        if (!this.cache.duneMetadata) {
+          this.cache.duneMetadata = {};
+        }
+        
+        // Create empty cache to prevent repeated failed calls
+        const emptyMetadata = {};
+        this.cache.duneMetadata[duneId] = { value: emptyMetadata, timestamp: Date.now() };
+        return emptyMetadata;
+      }
+      
+      throw error;
     } finally {
       this.markRequestComplete(requestKey);
     }
