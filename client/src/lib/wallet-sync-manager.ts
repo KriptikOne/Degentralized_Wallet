@@ -189,22 +189,10 @@ export class WalletSyncManager {
       console.log('📬 Address fetch result:', address);
       
       // STEP 2: Fetch wallet balance - the FIRST main operation in the flow
+      // Balance fetch will also update the wallet indicator to ensure correct sequence
       console.log('📥 Step 2: Fetching wallet balance...');
       const balance = await this.fetchBalance();
       console.log('💰 Balance fetch result:', balance, 'DOGE');
-      
-      // STEP 3: Update wallet indicator to green (connected) state
-      // This MUST happen immediately after balance is fetched
-      if (balance !== undefined && !isNaN(balance)) {
-        console.log('🔄 Updating wallet connection indicator to green (connected)');
-        if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
-          (window as any).updateWalletIndicator('connected');
-          // Dispatch wallet state update event
-          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
-          document.dispatchEvent(event);
-          console.log('Dispatched wallet state update event: connected');
-        }
-      }
       
       // STEP 4: Fetch transactions immediately after indicator is updated
       console.log('📥 Step 3: Fetching transaction history...');
@@ -292,22 +280,11 @@ export class WalletSyncManager {
       }
       
       // STEP 2: Fetch wallet balance - the FIRST main operation in the flow
+      // Balance fetch will also update the wallet indicator
       console.log('📥 Step 2: Requesting wallet balance...');
       try {
         const balance = await this.fetchBalance();
         console.log('💰 Balance retrieved successfully:', balance, 'DOGE');
-        
-        // STEP 3: Update wallet indicator to green (connected) state
-        // This MUST happen immediately after balance is fetched
-        if (balance !== undefined && !isNaN(balance)) {
-          console.log('🔄 Updating wallet connection indicator to green (connected)');
-          if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
-            (window as any).updateWalletIndicator('connected');
-            const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
-            document.dispatchEvent(event);
-            console.log('Dispatched wallet state update event: connected');
-          }
-        }
       } catch (balanceError) {
         console.error('❌ Error fetching balance in critical sync:', balanceError);
         throw balanceError; // Balance is critical - rethrow to abort the flow
@@ -401,6 +378,20 @@ export class WalletSyncManager {
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
       console.log('Using cached balance:', this.snapService.getCachedBalance());
+      
+      // After using cached balance, still update the wallet indicator to ensure UI is consistent
+      if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
+        const cachedBalance = this.snapService.getCachedBalance();
+        if (cachedBalance !== undefined && !isNaN(cachedBalance)) {
+          console.log('Balance retrieved successfully:', cachedBalance, 'DOGE');
+          (window as any).updateWalletIndicator('connected');
+          // Dispatch wallet state update event
+          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
+          document.dispatchEvent(event);
+          console.log('Dispatched wallet state update event: connected');
+        }
+      }
+      
       return this.snapService.getCachedBalance();
     }
     
@@ -417,6 +408,17 @@ export class WalletSyncManager {
       
       if (!isNaN(balance)) {
         this.emit(SyncEvent.BALANCE_UPDATED, balance);
+        
+        // After successful balance fetch, update the wallet indicator
+        if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
+          console.log('Successfully updated main wallet indicator to green (connected)');
+          (window as any).updateWalletIndicator('connected');
+          // Dispatch wallet state update event
+          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
+          document.dispatchEvent(event);
+          console.log('Dispatched wallet state update event: connected');
+        }
+        
         return balance;
       }
       
@@ -424,58 +426,74 @@ export class WalletSyncManager {
     } catch (error) {
       console.error('Error fetching balance (attempt 1):', error);
       
-      // Retry once more for balance fetch
-      try {
-        console.log('Retrying balance fetch (attempt 2/2)...');
-        const balanceString = await this.snapService.getBalance();
-        const balance = parseFloat(balanceString);
-        this.updateSyncStatus(dataType, false, Date.now());
-        
-        console.log('Balance fetch successful on retry:', balance, 'DOGE');
-        
-        if (!isNaN(balance)) {
-          this.emit(SyncEvent.BALANCE_UPDATED, balance);
-          return balance;
-        }
-        
-        throw new Error('Invalid balance format on retry');
-      } catch (retryError) {
-        console.error('Balance fetch attempt 2 failed:', retryError);
-        
-        // Try one more time - handle specific error cases
-        if (error instanceof Error && 
-            error.message.includes('undefined') && 
-            error.message.includes('reduce')) {
-          try {
-            console.log('Final retry for undefined.reduce error...');
-            // Add a delay to let MetaMask recover
+      // Try up to 3 more times for balance, as it's critical
+      let retryCount = 0;
+      const maxRetries = 3;
+      
+      while (retryCount < maxRetries) {
+        retryCount++;
+        try {
+          console.log(`Retrying balance fetch (attempt ${retryCount + 1}/${maxRetries + 1})...`);
+          
+          // Add a small delay between retries - longer for undefined.reduce errors
+          if (error instanceof Error && 
+              error.message.includes('undefined') && 
+              error.message.includes('reduce')) {
             await new Promise(resolve => setTimeout(resolve, 1500));
-            
-            const balanceString = await this.snapService.getBalance();
-            const balance = parseFloat(balanceString);
-            this.updateSyncStatus(dataType, false, Date.now());
-            
-            if (!isNaN(balance)) {
-              this.emit(SyncEvent.BALANCE_UPDATED, balance);
-              return balance;
-            }
-          } catch (finalError) {
-            console.error('Failed to get balance (attempt 3)', finalError);
+          } else {
+            await new Promise(resolve => setTimeout(resolve, 800));
           }
+          
+          const balanceString = await this.snapService.getBalance();
+          // Convert string balance to number
+          const balance = parseFloat(balanceString);
+          this.updateSyncStatus(dataType, false, Date.now());
+          
+          console.log(`Balance fetch successful on attempt ${retryCount + 1}:`, balance, 'DOGE');
+          
+          if (!isNaN(balance)) {
+            this.emit(SyncEvent.BALANCE_UPDATED, balance);
+            
+            // After successful balance fetch, update the wallet indicator
+            if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
+              console.log('Successfully updated main wallet indicator to green (connected)');
+              (window as any).updateWalletIndicator('connected');
+              // Dispatch wallet state update event
+              const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
+              document.dispatchEvent(event);
+              console.log('Dispatched wallet state update event: connected');
+            }
+            
+            return balance;
+          }
+          
+          console.warn(`Invalid balance format on retry ${retryCount}`);
+        } catch (retryError) {
+          console.error(`Failed to get balance (attempt ${retryCount + 1})`, retryError);
         }
-        
-        // All attempts failed, check for cached value
-        this.updateSyncStatus(dataType, false, undefined, error as Error);
-        const cachedBalance = this.snapService.getCachedBalance();
-        
-        if (cachedBalance !== undefined) {
-          console.log('Using fallback cached balance after failed fetches:', cachedBalance);
-          return cachedBalance;
-        }
-        
-        // No cache available, throw the original error
-        throw error;
       }
+      
+      // All retries failed, update the status and use cached balance if available
+      this.updateSyncStatus(dataType, false, undefined, error as Error);
+      const cachedBalance = this.snapService.getCachedBalance();
+      
+      if (cachedBalance !== undefined) {
+        console.log('Using fallback cached balance after all fetch attempts failed:', cachedBalance);
+        
+        // Still update the wallet indicator to ensure UI is consistent
+        if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
+          console.log('Balance retrieved from cache:', cachedBalance, 'DOGE');
+          (window as any).updateWalletIndicator('connected');
+          // Dispatch wallet state update event
+          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
+          document.dispatchEvent(event);
+          console.log('Dispatched wallet state update event: connected');
+        }
+        
+        return cachedBalance;
+      }
+      
+      throw new Error('All balance fetch attempts failed and no valid cache available');
     }
   }
 
