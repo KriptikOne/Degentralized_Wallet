@@ -1,0 +1,44 @@
+Fetching wallet information...
+Using cached address: DG2YpkgqrY...
+Using cached address: DG2Ypkgq...
+Attempting to fetch balance (attempt 1/5)...
+Request getBalance-0 throttled (in reconnection cooldown)
+Requesting wallet balance...
+Direct address fetch successful: DG2YpkgqrY...
+Explicitly set cached address: DG2Ypkgq...
+Direct balance fetch failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Direct balance fetch failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+Fetching Dune token balances...
+🧪 getDuneBalancesForAccount called with addressIndex: 0
+Request getDuneBalances-0 throttled (in reconnection cooldown)
+⏱️ Dunes data request is being throttled
+📊 No cached Dunes data available for throttled request
+📤 Attempting with doge_getDuneBalances method first...
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at f…"}
+
+Balance fetch failed: 
+Error {}
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at f…"}
+
+Delayed balance fetch failed: 
+Error {}
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at f…"}
+
+Balance fetch attempt 1 failed: 
+Error {}
+⚠️ Method doge_getDuneBalances failed: 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+🔄 Falling back to doge_getDuneBalance (singular) method...
