@@ -1,0 +1,34 @@
+getUtxos with prefix failed: 
+Object {code: -32603, message: "Snap execution service returned no RPC handler for running snap "npm:@doggyfi-official/kobosu".", stack: "Error: Snap execution service returned no RPC handler for running snap…"}
+All balance-related repair attempts failed, continuing to next strategy
+Resetting SnapService cache (keeping address)
+Local cache reset, keeping address data
+✅ Snap repair process completed. Check for data availability.
+UTXO state repair was successful! Attempting balance retrieval again...
+Getting balance with right doge_ prefix method
+Requesting wallet balance...
+All UTXO refresh approaches failed, will try next strategy
+Strategy 2A: Attempting to reset transaction cache with doge_resetState...
+Error with doge_getBalance, trying fallback method: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+Detected UTXO state error - attempting repair process
+Full error details: [object Object]
+⚠️ Attempting to repair snap state due to UTXO data issues...
+Connecting to DoggyFi Snap with proper method names
+Already connected to MetaMask
+Transaction cache reset with prefixed method failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+Strategy 2B: Attempting to reset transaction cache without prefix...
+getUtxos with prefix failed: 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+code: -32603
+message: "Method not found."
+stack: "Error: Method not found.↵ at a (eval at <anonymous> (eval at makeEvaluate (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/index.html:6368:27)), <anonymous>:1:1340881)↵ at chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:9:46797↵ at l.executeInSnapContext (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:9:51433)↵ at chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:9:46769↵ at Object.snapRpc (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:9:52567)↵ at l.onCommandRequest (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:9:48110)↵ at i.<anonymous> (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:9:46374)↵ at a.emit (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:5:40256)↵ at T (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:7:14573)↵ at j (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/snaps/bundle.js:7:14403)"
+[[Prototype]]: Object
+Transaction cache reset without prefix also failed: 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+Strategy 2C: Attempting to reset UTXO state...
+All UTXO refresh approaches failed, will try next strategy
+Strategy 2A: Attempting to reset transaction cache with doge_resetState...
+Cancel operations not supported, continuing with repair
+Fetching snap state to diagnose issues...

@@ -179,37 +179,57 @@ export class SnapService {
   private isUtxoStateError(error: any): boolean {
     if (!error) return false;
     
-    if (error.message) {
-      const msg = error.message.toLowerCase();
-      
-      // Check for common UTXO-related error patterns
-      return (
-        // Direct unspents iteration errors
-        msg.includes("unspents is not iterable") ||
-        msg.includes("cannot read") && msg.includes("unspents") ||
-        msg.includes("is not a function") && msg.includes("unspents") ||
-        
-        // UTXO mapping/reduce errors
-        msg.includes("reduce") && msg.includes("undefined") ||
-        msg.includes("map") && msg.includes("undefined") ||
-        msg.includes("cannot read") && msg.includes("utxo") ||
-        
-        // Balance calculation errors that often relate to UTXOs
-        msg.includes("balance calculation") && msg.includes("failed") ||
-        msg.includes("undefined") && msg.includes("balance") && msg.includes("calculation") ||
-        
-        // Transaction building errors often related to UTXO issues
-        msg.includes("insufficient") && msg.includes("funds") && msg.includes("utxo") ||
-        msg.includes("missing") && msg.includes("utxo") ||
-        
-        // Specific error messages observed in the wild
-        msg.includes("i.unspents is not iterable") ||
-        msg.includes("t.unspents is not iterable") ||
-        msg.includes("cannot destructure property") && msg.includes("unspent")
-      );
+    // Convert error or error message to string for easy checking
+    const errorString = typeof error === 'string' 
+      ? error.toLowerCase() 
+      : (error.message ? error.message.toLowerCase() : String(error).toLowerCase());
+    
+    // Check for MetaMask snap connection/execution errors that indicate deeper issues
+    if (
+      errorString.includes("no rpc handler") ||
+      errorString.includes("snap execution service") ||
+      errorString.includes("failed to respond to the request in time") ||
+      errorString.includes("snap service returned no") ||
+      errorString.includes("failed to respond in time")
+    ) {
+      console.log("Detected snap execution/connection issue in error:", errorString.substring(0, 100) + "...");
+      return true;
     }
     
-    return false;
+    // Check for common UTXO-related error patterns
+    return (
+      // Direct unspents iteration errors
+      errorString.includes("unspents is not iterable") ||
+      (errorString.includes("cannot read") && errorString.includes("unspents")) ||
+      (errorString.includes("is not a function") && errorString.includes("unspents")) ||
+      
+      // UTXO mapping/reduce errors
+      (errorString.includes("reduce") && errorString.includes("undefined")) ||
+      (errorString.includes("map") && errorString.includes("undefined")) ||
+      (errorString.includes("cannot read") && errorString.includes("utxo")) ||
+      
+      // Balance calculation errors that often relate to UTXOs
+      (errorString.includes("balance calculation") && errorString.includes("failed")) ||
+      (errorString.includes("undefined") && errorString.includes("balance") && errorString.includes("calculation")) ||
+      
+      // Transaction building errors often related to UTXO issues
+      (errorString.includes("insufficient") && errorString.includes("funds") && errorString.includes("utxo")) ||
+      (errorString.includes("missing") && errorString.includes("utxo")) ||
+      
+      // Method not found errors - may indicate snap execution issues
+      (errorString.includes("method not found") && (
+        errorString.includes("doge_") || 
+        errorString.includes("getbalance") || 
+        errorString.includes("getaddress") || 
+        errorString.includes("utxo") ||
+        errorString.includes("unspen")
+      )) ||
+      
+      // Specific error messages observed in the logs
+      errorString.includes("i.unspents is not iterable") ||
+      errorString.includes("t.unspents is not iterable") ||
+      (errorString.includes("cannot destructure property") && errorString.includes("unspent"))
+    );
   }
   
   /**
@@ -893,8 +913,109 @@ export class SnapService {
         }
       } catch (error) {
         console.warn("Connection keep-alive ping failed:", error);
+        
+        // Check if this is a serious connection issue that needs immediate handling
+        if (error && (
+          String(error).includes("no RPC handler") || 
+          String(error).includes("failed to respond to the request in time")
+        )) {
+          console.warn("Detected serious connection issue during keep-alive, triggering reconnection");
+          this.markForReconnection();
+        }
       }
     }, 50000);
+  }
+  
+  /**
+   * Force a complete reconnection of the snap
+   * This is more aggressive than repairSnapState and will completely reinitialize the connection
+   * @returns True if reconnection was successful, false otherwise
+   */
+  async forceReconnectSnap(): Promise<boolean> {
+    console.log("🔄 Force reconnecting MetaMask snap due to persistent connection issues");
+    
+    try {
+      // First try to disconnect cleanly
+      await this.disconnectSnap().catch(err => console.warn("Error during disconnect phase:", err));
+      
+      // Brief pause to allow the snap state to reset
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Clear all local storage connection flags to ensure clean slate
+      localStorage.removeItem("doge_metamask_connected");
+      localStorage.removeItem("doge_connection_state");
+      localStorage.removeItem("doge_mm_disconnection_timestamp");
+      localStorage.removeItem("doge_reconnection_cooldown");
+      
+      // Reset internal state
+      this.connected = false;
+      this.resetCache(true); // Keep address to avoid data loss
+      
+      // Clear any active operation tracking flags
+      this.activeRequests = {};
+      this.lastRequestTimes = {};
+      
+      // Dispatch a disconnection event for the UI to handle
+      window.dispatchEvent(new CustomEvent("metamaskDisconnected"));
+      window.dispatchEvent(new CustomEvent("metamask_connection_updated", { 
+        detail: { connected: false, forceReconnecting: true } 
+      }));
+      
+      // Notify the UI that a forced reconnection is happening
+      window.dispatchEvent(new CustomEvent("snap_force_reconnecting"));
+      
+      // Brief pause to ensure UI has time to process disconnection events
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Try to reconnect
+      await this.connectSnap();
+      
+      // Test if connection is working by requesting the address
+      const address = await this.getAddress(0);
+      
+      if (address && address.startsWith('D')) {
+        console.log("✅ Force reconnection successful, address retrieved:", address.substring(0, 10) + "...");
+        
+        // Notify the UI that reconnection was successful
+        window.dispatchEvent(new CustomEvent("snap_force_reconnected", {
+          detail: { successful: true, address }
+        }));
+        
+        return true;
+      } else {
+        throw new Error("Failed to get valid address after reconnection");
+      }
+    } catch (error) {
+      console.error("❌ Force reconnection failed:", error);
+      
+      // Notify the UI that reconnection failed
+      window.dispatchEvent(new CustomEvent("snap_force_reconnected", {
+        detail: { successful: false, error: String(error) }
+      }));
+      
+      return false;
+    }
+  }
+  
+  /**
+   * Mark the connection for reconnection after detecting serious issues
+   * This will trigger a UI notification asking the user to reconnect
+   */
+  markForReconnection(): void {
+    if (localStorage.getItem("doge_marked_for_reconnection") === "true") {
+      // Already marked, don't notify again
+      return;
+    }
+    
+    localStorage.setItem("doge_marked_for_reconnection", "true");
+    
+    // Notify the UI that the connection needs to be reestablished
+    window.dispatchEvent(new CustomEvent("snap_needs_reconnection", {
+      detail: { 
+        reason: "Persistent connection issues detected. The connection to MetaMask needs to be reestablished.",
+        timestamp: Date.now()
+      }
+    }));
   }
 
   async disconnectSnap(): Promise<void> {
@@ -1874,8 +1995,53 @@ export class SnapService {
             });
           } catch (prefixError) {
             console.log("Error with doge_getBalance, trying fallback method:", prefixError);
+            
+            // Check for serious snap execution/connection issues that we should handle specially
+            const errorStr = String(prefixError);
+            const isSnapExecutionIssue = 
+              errorStr.includes("no RPC handler") || 
+              errorStr.includes("failed to respond to the request in time") ||
+              errorStr.includes("Snap execution service");
+            
+            if (isSnapExecutionIssue) {
+              // This is a critical connection issue - mark this for reconnection
+              this.markForReconnection();
+              
+              // If we have no cached data at all, we should try force reconnection immediately
+              const hasCachedData = !!this.cache.balance || !!this.cache.address;
+              if (!hasCachedData) {
+                console.log("No cached data available, attempting immediate force reconnection");
+                try {
+                  // Try to force reconnect right away as a last resort
+                  const reconnectSuccess = await this.forceReconnectSnap();
+                  if (reconnectSuccess) {
+                    // If reconnection was successful, try again with the refreshed connection
+                    console.log("Force reconnection successful, retrying balance request");
+                    balance = await ethereum.request({
+                      method: "wallet_invokeSnap",
+                      params: {
+                        snapId: SNAP_ID,
+                        request: { 
+                          method: "doge_getBalance", 
+                          params: { addressIndex } 
+                        },
+                      },
+                    });
+                  } else {
+                    throw new Error("Force reconnection failed, unable to retrieve balance");
+                  }
+                } catch (reconnectError) {
+                  console.error("Error during force reconnection attempt:", reconnectError);
+                  throw new Error("Failed to reconnect to MetaMask snap: " + String(reconnectError));
+                }
+              } else {
+                // We have cached data, so let's use that and notify user about reconnection need
+                throw prefixError; // Let the cached data handle flow
+              }
+            }
+            
             // If method not found or timeout, try without prefix
-            if (prefixError && 
+            else if (prefixError && 
                 (String(prefixError).includes("Method not found") || 
                  String(prefixError).includes("failed to respond"))) {
               console.log("Attempting fallback to getBalance without doge_ prefix");
