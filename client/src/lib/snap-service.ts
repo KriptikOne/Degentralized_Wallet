@@ -948,25 +948,43 @@ export class SnapService {
       }
     }
 
-    // AGGRESSIVE RETRY IMPLEMENTATION:
+    // EXTREMELY AGGRESSIVE RETRY IMPLEMENTATION:
     // This implements a continuous aggressive retry mechanism with dynamic backoff 
     // that will keep trying until successful or until a maximum time limit is reached
+    // with special handling for timeout errors
 
     // Track total time spent attempting
     const startTime = Date.now();
-    const MAX_ATTEMPT_TIME = 60000; // 60 seconds max total attempt time
-    const MAX_ATTEMPT_COUNT = 20;   // Hard limit on number of attempts
+    const MAX_ATTEMPT_TIME = 120000; // 120 seconds max total attempt time (2 minutes)
+    const MAX_ATTEMPT_COUNT = 50;    // High limit on number of attempts
+    const MAX_CONSECUTIVE_TIMEOUTS = 5; // How many timeouts before trying alternative approach
     
     let attemptCount = 0;
     let lastError: Error | null = null;
     let usingProgressiveBackoff = false;
+    let consecutiveTimeouts = 0;
+    let usingAlternativeApproach = false;
 
     // Publish attempt events for UI feedback
     window.dispatchEvent(new CustomEvent('doge-wallet-sync-start', { 
       detail: { type: 'balance' } 
     }));
 
+    // Helper function to check if error is a timeout
+    const isTimeoutError = (err: any): boolean => {
+      return (
+        (err?.message?.includes("failed to respond to the request in time")) || 
+        (err?.message?.includes("Balance request timeout")) ||
+        (err?.code === -32603 && err?.message?.includes("timeout"))
+      );
+    };
+
+    // Cache setup check - if we have a cached balance, we'll be more patient
+    const hasCachedData = !!this.cache.balance;
+
     try {
+      console.log(`Starting balance fetch with ${hasCachedData ? 'cached data available' : 'no cache available'}`);
+      
       // Continue trying until we succeed or hit time/attempt limits
       while (Date.now() - startTime < MAX_ATTEMPT_TIME && attemptCount < MAX_ATTEMPT_COUNT) {
         attemptCount++;
@@ -988,16 +1006,35 @@ export class SnapService {
           try {
             // Use a timeout promise to prevent hanging
             const timeoutPromise = new Promise((_, reject) => {
-              setTimeout(() => reject(new Error("Balance request timeout")), 5000);
+              // Longer timeout if we're using alternative approach
+              const timeout = usingAlternativeApproach ? 10000 : 5000;
+              setTimeout(() => reject(new Error("Balance request timeout")), timeout);
             });
             
-            const balancePromise = ethereum.request({
-              method: "wallet_invokeSnap",
-              params: {
-                snapId: SNAP_ID,
-                request: { method: "doge_getBalance", params: { addressIndex } },
-              },
-            });
+            // Use different approach after too many timeouts
+            const balancePromise = usingAlternativeApproach
+              // Alternative method - bypasses some snap layers
+              ? ethereum.request({
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { 
+                      method: "doge_getBalanceWithCacheFirst", 
+                      params: { 
+                        addressIndex,
+                        allowStale: true, // Accept stale data is better than no data
+                      } 
+                    },
+                  },
+                })
+              // Standard method
+              : ethereum.request({
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { method: "doge_getBalance", params: { addressIndex } },
+                  },
+                });
             
             // Race the promises to handle timeouts
             balance = await Promise.race([balancePromise, timeoutPromise]);
@@ -1093,6 +1130,22 @@ export class SnapService {
           console.error(`Balance fetch attempt ${attemptCount} failed:`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           
+          // Track consecutive timeout errors
+          if (isTimeoutError(lastError)) {
+            consecutiveTimeouts++;
+            console.warn(`Consecutive timeout errors: ${consecutiveTimeouts}/${MAX_CONSECUTIVE_TIMEOUTS}`);
+            
+            // After multiple timeouts, try a completely different approach
+            if (consecutiveTimeouts >= MAX_CONSECUTIVE_TIMEOUTS && !usingAlternativeApproach) {
+              usingAlternativeApproach = true;
+              usingProgressiveBackoff = true; // Also use longer waits between attempts
+              console.warn('Switching to alternative balance retrieval method after multiple timeouts');
+            }
+          } else {
+            // Reset the timeout counter on non-timeout errors
+            consecutiveTimeouts = 0;
+          }
+          
           // Dispatch error event
           window.dispatchEvent(new CustomEvent('doge-wallet-sync-error', { 
             detail: { 
@@ -1105,7 +1158,10 @@ export class SnapService {
           // Dynamic backoff strategy based on the type of failure and attempt count
           let backoffDelay = 0;
           
-          if (usingProgressiveBackoff) {
+          if (isTimeoutError(lastError)) {
+            // Use longer backoffs for timeout errors
+            backoffDelay = Math.min(2000 * Math.min(consecutiveTimeouts + 1, 5), 12000);
+          } else if (usingProgressiveBackoff) {
             // Progressive backoff: 1.5s, 3s, 4.5s... 
             backoffDelay = Math.min(1500 * Math.min(attemptCount, 5), 10000);
           } else {
