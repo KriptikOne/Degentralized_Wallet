@@ -177,25 +177,64 @@ export class SnapService {
         console.log("Cancel operations not supported, continuing with repair");
       }
 
-      // Try to explicitly refresh the UTXO data
+      // Check wallet state to diagnose issues
+      let snapState;
       try {
-        console.log("Attempting UTXO refresh...");
+        console.log("Fetching snap state to diagnose issues...");
+        snapState = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { method: "doge_getState", params: { } },
+          },
+        });
+        
+        if (snapState) {
+          console.log("Successfully retrieved snap state for diagnosis");
+          
+          // Check for null or undefined unspents
+          const hasUnspentsIssue = !snapState.unspents || 
+            (Array.isArray(snapState.unspents) && snapState.unspents.length === 0) ||
+            (typeof snapState.unspents === 'object' && Object.keys(snapState.unspents).length === 0);
+            
+          if (hasUnspentsIssue) {
+            console.log("Detected empty or missing unspents in state - will attempt targeted repair");
+          }
+        }
+      } catch (err) {
+        console.log("Could not retrieve state for diagnosis, continuing with standard repair");
+      }
+
+      // Try multiple repair strategies starting with the least invasive
+
+      // Strategy 1: Try to explicitly refresh the UTXO data
+      let utxoRefreshSuccess = false;
+      try {
+        console.log("Strategy 1: Attempting UTXO refresh...");
         await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
-            request: { method: "doge_refreshUtxos", params: { force: true } },
+            request: { 
+              method: "doge_refreshUtxos", 
+              params: { 
+                force: true,
+                addressIndex: 0  // Add addressIndex to avoid parameter mismatch
+              } 
+            },
           },
         });
-        console.log("UTXO refresh request sent");
+        console.log("UTXO refresh request sent successfully");
+        utxoRefreshSuccess = true;
       } catch (err) {
         // This method might not exist in all snap versions
-        console.log("UTXO refresh not supported, trying state reset");
+        console.log("UTXO refresh not supported or failed, trying next strategy");
       }
 
-      // Try to reset the snap state (only certain elements)
+      // Strategy 2: Clear transaction cache to force UTXO recalculation
+      let txCacheResetSuccess = false;
       try {
-        console.log("Attempting to reset transaction cache...");
+        console.log("Strategy 2: Attempting to reset transaction cache...");
         await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
@@ -209,9 +248,53 @@ export class SnapService {
             },
           },
         });
-        console.log("Transaction cache reset request sent");
+        console.log("Transaction cache reset request sent successfully");
+        txCacheResetSuccess = true;
       } catch (err) {
-        console.log("State reset not supported, continuing with manual repair");
+        console.log("Transaction cache reset not supported or failed, trying next strategy");
+      }
+
+      // Strategy 3: Force UTXO rebuild by requesting balance (often triggers rebuild)
+      try {
+        console.log("Strategy 3: Triggering UTXO rebuild via balance request...");
+        await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { 
+              method: "doge_getBalance", 
+              params: { 
+                addressIndex: 0,
+                forceRefresh: true
+              } 
+            },
+          },
+        });
+        console.log("Balance request sent to trigger UTXO rebuild");
+      } catch (err) {
+        console.log("Balance-triggered UTXO rebuild failed, continuing to next strategy");
+      }
+
+      // Strategy 4: Try alternative method for recovering specifically from null/undefined unspents
+      if (snapState && (!snapState.unspents || snapState.unspents.length === 0)) {
+        try {
+          console.log("Strategy 4: Attempting unspents recovery for null/undefined case...");
+          await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: "doge_repairUnspents", 
+                params: { 
+                  addressIndex: 0
+                } 
+              },
+            },
+          });
+          console.log("Unspents repair request sent");
+        } catch (err) {
+          console.log("Unspents repair not supported, continuing with manual steps");
+        }
       }
 
       // Reset our own caches to force fresh data fetches
@@ -221,7 +304,12 @@ export class SnapService {
       // Success - let the UI know we've attempted repair
       window.dispatchEvent(
         new CustomEvent("snap_repair_attempted", {
-          detail: { timestamp: Date.now() },
+          detail: { 
+            timestamp: Date.now(),
+            utxoRefreshSuccess,
+            txCacheResetSuccess,
+            hasStateData: !!snapState
+          },
         })
       );
 
@@ -229,6 +317,15 @@ export class SnapService {
       return true;
     } catch (error) {
       console.error("Failed to repair snap state:", error);
+      
+      // Even if the full repair process failed, we should still reset our local cache
+      try {
+        this.resetCache(true);
+        console.log("Local cache reset despite repair failure");
+      } catch (cacheError) {
+        console.error("Failed to reset cache after repair failure:", cacheError);
+      }
+      
       return false;
     }
   }
@@ -792,16 +889,82 @@ export class SnapService {
     } catch (error) {
       console.error('Error fetching DRC-20 tokens:', error);
       
-      // If method not found or UTXO-related error, immediately return empty list
+      // If method not found or UTXO-related error, try recovery methods
       if (error instanceof Error && 
           (error.message.includes('Method not found') || 
            error.message.includes('reduce') || 
            error.message.includes('not iterable') || 
-           error.message.includes('unspents'))) {
+           error.message.includes('unspents') ||
+           error.message.includes('Cannot read') ||
+           error.message.includes('undefined') ||
+           error.message.includes('null'))) {
         
-        // Don't attempt repair as it's causing more issues
-        console.warn("Detected UTXO error or method not found in DRC-20 token handling - returning empty list");
-        this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
+        console.warn("Detected UTXO error or method not found in DRC-20 token handling - attempting recovery");
+        
+        // Try to repair snap state
+        try {
+          console.log("Attempting to repair snap state for DRC-20 tokens...");
+          const repaired = await this.repairSnapState();
+          
+          if (repaired) {
+            console.log("Snap state repaired, retrying DRC-20 token fetch...");
+            // Try one more time after repair
+            try {
+              const { ethereum } = window;
+              if (!ethereum) throw new Error("MetaMask not available");
+              
+              const repairedTokens = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { method: "doge_getDrc20Tokens", params: { addressIndex } },
+                },
+              });
+              
+              if (repairedTokens) {
+                console.log('Successfully retrieved DRC-20 tokens after repair');
+                const validTokens = Array.isArray(repairedTokens) ? repairedTokens : [];
+                this.cache.drc20Tokens = { value: validTokens, timestamp: Date.now() };
+                return validTokens;
+              }
+            } catch (retryError) {
+              console.warn('DRC-20 token fetch failed even after repair:', retryError);
+            }
+          }
+        } catch (repairError) {
+          console.warn('Failed to repair snap state:', repairError);
+        }
+        
+        // Try alternative method if primary one failed
+        try {
+          console.log("Attempting alternative method for DRC-20 tokens...");
+          const { ethereum } = window;
+          if (!ethereum) throw new Error("MetaMask not available");
+          
+          const alternativeTokens = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "doge_getDrc20Balance", params: { addressIndex } },
+            },
+          });
+          
+          if (alternativeTokens && alternativeTokens.tokens) {
+            console.log('Successfully retrieved DRC-20 tokens using alternative method');
+            const validTokens = Array.isArray(alternativeTokens.tokens) ? alternativeTokens.tokens : [];
+            this.cache.drc20Tokens = { value: validTokens, timestamp: Date.now() };
+            return validTokens;
+          }
+        } catch (altError) {
+          console.warn('Alternative DRC-20 method also failed:', altError);
+        }
+        
+        // All recovery attempts failed
+        console.warn("All recovery attempts failed - returning empty DRC-20 list");
+        this.cache.drc20Tokens = { 
+          value: [], 
+          timestamp: Date.now() - this.CACHE_TTL + 60000 // Cache for just 1 minute
+        };
         return [];
       }
       
@@ -978,17 +1141,85 @@ export class SnapService {
     } catch (error) {
       console.error('Error fetching Dunes:', error);
       
-      // If method not found or UTXO-related error, return empty result
+      // If method not found or UTXO-related error, try alternative methods
       if (error instanceof Error && 
           (error.message.includes('Method not found') || 
            error.message.includes('reduce') || 
            error.message.includes('not iterable') || 
-           error.message.includes('unspents'))) {
-        // Create empty cache to prevent repeated failed calls
-        console.warn("Detected UTXO-related or method not found error - returning empty Dunes list");
+           error.message.includes('unspents') || 
+           error.message.includes('Cannot read') ||
+           error.message.includes('undefined') ||
+           error.message.includes('null'))) {
+        
+        console.warn("Detected UTXO-related or method not found error - attempting recovery");
+        
+        // Try alternative method name if available
+        try {
+          console.log("Attempting alternative method for Dunes...");
+          const { ethereum } = window;
+          if (!ethereum) throw new Error("MetaMask not available");
+          
+          const alternativeDunes = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "doge_getDuneBalances", params: { addressIndex } },
+            },
+          });
+          
+          if (alternativeDunes) {
+            console.log('Successfully retrieved Dunes using alternative method');
+            const formattedResult = alternativeDunes || { dunes: [] };
+            this.cache.duneBalances = { value: formattedResult, timestamp: Date.now() };
+            return formattedResult;
+          }
+        } catch (altError) {
+          console.warn('Alternative Dunes method also failed:', altError);
+        }
+        
+        // Try to repair snap state before returning empty result
+        try {
+          console.log("Attempting to repair snap state...");
+          const repaired = await this.repairSnapState();
+          if (repaired) {
+            console.log("Snap state repaired, retrying Dunes fetch...");
+            // Try one more time after repair
+            try {
+              const { ethereum } = window;
+              if (!ethereum) throw new Error("MetaMask not available");
+              
+              const repairedDunes = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { method: "doge_getDuneBalancesForAccount", params: { addressIndex } },
+                },
+              });
+              
+              if (repairedDunes) {
+                console.log('Successfully retrieved Dunes after repair');
+                const formattedResult = repairedDunes || { dunes: [] };
+                this.cache.duneBalances = { value: formattedResult, timestamp: Date.now() };
+                return formattedResult;
+              }
+            } catch (retryError) {
+              console.warn('Dunes fetch failed even after repair:', retryError);
+            }
+          }
+        } catch (repairError) {
+          console.warn('Failed to repair snap state:', repairError);
+        }
+        
+        // All recovery attempts failed, create empty cache to prevent repeated failed calls
+        console.warn("All recovery attempts failed - returning empty Dunes list");
         const emptyResult = { dunes: [] };
-        this.cache.duneBalances = { value: emptyResult, timestamp: Date.now() };
+        this.cache.duneBalances = { value: emptyResult, timestamp: Date.now() - this.CACHE_TTL + 60000 }; // Cache for 1 minute only
         return emptyResult;
+      }
+      
+      if (this.cache.duneBalances) {
+        console.warn('Using previously cached Dunes data after error');
+        return this.cache.duneBalances.value;
       }
       
       throw error;
@@ -1053,23 +1284,97 @@ export class SnapService {
     } catch (error) {
       console.error(`Error fetching Dune metadata for ${duneId}:`, error);
       
-      // If method not found or UTXO-related error, return empty metadata
+      // If method not found or UTXO-related error, try recovery methods
       if (error instanceof Error && 
           (error.message.includes('Method not found') || 
            error.message.includes('reduce') || 
            error.message.includes('not iterable') || 
-           error.message.includes('unspents'))) {
+           error.message.includes('unspents') ||
+           error.message.includes('Cannot read') ||
+           error.message.includes('undefined') ||
+           error.message.includes('null'))) {
+        
         // Initialize cache if needed
         if (!this.cache.duneMetadata) {
           this.cache.duneMetadata = {};
         }
         
-        console.warn(`Detected UTXO-related or method not found error - returning empty metadata for Dune ${duneId}`);
+        console.warn(`Detected UTXO-related error for Dune ${duneId} - attempting recovery`);
         
-        // Create empty cache to prevent repeated failed calls
+        // Try to repair snap state before returning empty result
+        try {
+          console.log("Attempting to repair snap state...");
+          const repaired = await this.repairSnapState();
+          if (repaired) {
+            console.log(`Snap state repaired, retrying Dune metadata fetch for ${duneId}...`);
+            // Try one more time after repair
+            try {
+              const { ethereum } = window;
+              if (!ethereum) throw new Error("MetaMask not available");
+              
+              const repairedMetadata = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { method: "doge_getDuneMetadata", params: { duneId } },
+                },
+              });
+              
+              if (repairedMetadata) {
+                console.log(`Successfully retrieved Dune metadata for ${duneId} after repair`);
+                this.cache.duneMetadata[duneId] = { value: repairedMetadata || {}, timestamp: Date.now() };
+                return repairedMetadata;
+              }
+            } catch (retryError) {
+              console.warn(`Dune metadata fetch failed even after repair for ${duneId}:`, retryError);
+            }
+          }
+        } catch (repairError) {
+          console.warn('Failed to repair snap state:', repairError);
+        }
+        
+        // Attempt to use an alternative method if available
+        try {
+          console.log(`Attempting alternative method to fetch metadata for Dune ${duneId}...`);
+          const { ethereum } = window;
+          if (!ethereum) throw new Error("MetaMask not available");
+          
+          const alternativeMetadata = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: "doge_fetchDuneMetadata", 
+                params: { duneId } 
+              },
+            },
+          });
+          
+          if (alternativeMetadata) {
+            console.log(`Successfully retrieved Dune metadata for ${duneId} using alternative method`);
+            this.cache.duneMetadata[duneId] = { value: alternativeMetadata || {}, timestamp: Date.now() };
+            return alternativeMetadata;
+          }
+        } catch (altError) {
+          console.warn(`Alternative method for Dune metadata fetch also failed for ${duneId}:`, altError);
+        }
+        
+        // All recovery attempts failed
+        console.warn(`All recovery attempts failed - returning empty metadata for Dune ${duneId}`);
+        
+        // Create empty cache to prevent repeated failed calls (short cache time)
         const emptyMetadata = {};
-        this.cache.duneMetadata[duneId] = { value: emptyMetadata, timestamp: Date.now() };
+        this.cache.duneMetadata[duneId] = { 
+          value: emptyMetadata, 
+          timestamp: Date.now() - this.CACHE_TTL + 60000 // Cache for just 1 minute
+        };
         return emptyMetadata;
+      }
+      
+      // Check if we have a cached version we can return instead of error
+      if (this.cache.duneMetadata && this.cache.duneMetadata[duneId]) {
+        console.warn(`Using previously cached metadata for Dune ${duneId} after error`);
+        return this.cache.duneMetadata[duneId].value;
       }
       
       throw error;
