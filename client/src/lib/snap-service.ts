@@ -2082,13 +2082,35 @@ export class SnapService {
         console.log(
           `Sending transaction with devFeeConfig (attempts remaining: ${retries})`,
         );
-        const txId = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: { method: "doge_makeTransaction", params: paramsWithFees },
-          },
-        });
+        
+        let txId;
+        try {
+          // Try with doge_ prefix first
+          txId = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "doge_makeTransaction", params: paramsWithFees },
+            },
+          });
+        } catch (txPrefixError) {
+          console.log("Error with doge_makeTransaction, trying fallback method:", txPrefixError);
+          // If method not found or timeout, try without prefix
+          if (txPrefixError && 
+              (String(txPrefixError).includes("Method not found") || 
+               String(txPrefixError).includes("failed to respond"))) {
+            console.log("Attempting fallback to makeTransaction without doge_ prefix");
+            txId = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { method: "makeTransaction", params: paramsWithFees },
+              },
+            });
+          } else {
+            throw txPrefixError; // Re-throw if it's not a method not found error
+          }
+        }
 
         if (typeof txId === "string" && txId.length > 0) {
           console.log(
@@ -2463,16 +2485,40 @@ export class SnapService {
             console.log("Requesting Dunes data...");
           }
           
-          const balances = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: {
-                method: "doge_getDuneBalancesForAccount",
-                params: { addressIndex: addressIndex },
+          let balances;
+          try {
+            // Try with doge_ prefix first
+            balances = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: {
+                  method: "doge_getDuneBalancesForAccount",
+                  params: { addressIndex: addressIndex },
+                },
               },
-            },
-          });
+            });
+          } catch (dunesPrefixError) {
+            console.log("Error with doge_getDuneBalancesForAccount, trying fallback method:", dunesPrefixError);
+            // If method not found or timeout, try without prefix
+            if (dunesPrefixError && 
+                (String(dunesPrefixError).includes("Method not found") || 
+                String(dunesPrefixError).includes("failed to respond"))) {
+              console.log("Attempting fallback to getDuneBalancesForAccount without doge_ prefix");
+              balances = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: {
+                    method: "getDuneBalancesForAccount",
+                    params: { addressIndex: addressIndex },
+                  },
+                },
+              });
+            } else {
+              throw dunesPrefixError; // Re-throw if it's not a method not found error
+            }
+          }
           
           // Handle undefined, null, or error responses (common with API changes)
           if (balances === undefined || balances === null) {
@@ -2603,16 +2649,40 @@ export class SnapService {
       
       console.log('Fetching DRC-20 token balances...');
       
-      const result = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "doge_getDrc20Tokens",
-            params: { addressIndex: addressIndex }
+      let result;
+      try {
+        // Try with doge_ prefix first
+        result = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: "doge_getDrc20Tokens",
+              params: { addressIndex: addressIndex }
+            }
           }
+        });
+      } catch (tokensPrefixError) {
+        console.log("Error with doge_getDrc20Tokens, trying fallback method:", tokensPrefixError);
+        // If method not found or timeout, try without prefix
+        if (tokensPrefixError && 
+            (String(tokensPrefixError).includes("Method not found") || 
+             String(tokensPrefixError).includes("failed to respond"))) {
+          console.log("Attempting fallback to getDrc20Tokens without doge_ prefix");
+          result = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: "getDrc20Tokens",
+                params: { addressIndex: addressIndex }
+              }
+            }
+          });
+        } else {
+          throw tokensPrefixError; // Re-throw if it's not a method not found error
         }
-      });
+      }
       
       // Cache the result
       localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
@@ -2693,16 +2763,40 @@ export class SnapService {
       
       console.log(`Fetching metadata for Dune ${params.duneId}...`);
       
-      const result = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "doge_getDuneMetadata",
-            params: { duneId: params.duneId }
+      let result;
+      try {
+        // Try with doge_ prefix first
+        result = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: "doge_getDuneMetadata",
+              params: { duneId: params.duneId }
+            }
           }
+        });
+      } catch (metadataPrefixError) {
+        console.log("Error with doge_getDuneMetadata, trying fallback method:", metadataPrefixError);
+        // If method not found or timeout, try without prefix
+        if (metadataPrefixError && 
+            (String(metadataPrefixError).includes("Method not found") || 
+             String(metadataPrefixError).includes("failed to respond"))) {
+          console.log("Attempting fallback to getDuneMetadata without doge_ prefix");
+          result = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: "getDuneMetadata",
+                params: { duneId: params.duneId }
+              }
+            }
+          });
+        } else {
+          throw metadataPrefixError; // Re-throw if it's not a method not found error
         }
-      });
+      }
       
       // Cache the result
       localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
