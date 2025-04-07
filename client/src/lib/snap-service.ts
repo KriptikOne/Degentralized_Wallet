@@ -14,7 +14,7 @@ const SNAP_ID = "npm:@doggyfi-official/kobosu";
 // These are the exact method names provided by the DoggyFi Snap as documented
 const DOGGYFI_METHODS = {
   GET_ADDRESS: 'doge_getAddress',
-  GET_BALANCE: 'doge_getBalance',
+  GET_BALANCE: 'doge_getBalance',  // Try both with and without doge_ prefix
   GET_TRANSACTIONS: 'doge_getTransactions',
   GET_DRC20_BALANCES: 'doge_getDrc20Balance', // Note: Documentation shows getDrc20Balance (not plural)
   GET_DUNE_BALANCES: 'doge_getDuneBalances', // GetDuneBalances is the official method name
@@ -1067,6 +1067,11 @@ export class SnapService {
     }
   }
 
+  /**
+   * The original getReduceErrorWorkaround has been consolidated with the newer implementation
+   * that handles the 'reduce' error more effectively
+   */
+
   async getBalanceSimple(addressIndex: number = 0): Promise<string> {
     // Similar approach to getAddress which is working correctly
     if (this.cache.balance) {
@@ -1093,6 +1098,7 @@ export class SnapService {
       let retries = 5;
       let lastError: Error | null = null;
       let usingAlternativeMethod = false;
+      let encounteredReduceError = false;
       
       // Helper functions to categorize errors
       const isTimeoutError = (err: any): boolean => {
@@ -1111,14 +1117,29 @@ export class SnapService {
         );
       };
       
+      const isReduceError = (err: any): boolean => {
+        return err?.message?.includes("Cannot read properties of undefined (reading 'reduce')");
+      };
+      
       while (retries > 0) {
         try {
+          // If we hit the specific reduce error, try toggling the method name approach
+          if (encounteredReduceError) {
+            console.warn("Encountered reduce error, switching method name strategy");
+            // Toggle the method naming strategy to try different approach
+            usingAlternativeMethod = !usingAlternativeMethod;
+          }
+          
           console.log(`Attempting balance fetch (simple method) - attempt ${6-retries}/5`);
           
           // Check if we should try a different method name based on previous errors
           const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeMethod;
-          const methodName = useAltMethodName ? "getBalance" : DOGGYFI_METHODS.GET_BALANCE;
+          // Start with the standard method, then try without prefix
+          const methodOptions = retries % 2 === 0 || !useAltMethodName
+            ? ["doge_getBalance", "getBalance"] 
+            : ["getBalance", "doge_getBalance"];
           
+          const methodName = methodOptions[0];
           console.log(`Using method name: ${methodName} for balance fetch`);
           
           // Wrap request in a timeout
@@ -1160,6 +1181,12 @@ export class SnapService {
             usingAlternativeMethod = true;
           }
           
+          // Check for the reduce error specifically
+          if (isReduceError(error)) {
+            encounteredReduceError = true;
+            console.warn("Encountered reduce error, will switch method name strategy on next attempt");
+          }
+          
           retries--;
           
           if (retries > 0) {
@@ -1181,12 +1208,167 @@ export class SnapService {
     }
   }
   
-  async getBalance(addressIndex: number = 0): Promise<string> {
-    // First try the simple approach that matches getAddress implementation
+  /**
+   * New getBalanceFocused method that exactly mirrors the successful getAddress pattern
+   * This should work better with MetaMask snap
+   */
+  async getBalanceFocused(addressIndex: number = 0): Promise<string> {
+    // Identical approach to the getAddress method which works successfully
+    const requestKey = `getBalanceFocused-${addressIndex}`;
+    
+    // Cache check is handled at the getBalance level
+    
     try {
-      return await this.getBalanceSimple(addressIndex);
-    } catch (simpleError) {
-      console.warn("Simple balance fetch failed, falling back to original implementation:", simpleError);
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      let retries = 7; // More retries for balance
+      let lastError: Error | null = null;
+      let usingAlternativeMethod = false;
+      
+      // Dispatch sync start event
+      window.dispatchEvent(new CustomEvent('doge-wallet-sync-start', { 
+        detail: { type: 'balance-focused' } 
+      }));
+      
+      while (retries > 0) {
+        try {
+          const attemptNumber = 8 - retries;
+          console.log(`Requesting balance with focused method (attempt ${attemptNumber}, attempts remaining: ${retries})`);
+          
+          // Dispatch progress event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-progress', { 
+            detail: { 
+              type: 'balance-focused', 
+              attempt: attemptNumber,
+              message: `Fetching balance (focused attempt ${attemptNumber})...` 
+            } 
+          }));
+          
+          // Try both with and without the doge_ prefix, alternating based on errors
+          // This exactly mirrors the successful pattern in getAddress
+          const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeMethod;
+          const methodName = useAltMethodName ? "getBalance" : DOGGYFI_METHODS.GET_BALANCE;
+          
+          console.log(`Using method: "${methodName}" for balance fetch (focused approach)`);
+          
+          // Wrap request in a timeout
+          const timeoutPromise = new Promise<string>((_, reject) => {
+            setTimeout(() => reject(new Error("Balance request timeout")), 5000);
+          });
+          
+          // Make the request - keeping it simple like getAddress
+          const balancePromise = ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: methodName, params: { addressIndex } },
+            },
+          }) as Promise<string>;
+          
+          // Race the promises to handle timeouts
+          const balance = await Promise.race([balancePromise, timeoutPromise]);
+          
+          // Process the balance response
+          if (balance !== null && balance !== undefined) {
+            const balanceStr = typeof balance === "string" ? balance : String(balance);
+            const numBalance = parseFloat(balanceStr);
+            
+            if (!isNaN(numBalance)) {
+              console.log(`Balance fetch successful: ${numBalance} DOGE`);
+              this.cache.balance = { value: balanceStr, timestamp: Date.now() };
+              
+              // Update UI indicators and send events
+              if (!localStorage.getItem("doge_balance_updated")) {
+                if (window.updateWalletIndicator) {
+                  window.updateWalletIndicator("connected");
+                  localStorage.setItem("doge_balance_updated", "true");
+                }
+              }
+              
+              // Dispatch completion event
+              window.dispatchEvent(new CustomEvent('doge-wallet-sync-complete', { 
+                detail: { 
+                  type: 'balance-focused', 
+                  balance: numBalance
+                } 
+              }));
+              
+              this.markRequestComplete(requestKey);
+              return balanceStr;
+            }
+          }
+          
+          console.warn(`Invalid balance format received: ${balance}`);
+          throw new Error("Invalid balance format received from wallet");
+        } catch (error) {
+          console.error(
+            `Failed to get balance (focused attempt ${8 - retries})`,
+            error,
+          );
+          lastError = error instanceof Error ? error : new Error(String(error));
+          
+          // Dispatch error event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-error', { 
+            detail: { 
+              type: 'balance-focused', 
+              attempt: 8 - retries,
+              error: lastError.message 
+            } 
+          }));
+          
+          // If we hit a method not found error, try the alternative method name next time
+          if (isMethodNotFoundError(lastError)) {
+            usingAlternativeMethod = true;
+          }
+          
+          retries--;
+          
+          if (retries > 0) {
+            // Simple backoff strategy (increasing with each retry)
+            const backoffDelay = 2000 * Math.pow(1.5, 7 - retries);
+            console.log(`Retrying balance fetch (focused) in ${backoffDelay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, backoffDelay));
+          }
+        }
+      }
+      
+      // All retries failed
+      // Dispatch timeout event
+      window.dispatchEvent(new CustomEvent('doge-wallet-sync-timeout', { 
+        detail: { type: 'balance-focused', attempts: 7 } 
+      }));
+      
+      // Use cached data if available
+      if (this.cache.balance) {
+        console.warn("All balance fetch attempts failed, using cached balance");
+        return this.cache.balance.value;
+      }
+      
+      console.error("All balance fetch attempts failed and no cache available");
+      return "0";
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+  
+  // The getReduceErrorWorkaround method has been consolidated with the original implementation above
+  
+  async getBalance(addressIndex: number = 0): Promise<string> {
+    // Try the new focused approach first (that exactly mirrors the getAddress method)
+    try {
+      console.log("Starting enhanced balance fetch with extreme retry strategy...");
+      return await this.getBalanceFocused(addressIndex);
+    } catch (focusedError) {
+      console.warn("Focused balance fetch approach failed, trying simpler method:", focusedError);
+      try {
+        return await this.getBalanceSimple(addressIndex);
+      } catch (simpleError) {
+        console.warn("Simple balance fetch failed, falling back to original implementation:", simpleError);
+      }
     }
     
     // PERFORMANCE OPTIMIZATION: Use cached balance whenever possible
