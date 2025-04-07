@@ -28,8 +28,7 @@ import {
   setConnectionAttemptTimestamp,
   getConnectionAttemptTimestamp,
   clearConnectionAttemptState,
-  wasRecentConnectionAttempt,
-  clearReconnectCooldown
+  wasRecentConnectionAttempt
 } from '../utils/connection-utils';
 
 // MetaMask deep links - multiple formats for different device types
@@ -311,10 +310,6 @@ export function notifyMobileConnectionSuccess(message?: string, walletAddress?: 
   const defaultMessage = 'Successfully connected to MetaMask mobile app.';
   
   console.log('✅ Mobile connection success detected');
-  
-  // Clear any reconnection cooldown to allow immediate data fetching
-  // This is imported from connection-utils.ts
-  clearReconnectCooldown();
   
   // Check if we've already recently updated the UI to avoid redundant updates
   // which can cause throttling and weird UI behavior

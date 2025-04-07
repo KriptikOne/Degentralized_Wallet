@@ -102,46 +102,6 @@ export default function ConnectWallet() {
       setIsReconnecting(false);
     }
   };
-  
-  // Handle force reconnection - this completely resets the connection state
-  const handleForceReconnect = async () => {
-    setIsReconnecting(true);
-    setStatusText("Attempting force reconnection. Please wait...");
-    
-    try {
-      // Attempt to fully reset and repair the connection
-      const result = await snapService.forceReconnectSnap();
-      
-      if (result) {
-        toast({
-          title: "Connection Repaired",
-          description: "MetaMask connection has been successfully reset and repaired!",
-          variant: "default",
-        });
-        
-        // Force refresh the status
-        setTimeout(() => {
-          checkStatus();
-        }, 500);
-      } else {
-        toast({
-          title: "Repair Failed",
-          description: "Unable to repair the connection. Please try installing MetaMask or the DoggyFi Snap again.",
-          variant: "destructive",
-        });
-      }
-    } catch (err) {
-      console.error("Force reconnection error:", err);
-      toast({
-        title: "Repair Failed",
-        description: "Connection repair failed: " + String(err),
-        variant: "destructive",
-      });
-    } finally {
-      setIsReconnecting(false);
-      setStatusText("");
-    }
-  };
 
   // Set up connection verification and event listeners 
   useEffect(() => {
@@ -248,39 +208,14 @@ export default function ConnectWallet() {
                 </AlertDescription>
               </Alert>
               
-              <div className="grid grid-cols-1 gap-2">
-                <Button 
-                  variant="outline" 
-                  className="w-full" 
-                  onClick={disconnectSnap}
-                >
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  Disconnect
-                </Button>
-                
-                <Button
-                  variant="outline"
-                  className="w-full border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900"
-                  onClick={handleForceReconnect}
-                  disabled={isReconnecting}
-                >
-                  {isReconnecting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Repairing Connection...
-                    </>
-                  ) : (
-                    <>
-                      <AlertTriangle className="mr-2 h-4 w-4" />
-                      Repair Connection (Issues Only)
-                    </>
-                  )}
-                </Button>
-                
-                <p className="text-xs text-muted-foreground px-2 text-center">
-                  If you're experiencing UTXO or balance errors, use the repair option to reset the connection.
-                </p>
-              </div>
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                onClick={disconnectSnap}
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Disconnect
+              </Button>
             </div>
           ) : (
             <>
@@ -288,35 +223,7 @@ export default function ConnectWallet() {
                 <Alert variant="destructive" className="mb-4">
                   <AlertTriangle className="h-4 w-4" />
                   <AlertTitle>Connection Error</AlertTitle>
-                  <AlertDescription>
-                    {localError}
-                    {(localError.includes("UTXO") || 
-                      localError.includes("respond to the request in time") || 
-                      localError.includes("RPC handler") ||
-                      localError.includes("Snap execution")) && (
-                      <div className="mt-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="border-red-300 bg-red-50 hover:bg-red-100 text-red-900"
-                          onClick={handleForceReconnect}
-                          disabled={isReconnecting}
-                        >
-                          {isReconnecting ? (
-                            <>
-                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              Repairing Connection...
-                            </>
-                          ) : (
-                            <>
-                              <RefreshCw className="mr-2 h-4 w-4" />
-                              Force Connection Repair
-                            </>
-                          )}
-                        </Button>
-                      </div>
-                    )}
-                  </AlertDescription>
+                  <AlertDescription>{localError}</AlertDescription>
                 </Alert>
               )}
 

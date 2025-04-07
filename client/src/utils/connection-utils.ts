@@ -4,33 +4,6 @@
  * to avoid circular dependencies
  */
 
-/**
- * Check if the wallet is currently connected
- * @returns true if connected to MetaMask
- */
-export function isConnected(): boolean {
-  if (typeof window === 'undefined') return false;
-  
-  // Check for explicit connection flag
-  const isExplicitlyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
-  
-  // Also check connection state
-  const connectionState = localStorage.getItem('doge_connection_state');
-  const stateConnected = connectionState === 'connected';
-  
-  // Short circuit if we have a direct connected flag
-  if (isExplicitlyConnected && stateConnected) {
-    return true;
-  }
-  
-  // Check ethereum object and permissions as a backup
-  try {
-    return !!(window.ethereum && Object.keys(window.ethereum).length > 0);
-  } catch (e) {
-    return false;
-  }
-}
-
 // Connection attempt storage key
 const CONNECTION_ATTEMPT_KEY = 'doge_mm_connection_attempt';
 const DISCONNECTION_TIMESTAMP_KEY = 'doge_mm_disconnection_timestamp';
@@ -75,16 +48,6 @@ export function markDisconnection(): void {
 }
 
 /**
- * Clear the disconnection cooldown state
- * Call this when a successful connection is established
- */
-export function clearReconnectCooldown(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem(DISCONNECTION_TIMESTAMP_KEY);
-  console.log('Reconnection cooldown cleared - ready for normal operation');
-}
-
-/**
  * Check if we're in the reconnection cooldown period
  * @param cooldownSeconds Optional cooldown period in seconds
  * @returns true if still in cooldown period after recent disconnect
@@ -126,94 +89,19 @@ export function wasRecentConnectionAttempt(timeoutSeconds?: number): boolean {
 }
 
 /**
- * Fetch wallet data directly using ethereum.request
- * This bypasses the normal throttling mechanisms in snapService
- * 
- * @returns Promise resolving to the address if successful
- */
-export async function fetchWalletDataDirectly(): Promise<string | null> {
-  if (!window.ethereum) {
-    console.warn('Cannot fetch wallet data - ethereum object not available');
-    return null;
-  }
-  
-  try {
-    console.log('Fetching wallet address directly...');
-    
-    // Try to get the address directly
-    const address = await window.ethereum.request({
-      method: 'wallet_invokeSnap',
-      params: {
-        snapId: 'npm:@doggyfi-official/kobosu',
-        request: {
-          method: 'getAddress',
-          params: { addressIndex: 0 }
-        }
-      }
-    });
-    
-    if (address && typeof address === 'string') {
-      console.log(`Direct address fetch successful: ${address.substring(0, 10)}...`);
-      
-      // Store in localStorage for immediate use
-      localStorage.setItem('doge_cached_address', address);
-      
-      // Now try to get balance with small delay
-      setTimeout(async () => {
-        try {
-          const balance = await window.ethereum.request({
-            method: 'wallet_invokeSnap',
-            params: {
-              snapId: 'npm:@doggyfi-official/kobosu',
-              request: {
-                method: 'getBalance',
-                params: { addressIndex: 0 }
-              }
-            }
-          });
-          
-          if (balance && typeof balance === 'string') {
-            console.log(`Direct balance fetch successful: ${balance} DOGE`);
-            localStorage.setItem('doge_cached_balance', balance);
-            
-            // Dispatch wallet data updated event
-            window.dispatchEvent(new CustomEvent('wallet_data_updated', {
-              detail: { address, balance }
-            }));
-          }
-        } catch (balanceError) {
-          console.warn('Direct balance fetch failed:', balanceError);
-        }
-      }, 1000);
-      
-      return address;
-    }
-  } catch (error) {
-    console.warn('Direct wallet data fetch failed:', error);
-  }
-  
-  return null;
-}
-
-/**
  * Mark a successful mobile connection
  * This sets the various connection flags consistently
- * 
- * @param message Optional message for debugging
- * @param address Optional wallet address if already fetched
  */
-export function notifyMobileConnectionSuccess(message?: string, address?: string) {
+export function notifyMobileConnectionSuccess() {
   // Set connection flags
   localStorage.setItem('doge_connection_state', 'connected');
   localStorage.setItem('doge_metamask_connected', 'true');
   
-  // Set address if provided
-  if (address) {
-    localStorage.setItem('doge_cached_address', address);
-    localStorage.removeItem('doge_using_cached_address');
-  }
+  // Clear cached flags that might be present
+  localStorage.removeItem('doge_using_cached_address');
+  localStorage.removeItem('doge_cached_address');
 
-  console.log(`Mobile connection success - ${message || 'settings flags and dispatching event'}`);
+  console.log('Mobile connection success - settings flags and dispatching event');
 
   // CRITICAL FIX: Directly update DOM indicators BEFORE page reload
   try {
@@ -245,37 +133,18 @@ export function notifyMobileConnectionSuccess(message?: string, address?: string
       (mainIndicator as HTMLElement).style.display = 'block';
       console.log('Successfully updated main wallet indicator to green (connected)');
     }
-    
-    // CRITICAL FIX: Also look for any wallet section and disconnected message elements
-    const walletSections = document.querySelectorAll('[data-connected-wallet-section]');
-    walletSections.forEach(section => {
-      (section as HTMLElement).style.display = 'block';
-      section.classList.remove('hidden');
-    });
-    
-    const disconnectedMsgs = document.querySelectorAll('[data-disconnected-wallet-message]');
-    disconnectedMsgs.forEach(msg => {
-      (msg as HTMLElement).style.display = 'none';
-      msg.classList.add('hidden');
-    });
   } catch (e) {
     console.warn('Error directly updating indicator elements:', e);
   }
 
   // Dispatch a custom event to notify the UI
   window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-    detail: { connected: true, address }
+    detail: { connection: 'connected' }
   }));
   
-  // If no address is provided yet, try to fetch it directly
-  if (!address) {
-    fetchWalletDataDirectly().catch(err => {
-      console.warn('Failed to fetch wallet data after connection success:', err);
-    });
-  }
-  
-  // Dispatch wallet state update event
-  window.dispatchEvent(new CustomEvent('wallet_state_update', { 
-    detail: { state: 'connected', address }
-  }));
+  // Force reload the page to ensure all components recognize the connected state
+  // Delay by at least 500ms to ensure UI updates are visible before reload
+  setTimeout(() => {
+    window.location.reload();
+  }, 700);
 }

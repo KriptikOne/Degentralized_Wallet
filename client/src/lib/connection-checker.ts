@@ -86,95 +86,13 @@ export function markConnectionSuccessful(): void {
   // Set the flag used by nav-header for the connection indicator
   localStorage.setItem('doge_metamask_connected', 'true');
   
-  // Clear any previous cached data but NOT address (important for reconnection)
-  snapService.resetCache(true); // Keep address if available
+  // Clear any previous cached data (important for reconnection)
+  snapService.resetCache();
   
-  // Use a more reliable method for initial data fetching
-  setTimeout(async () => {
-    try {
-      console.log('Fetching initial wallet data after successful connection...');
-      
-      // First, try to get the address directly using ethereum.request() if available
-      if (window.ethereum) {
-        try {
-          const result = await window.ethereum.request({
-            method: 'wallet_invokeSnap',
-            params: {
-              snapId: 'npm:@doggyfi-official/kobosu',
-              request: {
-                method: 'doge_getAddress',
-                params: { addressIndex: 0 }
-              }
-            }
-          });
-          
-          if (result && typeof result === 'string') {
-            console.log(`Direct address fetch successful: ${result.substring(0, 10)}...`);
-            
-            // Store address in localStorage immediately (no direct cache access)
-            localStorage.setItem('doge_cached_address', result);
-            
-            // Use snapService methods to update cache properly
-            snapService.setCachedAddress(result);
-            
-            // Trigger balance fetch with delay to prevent throttling
-            setTimeout(async () => {
-              try {
-                const balance = await window.ethereum.request({
-                  method: 'wallet_invokeSnap',
-                  params: {
-                    snapId: 'npm:@doggyfi-official/kobosu',
-                    request: {
-                      method: 'doge_getBalance',
-                      params: { addressIndex: 0 }
-                    }
-                  }
-                });
-                
-                if (balance && typeof balance === 'string') {
-                  console.log(`Direct balance fetch successful: ${balance} DOGE`);
-                  localStorage.setItem('doge_cached_balance', balance);
-                  
-                  // Use snapService methods to update cache properly
-                  snapService.setCachedBalance(balance);
-                }
-              } catch (balanceErr) {
-                console.warn('Direct balance fetch failed:', balanceErr);
-              }
-            }, 1000);
-            
-            return; // Exit early if direct fetch worked
-          }
-        } catch (directErr) {
-          console.warn('Direct ethereum.request address fetch failed, trying snapService:', directErr);
-        }
-      }
-      
-      // Fallback to snapService methods if direct ethereum.request fails
-      const address = await snapService.getAddress(0);
-      console.log(`Address fetch via snapService successful: ${address.substring(0, 10)}...`);
-      
-      // Wait before fetching balance to avoid throttling
-      setTimeout(async () => {
-        try {
-          const balance = await snapService.getBalance(0);
-          console.log(`Balance fetch successful: ${balance} DOGE`);
-        } catch (balanceErr) {
-          console.warn('Balance fetch via snapService failed:', balanceErr);
-        }
-      }, 1500);
-      
-    } catch (err) {
-      console.warn('Initial wallet data fetch failed:', err);
-      
-      // Even if direct fetch fails, still attempt one last time with a longer timeout
-      setTimeout(() => {
-        snapService.getAddress(0).catch(finalErr => {
-          console.warn('Final address fetch attempt failed:', finalErr);
-        });
-      }, 3000);
-    }
-  }, 500); // Short delay after connection before fetching data
+  // Ensure a proper initial address fetch on reconnection
+  snapService.getAddress(0).catch(err => {
+    console.warn('Address pre-fetch failed during reconnection:', err);
+  });
   
   // MAJOR ENHANCEMENT: Use the aggressive notifyMobileConnectionSuccess function
   // This is critical to ensure the UI updates immediately and completely
@@ -385,29 +303,8 @@ export async function verifyConnection(): Promise<boolean> {
     // We do this earlier in the process, even on the first attempt
     try {
       console.log('Method 4: Attempting direct snap connection - essential for mobile');
-      
-      // First try the wallet_requestSnaps method which is more reliable for mobile
-      if (window.ethereum) {
-        try {
-          // Try requestSnaps first which works more reliably on mobile
-          await window.ethereum.request({
-            method: 'wallet_requestSnaps',
-            params: {
-              'npm:@doggyfi-official/kobosu': {}
-            }
-          });
-          console.log('Method 4: Direct wallet_requestSnaps connection succeeded!');
-          markConnectionSuccessful();
-          return true;
-        } catch (requestSnapsError) {
-          console.warn('wallet_requestSnaps failed, falling back to connectSnap:', requestSnapsError);
-          // Continue to connectSnap fallback
-        }
-      }
-      
-      // Fallback to snapService.connectSnap()
       await snapService.connectSnap();
-      console.log('Method 4: Fallback direct connection with snapService succeeded!');
+      console.log('Method 4: Direct snap connection succeeded!');
       markConnectionSuccessful();
       
       // Notify UI of successful connection with event
@@ -426,28 +323,9 @@ export async function verifyConnection(): Promise<boolean> {
       // This helps in mobile environments where the wallet might need a moment
       try {
         console.log('Method 4b: Retrying direct snap connection after delay');
-        await new Promise(resolve => setTimeout(resolve, 800)); // Increased delay for mobile
-        
-        // Try requestSnaps again after delay - this often helps on mobile
-        if (window.ethereum) {
-          try {
-            await window.ethereum.request({
-              method: 'wallet_requestSnaps',
-              params: {
-                'npm:@doggyfi-official/kobosu': {}
-              }
-            });
-            console.log('Method 4b: Delayed wallet_requestSnaps succeeded!');
-            markConnectionSuccessful();
-            return true;
-          } catch (delayedRequestError) {
-            console.warn('Delayed wallet_requestSnaps failed, trying connectSnap:', delayedRequestError);
-          }
-        }
-        
-        // Final attempt with snapService.connectSnap()
+        await new Promise(resolve => setTimeout(resolve, 500));
         await snapService.connectSnap();
-        console.log('Method 4b: Fallback direct connection succeeded on retry!');
+        console.log('Method 4b: Direct snap connection succeeded on retry!');
         markConnectionSuccessful();
         
         // Notify UI of successful connection with event
@@ -557,26 +435,9 @@ export function setupConnectionVerificationHandlers(): () => void {
         verificationTimer = window.setTimeout(async () => {
           console.log('Starting verification after return from MetaMask');
           try {
-            // First try direct connection with wallet_requestSnaps - best for mobile
-            if (window.ethereum) {
-              try {
-                await window.ethereum.request({
-                  method: 'wallet_requestSnaps',
-                  params: {
-                    'npm:@doggyfi-official/kobosu': {}
-                  }
-                });
-                console.log('Direct wallet_requestSnaps succeeded after visibility change!');
-                markConnectionSuccessful();
-                return;
-              } catch (requestError) {
-                console.warn('wallet_requestSnaps failed after visibility change, trying connectSnap:', requestError);
-              }
-            }
-            
-            // Fallback to snapService for compatibility
+            // First try direct connection which is most important for mobile
             await snapService.connectSnap();
-            console.log('Fallback connectSnap succeeded after visibility change!');
+            console.log('Direct snap connection on return succeeded!');
             markConnectionSuccessful();
             
             // If direct connection succeeds, dispatch event for UI updates
