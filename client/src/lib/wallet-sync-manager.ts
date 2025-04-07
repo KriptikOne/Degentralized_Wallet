@@ -155,12 +155,6 @@ export class WalletSyncManager {
 
   /**
    * Manually trigger a full sync of all wallet data
-   * Following the exact flow required by the application:
-   * 1. Fetch wallet balance
-   * 2. Update wallet indicator to green (connected)
-   * 3. Fetch transactions
-   * 4. Fetch DRC-20 tokens
-   * 5. Fetch Dunes tokens
    */
   public async syncAllWalletData(force: boolean = false): Promise<void> {
     console.log('🔄 syncAllWalletData called with force =', force);
@@ -180,21 +174,17 @@ export class WalletSyncManager {
       this.isSyncInProgress = true;
       this.emit(SyncEvent.SYNC_STARTED);
       console.log('📊 Auto-refreshing wallet data - full sync started');
-      console.log('📝 Following exact sequence: address → balance → indicator → transactions → tokens');
-
-      // STEP 1: Get the cached address first to use for subsequent calls
-      // We're still requesting the address, but using cached for subsequent calls
+      
+      // Fetch data in sequence
       console.log('📥 Step 1: Fetching wallet address...');
       const address = await this.fetchAddress();
       console.log('📬 Address fetch result:', address);
       
-      // STEP 2: Fetch wallet balance - the FIRST main operation in the flow
-      // Balance fetch will also update the wallet indicator to ensure correct sequence
       console.log('📥 Step 2: Fetching wallet balance...');
       const balance = await this.fetchBalance();
-      console.log('💰 Balance fetch result:', balance, 'DOGE');
+      console.log('💰 Balance fetch result:', balance);
       
-      // STEP 4: Fetch transactions immediately after indicator is updated
+      // Fetch transactions immediately after balance (high priority)
       console.log('📥 Step 3: Fetching transaction history...');
       try {
         const transactions = await this.fetchTransactions();
@@ -206,7 +196,7 @@ export class WalletSyncManager {
         console.log('🔍 Transaction sync status updated with error');
       }
       
-      // STEP 5: Fetch DRC-20 tokens (lower priority)
+      // Tokens are lower priority and can fail if not available
       console.log('📥 Step 4: About to fetch DRC-20 tokens...');
       try {
         console.log('⏳ Attempting DRC-20 tokens fetch...');
@@ -218,7 +208,6 @@ export class WalletSyncManager {
         console.log('🔍 DRC-20 tokens sync status updated with error');
       }
       
-      // STEP 6: Fetch Dunes tokens (lowest priority)
       console.log('📥 Step 5: About to fetch Dunes tokens...');
       try {
         console.log('⏳ Attempting Dunes fetch...');
@@ -252,11 +241,7 @@ export class WalletSyncManager {
   }
 
   /**
-   * Sync only critical data (address, balance, and transactions)
-   * Following the exact flow required by the application:
-   * 1. Fetch wallet balance
-   * 2. Update wallet indicator to green (connected)
-   * 3. Fetch transactions
+   * Sync only critical data (address and balance)
    */
   public async syncCriticalData(): Promise<void> {
     if (!isConnected()) {
@@ -265,57 +250,24 @@ export class WalletSyncManager {
     }
     
     try {
-      this.emit(SyncEvent.SYNC_STARTED);
-      console.log('🔄 Auto-refreshing critical wallet data...');
-      console.log('📝 Following critical sequence: address → balance → indicator → transactions');
+      console.log('🔄 Auto-refreshing critical wallet data - address, balance and transactions');
       
-      // STEP 1 (Internal): Get the cached address first to use for subsequent calls
-      console.log('📥 Step 1: Fetching wallet address...');
-      const address = await this.fetchAddress();
+      // Fetch critical data in order: address -> balance -> transactions
+      console.log('📥 Critical data sync - Step 1: Fetching wallet address...');
+      await this.fetchAddress();
       
-      if (!address) {
-        console.warn('⚠️ No valid wallet address found, cannot proceed with critical sync');
-        this.emit(SyncEvent.SYNC_ERROR, new Error('No valid wallet address found'));
-        return;
-      }
+      console.log('📥 Critical data sync - Step 2: Fetching wallet balance...');
+      await this.fetchBalance();
       
-      // STEP 2: Fetch wallet balance - the FIRST main operation in the flow
-      // Balance fetch will also update the wallet indicator
-      console.log('📥 Step 2: Requesting wallet balance...');
+      // Transactions are now considered critical data
+      console.log('📥 Critical data sync - Step 3: Fetching transactions...');
       try {
-        const balance = await this.fetchBalance();
-        console.log('💰 Balance retrieved successfully:', balance, 'DOGE');
-      } catch (balanceError) {
-        console.error('❌ Error fetching balance in critical sync:', balanceError);
-        throw balanceError; // Balance is critical - rethrow to abort the flow
-      }
-      
-      // STEP 4: Fetch transactions immediately after indicator is updated
-      console.log('📥 Step 4: Requesting transaction history...');
-      try {
-        const transactions = await this.fetchTransactions();
-        console.log('📜 Transactions retrieved:', transactions ? `${transactions.length} items` : 'No transactions found');
+        await this.fetchTransactions();
       } catch (txError) {
-        console.warn('⚠️ Error fetching transactions in critical sync (non-critical):', txError);
-        // Don't rethrow - transaction errors are non-critical
+        console.log('⚠️ Error fetching transactions in critical data sync:', txError);
       }
-      
-      console.log('✅ Critical data sync completed successfully');
-      this.emit(SyncEvent.SYNC_COMPLETED);
     } catch (error) {
       console.error('❌ Error during critical data sync:', error);
-      this.emit(SyncEvent.SYNC_ERROR, error);
-      
-      // Show toast only for serious errors, not for expected errors
-      if (error instanceof Error && 
-          !error.message.includes('not found') && 
-          !error.message.includes('throttled')) {
-        toast({
-          title: 'Wallet Data Error',
-          description: 'Failed to refresh your wallet data. Please try again.',
-          variant: 'destructive',
-        });
-      }
     }
   }
 
@@ -369,8 +321,6 @@ export class WalletSyncManager {
 
   /**
    * Fetch wallet balance
-   * This function is critical to the wallet sync flow and 
-   * needs to be robust against various error conditions
    */
   private async fetchBalance(): Promise<number | undefined> {
     const dataType: DataType = 'balance';
@@ -378,47 +328,22 @@ export class WalletSyncManager {
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
       console.log('Using cached balance:', this.snapService.getCachedBalance());
-      
-      // After using cached balance, still update the wallet indicator to ensure UI is consistent
-      if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
-        const cachedBalance = this.snapService.getCachedBalance();
-        if (cachedBalance !== undefined && !isNaN(cachedBalance)) {
-          console.log('Balance retrieved successfully:', cachedBalance, 'DOGE');
-          (window as any).updateWalletIndicator('connected');
-          // Dispatch wallet state update event
-          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
-          document.dispatchEvent(event);
-          console.log('Dispatched wallet state update event: connected');
-        }
-      }
-      
       return this.snapService.getCachedBalance();
     }
     
     try {
       this.updateSyncStatus(dataType, true);
       
-      console.log('Requesting wallet balance...');
+      console.log('Attempting to fetch balance (attempt 1/2)...');
       const balanceString = await this.snapService.getBalance();
       // Convert string balance to number
       const balance = parseFloat(balanceString);
       this.updateSyncStatus(dataType, false, Date.now());
       
-      console.log('Balance retrieved successfully:', balance, 'DOGE');
+      console.log('Balance fetch successful on attempt 1:', balance, 'DOGE');
       
       if (!isNaN(balance)) {
         this.emit(SyncEvent.BALANCE_UPDATED, balance);
-        
-        // After successful balance fetch, update the wallet indicator
-        if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
-          console.log('Successfully updated main wallet indicator to green (connected)');
-          (window as any).updateWalletIndicator('connected');
-          // Dispatch wallet state update event
-          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
-          document.dispatchEvent(event);
-          console.log('Dispatched wallet state update event: connected');
-        }
-        
         return balance;
       }
       
@@ -426,74 +351,27 @@ export class WalletSyncManager {
     } catch (error) {
       console.error('Error fetching balance (attempt 1):', error);
       
-      // Try up to 3 more times for balance, as it's critical
-      let retryCount = 0;
-      const maxRetries = 3;
-      
-      while (retryCount < maxRetries) {
-        retryCount++;
-        try {
-          console.log(`Retrying balance fetch (attempt ${retryCount + 1}/${maxRetries + 1})...`);
-          
-          // Add a small delay between retries - longer for undefined.reduce errors
-          if (error instanceof Error && 
-              error.message.includes('undefined') && 
-              error.message.includes('reduce')) {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-          } else {
-            await new Promise(resolve => setTimeout(resolve, 800));
-          }
-          
-          const balanceString = await this.snapService.getBalance();
-          // Convert string balance to number
-          const balance = parseFloat(balanceString);
-          this.updateSyncStatus(dataType, false, Date.now());
-          
-          console.log(`Balance fetch successful on attempt ${retryCount + 1}:`, balance, 'DOGE');
-          
-          if (!isNaN(balance)) {
-            this.emit(SyncEvent.BALANCE_UPDATED, balance);
-            
-            // After successful balance fetch, update the wallet indicator
-            if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
-              console.log('Successfully updated main wallet indicator to green (connected)');
-              (window as any).updateWalletIndicator('connected');
-              // Dispatch wallet state update event
-              const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
-              document.dispatchEvent(event);
-              console.log('Dispatched wallet state update event: connected');
-            }
-            
-            return balance;
-          }
-          
-          console.warn(`Invalid balance format on retry ${retryCount}`);
-        } catch (retryError) {
-          console.error(`Failed to get balance (attempt ${retryCount + 1})`, retryError);
-        }
-      }
-      
-      // All retries failed, update the status and use cached balance if available
-      this.updateSyncStatus(dataType, false, undefined, error as Error);
-      const cachedBalance = this.snapService.getCachedBalance();
-      
-      if (cachedBalance !== undefined) {
-        console.log('Using fallback cached balance after all fetch attempts failed:', cachedBalance);
+      // Try one more time for balance as it's critical
+      try {
+        console.log('Retrying balance fetch (attempt 2/2)...');
+        const balanceString = await this.snapService.getBalance();
+        // Convert string balance to number
+        const balance = parseFloat(balanceString);
+        this.updateSyncStatus(dataType, false, Date.now());
         
-        // Still update the wallet indicator to ensure UI is consistent
-        if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
-          console.log('Balance retrieved from cache:', cachedBalance, 'DOGE');
-          (window as any).updateWalletIndicator('connected');
-          // Dispatch wallet state update event
-          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
-          document.dispatchEvent(event);
-          console.log('Dispatched wallet state update event: connected');
+        console.log('Balance fetch successful on attempt 2:', balance, 'DOGE');
+        
+        if (!isNaN(balance)) {
+          this.emit(SyncEvent.BALANCE_UPDATED, balance);
+          return balance;
         }
         
-        return cachedBalance;
+        throw new Error('Invalid balance format on retry');
+      } catch (retryError) {
+        console.error('Error fetching balance on retry (attempt 2):', retryError);
+        this.updateSyncStatus(dataType, false, undefined, retryError as Error);
+        throw retryError;
       }
-      
-      throw new Error('All balance fetch attempts failed and no valid cache available');
     }
   }
 
@@ -612,11 +490,10 @@ export class WalletSyncManager {
 
   /**
    * Fetch transaction history
-   * This function handles network errors and retries to increase reliability
    */
   private async fetchTransactions(): Promise<any[] | undefined> {
     const dataType: DataType = 'transactions';
-    console.log('📥 Requesting transaction history...');
+    console.log('📥 About to fetch transaction history...');
     
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
@@ -627,54 +504,27 @@ export class WalletSyncManager {
       }
     }
     
-    // Try up to 3 times to fetch transactions
-    const maxRetries = 2;
-    let transactions;
-    let lastError;
-    
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        this.updateSyncStatus(dataType, true);
-        
-        if (attempt > 0) {
-          console.log(`⏳ Retry attempt ${attempt}/${maxRetries} for transaction history...`);
-          // Add increasing delay between retries
-          await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
-        }
-        
-        transactions = await this.snapService.getTransactions();
-        this.updateSyncStatus(dataType, false, Date.now());
-        
-        if (transactions && transactions.length) {
-          console.log('Transactions retrieved:', transactions.length, 'items');
-          this.emit(SyncEvent.TRANSACTIONS_UPDATED, transactions);
-        } else {
-          console.log('📄 No transactions found in wallet');
-        }
-        
-        // Success! Break out of retry loop
-        return transactions;
-      } catch (error) {
-        lastError = error;
-        console.error(`Failed to get transactions on attempt ${attempt + 1}/${maxRetries + 1}`, error);
-      }
-    }
-    
-    // All attempts failed, check for cached data
-    const cachedTxs = this.snapService.getCachedTransactions();
-    if (cachedTxs) {
-      console.log('📊 Using cached transactions after failed fetch attempts');
+    try {
+      this.updateSyncStatus(dataType, true);
+      
+      console.log('⏳ Requesting transaction history from MetaMask snap...');
+      const transactions = await this.snapService.getTransactions();
       this.updateSyncStatus(dataType, false, Date.now());
-      return cachedTxs;
+      
+      if (transactions && transactions.length) {
+        console.log('✅ Transactions retrieved:', transactions.length, 'items');
+        this.emit(SyncEvent.TRANSACTIONS_UPDATED, transactions);
+      } else {
+        console.log('📄 No transactions found in wallet');
+      }
+      
+      return transactions;
+    } catch (error) {
+      console.error('❌ Error fetching transactions:', error);
+      this.updateSyncStatus(dataType, false, undefined, error as Error);
+      console.log('🔍 Transaction sync status updated with error');
+      throw error;
     }
-    
-    // No cached data available, update status and throw error
-    console.error('Failed to get transactions on final attempt', lastError);
-    this.updateSyncStatus(dataType, false, undefined, lastError as Error);
-    console.log('🔍 Transaction sync status updated with error');
-    
-    // Return empty array to avoid breaking the flow
-    return [];
   }
 
   /**

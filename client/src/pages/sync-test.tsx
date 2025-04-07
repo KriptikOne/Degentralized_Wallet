@@ -27,12 +27,7 @@ export default function SyncTestPage() {
   
   // Run a full wallet sync
   const runFullSync = () => {
-    addLog('🚀 Running full wallet sync test with CORRECT FLOW:');
-    addLog('1. Balance retrieval');
-    addLog('2. Update wallet indicator to green');
-    addLog('3. Transaction history');
-    addLog('4. DRC-20 tokens');
-    addLog('5. Dunes tokens');
+    addLog('🚀 Running full wallet sync test (address→balance→transactions→tokens)...');
     console.log('==== MANUALLY TRIGGERED FULL WALLET SYNC ====');
     
     // Use setTimeout to make sure the log entry appears before sync logs
@@ -43,10 +38,7 @@ export default function SyncTestPage() {
   
   // Run a critical data sync only
   const runCriticalSync = () => {
-    addLog('🚀 Running critical data sync test with CORRECT FLOW:');
-    addLog('1. Balance retrieval');
-    addLog('2. Update wallet indicator to green');
-    addLog('3. Transaction history');
+    addLog('🚀 Running critical data sync test (address→balance→transactions)...');
     console.log('==== MANUALLY TRIGGERED CRITICAL WALLET SYNC ====');
     
     // Use setTimeout to make sure the log entry appears before sync logs
@@ -75,37 +67,6 @@ export default function SyncTestPage() {
       }
     }, 100);
   };
-  
-  // Set up test functions in window
-  useEffect(() => {
-    // Register wallet testing functions globally
-    (window as any).testWalletSync = () => {
-      addLog('🔄 Starting full wallet sync test...');
-      runFullSync();
-    };
-    
-    (window as any).testCriticalSync = () => {
-      addLog('🔄 Starting critical data sync test...');
-      runCriticalSync();
-    };
-    
-    (window as any).checkConnectionStatus = () => {
-      addLog('🔍 Running connection status check...');
-      runDiagnostics();
-    };
-    
-    console.log('✅ Test functions registered and available in console:');
-    console.log('- window.testWalletSync() - Test full wallet sync sequence');
-    console.log('- window.testCriticalSync() - Test critical data sync');
-    console.log('- window.checkConnectionStatus() - Check connection details');
-    
-    // Clean up on unmount
-    return () => {
-      delete (window as any).testWalletSync;
-      delete (window as any).testCriticalSync;
-      delete (window as any).checkConnectionStatus;
-    };
-  }, []);
   
   // Process console logs to display them in the UI
   useEffect(() => {
@@ -262,53 +223,19 @@ export default function SyncTestPage() {
             </AlertDescription>
           </Alert>
           
-          <div className="space-y-4 mb-6">
-            <div className="p-4 rounded-md bg-gray-50">
-              <h3 className="text-sm font-medium mb-2">Synchronization Flow</h3>
-              <p className="text-xs mb-2">The wallet synchronization follows this exact sequence:</p>
-              <ol className="text-xs list-decimal pl-5 space-y-1">
-                <li>Fetch wallet address (internal preparation step)</li>
-                <li>Fetch wallet balance</li>
-                <li>Update wallet indicator to green (connected)</li>
-                <li>Fetch transaction history</li>
-                <li>Fetch DRC-20 tokens</li>
-                <li>Fetch Dunes tokens</li>
-              </ol>
-              <div className="mt-3 pt-2 border-t border-gray-200">
-                <h4 className="text-xs font-semibold">Common Errors Handled:</h4>
-                <ul className="text-xs list-disc pl-5 space-y-1 mt-1">
-                  <li>Retry logic for "undefined.reduce" errors in balance fetch</li>
-                  <li>Recovery from "failed to respond in time" timeout errors</li>
-                  <li>Fallback to cached data when live data cannot be fetched</li>
-                  <li>Backoff strategy for repeated errors</li>
-                </ul>
-              </div>
-              <div className="mt-3 pt-2 border-t border-gray-200">
-                <h4 className="text-xs font-semibold text-blue-600">Mobile Testing Instructions:</h4>
-                <ol className="text-xs list-decimal pl-5 space-y-1 mt-1">
-                  <li>Connect your wallet with MetaMask mobile app</li>
-                  <li>After connection, you should see the green wallet indicator</li>
-                  <li>If you navigate away and return, the wallet should show the yellow (cached) state</li>
-                  <li>Tap the "Connect Wallet" button to refresh connection</li>
-                  <li>After reconnection, the indicator should turn green again</li>
-                </ol>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-4">
-              <Button onClick={runFullSync} variant="default">
-                Run Full Sync
-              </Button>
-              <Button onClick={runCriticalSync} variant="outline">
-                Run Critical Sync
-              </Button>
-              <Button onClick={runDiagnostics} variant="outline" className="bg-blue-50">
-                Run Diagnostics
-              </Button>
-              <Button onClick={clearLogs} variant="secondary">
-                Clear Logs
-              </Button>
-            </div>
+          <div className="flex flex-wrap gap-4 mb-6">
+            <Button onClick={runFullSync} variant="default">
+              Run Full Sync
+            </Button>
+            <Button onClick={runCriticalSync} variant="outline">
+              Run Critical Sync
+            </Button>
+            <Button onClick={runDiagnostics} variant="outline" className="bg-blue-50">
+              Run Diagnostics
+            </Button>
+            <Button onClick={clearLogs} variant="secondary">
+              Clear Logs
+            </Button>
           </div>
           
           <div className="border rounded-md p-2">
