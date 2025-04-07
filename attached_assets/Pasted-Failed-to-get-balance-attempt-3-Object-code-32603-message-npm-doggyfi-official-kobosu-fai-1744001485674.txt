@@ -1,0 +1,49 @@
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at f…"}
+
+Delayed balance fetch failed: 
+Error {}
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at f…"}
+
+Delayed balance fetch failed: 
+Error {}
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at f…"}
+
+Balance fetch attempt 1 failed: 
+Error {}
+Failed to get Dunes data on final attempt 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Attempting to fetch balance (attempt 2/5)...
+Requesting wallet balance...
+🧹 Auth screen monitor cleaned up after timeout
+Failed to get transactions on final attempt 
+Object {code: -32603, message: "t.unspents is not iterable", stack: "TypeError: t.unspents is not iterable↵  at T (eval at <anonymous> (eval at makeEvaluate…"}
+
+Error fetching transactions: 
+Error {}
+
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+
+Balance fetch attempt 2 failed: 
+Error {}
+Attempting to fetch balance (attempt 3/5)...
+Requesting wallet balance...
+Fee rate updated: 0.0182 DOGE/kB (source: coingecko-api-market)
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+
+Balance fetch attempt 3 failed: 
+Error {}
+Attempting to fetch balance (attempt 4/5)...
+Requesting wallet balance...
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+
+Balance fetch attempt 4 failed: 
+Error {}
+Attempting to fetch balance (attempt 5/5)...
+Requesting wallet balance...

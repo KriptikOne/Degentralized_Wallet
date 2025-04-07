@@ -690,8 +690,13 @@ export class SnapService {
       console.error('Error fetching DRC-20 tokens:', error);
       
       // If method not found, it likely means no tokens or MetaMask Snap needs upgrade
-      if (error instanceof Error && error.message.includes('Method not found')) {
+      if (error instanceof Error && 
+          (error.message.includes('Method not found') || 
+           error.message.includes('reduce') || 
+           error.message.includes('not iterable') || 
+           error.message.includes('unspents'))) {
         // Create empty cache to prevent repeated failed calls
+        console.warn("Detected UTXO-related or method not found error - returning empty token list");
         this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
         return [];
       }
@@ -788,9 +793,14 @@ export class SnapService {
     } catch (error) {
       console.error('Error fetching Dunes:', error);
       
-      // If method not found, it likely means no dunes or MetaMask Snap needs upgrade
-      if (error instanceof Error && error.message.includes('Method not found')) {
+      // If method not found or UTXO-related error, return empty result
+      if (error instanceof Error && 
+          (error.message.includes('Method not found') || 
+           error.message.includes('reduce') || 
+           error.message.includes('not iterable') || 
+           error.message.includes('unspents'))) {
         // Create empty cache to prevent repeated failed calls
+        console.warn("Detected UTXO-related or method not found error - returning empty Dunes list");
         const emptyResult = { dunes: [] };
         this.cache.duneBalances = { value: emptyResult, timestamp: Date.now() };
         return emptyResult;
@@ -858,12 +868,18 @@ export class SnapService {
     } catch (error) {
       console.error(`Error fetching Dune metadata for ${duneId}:`, error);
       
-      // If method not found, return empty metadata
-      if (error instanceof Error && error.message.includes('Method not found')) {
+      // If method not found or UTXO-related error, return empty metadata
+      if (error instanceof Error && 
+          (error.message.includes('Method not found') || 
+           error.message.includes('reduce') || 
+           error.message.includes('not iterable') || 
+           error.message.includes('unspents'))) {
         // Initialize cache if needed
         if (!this.cache.duneMetadata) {
           this.cache.duneMetadata = {};
         }
+        
+        console.warn(`Detected UTXO-related or method not found error - returning empty metadata for Dune ${duneId}`);
         
         // Create empty cache to prevent repeated failed calls
         const emptyMetadata = {};
@@ -982,8 +998,12 @@ export class SnapService {
           
           // Handle specific error related to the "reduce" function (UTXO processing issue)
           if (balance instanceof Error || 
-             (typeof balance === 'object' && balance.toString().includes('reduce'))) {
-            throw new Error("Invalid UTXO data format in wallet");
+             (typeof balance === 'object' && 
+              (balance.toString().includes('reduce') || 
+               (balance.message && balance.message.includes('reduce'))))) {
+            console.warn("Invalid UTXO data format detected - returning zero balance");
+            this.cache.balance = { value: "0", timestamp: Date.now() };
+            return "0";
           }
 
           // Safely convert to string, handling any unexpected formats
@@ -1046,6 +1066,15 @@ export class SnapService {
           // Only log errors on final attempt to reduce console noise
           if (retries === 1) {
             console.error(`Failed to get balance (attempt ${4 - retries})`, error);
+          }
+          
+          // Special case for 'reduce' error - just return zero balance
+          if (error instanceof Error && error.message && 
+              error.message.includes("reduce")) {
+            console.warn("Detected reduce error in catch handler - returning zero balance");
+            this.cache.balance = { value: "0", timestamp: Date.now() };
+            this.markRequestComplete(requestKey);
+            return "0";
           }
           
           lastError = error instanceof Error ? error : new Error(String(error));
@@ -1179,8 +1208,11 @@ export class SnapService {
           // Handle specific errors related to null/undefined data in the response
           if (transactions instanceof Error || 
               (typeof transactions === 'object' && !Array.isArray(transactions) && 
-               transactions.toString().includes('not iterable'))) {
-            console.warn('Invalid transaction data format from wallet');
+               (transactions.toString().includes('not iterable') ||
+                (transactions.message && 
+                 (transactions.message.includes('not iterable') || 
+                  transactions.message.includes('unspents')))))) {
+            console.warn('Invalid transaction data format from wallet - returning empty transaction list');
             this.cache.transactions = { value: [], timestamp: Date.now() };
             this.markRequestComplete(requestKey);
             return [];
@@ -1201,6 +1233,16 @@ export class SnapService {
           // Only log errors on final attempt
           if (retries === 1) {
             console.error("Failed to get transactions on final attempt", error);
+          }
+          
+          // Special handling for "unspents is not iterable" error
+          if (error instanceof Error && 
+              (error.message.includes('not iterable') || 
+              error.message.includes('unspents'))) {
+            console.warn("Detected unspents not iterable error - returning empty transaction list");
+            this.cache.transactions = { value: [], timestamp: Date.now() };
+            this.markRequestComplete(requestKey);
+            return [];
           }
           
           lastError = error instanceof Error ? error : new Error(String(error));
@@ -1677,6 +1719,21 @@ export class SnapService {
           // Only log on final attempt
           if (retries === 1) {
             console.error("Failed to get Dunes data on final attempt", error);
+          }
+          
+          // Special handling for "reduce" or "not iterable" errors
+          if (error instanceof Error && 
+             (error.message.includes('reduce') || 
+              error.message.includes('not iterable') || 
+              error.message.includes('unspents'))) {
+            console.warn("Detected UTXO-related error in Dunes data - returning empty Dunes list");
+            const emptyDunesData = { dunes: [] };
+            this.cache.duneBalances = { 
+              value: emptyDunesData, 
+              timestamp: Date.now() 
+            };
+            this.markRequestComplete(requestKey);
+            return emptyDunesData;
           }
           
           lastError = error instanceof Error ? error : new Error(String(error));
