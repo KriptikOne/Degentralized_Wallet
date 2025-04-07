@@ -188,16 +188,108 @@ export default function Dunes() {
     }
   });
   
-  // Define the Dune type for the application
-  interface Dune {
+  // Define the Dune types for the application
+  interface DuneBalance {
+    id: string;
+    amount: string;
+    name?: string;
+  }
+  
+  interface DuneMetadata {
+    id: string;
     name: string;
+    symbol: string;
+    limit: string;
+    cap: string;
+    divisibility: string;
+    creator: string;
+    openMint?: boolean;
+    turbo?: boolean;
+    image?: string;
+    description?: string;
+    createdAt?: string;
+  }
+  
+  interface EnhancedDune {
+    id: string;
+    name: string;
+    symbol?: string;
     amount: string;
     price: string;
     change?: string;
+    metadata?: DuneMetadata;
   }
   
+  // State for dune metadata
+  const [duneMetadata, setDuneMetadata] = useState<Record<string, DuneMetadata>>({});
+  
+  // Fetch metadata for dunes
+  useEffect(() => {
+    const fetchDuneMetadata = async () => {
+      if (!duneBalances?.dunes || duneBalances.dunes.length === 0) return;
+      
+      // Limit to first 5 dunes for initial metadata fetch to prevent too many requests
+      const dunesToFetch = duneBalances.dunes.slice(0, 5);
+      
+      for (const dune of dunesToFetch) {
+        try {
+          console.log(`Fetching metadata for Dune ${dune.id}...`);
+          const metadata = await snapService.fetchDuneMetadata({ duneId: dune.id });
+          if (metadata) {
+            setDuneMetadata(prev => ({
+              ...prev,
+              [dune.id]: metadata
+            }));
+            console.log(`Dune Info:`, metadata);
+          }
+        } catch (error) {
+          console.error(`Failed to fetch metadata for Dune ${dune.id}:`, error);
+        }
+      }
+    };
+    
+    fetchDuneMetadata();
+  }, [duneBalances]);
+  
+  // Get additional metadata for a specific dune when selected
+  const fetchAdditionalMetadata = async (duneId: string) => {
+    if (duneMetadata[duneId]) return; // Already fetched
+    
+    try {
+      console.log(`Fetching metadata for Dune ${duneId}...`);
+      const metadata = await snapService.fetchDuneMetadata({ duneId });
+      if (metadata) {
+        setDuneMetadata(prev => ({
+          ...prev,
+          [duneId]: metadata
+        }));
+        console.log(`Dune Info:`, metadata);
+      }
+    } catch (error) {
+      console.error(`Failed to fetch metadata for Dune ${duneId}:`, error);
+    }
+  };
+  
+  // Transform dune balances to enhanced dunes with metadata
+  const getDunesData = (): EnhancedDune[] => {
+    if (!duneBalances?.dunes) return [];
+    
+    return duneBalances.dunes.map((dune: { id: string; name?: string; amount: string }) => {
+      const metadata = duneMetadata[dune.id];
+      return {
+        id: dune.id,
+        name: metadata?.name || dune.name || `Dune ${dune.id}`,
+        symbol: metadata?.symbol,
+        amount: dune.amount,
+        price: "N/A", // Could be fetched from external API
+        change: undefined,
+        metadata
+      };
+    });
+  };
+  
   // Use real data from the Dune balances API, or empty array if not available
-  const dunesData: Dune[] = duneBalances?.dunes || [];
+  const dunesData: EnhancedDune[] = getDunesData();
   
   // Calculate pagination
   const totalPages = Math.ceil(dunesData.length / dunesPerPage);
@@ -939,21 +1031,104 @@ export default function Dunes() {
 
           <div className="space-y-4 mt-4">
             {currentDunes.length > 0 ? (
-              currentDunes.map((dune: Dune) => (
-                <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
+              currentDunes.map((dune: EnhancedDune) => (
+                <div 
+                  key={dune.id} 
+                  className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20 hover:border-primary/50 dark:hover:border-primary/40 cursor-pointer"
+                  onClick={() => {
+                    // Load metadata on click if not already loaded
+                    if (!dune.metadata) {
+                      fetchAdditionalMetadata(dune.id);
+                    }
+                    
+                    // Show dune details in a toast
+                    toast({
+                      title: dune.name,
+                      description: (
+                        <div className="space-y-1 mt-2">
+                          <p className="text-sm font-medium text-black dark:text-amber-400">
+                            ID: {dune.id}
+                          </p>
+                          <p className="text-sm text-black dark:text-amber-300">
+                            Amount: {dune.amount}
+                          </p>
+                          {dune.metadata && (
+                            <>
+                              <p className="text-sm text-black dark:text-amber-300">
+                                Symbol: {dune.metadata.symbol}
+                              </p>
+                              <p className="text-sm text-black dark:text-amber-300">
+                                Limit: {dune.metadata.limit}
+                              </p>
+                              <p className="text-sm text-black dark:text-amber-300">
+                                Divisibility: {dune.metadata.divisibility}
+                              </p>
+                              {dune.metadata.openMint !== undefined && (
+                                <p className="text-sm text-black dark:text-amber-300">
+                                  Open Mint: {dune.metadata.openMint ? "Yes" : "No"}
+                                </p>
+                              )}
+                              {dune.metadata.turbo !== undefined && (
+                                <p className="text-sm text-black dark:text-amber-300">
+                                  Turbo: {dune.metadata.turbo ? "Yes" : "No"}
+                                </p>
+                              )}
+                              {dune.metadata.description && (
+                                <p className="text-sm text-black dark:text-amber-300">
+                                  Description: {dune.metadata.description}
+                                </p>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      ),
+                      duration: 8000,
+                    });
+                  }}
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
-                      <SiDogecoin className="w-5 h-5 text-primary stable-gold-glow" />
+                    <div className="w-10 h-10 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center border border-amber-400/30">
+                      <SiDogecoin className="w-6 h-6 text-primary stable-gold-glow" />
                     </div>
                     <div>
-                      <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{dune.name}</h3>
-                      <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
+                      <div className="flex items-center space-x-1">
+                        <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{dune.name}</h3>
+                        {dune.metadata?.symbol && (
+                          <span className="text-xs font-medium bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded">
+                            {dune.metadata.symbol}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <p className="text-sm text-black dark:text-primary/70">
+                          Amount: {dune.amount}
+                        </p>
+                        {dune.metadata?.openMint && (
+                          <span className="text-xs font-medium bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300 px-1.5 py-0.5 rounded">
+                            Open Mint
+                          </span>
+                        )}
+                        {dune.metadata?.turbo && (
+                          <span className="text-xs font-medium bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 px-1.5 py-0.5 rounded">
+                            Turbo
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-medium text-black dark:text-primary">{dune.price}</p>
-                    <p className="text-sm text-muted-foreground">
-                      ${(parseFloat(dune.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
+                  <div className="text-right flex flex-col items-end">
+                    <div className="flex items-center space-x-1">
+                      <p className="font-medium text-black dark:text-primary">ID: {dune.id.split(':')[0]}</p>
+                      <HelpCircle 
+                        className="h-4 w-4 text-primary/60 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.open(`https://wonky-ord.dogeord.io/dune/${dune.id}`, '_blank');
+                        }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Click for details
                     </p>
                   </div>
                 </div>

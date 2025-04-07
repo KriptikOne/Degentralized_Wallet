@@ -1,0 +1,20 @@
+--- a/client/src/lib/snap-service.ts
++++ b/client/src/lib/snap-service.ts
+@@ -1728,7 +1728,7 @@
+    * @param params Object containing duneId parameter
+    * @returns Promise resolving to Dune metadata
+    */
+-  async getDuneMetadata(params: { duneId: string }): Promise<any> {
++  async fetchDuneMetadata(params: { duneId: string }): Promise<any> {
+     // Cache handling for Dune metadata - even higher TTL
+     const cacheKey = `dune_metadata_${params.duneId}`;
+     const cacheTTL = this.CACHE_TTL * 4; // Much longer cache for metadata (20 minutes)
+@@ -1818,7 +1818,7 @@
+    * @param params Object containing ticker parameter
+    * @returns Promise resolving to DRC-20 token information
+    */
+-  async getDrc20Info(params: { ticker: string }): Promise<any> {
++  async fetchDrc20TokenInfo(params: { ticker: string }): Promise<any> {
+     // Cache handling for DRC-20 info - high TTL
+     const cacheKey = `drc20_info_${params.ticker}`;
+     const cacheTTL = this.CACHE_TTL * 3; // Longer cache for token info (15 minutes)

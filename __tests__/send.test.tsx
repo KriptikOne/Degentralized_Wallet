@@ -35,12 +35,14 @@ jest.mock('../client/src/contexts/wallet-context', () => ({
 }));
 
 // Mock toast
-const toastMock = jest.fn();
-jest.mock('../client/src/hooks/use-toast', () => ({
-  useToast: jest.fn(() => ({
-    toast: toastMock,
-  })),
-}));
+jest.mock('../client/src/hooks/use-toast', () => {
+  const mockToast = jest.fn();
+  return {
+    useToast: jest.fn(() => ({
+      toast: mockToast,
+    })),
+  };
+});
 
 jest.mock('../client/src/lib/secure-storage', () => ({
   secureStorage: {
@@ -136,7 +138,7 @@ describe('Send Component and Developer Fee Integration', () => {
     });
 
     // Verify toast was called with success message
-    expect(toastMock).toHaveBeenCalled();
+    expect(useToast().toast).toHaveBeenCalled();
   });
 
   /** Test 3: Make sure developer fees are calculated correctly */
