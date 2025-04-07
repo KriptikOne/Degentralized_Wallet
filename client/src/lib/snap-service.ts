@@ -1157,18 +1157,42 @@ export class SnapService {
             console.error(`Failed to get balance (attempt ${4 - retries})`, error);
           }
           
-          // Special case for 'reduce' error - immediately return zero balance
-          if (error instanceof Error && error.message && 
-              (error.message.includes("reduce") || 
-               error.message.includes("not iterable") || 
-               error.message.includes("unspents"))) {
-            console.warn("Detected UTXO error in catch handler - returning zero balance");
+          // Extended error handling for all variations of the 'reduce' error
+          if (error) {
+            const errorString = String(error);
+            const errorMessage = typeof error === 'object' && 'message' in error 
+              ? String(error.message) 
+              : errorString;
             
-            // Don't attempt repair as it's causing more issues
-            // Just return a zero balance which is safer
-            this.cache.balance = { value: "0", timestamp: Date.now() };
-            this.markRequestComplete(requestKey);
-            return "0";
+            // Check for any signs of UTXO data corruption errors
+            if (errorString.includes("reduce") || 
+                errorString.includes("not iterable") || 
+                errorString.includes("unspents") ||
+                errorMessage.includes("reduce") || 
+                errorMessage.includes("not iterable") || 
+                errorMessage.includes("unspents") ||
+                (typeof error === 'object' && 'code' in error && error.code === -32603)) {
+              
+              console.warn("Detected UTXO error or internal error - returning zero balance");
+              console.log("Full error details:", errorString);
+              
+              // Update cache and mark complete
+              this.cache.balance = { value: "0", timestamp: Date.now() };
+              this.markRequestComplete(requestKey);
+              
+              // Dispatch events to update UI with zero balance
+              window.dispatchEvent(
+                new CustomEvent("balance_retrieved", {
+                  detail: {
+                    balance: 0,
+                    address: this.cache.address?.value,
+                  },
+                }),
+              );
+              
+              // Always return zero for any UTXO-related errors
+              return "0";
+            }
           }
           
           lastError = error instanceof Error ? error : new Error(String(error));
@@ -1329,18 +1353,45 @@ export class SnapService {
             console.error("Failed to get transactions on final attempt", error);
           }
           
-          // Special handling for UTXO-related errors - immediately return empty list
-          if (error instanceof Error && 
-              (error.message.includes('not iterable') || 
-               error.message.includes('unspents') ||
-               error.message.includes('reduce'))) {
-            console.warn("Detected UTXO error in transaction handling - returning empty list");
+          // Extended error handling for all possible UTXO and timeout errors
+          if (error) {
+            const errorString = String(error);
+            const errorMessage = typeof error === 'object' && 'message' in error 
+              ? String(error.message) 
+              : errorString;
             
-            // Don't attempt repair as it's causing more issues
-            // Just return empty transactions which is safer
-            this.cache.transactions = { value: [], timestamp: Date.now() };
-            this.markRequestComplete(requestKey);
-            return [];
+            // Check for any failure conditions that should return empty results
+            if (errorString.includes("reduce") || 
+                errorString.includes("not iterable") || 
+                errorString.includes("unspents") ||
+                errorString.includes("failed to respond") ||
+                errorString.includes("timeout") ||
+                errorMessage.includes("reduce") || 
+                errorMessage.includes("not iterable") || 
+                errorMessage.includes("unspents") ||
+                errorMessage.includes("failed to respond") ||
+                errorMessage.includes("timeout") ||
+                (typeof error === 'object' && 'code' in error && error.code === -32603)) {
+              
+              console.warn("Detected error in transaction fetch - returning empty list");
+              console.log("Full transaction error details:", errorString);
+              
+              // Cache empty transactions and update UI
+              this.cache.transactions = { value: [], timestamp: Date.now() };
+              
+              // Dispatch empty transaction list event
+              window.dispatchEvent(
+                new CustomEvent("transactions_retrieved", {
+                  detail: {
+                    transactions: [],
+                    address: this.cache.address?.value,
+                  },
+                }),
+              );
+              
+              this.markRequestComplete(requestKey);
+              return [];
+            }
           }
           
           lastError = error instanceof Error ? error : new Error(String(error));
