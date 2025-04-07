@@ -27,7 +27,12 @@ export default function SyncTestPage() {
   
   // Run a full wallet sync
   const runFullSync = () => {
-    addLog('🚀 Running full wallet sync test (address→balance→transactions→tokens)...');
+    addLog('🚀 Running full wallet sync test with CORRECT FLOW:');
+    addLog('1. Balance retrieval');
+    addLog('2. Update wallet indicator to green');
+    addLog('3. Transaction history');
+    addLog('4. DRC-20 tokens');
+    addLog('5. Dunes tokens');
     console.log('==== MANUALLY TRIGGERED FULL WALLET SYNC ====');
     
     // Use setTimeout to make sure the log entry appears before sync logs
@@ -38,7 +43,10 @@ export default function SyncTestPage() {
   
   // Run a critical data sync only
   const runCriticalSync = () => {
-    addLog('🚀 Running critical data sync test (address→balance→transactions)...');
+    addLog('🚀 Running critical data sync test with CORRECT FLOW:');
+    addLog('1. Balance retrieval');
+    addLog('2. Update wallet indicator to green');
+    addLog('3. Transaction history');
     console.log('==== MANUALLY TRIGGERED CRITICAL WALLET SYNC ====');
     
     // Use setTimeout to make sure the log entry appears before sync logs
@@ -223,19 +231,34 @@ export default function SyncTestPage() {
             </AlertDescription>
           </Alert>
           
-          <div className="flex flex-wrap gap-4 mb-6">
-            <Button onClick={runFullSync} variant="default">
-              Run Full Sync
-            </Button>
-            <Button onClick={runCriticalSync} variant="outline">
-              Run Critical Sync
-            </Button>
-            <Button onClick={runDiagnostics} variant="outline" className="bg-blue-50">
-              Run Diagnostics
-            </Button>
-            <Button onClick={clearLogs} variant="secondary">
-              Clear Logs
-            </Button>
+          <div className="space-y-4 mb-6">
+            <div className="p-4 rounded-md bg-gray-50">
+              <h3 className="text-sm font-medium mb-2">Synchronization Flow</h3>
+              <p className="text-xs mb-2">The wallet synchronization follows this exact sequence:</p>
+              <ol className="text-xs list-decimal pl-5 space-y-1">
+                <li>Fetch wallet address (internal preparation step)</li>
+                <li>Fetch wallet balance</li>
+                <li>Update wallet indicator to green (connected)</li>
+                <li>Fetch transaction history</li>
+                <li>Fetch DRC-20 tokens</li>
+                <li>Fetch Dunes tokens</li>
+              </ol>
+            </div>
+
+            <div className="flex flex-wrap gap-4">
+              <Button onClick={runFullSync} variant="default">
+                Run Full Sync
+              </Button>
+              <Button onClick={runCriticalSync} variant="outline">
+                Run Critical Sync
+              </Button>
+              <Button onClick={runDiagnostics} variant="outline" className="bg-blue-50">
+                Run Diagnostics
+              </Button>
+              <Button onClick={clearLogs} variant="secondary">
+                Clear Logs
+              </Button>
+            </div>
           </div>
           
           <div className="border rounded-md p-2">

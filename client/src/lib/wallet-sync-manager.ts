@@ -155,6 +155,12 @@ export class WalletSyncManager {
 
   /**
    * Manually trigger a full sync of all wallet data
+   * Following the exact flow required by the application:
+   * 1. Fetch wallet balance
+   * 2. Update wallet indicator to green (connected)
+   * 3. Fetch transactions
+   * 4. Fetch DRC-20 tokens
+   * 5. Fetch Dunes tokens
    */
   public async syncAllWalletData(force: boolean = false): Promise<void> {
     console.log('🔄 syncAllWalletData called with force =', force);
@@ -174,17 +180,32 @@ export class WalletSyncManager {
       this.isSyncInProgress = true;
       this.emit(SyncEvent.SYNC_STARTED);
       console.log('📊 Auto-refreshing wallet data - full sync started');
-      
-      // Fetch data in sequence
+
+      // STEP 1: Get the cached address first to use for subsequent calls
+      // We're still requesting the address, but using cached for subsequent calls
       console.log('📥 Step 1: Fetching wallet address...');
       const address = await this.fetchAddress();
       console.log('📬 Address fetch result:', address);
       
+      // STEP 2: Fetch wallet balance - the FIRST main operation in the flow
       console.log('📥 Step 2: Fetching wallet balance...');
       const balance = await this.fetchBalance();
-      console.log('💰 Balance fetch result:', balance);
+      console.log('💰 Balance fetch result:', balance, 'DOGE');
       
-      // Fetch transactions immediately after balance (high priority)
+      // STEP 3: Update wallet indicator to green (connected) state
+      // This MUST happen immediately after balance is fetched
+      if (balance !== undefined && !isNaN(balance)) {
+        console.log('🔄 Updating wallet connection indicator to green (connected)');
+        if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
+          (window as any).updateWalletIndicator('connected');
+          // Dispatch wallet state update event
+          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
+          document.dispatchEvent(event);
+          console.log('Dispatched wallet state update event: connected');
+        }
+      }
+      
+      // STEP 4: Fetch transactions immediately after indicator is updated
       console.log('📥 Step 3: Fetching transaction history...');
       try {
         const transactions = await this.fetchTransactions();
@@ -196,7 +217,7 @@ export class WalletSyncManager {
         console.log('🔍 Transaction sync status updated with error');
       }
       
-      // Tokens are lower priority and can fail if not available
+      // STEP 5: Fetch DRC-20 tokens (lower priority)
       console.log('📥 Step 4: About to fetch DRC-20 tokens...');
       try {
         console.log('⏳ Attempting DRC-20 tokens fetch...');
@@ -208,6 +229,7 @@ export class WalletSyncManager {
         console.log('🔍 DRC-20 tokens sync status updated with error');
       }
       
+      // STEP 6: Fetch Dunes tokens (lowest priority)
       console.log('📥 Step 5: About to fetch Dunes tokens...');
       try {
         console.log('⏳ Attempting Dunes fetch...');
@@ -241,7 +263,11 @@ export class WalletSyncManager {
   }
 
   /**
-   * Sync only critical data (address and balance)
+   * Sync only critical data (address, balance, and transactions)
+   * Following the exact flow required by the application:
+   * 1. Fetch wallet balance
+   * 2. Update wallet indicator to green (connected)
+   * 3. Fetch transactions
    */
   public async syncCriticalData(): Promise<void> {
     if (!isConnected()) {
@@ -250,21 +276,37 @@ export class WalletSyncManager {
     }
     
     try {
-      console.log('🔄 Auto-refreshing critical wallet data - address, balance and transactions');
+      console.log('🔄 Auto-refreshing wallet data - only address and balance');
       
-      // Fetch critical data in order: address -> balance -> transactions
-      console.log('📥 Critical data sync - Step 1: Fetching wallet address...');
-      await this.fetchAddress();
+      console.log('Fetching wallet information...');
+      // STEP 1: Get the cached address first to use for subsequent calls
+      const address = await this.fetchAddress();
       
-      console.log('📥 Critical data sync - Step 2: Fetching wallet balance...');
-      await this.fetchBalance();
+      // STEP 2: Fetch wallet balance - the FIRST main operation in the flow
+      console.log('📥 Step 1: Requesting wallet balance...');
+      const balance = await this.fetchBalance();
+      console.log('Balance retrieved successfully:', balance, 'DOGE');
       
-      // Transactions are now considered critical data
-      console.log('📥 Critical data sync - Step 3: Fetching transactions...');
+      // STEP 3: Update wallet indicator to green (connected) state
+      // This MUST happen immediately after balance is fetched
+      if (balance !== undefined && !isNaN(balance)) {
+        console.log('Green indicator check - activating connected (green) state');
+        if (typeof window !== 'undefined' && (window as any).updateWalletIndicator) {
+          (window as any).updateWalletIndicator('connected');
+          // Dispatch wallet state update event
+          const event = new CustomEvent('doge-wallet-state-updated', { detail: { state: 'connected' } });
+          document.dispatchEvent(event);
+          console.log('Dispatched wallet state update event: connected');
+        }
+      }
+      
+      // STEP 4: Fetch transactions immediately after indicator is updated
+      console.log('📥 Step 2: Requesting transaction history...');
       try {
-        await this.fetchTransactions();
+        const transactions = await this.fetchTransactions();
+        console.log('Transactions retrieved:', transactions ? `${transactions.length} items` : 'No transactions found');
       } catch (txError) {
-        console.log('⚠️ Error fetching transactions in critical data sync:', txError);
+        console.warn('⚠️ Error fetching transactions in critical data sync:', txError);
       }
     } catch (error) {
       console.error('❌ Error during critical data sync:', error);
