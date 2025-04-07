@@ -618,12 +618,16 @@ export class SnapService {
             await this.getAddress(addressIndex);
           }
           
-                  // Try with addressParams format first
+                  // Try with direct addressParams format based on DoggyFi documentation
           try {
             // Import helper to avoid circular dependency
-            const { createSnapRequest } = await import('./format-snap-params');
+            const { formatAddressParams, createSnapRequest } = await import('./format-snap-params');
             
-            console.log("Trying balance request with addressParams format...");
+            // Create a properly formatted addressParams instance using our helper
+            const addressParamsInstance = formatAddressParams(addressIndex);
+            console.log("Trying balance request with addressParams class instance...", addressParamsInstance);
+            
+            // Create and send the request
             const request = createSnapRequest("doge_getBalance", addressIndex);
             const balance = await ethereum.request(request);
             

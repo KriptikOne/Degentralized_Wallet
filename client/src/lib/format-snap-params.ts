@@ -3,9 +3,16 @@
  * Properly formats parameters for the DoggyFi Kobosu snap
  */
 
-// The class `addressParams` must match exactly what the snap expects
-export class AddressParams {
-  constructor(public addressIndex: number = 0) {}
+// Import the JavaScript implementation directly to avoid TypeScript transformation
+// We need to use require syntax here to import .js files without TypeScript interference
+const { addressParams } = require('./direct-params.js');
+
+/**
+ * Type definition for addressParams for TypeScript support
+ */
+export interface AddressParamsType {
+  addressIndex: number;
+  toString(): string;
 }
 
 /**
@@ -15,9 +22,9 @@ export class AddressParams {
  * @param addressIndex The address index (usually 0)
  * @returns A properly formatted addressParams object as specified in DoggyFi documentation
  */
-export function formatAddressParams(addressIndex: number = 0): AddressParams {
-  // Return an instance of AddressParams class, not a plain object
-  return new AddressParams(addressIndex);
+export function formatAddressParams(addressIndex: number = 0): AddressParamsType {
+  // Use the pure JavaScript implementation to create the instance
+  return new (addressParams as any)(addressIndex);
 }
 
 /**

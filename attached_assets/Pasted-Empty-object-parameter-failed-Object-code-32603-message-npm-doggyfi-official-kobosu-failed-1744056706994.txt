@@ -1,0 +1,39 @@
+Empty object parameter failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+Trying balance request with no parameters...
+Array parameter format failed: 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+Trying balance request with empty object parameter...
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+
+Uncaught error in getBalance: 
+Error {}
+
+Delayed balance fetch failed: 
+Error {}
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+
+Uncaught error in getBalance: 
+Error {}
+
+Delayed balance fetch failed: 
+Error {}
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+
+Uncaught error in getBalance: 
+Error {}
+
+Delayed balance fetch failed: 
+Error {}
+Empty object parameter failed: 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+Trying balance request with no parameters...
+Empty object parameter failed: 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+Trying balance request with no parameters...
+Attempting to fetch balance (attempt 5/5)...
+Requesting balance (attempts remaining: 3)
+Trying balance request with addressParams format...
