@@ -402,7 +402,7 @@ export class WalletSyncManager {
       
       console.log('Fetching Dune token balances...');
       console.log('Requesting Dunes data...');
-      const dunes = await this.snapService.getDuneBalances();
+      const dunes = await this.snapService.getDuneBalancesForAccount();
       this.updateSyncStatus(dataType, false, Date.now());
       
       console.log('Dunes fetch successful:', dunes);

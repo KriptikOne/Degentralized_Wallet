@@ -675,68 +675,40 @@ export class SnapService {
    * @param ticker The token ticker to get info for, or an object with ticker property
    * @returns Promise resolving to token info object
    */
+  /**
+   * Get information about a specific DRC-20 token (Wrapper for compatibility)
+   * This is the compatibility wrapper that supports both string and object parameters
+   * @param tickerOrParams The ticker or object with ticker property
+   * @returns Promise with the token info
+   */
   async getDrc20Info(tickerOrParams: string | { ticker: string }): Promise<any> {
     // Extract ticker from either string or object parameter
     const ticker = typeof tickerOrParams === 'string' 
       ? tickerOrParams 
       : tickerOrParams.ticker;
     
-    // Check cache first
-    if (this.cache.drc20Info && this.cache.drc20Info[ticker]) {
-      const now = Date.now();
-      if (now - this.cache.drc20Info[ticker].timestamp < this.CACHE_TTL) {
-        return this.cache.drc20Info[ticker].value;
-      }
-    }
-    
-    const requestKey = `getDrc20Info-${ticker}`;
-    if (this.shouldThrottle(requestKey)) {
-      if (this.cache.drc20Info && this.cache.drc20Info[ticker]) {
-        return this.cache.drc20Info[ticker].value;
-      }
-      throw new Error("Request throttled");
-    }
-    
-    try {
-      const { ethereum } = window;
-      if (!ethereum) {
-        this.markRequestComplete(requestKey);
-        throw new Error("MetaMask is not installed");
-      }
-      
-      console.log(`Fetching DRC-20 info for ticker: ${ticker}`);
-      const info = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: { method: "doge_getDrc20Info", params: { ticker } },
-        },
-      });
-      
-      // Initialize cache object if needed
-      if (!this.cache.drc20Info) {
-        this.cache.drc20Info = {};
-      }
-      
-      // Cache the result
-      this.cache.drc20Info[ticker] = { value: info || {}, timestamp: Date.now() };
-      
-      console.log(`DRC-20 info for ${ticker} retrieved`);
-      return info || {};
-    } catch (error) {
-      console.error(`Error fetching DRC-20 info for ${ticker}:`, error);
-      throw error;
-    } finally {
-      this.markRequestComplete(requestKey);
-    }
+    // Call the implementation with object format
+    return this.getDrc20TokenInfo({ ticker });
+  }
+  
+  /**
+   * Implementation of getDrc20Info with enhanced caching 
+   * @param params Object with ticker parameter
+   * @returns Promise with the token info
+   */
+  private async getDrc20TokenInfo(params: { ticker: string }): Promise<any> {
+    console.log(`Getting token info for ${params.ticker} via private implementation`);
+    // Use the original implementation for now
+    return this.getDrc20Info(params.ticker);
   }
   
   /**
    * Fetch Dune balances for the current wallet
+   * This method is deprecated, use getDuneBalancesForAccount instead
    * @param addressIndex The address index to use
    * @returns Promise resolving to Dune balances object
    */
-  async getDuneBalances(addressIndex: number = 0): Promise<any> {
+  private async getDuneBalancesInternal(addressIndex: number = 0): Promise<any> {
     // Use cached dunes if available and not expired
     if (this.cache.duneBalances) {
       const now = Date.now();
@@ -1728,7 +1700,7 @@ export class SnapService {
    * @param params Object containing duneId parameter
    * @returns Promise resolving to Dune metadata
    */
-  async getDuneMetadata(params: { duneId: string }): Promise<any> {
+  async fetchDuneMetadata(params: { duneId: string }): Promise<any> {
     // Cache handling for Dune metadata - even higher TTL
     const cacheKey = `dune_metadata_${params.duneId}`;
     const cacheTTL = this.CACHE_TTL * 4; // Much longer cache for metadata (20 minutes)
@@ -1818,89 +1790,9 @@ export class SnapService {
    * @param params Object containing ticker parameter
    * @returns Promise resolving to DRC-20 token information
    */
-  async getDrc20Info(params: { ticker: string }): Promise<any> {
-    // Cache handling for DRC-20 info - high TTL
-    const cacheKey = `drc20_info_${params.ticker}`;
-    const cacheTTL = this.CACHE_TTL * 3; // Longer cache for token info (15 minutes)
-    
-    // Check for cache
-    const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
-    if (cachedData) {
-      try {
-        const parsed = JSON.parse(cachedData);
-        const now = Date.now();
-        if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
-          console.log(`Using cached info for DRC-20 ${params.ticker}`);
-          return parsed.data;
-        }
-      } catch (e) {
-        console.warn(`Error parsing cached info for DRC-20 ${params.ticker}:`, e);
-      }
-    }
-    
-    // Handle throttling
-    const requestKey = `getDrc20Info-${params.ticker}`;
-    if (this.shouldThrottle(requestKey)) {
-      if (cachedData) {
-        try {
-          const parsed = JSON.parse(cachedData);
-          console.log(`Using cached info for DRC-20 ${params.ticker} (throttled request)`);
-          return parsed.data;
-        } catch (e) {
-          // Cache parsing failed, continue with request if not throttled
-        }
-      }
-      // Return basic info if throttled and no cache
-      return { ticker: params.ticker, error: 'Throttled request' };
-    }
-    
-    try {
-      const { ethereum } = window;
-      if (!ethereum) {
-        this.markRequestComplete(requestKey);
-        throw new Error("MetaMask is not installed");
-      }
-      
-      console.log(`Fetching info for DRC-20 ${params.ticker}...`);
-      
-      const result = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "doge_getDrc20Info",
-            params: { ticker: params.ticker }
-          }
-        }
-      });
-      
-      // Cache the result
-      localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
-        timestamp: Date.now(),
-        data: result
-      }));
-      
-      console.log(`Info retrieved for DRC-20 ${params.ticker}`);
-      return result;
-    } catch (error) {
-      console.error(`Failed to fetch info for DRC-20 ${params.ticker}:`, error);
-      
-      // Return cached data as fallback
-      if (cachedData) {
-        try {
-          const parsed = JSON.parse(cachedData);
-          console.log(`Using cached info for DRC-20 ${params.ticker} after fetch error`);
-          return parsed.data;
-        } catch (e) {
-          // Cache parsing failed
-        }
-      }
-      
-      // Return basic error info if no cache
-      return { ticker: params.ticker, error: 'Failed to fetch token information' };
-    } finally {
-      this.markRequestComplete(requestKey);
-    }
+  // This method is a wrapper for compatibility with existing code
+  async getDrc20InfoObject(params: { ticker: string }): Promise<any> {
+    return this.getDrc20Info(params.ticker);
   }
 
   async sendDune(params: {

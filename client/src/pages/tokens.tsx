@@ -155,7 +155,7 @@ export default function Tokens() {
       for (const token of tokensToFetch) {
         try {
           console.log(`Fetching metadata for token ${token.ticker}...`);
-          const metadata = await snapService.getDrc20Info({ ticker: token.ticker });
+          const metadata = await snapService.getDrc20InfoObject({ ticker: token.ticker });
           if (metadata) {
             setTokenMetadata(prev => ({
               ...prev,
@@ -178,7 +178,7 @@ export default function Tokens() {
     
     try {
       console.log(`Fetching metadata for token ${ticker}...`);
-      const metadata = await snapService.getDrc20Info({ ticker });
+      const metadata = await snapService.getDrc20InfoObject({ ticker });
       if (metadata) {
         setTokenMetadata(prev => ({
           ...prev,
