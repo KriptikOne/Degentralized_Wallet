@@ -762,13 +762,36 @@ export class SnapService {
       while (retries > 0) {
         try {
           console.log(`Requesting address (attempts remaining: ${retries})`);
-          const address = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: { method: "doge_getAddress", params: { addressIndex } },
-            },
-          });
+          
+          // Try with doge_ prefix first, then fallback without prefix if needed
+          let address;
+          try {
+            // Try with doge_ prefix first
+            address = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { method: "doge_getAddress", params: { addressIndex } },
+              },
+            });
+          } catch (addressPrefixError) {
+            console.log("Error with doge_getAddress, trying fallback method:", addressPrefixError);
+            // If method not found or timeout, try without prefix
+            if (addressPrefixError && 
+                (String(addressPrefixError).includes("Method not found") || 
+                String(addressPrefixError).includes("failed to respond"))) {
+              console.log("Attempting fallback to getAddress without doge_ prefix");
+              address = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { method: "getAddress", params: { addressIndex } },
+                },
+              });
+            } else {
+              throw addressPrefixError; // Re-throw if it's not a method not found error
+            }
+          }
 
           if (typeof address === "string" && address.startsWith("D")) {
             console.log(
@@ -839,13 +862,35 @@ export class SnapService {
       }
       
       console.log('Fetching DRC-20 tokens...');
-      const tokens = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: { method: "doge_getDrc20Tokens", params: { addressIndex } },
-        },
-      });
+      
+      let tokens;
+      try {
+        // Try with doge_ prefix first
+        tokens = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { method: "doge_getDrc20Tokens", params: { addressIndex } },
+          },
+        });
+      } catch (drcPrefixError) {
+        console.log("Error with doge_getDrc20Tokens, trying fallback method:", drcPrefixError);
+        // If method not found or timeout, try without prefix
+        if (drcPrefixError && 
+            (String(drcPrefixError).includes("Method not found") || 
+            String(drcPrefixError).includes("failed to respond"))) {
+          console.log("Attempting fallback to getDrc20Tokens without doge_ prefix");
+          tokens = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "getDrc20Tokens", params: { addressIndex } },
+            },
+          });
+        } else {
+          throw drcPrefixError; // Re-throw if it's not a method not found error
+        }
+      }
       
       // Handle undefined, null, or error responses
       if (tokens === undefined || tokens === null) {
@@ -1471,16 +1516,40 @@ export class SnapService {
           }
           
           // Ensure we're using the correct parameter format
-          const balance = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: { 
-                method: "doge_getBalance", 
-                params: { addressIndex } 
+          // Try with doge_ prefix first, then fallback to without prefix if needed
+          let balance;
+          try {
+            balance = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { 
+                  method: "doge_getBalance", 
+                  params: { addressIndex } 
+                },
               },
-            },
-          });
+            });
+          } catch (prefixError) {
+            console.log("Error with doge_getBalance, trying fallback method:", prefixError);
+            // If method not found or timeout, try without prefix
+            if (prefixError && 
+                (String(prefixError).includes("Method not found") || 
+                 String(prefixError).includes("failed to respond"))) {
+              console.log("Attempting fallback to getBalance without doge_ prefix");
+              balance = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { 
+                    method: "getBalance", 
+                    params: { addressIndex } 
+                  },
+                },
+              });
+            } else {
+              throw prefixError; // Re-throw if it's not a method not found error
+            }
+          }
 
           // Handle undefined, null, or error responses (common with API changes)
           if (balance === undefined || balance === null) {
@@ -1584,18 +1653,43 @@ export class SnapService {
               console.log("Full error details:", errorString);
               
               try {
-                // Try the correct method name with doge_ prefix
+                // Try to get UTXOs with doge_ prefix first, then fallback without prefix
                 console.log("Attempting to get UTXOs with proper doge_getUtxos method for balance calculation");
-                const utxos = await ethereum.request({
-                  method: "wallet_invokeSnap",
-                  params: {
-                    snapId: SNAP_ID,
-                    request: { 
-                      method: "doge_getUtxos", 
-                      params: { addressIndex } 
+                
+                let utxos;
+                try {
+                  // Try with doge_ prefix first
+                  utxos = await ethereum.request({
+                    method: "wallet_invokeSnap",
+                    params: {
+                      snapId: SNAP_ID,
+                      request: { 
+                        method: "doge_getUtxos", 
+                        params: { addressIndex } 
+                      },
                     },
-                  },
-                });
+                  });
+                } catch (utxoPrefixError) {
+                  console.log("Error with doge_getUtxos, trying fallback method:", utxoPrefixError);
+                  // If method not found or timeout, try without prefix
+                  if (utxoPrefixError && 
+                      (String(utxoPrefixError).includes("Method not found") || 
+                      String(utxoPrefixError).includes("failed to respond"))) {
+                    console.log("Attempting fallback to getUtxos without doge_ prefix");
+                    utxos = await ethereum.request({
+                      method: "wallet_invokeSnap",
+                      params: {
+                        snapId: SNAP_ID,
+                        request: { 
+                          method: "getUtxos", 
+                          params: { addressIndex } 
+                        },
+                      },
+                    });
+                  } else {
+                    throw utxoPrefixError; // Re-throw if it's not a method not found error
+                  }
+                }
                 
                 if (utxos && Array.isArray(utxos) && utxos.length > 0) {
                   // Calculate balance manually from UTXOs
@@ -1749,16 +1843,41 @@ export class SnapService {
           
           // Log the transaction retrieval attempt
           console.log("Requesting transactions with doge_getTransactions method");
-          const transactions = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: {
-                method: "doge_getTransactions",
-                params: { addressIndex },
+          
+          let transactions;
+          try {
+            // Try with doge_ prefix first
+            transactions = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: {
+                  method: "doge_getTransactions",
+                  params: { addressIndex },
+                },
               },
-            },
-          });
+            });
+          } catch (txPrefixError) {
+            console.log("Error with doge_getTransactions, trying fallback method:", txPrefixError);
+            // If method not found or timeout, try without prefix
+            if (txPrefixError && 
+                (String(txPrefixError).includes("Method not found") || 
+                String(txPrefixError).includes("failed to respond"))) {
+              console.log("Attempting fallback to getTransactions without doge_ prefix");
+              transactions = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: {
+                    method: "getTransactions",
+                    params: { addressIndex },
+                  },
+                },
+              });
+            } else {
+              throw txPrefixError; // Re-throw if it's not a method not found error
+            }
+          }
           
           // Handle undefined, null, or error responses
           if (transactions === undefined || transactions === null) {
