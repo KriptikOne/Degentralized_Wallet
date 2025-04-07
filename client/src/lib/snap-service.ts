@@ -11,6 +11,78 @@ import { DEV_FEE_CONFIG } from './developer-fee-config';
 
 const SNAP_ID = "npm:@doggyfi-official/kobosu";
 
+// These are the exact method names provided by the DoggyFi Snap as documented
+const DOGGYFI_METHODS = {
+  GET_ADDRESS: 'doge_getAddress',
+  GET_BALANCE: 'doge_getBalance',
+  GET_TRANSACTIONS: 'doge_getTransactions',
+  GET_DRC20_BALANCES: 'doge_getDrc20Balance', // Note: Documentation shows getDrc20Balance (not plural)
+  GET_DUNE_BALANCES: 'doge_getDuneBalances', // GetDuneBalances is the official method name
+  GET_DUNE_METADATA: 'doge_getDuneMetadata',
+  GET_DRC20_INFO: 'doge_getDrc20Info',
+  SEND_TRANSACTION: 'doge_makeTransaction', // Note: Documentation shows makeTransaction not sendTransaction
+  SIGN_MESSAGE: 'doge_signMessage',
+  SIGN_PSBT: 'doge_signPsbt',
+  VERIFY_MESSAGE: 'doge_verifyMessage',
+  PUSH_PSBT: 'doge_pushPsbt',
+  INSCRIBE_DATA: 'doge_inscribeData',
+};
+
+/**
+ * Error type helpers - used to identify specific error types
+ */
+ 
+// Check if an error is a "Method not found" error from MetaMask
+function isMethodNotFoundError(error: any): boolean {
+  return error?.message?.includes("Method not found");
+}
+
+// Check if an error is a data structure error (common with DoggyFi Snap)
+function isDataStructureError(error: any): boolean {
+  return (
+    error?.message?.includes("Cannot read properties of undefined") ||
+    error?.message?.includes("is not iterable") ||
+    error?.message?.includes("is not a function") ||
+    error?.message?.includes("of null") ||
+    error?.message?.includes("undefined is not an object")
+  );
+}
+
+// Check if an error is a connection error that might resolve with retries
+function isTransientError(error: any): boolean {
+  return (
+    error?.message?.includes("Request timed out") ||
+    error?.message?.includes("Network Error") ||
+    error?.message?.includes("Failed to fetch") ||
+    error?.message?.includes("temporarily unavailable") ||
+    error?.message?.includes("Request rejected") ||
+    error?.message?.includes("throttled") ||
+    error?.message?.includes("Error communicating") ||
+    error?.message?.includes("Too many requests")
+  );
+}
+
+// Format error messages for user-friendly display
+function formatErrorMessage(error: any): string {
+  if (!error) return "Unknown error occurred";
+  
+  // Handle MetaMask specific errors
+  if (isMethodNotFoundError(error)) {
+    return "MetaMask Snap method unavailable - please update your MetaMask extension";
+  }
+  
+  if (isDataStructureError(error)) {
+    return "Error processing wallet data - please try again";
+  }
+  
+  if (isTransientError(error)) {
+    return "Temporary connection issue - retrying...";
+  }
+  
+  // Return the raw error message as a fallback
+  return error.message || "Unknown error occurred";
+}
+
 /**
  * Process dev fee config to filter out inactive fees
  * @param config The developer fee configuration to process
@@ -1149,8 +1221,9 @@ export class SnapService {
             
             // Before we make any requests, check if we've had method not found errors
             // If so, we'll try a different method naming strategy on every third attempt
+            // Use documented method names from DoggyFi 
             const useAltMethodName = isMethodNotFoundError(lastError) && attemptCount % 3 === 0;
-            const methodName = useAltMethodName ? "getBalance" : "doge_getBalance";
+            const methodName = useAltMethodName ? "getBalance" : DOGGYFI_METHODS.GET_BALANCE;
             
             // If we've tried several methods and still getting errors, try both with and without snap prefix
             if (attemptCount > 10 && isMethodNotFoundError(lastError)) {
@@ -1463,7 +1536,7 @@ export class SnapService {
               params: {
                 snapId: SNAP_ID,
                 request: {
-                  method: "doge_getTransactions",
+                  method: DOGGYFI_METHODS.GET_TRANSACTIONS,
                   params: { addressIndex },
                 },
               },
@@ -1599,7 +1672,7 @@ export class SnapService {
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
-            request: { method: "doge_makeTransaction", params: params },
+            request: { method: DOGGYFI_METHODS.SEND_TRANSACTION, params: params },
           },
         });
 
@@ -1635,7 +1708,7 @@ export class SnapService {
               params: {
                 snapId: SNAP_ID,
                 request: {
-                  method: "doge_makeTransaction",
+                  method: DOGGYFI_METHODS.SEND_TRANSACTION,
                   params: paramsWithoutFees,
                 },
               },
@@ -1692,7 +1765,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_deployDrc20",
+            method: "doge_deployDrc20", // TODO: Add to DOGGYFI_METHODS
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
@@ -2013,7 +2086,7 @@ export class SnapService {
             params: {
               snapId: SNAP_ID,
               request: {
-                method: "doge_getDuneBalances",
+                method: DOGGYFI_METHODS.GET_DUNE_BALANCES,
                 params: { addressIndex },
               },
             },
@@ -2113,7 +2186,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_getDrc20Balance",
+            method: DOGGYFI_METHODS.GET_DRC20_BALANCES,
             params: { addressIndex }
           }
         }
@@ -2203,7 +2276,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_getDuneMetadata",
+            method: DOGGYFI_METHODS.GET_DUNE_METADATA,
             params: { duneId: params.duneId }
           }
         }
