@@ -27,9 +27,9 @@ export class SnapService {
   };
   private readonly CACHE_TTL = 5 * 60 * 1000; // Cache TTL in milliseconds (5 minutes)
   private lastRequestTimes: { [key: string]: number } = {};
-  private readonly THROTTLE_INTERVAL = 5 * 1000; // 5 seconds between similar requests
-  private readonly CONNECTION_THROTTLE_INTERVAL = 2000; // 2 seconds for connection-related requests
-  private readonly INITIAL_CONNECTION_THROTTLE = 500; // Much shorter for very first connection
+  private readonly THROTTLE_INTERVAL = 6 * 1000; // 6 seconds between similar requests (increased to avoid MetaMask limits)
+  private readonly CONNECTION_THROTTLE_INTERVAL = 3000; // 3 seconds for connection-related requests
+  private readonly INITIAL_CONNECTION_THROTTLE = 1000; // Longer for first connection to avoid flooding
   private activeRequests: { [key: string]: boolean } = {};
   private connected: boolean = false;
   private _keepAliveInterval: any = null;
@@ -563,24 +563,17 @@ export class SnapService {
             await this.getAddress(addressIndex);
           }
           
-          console.log("Sending balance request to MetaMask snap...");
-          // Log exact params format being sent to match DoggyFi API docs
-          const requestParams = { addressIndex };
-          console.log("Request params:", JSON.stringify(requestParams));
-          
-          // Request with debugging info - making sure format matches documented API
+          // Request with exact format from DoggyFi docs
           const balance = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: { 
                 method: "doge_getBalance", 
-                params: requestParams
+                params: { addressIndex }
               },
             },
           });
-
-          console.log("Raw balance response:", balance);
           
           // Format balance response
           const balanceStr = typeof balance === "string" ? balance : String(balance);

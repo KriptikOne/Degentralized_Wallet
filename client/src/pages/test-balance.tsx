@@ -62,7 +62,7 @@ export function TestBalance() {
     }
   }
   
-  // Test using direct API call with DoggyFi example
+  // Test using direct API call with DoggyFi example - with throttling protection
   async function testDirectApiCall() {
     setIsLoading(true);
     setError(null);
@@ -73,8 +73,25 @@ export function TestBalance() {
         throw new Error("MetaMask is not installed");
       }
       
+      // First connect if needed and wait
+      await testConnection();
+      
+      // Wait 3 seconds before making API request to avoid throttling
+      toast({
+        title: "Waiting for throttle period",
+        description: "Waiting 3 seconds to avoid MetaMask throttling...",
+      });
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      
       // Direct API call using the exact format from DoggyFi docs
-      console.log("Making direct API call to DoggyFi snap...");
+      toast({
+        title: "Sending Request",
+        description: "Making direct API call to DoggyFi snap...",
+      });
+      
+      // Clear any existing requests that might be pending
+      localStorage.setItem('doge_last_balance_request', '0');
+      
       const balance = await ethereum.request({
         method: "wallet_invokeSnap",
         params: {
@@ -86,7 +103,6 @@ export function TestBalance() {
         },
       });
       
-      console.log("Direct API call result:", balance);
       setBalance(String(balance) || 'Error: No balance returned');
       toast({
         title: "Direct API Call Success",
@@ -98,6 +114,52 @@ export function TestBalance() {
       toast({
         title: "Direct API Call Failed",
         description: "Could not retrieve balance with direct API call",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }
+  
+  // Reset all MetaMask connection state and clear cached data
+  async function resetWalletState() {
+    setIsLoading(true);
+    setError(null);
+    try {
+      // Clear all localStorage data related to wallet connections
+      const keysToRemove = [
+        'doge_metamask_connected',
+        'doge_cached_address',
+        'doge_using_cached_address',
+        'doge_last_balance_request',
+        'doge_balance_updated',
+        'doge_disconnected_address',
+        'doge_disconnected_at',
+        'doge_connection_state',
+        'doge_mm_disconnection_timestamp'
+      ];
+      
+      keysToRemove.forEach(key => localStorage.removeItem(key));
+      
+      // Reset the snap service
+      snapService.resetCache(false);
+      
+      // Reset UI state
+      setAddress('');
+      setBalance('');
+      
+      toast({
+        title: "Wallet State Reset",
+        description: "All connection data has been cleared. You can now reconnect.",
+      });
+      
+      console.log("Application state has been completely reset");
+    } catch (err) {
+      console.error("Reset error:", err);
+      setError(`Reset error: ${err instanceof Error ? err.message : String(err)}`);
+      toast({
+        title: "Reset Failed",
+        description: "Could not fully reset application state",
         variant: "destructive",
       });
     } finally {
@@ -191,6 +253,14 @@ export function TestBalance() {
             disabled={isConnecting || isLoading}
           >
             Test Direct API Call
+          </Button>
+          <Button 
+            variant="outline"
+            onClick={resetWalletState} 
+            disabled={isConnecting || isLoading}
+            className="border-destructive text-destructive hover:bg-destructive/10"
+          >
+            Reset Wallet State
           </Button>
           <Button 
             variant="default" 
