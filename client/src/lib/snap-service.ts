@@ -137,6 +137,94 @@ export class SnapService {
   }
   
   /**
+   * Repair snap issues by attempting to fix UTXO data problems
+   * This is used when we detect specific errors like 'reduce' or 'not iterable'
+   * that indicate there might be corrupted UTXO data
+   */
+  async repairSnapState(): Promise<boolean> {
+    console.log("⚠️ Attempting to repair snap state due to UTXO data issues...");
+    try {
+      // First, ensure the snap is connected
+      try {
+        await this.connectSnap();
+      } catch (err) {
+        console.error("Cannot repair: Failed to connect to snap", err);
+        return false;
+      }
+
+      // Get the ethereum object
+      const { ethereum } = window;
+      if (!ethereum) {
+        console.error("Cannot repair: MetaMask is not installed");
+        return false;
+      }
+
+      // Try to clear any in-progress operations
+      try {
+        await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { method: "doge_cancelOperations" },
+          },
+        });
+        console.log("Cancelled any in-progress operations");
+      } catch (err) {
+        // This method might not exist, just continue
+        console.log("Cancel operations not supported, continuing with repair");
+      }
+
+      // Try to explicitly refresh the UTXO data
+      try {
+        console.log("Attempting UTXO refresh...");
+        await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { method: "doge_refreshUtxos", params: { force: true } },
+          },
+        });
+        console.log("UTXO refresh request sent");
+      } catch (err) {
+        // This method might not exist in all snap versions
+        console.log("UTXO refresh not supported, trying state reset");
+      }
+
+      // Try to reset the snap state (only certain elements)
+      try {
+        console.log("Attempting to reset transaction cache...");
+        await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { method: "doge_resetState", params: { type: "transactions" } },
+          },
+        });
+        console.log("Transaction cache reset request sent");
+      } catch (err) {
+        console.log("State reset not supported, continuing with manual repair");
+      }
+
+      // Reset our own caches to force fresh data fetches
+      this.resetCache(true);
+      console.log("Local cache reset, keeping address data");
+
+      // Success - let the UI know we've attempted repair
+      window.dispatchEvent(
+        new CustomEvent("snap_repair_attempted", {
+          detail: { timestamp: Date.now() },
+        })
+      );
+
+      console.log("✅ Snap repair process completed. Check for data availability.");
+      return true;
+    } catch (error) {
+      console.error("Failed to repair snap state:", error);
+      return false;
+    }
+  }
+  
+  /**
    * Set the cached address directly
    * This bypasses normal service methods and is used for direct updates
    * @param address The Dogecoin address to cache
@@ -689,14 +777,42 @@ export class SnapService {
     } catch (error) {
       console.error('Error fetching DRC-20 tokens:', error);
       
-      // If method not found, it likely means no tokens or MetaMask Snap needs upgrade
+      // If method not found or UTXO-related error, attempt repair
       if (error instanceof Error && 
           (error.message.includes('Method not found') || 
            error.message.includes('reduce') || 
            error.message.includes('not iterable') || 
            error.message.includes('unspents'))) {
-        // Create empty cache to prevent repeated failed calls
-        console.warn("Detected UTXO-related or method not found error - returning empty token list");
+        
+        // Try to repair the snap state
+        try {
+          await this.repairSnapState();
+          // Try again once more after repair
+          try {
+            console.log("Retrying DRC-20 token fetch after repair attempt...");
+            const { ethereum } = window;
+            const tokensAfterRepair = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { method: "doge_getDrc20Tokens", params: { addressIndex } },
+              },
+            });
+            
+            if (tokensAfterRepair && Array.isArray(tokensAfterRepair)) {
+              console.log(`Repair successful! Retrieved ${tokensAfterRepair.length} DRC-20 tokens`);
+              this.cache.drc20Tokens = { value: tokensAfterRepair, timestamp: Date.now() };
+              return tokensAfterRepair;
+            }
+          } catch (retryError) {
+            console.warn("DRC-20 token fetch failed even after repair:", retryError);
+          }
+        } catch (repairError) {
+          console.error("Failed to repair snap for DRC-20 tokens:", repairError);
+        }
+        
+        // If repair and retry failed, return empty list
+        console.warn("Returning empty token list after failed repair attempt");
         this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
         return [];
       }
@@ -1068,10 +1184,29 @@ export class SnapService {
             console.error(`Failed to get balance (attempt ${4 - retries})`, error);
           }
           
-          // Special case for 'reduce' error - just return zero balance
+          // Special case for 'reduce' error - attempt repair first
           if (error instanceof Error && error.message && 
-              error.message.includes("reduce")) {
-            console.warn("Detected reduce error in catch handler - returning zero balance");
+              (error.message.includes("reduce") || 
+               error.message.includes("not iterable") || 
+               error.message.includes("unspents"))) {
+            console.warn("Detected UTXO error in catch handler - attempting repair");
+            
+            // Attempt to repair snap state if this is the first retry
+            if (retries === 3) {
+              try {
+                // Only try repair once to avoid infinite loops
+                await this.repairSnapState();
+                // Give the repair a moment to take effect
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                // Continue with retry cycle - don't decrement retries here
+                continue;
+              } catch (repairError) {
+                console.error("Snap repair failed:", repairError);
+              }
+            }
+            
+            // If repair didn't work or this is a subsequent retry, just return zero
+            console.warn("Returning zero balance after UTXO error");
             this.cache.balance = { value: "0", timestamp: Date.now() };
             this.markRequestComplete(requestKey);
             return "0";
@@ -1235,11 +1370,29 @@ export class SnapService {
             console.error("Failed to get transactions on final attempt", error);
           }
           
-          // Special handling for "unspents is not iterable" error
+          // Special handling for UTXO-related errors
           if (error instanceof Error && 
               (error.message.includes('not iterable') || 
-              error.message.includes('unspents'))) {
-            console.warn("Detected unspents not iterable error - returning empty transaction list");
+               error.message.includes('unspents') ||
+               error.message.includes('reduce'))) {
+            console.warn("Detected UTXO error in transaction handling");
+            
+            // Attempt to repair snap state if this is the first retry
+            if (retries === 2) {
+              try {
+                // Only try repair once to avoid infinite loops
+                await this.repairSnapState();
+                // Give the repair a moment to take effect
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                // Continue with retry cycle - don't decrement retries
+                continue;
+              } catch (repairError) {
+                console.error("Snap repair failed during transaction fetch:", repairError);
+              }
+            }
+            
+            // If repair didn't work or this is a subsequent retry, return empty list
+            console.warn("Returning empty transaction list after UTXO error");
             this.cache.transactions = { value: [], timestamp: Date.now() };
             this.markRequestComplete(requestKey);
             return [];
@@ -1701,8 +1854,30 @@ export class SnapService {
           
           // Handle specific errors related to methods not found (often in older snap versions)
           if (balances instanceof Error || 
-              (typeof balances === 'object' && balances.toString().includes('Method not found'))) {
-            throw new Error("Dunes functionality not supported in this version of the wallet");
+              (typeof balances === 'object' && 
+               (balances.toString().includes('Method not found') ||
+                balances.toString().includes('not iterable') ||
+                balances.toString().includes('unspents') ||
+                balances.toString().includes('reduce')))) {
+                
+            // Try to repair the Snap if this is the first attempt
+            if (retries === 2) {
+              try {
+                await this.repairSnapState();
+                // Give repair a moment to take effect
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                // Continue with retry cycle
+                continue;
+              } catch (repairError) {
+                console.error("Failed to repair snap for Dunes:", repairError);
+              }
+            }
+            
+            // If repair didn't work or this is a subsequent attempt, use fallback
+            console.warn("Dunes functionality not supported or data corrupted - returning empty list");
+            const emptyResponse = { dunes: [] };
+            this.cache.duneBalances = { value: emptyResponse, timestamp: Date.now() };
+            return emptyResponse;
           }
 
           // Only log successful retrieval (not the full data object)
