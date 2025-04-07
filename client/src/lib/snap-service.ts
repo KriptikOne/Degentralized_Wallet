@@ -1578,8 +1578,57 @@ export class SnapService {
                 errorMessage.includes("unspents") ||
                 (typeof error === 'object' && 'code' in error && error.code === -32603)) {
               
-              console.warn("Detected UTXO error or internal error - returning zero balance");
+              console.warn("Detected UTXO error or internal error - attempting to get UTXOs directly");
               console.log("Full error details:", errorString);
+              
+              try {
+                // Try the correct method name: doge_getUtxos
+                const utxos = await ethereum.request({
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { 
+                      method: "doge_getUtxos", 
+                      params: { addressIndex } 
+                    },
+                  },
+                });
+                
+                if (utxos && Array.isArray(utxos) && utxos.length > 0) {
+                  // Calculate balance manually from UTXOs
+                  let total = 0;
+                  utxos.forEach((utxo: any) => {
+                    if (utxo && typeof utxo.value === 'number') {
+                      total += utxo.value;
+                    }
+                  });
+                  
+                  // Convert from satoshi to DOGE
+                  const balanceInDoge = (total / 100000000).toString();
+                  console.log(`Manual balance calculation successful: ${balanceInDoge} DOGE`);
+                  
+                  // Update cache and dispatch events
+                  this.cache.balance = { value: balanceInDoge, timestamp: Date.now() };
+                  window.dispatchEvent(
+                    new CustomEvent("balance_retrieved", {
+                      detail: {
+                        balance: parseFloat(balanceInDoge),
+                        address: this.cache.address?.value,
+                      },
+                    }),
+                  );
+                  
+                  this.markRequestComplete(requestKey);
+                  return balanceInDoge;
+                } else {
+                  console.log("No UTXOs found, falling back to zero balance");
+                }
+              } catch (utxoError) {
+                console.warn("Manual UTXO calculation failed:", utxoError);
+              }
+              
+              // If fallback method fails, return zero
+              console.log("Falling back to zero balance after UTXO fallback failed");
               
               // Update cache and mark complete
               this.cache.balance = { value: "0", timestamp: Date.now() };
@@ -1595,7 +1644,7 @@ export class SnapService {
                 }),
               );
               
-              // Always return zero for any UTXO-related errors
+              // Always return zero for any UTXO-related errors after all fallbacks fail
               return "0";
             }
           }
@@ -1778,8 +1827,65 @@ export class SnapService {
                 errorMessage.includes("timeout") ||
                 (typeof error === 'object' && 'code' in error && error.code === -32603)) {
               
-              console.warn("Detected error in transaction fetch - returning empty list");
+              console.warn("Detected error in transaction fetch - attempting to get UTXOs directly");
               console.log("Full transaction error details:", errorString);
+              
+              try {
+                // Try to get UTXOs directly using the correct method name
+                const utxos = await ethereum.request({
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { 
+                      method: "doge_getUtxos", 
+                      params: { addressIndex } 
+                    },
+                  },
+                });
+                
+                if (utxos && Array.isArray(utxos) && utxos.length > 0) {
+                  console.log(`Manual UTXO retrieval successful: ${utxos.length} UTXOs found`);
+                  
+                  // Create simple transaction objects from UTXOs
+                  const simpleTransactions = utxos.map((utxo: any, index: number) => {
+                    if (!utxo || typeof utxo.value !== 'number') return null;
+                    
+                    // Create a simple transaction object from UTXO data
+                    return {
+                      txid: utxo.txid || `utxo-${index}`,
+                      amount: utxo.value / 100000000, // convert satoshi to DOGE
+                      confirmations: utxo.confirmations || 0,
+                      time: Date.now() / 1000, // current time in seconds
+                      type: 'utxo',
+                      address: this.cache.address?.value || '',
+                      isIncoming: true
+                    };
+                  }).filter(Boolean);
+                  
+                  // Update cache and UI
+                  this.cache.transactions = { value: simpleTransactions, timestamp: Date.now() };
+                  
+                  // Dispatch transaction list event
+                  window.dispatchEvent(
+                    new CustomEvent("transactions_retrieved", {
+                      detail: {
+                        transactions: simpleTransactions,
+                        address: this.cache.address?.value,
+                      },
+                    }),
+                  );
+                  
+                  this.markRequestComplete(requestKey);
+                  return simpleTransactions;
+                } else {
+                  console.log("No UTXOs found, returning empty transaction list");
+                }
+              } catch (utxoError) {
+                console.warn("Manual UTXO retrieval for transactions failed:", utxoError);
+              }
+              
+              // If the fallback method fails, return empty list
+              console.log("Falling back to empty transaction list after all recovery attempts failed");
               
               // Cache empty transactions and update UI
               this.cache.transactions = { value: [], timestamp: Date.now() };
