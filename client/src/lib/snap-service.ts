@@ -643,17 +643,46 @@ export class SnapService {
         },
       });
       
-      // Cache the result
-      this.cache.drc20Tokens = { value: tokens || [], timestamp: Date.now() };
+      // Handle undefined, null, or error responses
+      if (tokens === undefined || tokens === null) {
+        console.log('No DRC-20 tokens found or empty response received');
+        this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
+        return [];
+      }
+      
+      // Handle error object responses
+      if (typeof tokens === 'object' && tokens.code && tokens.message) {
+        console.warn(`Error in DRC-20 response: ${tokens.message}`);
+        
+        // For Method not found errors, create an empty cache to prevent repeated calls
+        if (tokens.message.includes('Method not found')) {
+          this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
+          return [];
+        }
+        
+        throw new Error(`Error in DRC-20 response: ${tokens.message}`);
+      }
+      
+      // Handle specific errors related to null/undefined data in the response
+      if (tokens instanceof Error || 
+          (typeof tokens === 'object' && tokens.toString().includes('Cannot read properties'))) {
+        console.warn('Invalid DRC-20 data format from wallet');
+        this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
+        return [];
+      }
+      
+      // Cache the result (ensuring it's always an array)
+      const validTokens = Array.isArray(tokens) ? tokens : [];
+      this.cache.drc20Tokens = { value: validTokens, timestamp: Date.now() };
       
       // Log success or empty result
-      if (tokens && Array.isArray(tokens) && tokens.length > 0) {
-        console.log(`DRC-20 tokens retrieved: ${tokens.length} tokens`);
+      if (validTokens.length > 0) {
+        console.log(`DRC-20 tokens retrieved: ${validTokens.length} tokens`);
       } else {
         console.log('No DRC-20 tokens found in wallet');
       }
       
-      return tokens || [];
+      return validTokens;
     } catch (error) {
       console.error('Error fetching DRC-20 tokens:', error);
       
@@ -938,8 +967,25 @@ export class SnapService {
             },
           });
 
-          const balanceStr =
-            typeof balance === "string" ? balance : String(balance);
+          // Handle undefined, null, or error responses (common with API changes)
+          if (balance === undefined || balance === null) {
+            throw new Error("Received empty balance response from MetaMask");
+          }
+          
+          // Handle error object responses
+          if (typeof balance === 'object' && balance.code && balance.message) {
+            throw new Error(`Error in balance response: ${balance.message}`);
+          }
+          
+          // Handle specific error related to the "reduce" function (UTXO processing issue)
+          if (balance instanceof Error || 
+             (typeof balance === 'object' && balance.toString().includes('reduce'))) {
+            throw new Error("Invalid UTXO data format in wallet");
+          }
+
+          // Safely convert to string, handling any unexpected formats
+          const balanceStr = 
+            typeof balance === "string" ? balance : String(balance || '0');
           const numBalance = parseFloat(balanceStr);
 
           if (!isNaN(numBalance)) {
@@ -1104,6 +1150,38 @@ export class SnapService {
               },
             },
           });
+          
+          // Handle undefined, null, or error responses
+          if (transactions === undefined || transactions === null) {
+            console.log('No transactions found or empty response received');
+            this.cache.transactions = { value: [], timestamp: Date.now() };
+            this.markRequestComplete(requestKey);
+            return [];
+          }
+          
+          // Handle error object responses
+          if (typeof transactions === 'object' && transactions.code && transactions.message) {
+            console.warn(`Error in transactions response: ${transactions.message}`);
+            
+            // For Method not found errors, create an empty cache to prevent repeated calls
+            if (transactions.message.includes('Method not found')) {
+              this.cache.transactions = { value: [], timestamp: Date.now() };
+              this.markRequestComplete(requestKey);
+              return [];
+            }
+            
+            throw new Error(`Error in transactions response: ${transactions.message}`);
+          }
+          
+          // Handle specific errors related to null/undefined data in the response
+          if (transactions instanceof Error || 
+              (typeof transactions === 'object' && !Array.isArray(transactions) && 
+               transactions.toString().includes('not iterable'))) {
+            console.warn('Invalid transaction data format from wallet');
+            this.cache.transactions = { value: [], timestamp: Date.now() };
+            this.markRequestComplete(requestKey);
+            return [];
+          }
 
           if (Array.isArray(transactions)) {
             console.log(`Transactions retrieved: ${transactions.length} items`);
@@ -1565,13 +1643,29 @@ export class SnapService {
               },
             },
           });
+          
+          // Handle undefined, null, or error responses (common with API changes)
+          if (balances === undefined || balances === null) {
+            throw new Error("Received empty Dunes response from MetaMask");
+          }
+          
+          // Handle error object responses
+          if (typeof balances === 'object' && balances.code && balances.message) {
+            throw new Error(`Error in Dunes response: ${balances.message}`);
+          }
+          
+          // Handle specific errors related to methods not found (often in older snap versions)
+          if (balances instanceof Error || 
+              (typeof balances === 'object' && balances.toString().includes('Method not found'))) {
+            throw new Error("Dunes functionality not supported in this version of the wallet");
+          }
 
           // Only log successful retrieval (not the full data object)
           const duneCount = balances && balances.dunes ? balances.dunes.length : 0;
           console.log(`Dunes retrieved: ${duneCount} items`);
           
           this.cache.duneBalances = {
-            value: balances as any,
+            value: balances && typeof balances === 'object' ? balances : { dunes: [] },
             timestamp: Date.now(),
           };
           this.markRequestComplete(requestKey);
