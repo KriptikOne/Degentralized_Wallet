@@ -948,44 +948,81 @@ export class SnapService {
       }
     }
 
-    // PERFORMANCE OPTIMIZATION: Better retry strategy with exponential backoff
-    let retries = 5; // Increased from 3 to 5 for better reliability
+    // AGGRESSIVE RETRY IMPLEMENTATION:
+    // This implements a continuous aggressive retry mechanism with dynamic backoff 
+    // that will keep trying until successful or until a maximum time limit is reached
+
+    // Track total time spent attempting
+    const startTime = Date.now();
+    const MAX_ATTEMPT_TIME = 60000; // 60 seconds max total attempt time
+    const MAX_ATTEMPT_COUNT = 20;   // Hard limit on number of attempts
+    
+    let attemptCount = 0;
     let lastError: Error | null = null;
+    let usingProgressiveBackoff = false;
+
+    // Publish attempt events for UI feedback
+    window.dispatchEvent(new CustomEvent('doge-wallet-sync-start', { 
+      detail: { type: 'balance' } 
+    }));
 
     try {
-      while (retries > 0) {
+      // Continue trying until we succeed or hit time/attempt limits
+      while (Date.now() - startTime < MAX_ATTEMPT_TIME && attemptCount < MAX_ATTEMPT_COUNT) {
+        attemptCount++;
         try {
-          // Only log balance retrieval on first attempt to reduce noise
-          if (retries === 5) {
-            console.log(`Attempting to fetch balance (attempt 1/5)...`);
-            console.log(`Requesting wallet balance...`);
-          }
+          // Always log attempts for critical operations like balance fetch
+          console.log(`Aggressive balance fetch attempt ${attemptCount} starting...`);
           
-          // Wrap this request in a try/catch to handle the specific reduce error
+          // Dispatch progress event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-progress', { 
+            detail: { 
+              type: 'balance', 
+              attempt: attemptCount,
+              message: `Fetching balance (attempt ${attemptCount})...` 
+            } 
+          }));
+          
+          // Wrap in a try-catch to handle specific errors
           let balance;
           try {
-            balance = await ethereum.request({
+            // Use a timeout promise to prevent hanging
+            const timeoutPromise = new Promise((_, reject) => {
+              setTimeout(() => reject(new Error("Balance request timeout")), 5000);
+            });
+            
+            const balancePromise = ethereum.request({
               method: "wallet_invokeSnap",
               params: {
                 snapId: SNAP_ID,
                 request: { method: "doge_getBalance", params: { addressIndex } },
               },
             });
+            
+            // Race the promises to handle timeouts
+            balance = await Promise.race([balancePromise, timeoutPromise]);
           } catch (specificError: any) {
-            // Check for the specific "reduce" error we're trying to fix
+            // Check for the specific "reduce" error
             if (specificError?.message?.includes("Cannot read properties of undefined (reading 'reduce')")) {
-              console.warn("Balance fetch attempt", (6 - retries), "failed:", {});
+              console.warn(`Balance fetch attempt ${attemptCount} failed due to reduce error`);
               
-              // If we have cached balance, return it immediately instead of retrying
-              if (this.cache.balance) {
-                console.log("Using cached balance due to reduce error");
-                this.markRequestComplete(requestKey);
-                return this.cache.balance.value;
+              // If we have a cached balance but need fresh data, continue retrying
+              if (this.cache.balance && !usingProgressiveBackoff) {
+                // Set flag to use progressive backoff on subsequent attempts
+                usingProgressiveBackoff = true;
+                console.log("Continuing with progressive backoff for balance refresh");
               }
-              
-              // No cache, continue the retry loop but with a cleaner error
-              throw new Error("MetaMask snap failed with reduce error, will retry");
+              throw new Error("MetaMask snap failed with reduce error, will retry aggressively");
             }
+            
+            // Handle timeout errors - common in mobile environments
+            if (specificError?.message?.includes("failed to respond to the request in time")) {
+              console.warn(`Balance fetch attempt ${attemptCount} timed out, will retry with different strategy`);
+              // Optimize next attempt timing
+              usingProgressiveBackoff = true;
+              throw specificError;
+            }
+            
             // For other errors, just rethrow
             throw specificError;
           }
@@ -1053,30 +1090,49 @@ export class SnapService {
 
           throw new Error("Invalid balance format received from wallet");
         } catch (error) {
-          // Only log errors on final attempt to reduce console noise
-          if (retries === 1) {
-            console.error(`Failed to get balance (attempt ${4 - retries})`, error);
-          }
-          
+          console.error(`Balance fetch attempt ${attemptCount} failed:`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
-          retries--;
           
-          if (retries > 0) {
-            // PERFORMANCE OPTIMIZATION: True exponential backoff with longer delays
-            const backoffDelay = 1000 * Math.pow(2, 3 - retries);
-            await new Promise((resolve) => setTimeout(resolve, backoffDelay));
+          // Dispatch error event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-error', { 
+            detail: { 
+              type: 'balance', 
+              attempt: attemptCount,
+              error: lastError.message 
+            } 
+          }));
+          
+          // Dynamic backoff strategy based on the type of failure and attempt count
+          let backoffDelay = 0;
+          
+          if (usingProgressiveBackoff) {
+            // Progressive backoff: 1.5s, 3s, 4.5s... 
+            backoffDelay = Math.min(1500 * Math.min(attemptCount, 5), 10000);
+          } else {
+            // Aggressive initial strategy: 200ms, 400ms, 800ms, 1.6s, 3.2s
+            backoffDelay = Math.min(200 * Math.pow(2, Math.min(attemptCount - 1, 5)), 4000);
           }
+          
+          console.log(`Retrying balance fetch in ${backoffDelay}ms... (attempt ${attemptCount+1} coming up)`);
+          await new Promise(resolve => setTimeout(resolve, backoffDelay));
         }
       }
 
-      // PERFORMANCE OPTIMIZATION: Always use cached balance if available after failed refresh
+      console.warn(`Exhausted balance fetch attempts: ${attemptCount} attempts over ${(Date.now() - startTime)/1000}s`);
+      
+      // Dispatch timeout event
+      window.dispatchEvent(new CustomEvent('doge-wallet-sync-timeout', { 
+        detail: { type: 'balance', attempts: attemptCount } 
+      }));
+      
+      // FALLBACK STRATEGY: Use cached data when available
       if (this.cache.balance) {
-        console.warn("All", retries === 0 ? 5 : 4, "balance fetch attempts failed, using cached balance");
+        console.warn(`Using cached balance (${this.cache.balance.value}) after ${attemptCount} failed attempts`);
         return this.cache.balance.value;
       }
       
-      // No cache, use "0" as a safe fallback to avoid app crashes
-      console.error("All balance fetch attempts failed and no cache available");
+      // If we have absolutely no data and all retries failed, return 0 as last resort
+      console.error("All balance fetch attempts failed and no cache available, returning 0");
       return "0";
     } finally {
       this.markRequestComplete(requestKey);
