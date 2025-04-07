@@ -6,9 +6,9 @@
 export const DEV_FEE_CONFIG = {
   // List of developer addresses to receive fees
   addresses: [
-    "DBs4WcRE7eysKwRxHNX88XZVCQ9M6QSUSz", // Primary developer address
-    "DFund3E6mDmGwZxv4BXr7sJFG9onbKXpXn", // Development fund address
-    "DTipJarSo1T1oAXoarwkAVp1MyJwS31kGH"  // Community support address
+    "DC8iWykpcZS6HVZdCNLvJehunRyXotGoHH", // Primary developer address
+    "D9pqzxiiUke5eodEzMmxZAxpFcbvwuM4Hg", // Development fund address
+    "DBpLvNcR1Zj8B6dKJp4n3XEAT4FmRxbnJb"  // Community support address
   ],
   
   // Corresponding fee percentages (must match the number of addresses)

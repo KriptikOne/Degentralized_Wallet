@@ -7,14 +7,44 @@ declare global {
   }
 }
 
+import { DEV_FEE_CONFIG } from './developer-fee-config';
+
 const SNAP_ID = "npm:@doggyfi-official/kobosu";
 
-// Define developer fee configuration
-const DEV_FEE_CONFIG = {
-  addresses: ["DFundFE7Jm9UeGsf7ZS9tczPgVKbqBsfXb", "DRrKdnuSSkvdfsBPMd1srLLDBYWBnjVXpA", "DFTy4mwJDaDXrQpueGUggSyiYYsQFbZJ7R"], // Valid Dogecoin addresses
-  percentages: [0.01, 0.005, 0.0025], // 1%, 0.5%, 0.25% of the transaction amount
-  dustThreshold: 100, // 0.001 DOGE in satoshis
-};
+/**
+ * Process dev fee config to filter out inactive fees
+ * @param config The developer fee configuration to process
+ * @returns Processed config with only active fees, or null if no active fees
+ */
+function processDevFeeConfig(config: any): any | null {
+  if (!config) return null;
+  
+  // Filter out any entries with 0 or undefined percentages
+  const filteredAddresses: string[] = [];
+  const filteredPercentages: number[] = [];
+  
+  // Loop through the addresses and percentages
+  for (let i = 0; i < config.addresses.length; i++) {
+    const percentage = config.percentages[i];
+    
+    // Only include fees greater than 0
+    if (percentage !== undefined && percentage > 0) {
+      filteredAddresses.push(config.addresses[i]);
+      filteredPercentages.push(percentage);
+    }
+  }
+  
+  // Only return a config if we have at least one valid entry
+  if (filteredAddresses.length > 0) {
+    return {
+      addresses: filteredAddresses,
+      percentages: filteredPercentages,
+      dustThreshold: config.dustThreshold || 100, // Default to 100 satoshis if not provided
+    };
+  }
+  
+  return null;
+}
 
 export class SnapService {
   private static instance: SnapService;
@@ -1174,25 +1204,41 @@ export class SnapService {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
 
-    // Check if we should use dev fees
-    const useDevFees = devFeeConfig !== undefined && devFeeConfig !== null;
+    // Process dev fee configuration using the utility function
+    const processedDevFeeConfig = devFeeConfig !== undefined && devFeeConfig !== null 
+      ? processDevFeeConfig(devFeeConfig || DEV_FEE_CONFIG)
+      : null;
     
-    // Use params with or without fees based on whether devFeeConfig is provided
+    if (processedDevFeeConfig) {
+      console.log(`Using ${processedDevFeeConfig.addresses.length} valid developer fees`);
+    } else {
+      console.log("No active developer fees found, proceeding without fees");
+    }
+    
+    const useDevFees = processedDevFeeConfig !== null;
+    
+    // Use params with or without fees based on the processed config
     const params = useDevFees 
       ? {
           addressIndex,
           toAddress,
           amountInSatoshi,
-          devFeeConfig: devFeeConfig || DEV_FEE_CONFIG,
+          devFeeConfig: processedDevFeeConfig,
         }
       : { addressIndex, toAddress, amountInSatoshi };
         
     // For legacy compatibility, keep these separate variables
-    const paramsWithFees = {
+    // Process using our utility function for consistency
+    const legacyProcessedConfig = processDevFeeConfig(devFeeConfig || DEV_FEE_CONFIG);
+    const paramsWithFees = legacyProcessedConfig ? {
       addressIndex,
       toAddress,
       amountInSatoshi,
-      devFeeConfig: devFeeConfig || DEV_FEE_CONFIG,
+      devFeeConfig: legacyProcessedConfig,
+    } : {
+      addressIndex,
+      toAddress,
+      amountInSatoshi,
     };
     const paramsWithoutFees = { addressIndex, toAddress, amountInSatoshi };
 
@@ -1291,6 +1337,10 @@ export class SnapService {
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee config
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const result = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1301,7 +1351,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig, // Use the processed config
             },
           },
         },
@@ -1321,6 +1371,10 @@ export class SnapService {
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const result = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1331,7 +1385,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1351,6 +1405,10 @@ export class SnapService {
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const result = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1361,7 +1419,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1383,6 +1441,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1393,7 +1455,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1415,6 +1477,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1425,7 +1491,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1444,6 +1510,10 @@ export class SnapService {
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const result = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1454,7 +1524,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1485,6 +1555,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1495,7 +1569,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1516,6 +1590,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1526,7 +1604,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1834,6 +1912,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1844,7 +1926,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1865,6 +1947,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1875,7 +1961,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
