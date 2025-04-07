@@ -234,7 +234,7 @@ export default function Dunes() {
       for (const dune of dunesToFetch) {
         try {
           console.log(`Fetching metadata for Dune ${dune.id}...`);
-          const metadata = await snapService.getDuneMetadata({ duneId: dune.id });
+          const metadata = await snapService.fetchDuneMetadata({ duneId: dune.id });
           if (metadata) {
             setDuneMetadata(prev => ({
               ...prev,
@@ -257,7 +257,7 @@ export default function Dunes() {
     
     try {
       console.log(`Fetching metadata for Dune ${duneId}...`);
-      const metadata = await snapService.getDuneMetadata({ duneId });
+      const metadata = await snapService.fetchDuneMetadata({ duneId });
       if (metadata) {
         setDuneMetadata(prev => ({
           ...prev,
