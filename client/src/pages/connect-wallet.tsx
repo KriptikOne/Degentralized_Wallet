@@ -15,7 +15,8 @@ import {
   openMetaMaskMobile,
   isMobileDevice,
   hasMetaMaskExtension,
-  smartMetaMaskConnect
+  smartMetaMaskConnect,
+  setupVisibilityChangeDetection
 } from "@/lib/mobile-wallet-connector";
 import {
   markConnectionPending,
@@ -107,6 +108,9 @@ export default function ConnectWallet() {
   useEffect(() => {
     // Initialize the connection checker
     const cleanupConnectionChecker = initConnectionChecker();
+    
+    // Set up visibility change detection for mobile reconnection
+    setupVisibilityChangeDetection();
     
     // Mobile app return handler for universal links
     const handleMobileOpening = (event: Event) => {
@@ -567,6 +571,101 @@ export default function ConnectWallet() {
           </CardContent>
         </Card>
       )}
+      
+      {/* Test reconnection tools - only visible in development/test mode */}
+      <div className="mt-6 border-t pt-4">
+        <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+          <InfoIcon className="h-4 w-4 text-blue-500" />
+          Test Connection Tools
+        </h3>
+        <div className="space-y-4">
+          <div className="bg-muted/30 p-3 rounded-md text-sm">
+            <p>These tools help test the new reconnection flow on mobile devices.</p>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-800"
+              onClick={async () => {
+                try {
+                  const { attemptReconnection } = await import("@/utils/reconnect-helper");
+                  const result = await attemptReconnection();
+                  toast({
+                    title: result ? "Reconnection Successful" : "Reconnection Failed",
+                    description: result 
+                      ? "Successfully reconnected to MetaMask" 
+                      : "Failed to reconnect. Check console for details.",
+                    variant: result ? "default" : "destructive"
+                  });
+                } catch (err) {
+                  const error = err as Error;
+                  console.error("Error during test reconnection:", error);
+                  toast({
+                    title: "Reconnection Error",
+                    description: `Error: ${error.message || "Unknown error"}`,
+                    variant: "destructive"
+                  });
+                }
+              }}
+            >
+              Test Reconnection
+            </Button>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-800"
+              onClick={() => {
+                import("@/lib/mobile-wallet-connector").then(({ setupVisibilityChangeDetection }) => {
+                  setupVisibilityChangeDetection();
+                  toast({
+                    title: "Mobile Connection Tracking Active",
+                    description: "Enhanced detection will help reconnect MetaMask automatically when you return from the app.",
+                  });
+                });
+              }}
+            >
+              Enhance Mobile Reconnection
+            </Button>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-green-50 hover:bg-green-100 border-green-200 text-green-800"
+              onClick={() => {
+                import("@/utils/reconnect-helper").then(({ resetConnectionState }) => {
+                  resetConnectionState();
+                  toast({
+                    title: "Connection State Reset",
+                    description: "All connection state has been reset for fresh testing.",
+                  });
+                });
+              }}
+            >
+              Reset Connection State
+            </Button>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              className="bg-purple-50 hover:bg-purple-100 border-purple-200 text-purple-800"
+              onClick={() => {
+                import("@/utils/metamask-diagnostics").then(({ diagnoseMetaMask }) => {
+                  diagnoseMetaMask();
+                  toast({
+                    title: "Diagnostics Running",
+                    description: "MetaMask diagnostic results can be found in the console.",
+                  });
+                });
+              }}
+            >
+              Run Diagnostics
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -306,51 +306,76 @@ export class WalletSyncManager {
     
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
-      console.log('Using cached balance:', this.snapService.getCachedBalance());
+      console.log('🔄 Using cached balance:', this.snapService.getCachedBalance());
       return this.snapService.getCachedBalance();
     }
     
     try {
       this.updateSyncStatus(dataType, true);
       
-      console.log('Attempting to fetch balance (attempt 1/2)...');
-      const balanceString = await this.snapService.getBalance();
-      // Convert string balance to number
-      const balance = parseFloat(balanceString);
-      this.updateSyncStatus(dataType, false, Date.now());
-      
-      console.log('Balance fetch successful on attempt 1:', balance, 'DOGE');
-      
-      if (!isNaN(balance)) {
-        this.emit(SyncEvent.BALANCE_UPDATED, balance);
-        return balance;
-      }
-      
-      throw new Error('Invalid balance format');
-    } catch (error) {
-      console.error('Error fetching balance (attempt 1):', error);
-      
-      // Try one more time for balance as it's critical
-      try {
-        console.log('Retrying balance fetch (attempt 2/2)...');
-        const balanceString = await this.snapService.getBalance();
-        // Convert string balance to number
-        const balance = parseFloat(balanceString);
-        this.updateSyncStatus(dataType, false, Date.now());
+      // Try multiple attempts with progressive backoff
+      const maxAttempts = 5;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        console.log(`🔄 Attempting to fetch balance (attempt ${attempt}/${maxAttempts})...`);
         
-        console.log('Balance fetch successful on attempt 2:', balance, 'DOGE');
-        
-        if (!isNaN(balance)) {
-          this.emit(SyncEvent.BALANCE_UPDATED, balance);
-          return balance;
+        try {
+          const balanceString = await this.snapService.getBalance();
+          const balance = parseFloat(balanceString);
+          
+          // Update sync status and emit event on success
+          this.updateSyncStatus(dataType, false, Date.now());
+          console.log(`✅ Balance fetch successful on attempt ${attempt}:`, balance, 'DOGE');
+          
+          if (!isNaN(balance)) {
+            this.emit(SyncEvent.BALANCE_UPDATED, balance);
+            return balance;
+          } else {
+            console.warn(`⚠️ Balance response was not a valid number:`, balanceString);
+            throw new Error('Invalid balance format');
+          }
+        } catch (attemptError) {
+          console.warn(`⚠️ Balance fetch attempt ${attempt} failed:`, attemptError);
+          
+          // On last attempt, throw the error
+          if (attempt === maxAttempts) {
+            // Import diagnostics on repeated failures 
+            if (attempt === maxAttempts) {
+              try {
+                const { diagnoseMetaMask } = await import('@/utils/metamask-diagnostics');
+                console.log('🔍 Running MetaMask diagnostics after multiple balance fetch failures...');
+                await diagnoseMetaMask();
+              } catch (diagError) {
+                console.error('❌ Failed to run diagnostics:', diagError);
+              }
+            }
+            
+            // Only update error status on final failure
+            this.updateSyncStatus(dataType, false, undefined, attemptError as Error);
+            throw attemptError;
+          }
+          
+          // Otherwise, wait before retrying
+          const backoffMs = Math.min(1000 * Math.pow(2, attempt - 1), 8000);
+          console.log(`⏱️ Waiting ${backoffMs}ms before retry ${attempt + 1}...`);
+          await new Promise(resolve => setTimeout(resolve, backoffMs));
         }
-        
-        throw new Error('Invalid balance format on retry');
-      } catch (retryError) {
-        console.error('Error fetching balance on retry (attempt 2):', retryError);
-        this.updateSyncStatus(dataType, false, undefined, retryError as Error);
-        throw retryError;
       }
+      
+      // This should never be reached due to the throw inside the loop
+      throw new Error('Failed to get balance after all attempts');
+    } catch (error) {
+      console.error('❌ All balance fetch attempts failed:', error);
+      
+      // Last resort: use cached balance if available (even if expired)
+      const cachedBalance = this.snapService.getCachedBalance();
+      if (cachedBalance !== undefined) {
+        console.log('📊 All balance fetch attempts failed, using cached balance:', cachedBalance);
+        return cachedBalance;
+      }
+      
+      // No cache available, must throw
+      console.error('❌ No cached balance available after failed fetches');
+      throw error;
     }
   }
 
@@ -486,18 +511,59 @@ export class WalletSyncManager {
     try {
       this.updateSyncStatus(dataType, true);
       
-      console.log('⏳ Requesting transaction history from MetaMask snap...');
-      const transactions = await this.snapService.getTransactions();
-      this.updateSyncStatus(dataType, false, Date.now());
-      
-      if (transactions && transactions.length) {
-        console.log('✅ Transactions retrieved:', transactions.length, 'items');
-        this.emit(SyncEvent.TRANSACTIONS_UPDATED, transactions);
-      } else {
-        console.log('📄 No transactions found in wallet');
+      // Try multiple attempts with progressive backoff
+      const maxAttempts = 3;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        console.log(`⏳ Requesting transaction history (attempt ${attempt}/${maxAttempts})...`);
+        
+        try {
+          const transactions = await this.snapService.getTransactions();
+          this.updateSyncStatus(dataType, false, Date.now());
+          
+          if (transactions && transactions.length) {
+            console.log(`✅ Transactions retrieved on attempt ${attempt}:`, transactions.length, 'items');
+            this.emit(SyncEvent.TRANSACTIONS_UPDATED, transactions);
+          } else {
+            console.log('📄 No transactions found in wallet');
+          }
+          
+          return transactions;
+        } catch (attemptError) {
+          console.warn(`⚠️ Transaction fetch attempt ${attempt} failed:`, attemptError);
+          
+          // Run diagnostics on last failed attempt
+          if (attempt === maxAttempts) {
+            // Only run diagnostics on final failure
+            try {
+              const { diagnoseMetaMask } = await import('@/utils/metamask-diagnostics');
+              console.log('🔍 Running MetaMask diagnostics after multiple transaction fetch failures...');
+              await diagnoseMetaMask();
+            } catch (diagError) {
+              console.error('❌ Failed to run diagnostics:', diagError);
+            }
+            
+            // Update error status
+            this.updateSyncStatus(dataType, false, undefined, attemptError as Error);
+            
+            // Use cached data if available, even if expired
+            const cachedTxs = this.snapService.getCachedTransactions();
+            if (cachedTxs) {
+              console.log(`📊 All ${maxAttempts} transaction fetch attempts failed, using cached transactions`);
+              return cachedTxs;
+            }
+            
+            console.error('❌ Error fetching transactions after all attempts, no cache available:', attemptError);
+            throw attemptError;
+          }
+          
+          // Wait before retrying with exponential backoff
+          const backoffMs = Math.min(1000 * Math.pow(2, attempt - 1), 4000);
+          console.log(`⏱️ Waiting ${backoffMs}ms before retry ${attempt + 1}...`);
+          await new Promise(resolve => setTimeout(resolve, backoffMs));
+        }
       }
       
-      return transactions;
+      throw new Error('Failed to get transactions after all attempts (should not reach here)');
     } catch (error) {
       console.error('❌ Error fetching transactions:', error);
       this.updateSyncStatus(dataType, false, undefined, error as Error);
