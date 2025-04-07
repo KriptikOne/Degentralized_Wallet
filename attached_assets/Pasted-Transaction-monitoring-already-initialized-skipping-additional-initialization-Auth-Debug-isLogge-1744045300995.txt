@@ -1,0 +1,49 @@
+Transaction monitoring already initialized, skipping additional initialization
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Initializing connection checker
+Current connection state: unknown
+Using cached wallet data, not attempting verification
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Requesting MetaMask account access...
+MetaMask connected with account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+Installing Dogecoin snap...
+Reconnection cooldown cleared - ready for normal operation
+MetaMask connection event detected, refreshing wallet data
+Dogecoin snap connected successfully!
+Requesting address (attempts remaining: 3)
+Address retrieved successfully: DG2Ypkgq...
+Dogecoin snap connected successfully!
+Successfully connected to MetaMask
+Resetting SnapService cache (keeping address)
+Connection event detected, refreshing address
+Using cached address for returning user: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+✅ Mobile connection success detected
+Reconnection cooldown cleared - ready for normal operation
+Using global updateWalletIndicator for UI update
+Setting cached address in localStorage: DG2Ypkgq...
+Connection event detected, refreshing address
+Using cached address for returning user: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+MetaMask mobile connected Connection confirmed with cached address
+Starting connection verification process
+Verification attempt #1
+Method 2: Checking accounts
+Connection event detected, refreshing address
+Using cached address for returning user: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+Enhanced UI updates applied via notifyMobileConnectionSuccess with cached address
+Successfully updated main wallet indicator to green (connected)
+Dispatched wallet state update event: connected
+Method 2: Accounts found: 1
+Method 3: Verifying snap state
+Error getting snap state: 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+Method 3: Snap state not found
+Method 4: Attempting direct snap connection - essential for mobile
+Method 4: Direct wallet_requestSnaps connection succeeded!
