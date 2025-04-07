@@ -157,39 +157,54 @@ export class WalletSyncManager {
    * Manually trigger a full sync of all wallet data
    */
   public async syncAllWalletData(force: boolean = false): Promise<void> {
+    console.log('🔄 syncAllWalletData called with force =', force);
+    
     // Skip if already syncing or not connected (unless forced)
     if (this.isSyncInProgress && !force) {
-      console.log('Sync already in progress, skipping');
+      console.log('⏳ Sync already in progress, skipping this request');
       return;
     }
     
     if (!isConnected() && !force) {
-      console.log('Auto-refresh skipped - not connected');
+      console.log('❌ Auto-refresh skipped - not connected and force=false');
       return;
     }
     
     try {
       this.isSyncInProgress = true;
       this.emit(SyncEvent.SYNC_STARTED);
-      console.log('Auto-refreshing wallet data - full sync');
+      console.log('📊 Auto-refreshing wallet data - full sync started');
       
       // Fetch data in sequence
-      await this.fetchAddress();
-      await this.fetchBalance();
+      console.log('📥 Step 1: Fetching wallet address...');
+      const address = await this.fetchAddress();
+      console.log('📬 Address fetch result:', address);
+      
+      console.log('📥 Step 2: Fetching wallet balance...');
+      const balance = await this.fetchBalance();
+      console.log('💰 Balance fetch result:', balance);
       
       // These can fail if tokens don't exist, so we handle errors gracefully
+      console.log('📥 Step 3: About to fetch DRC-20 tokens...');
       try {
-        await this.fetchDrc20Tokens();
+        console.log('⏳ Attempting DRC-20 tokens fetch...');
+        const tokens = await this.fetchDrc20Tokens();
+        console.log('✅ DRC-20 tokens fetch succeeded:', tokens);
       } catch (error) {
-        console.log('Error fetching DRC-20 tokens, likely none available:', error);
+        console.log('❌ Error fetching DRC-20 tokens:', error);
         this.updateSyncStatus('drc20', false, undefined, error as Error);
+        console.log('🔍 DRC-20 tokens sync status updated with error');
       }
       
+      console.log('📥 Step 4: About to fetch Dunes tokens...');
       try {
-        await this.fetchDunes();
+        console.log('⏳ Attempting Dunes fetch...');
+        const dunes = await this.fetchDunes();
+        console.log('✅ Dunes fetch succeeded:', dunes);
       } catch (error) {
-        console.log('Error fetching Dunes, likely none available:', error);
+        console.log('❌ Error fetching Dunes, likely none available:', error);
         this.updateSyncStatus('dunes', false, undefined, error as Error);
+        console.log('🔍 Dunes sync status updated with error');
       }
       
       await this.fetchTransactions();
@@ -357,13 +372,39 @@ export class WalletSyncManager {
     try {
       this.updateSyncStatus(dataType, true);
       
-      console.log('Fetching DRC-20 tokens...');
-      const tokens = await this.snapService.getDrc20Tokens();
-      this.updateSyncStatus(dataType, false, Date.now());
+      console.log('🔍 Fetching DRC-20 tokens with getDrc20Balance...');
+      console.log('📤 Requesting DRC-20 tokens data via snapService.getDrc20Balance(0)...');
       
-      console.log('DRC-20 tokens fetch successful:', tokens);
+      // Initialize tokens array outside the inner try block
+      let tokens: any[] = [];
       
-      if (tokens) {
+      try {
+        // Use getDrc20Balance instead of getDrc20Tokens
+        console.log('🚀 Making API call to getDrc20Balance...');
+        const result = await this.snapService.getDrc20Balance(0);
+        console.log('📥 Raw response from getDrc20Balance:', result);
+        this.updateSyncStatus(dataType, false, Date.now());
+        
+        if (result && result.tokens && Array.isArray(result.tokens)) {
+          tokens = result.tokens.map((token: any) => ({
+            name: token.ticker,
+            ticker: token.ticker,
+            amount: token.balance || "0",
+            price: "N/A"
+          }));
+          console.log('🔄 Transformed token data:', tokens);
+        } else {
+          console.log('⚠️ Unexpected response format from getDrc20Balance:', result);
+        }
+        
+        console.log('✅ DRC-20 tokens fetch successful:', tokens);
+      } catch (innerError) {
+        console.error('❌ Inner error in getDrc20Balance call:', innerError);
+        throw innerError;
+      }
+      
+      // Emit event if we have tokens
+      if (tokens.length > 0) {
         this.emit(SyncEvent.TOKENS_UPDATED, tokens);
       }
       
@@ -431,12 +472,13 @@ export class WalletSyncManager {
    */
   private async fetchTransactions(): Promise<any[] | undefined> {
     const dataType: DataType = 'transactions';
+    console.log('📥 Step 5: About to fetch transaction history...');
     
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
       const cachedTxs = this.snapService.getCachedTransactions();
       if (cachedTxs) {
-        console.log('Using cached transactions');
+        console.log('🔄 Using cached transactions');
         return cachedTxs;
       }
     }
@@ -444,21 +486,22 @@ export class WalletSyncManager {
     try {
       this.updateSyncStatus(dataType, true);
       
-      console.log('Requesting transaction history...');
+      console.log('⏳ Requesting transaction history from MetaMask snap...');
       const transactions = await this.snapService.getTransactions();
       this.updateSyncStatus(dataType, false, Date.now());
       
       if (transactions && transactions.length) {
-        console.log('Transactions retrieved:', transactions.length, 'items');
+        console.log('✅ Transactions retrieved:', transactions.length, 'items');
         this.emit(SyncEvent.TRANSACTIONS_UPDATED, transactions);
       } else {
-        console.log('No transactions found');
+        console.log('📄 No transactions found in wallet');
       }
       
       return transactions;
     } catch (error) {
-      console.error('Error fetching transactions:', error);
+      console.error('❌ Error fetching transactions:', error);
       this.updateSyncStatus(dataType, false, undefined, error as Error);
+      console.log('🔍 Transaction sync status updated with error');
       throw error;
     }
   }
