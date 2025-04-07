@@ -564,14 +564,18 @@ export class SnapService {
           }
           
           console.log("Sending balance request to MetaMask snap...");
-          // Request with debugging info
+          // Log exact params format being sent to match DoggyFi API docs
+          const requestParams = { addressIndex };
+          console.log("Request params:", JSON.stringify(requestParams));
+          
+          // Request with debugging info - making sure format matches documented API
           const balance = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: { 
                 method: "doge_getBalance", 
-                params: { addressIndex }
+                params: requestParams
               },
             },
           });

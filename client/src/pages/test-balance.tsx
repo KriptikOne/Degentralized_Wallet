@@ -61,6 +61,49 @@ export function TestBalance() {
       setIsLoading(false);
     }
   }
+  
+  // Test using direct API call with DoggyFi example
+  async function testDirectApiCall() {
+    setIsLoading(true);
+    setError(null);
+    try {
+      // Get Ethereum object from window
+      const { ethereum } = window;
+      if (!ethereum) {
+        throw new Error("MetaMask is not installed");
+      }
+      
+      // Direct API call using the exact format from DoggyFi docs
+      console.log("Making direct API call to DoggyFi snap...");
+      const balance = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: "npm:@doggyfi-official/kobosu",
+          request: { 
+            method: "doge_getBalance", 
+            params: { addressIndex: 0 }
+          },
+        },
+      });
+      
+      console.log("Direct API call result:", balance);
+      setBalance(String(balance) || 'Error: No balance returned');
+      toast({
+        title: "Direct API Call Success",
+        description: `Balance from direct call: ${balance} DOGE`,
+      });
+    } catch (err) {
+      console.error("Direct API call error:", err);
+      setError(`Direct API error: ${err instanceof Error ? err.message : String(err)}`);
+      toast({
+        title: "Direct API Call Failed",
+        description: "Could not retrieve balance with direct API call",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   // Test getting address
   async function fetchAddress() {
@@ -141,6 +184,13 @@ export function TestBalance() {
           </Button>
           <Button onClick={fetchBalance} disabled={isConnecting || isLoading}>
             Get Balance
+          </Button>
+          <Button 
+            variant="secondary"
+            onClick={testDirectApiCall} 
+            disabled={isConnecting || isLoading}
+          >
+            Test Direct API Call
           </Button>
           <Button 
             variant="default" 
