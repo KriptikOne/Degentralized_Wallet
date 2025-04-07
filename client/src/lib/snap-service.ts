@@ -1,5 +1,5 @@
 import { MetaMaskInpageProvider } from "@metamask/providers";
-import { markDisconnection } from "@/utils/connection-utils";
+import { markDisconnection, clearReconnectCooldown } from "@/utils/connection-utils";
 
 declare global {
   interface Window {
@@ -292,6 +292,9 @@ export class SnapService {
         params: { [SNAP_ID]: {} },
       });
 
+      // Clear any reconnection cooldown period to allow immediate data fetching
+      clearReconnectCooldown();
+      
       this.connected = true;
       localStorage.setItem("doge_metamask_connected", "true");
 

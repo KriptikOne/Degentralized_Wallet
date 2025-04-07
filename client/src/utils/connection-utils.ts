@@ -75,6 +75,16 @@ export function markDisconnection(): void {
 }
 
 /**
+ * Clear the disconnection cooldown state
+ * Call this when a successful connection is established
+ */
+export function clearReconnectCooldown(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(DISCONNECTION_TIMESTAMP_KEY);
+  console.log('Reconnection cooldown cleared - ready for normal operation');
+}
+
+/**
  * Check if we're in the reconnection cooldown period
  * @param cooldownSeconds Optional cooldown period in seconds
  * @returns true if still in cooldown period after recent disconnect
