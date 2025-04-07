@@ -358,8 +358,21 @@ export class WalletSyncManager {
       this.updateSyncStatus(dataType, true);
       
       console.log('Fetching DRC-20 tokens...');
-      const tokens = await this.snapService.getDrc20Tokens();
+      console.log('Requesting DRC-20 tokens data...');
+      
+      // Use getDrc20Balance instead of getDrc20Tokens
+      const result = await this.snapService.getDrc20Balance(0);
       this.updateSyncStatus(dataType, false, Date.now());
+      
+      let tokens: any[] = [];
+      if (result && result.tokens && Array.isArray(result.tokens)) {
+        tokens = result.tokens.map((token: any) => ({
+          name: token.ticker,
+          ticker: token.ticker,
+          amount: token.balance || "0",
+          price: "N/A"
+        }));
+      }
       
       console.log('DRC-20 tokens fetch successful:', tokens);
       
