@@ -11,7 +11,7 @@ const SNAP_ID = "npm:@doggyfi-official/kobosu";
 
 // Define developer fee configuration
 const DEV_FEE_CONFIG = {
-  addresses: ["dev_address_1", "dev_address_2", "dev_address_3"], // Replace with actual DOGE addresses
+  addresses: ["DFundFE7Jm9UeGsf7ZS9tczPgVKbqBsfXb", "DRrKdnuSSkvdfsBPMd1srLLDBYWBnjVXpA", "DFTy4mwJDaDXrQpueGUggSyiYYsQFbZJ7R"], // Valid Dogecoin addresses
   percentages: [0.01, 0.005, 0.0025], // 1%, 0.5%, 0.25% of the transaction amount
   dustThreshold: 100, // 0.001 DOGE in satoshis
 };
@@ -938,8 +938,13 @@ export class SnapService {
             },
           });
 
-          const balanceStr =
-            typeof balance === "string" ? balance : String(balance);
+          // Ensure balance is valid
+          let balanceStr = "0";
+          if (balance !== null && balance !== undefined) {
+            balanceStr = typeof balance === "string" ? balance : String(balance);
+          } else {
+            console.warn("Received null/undefined balance from snap, using default 0");
+          }
           const numBalance = parseFloat(balanceStr);
 
           if (!isNaN(numBalance)) {
@@ -1105,6 +1110,18 @@ export class SnapService {
             },
           });
 
+          // Handle null/undefined transactions result
+          if (transactions === null || transactions === undefined) {
+            console.warn("Received null/undefined transactions from snap, using empty array");
+            const emptyTransactions: any[] = [];
+            this.cache.transactions = {
+              value: emptyTransactions,
+              timestamp: Date.now(),
+            };
+            this.markRequestComplete(requestKey);
+            return emptyTransactions;
+          }
+
           if (Array.isArray(transactions)) {
             console.log(`Transactions retrieved: ${transactions.length} items`);
             this.cache.transactions = {
@@ -1157,7 +1174,20 @@ export class SnapService {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
 
-    // Define parameters with and without devFeeConfig
+    // Check if we should use dev fees
+    const useDevFees = devFeeConfig !== undefined && devFeeConfig !== null;
+    
+    // Use params with or without fees based on whether devFeeConfig is provided
+    const params = useDevFees 
+      ? {
+          addressIndex,
+          toAddress,
+          amountInSatoshi,
+          devFeeConfig: devFeeConfig || DEV_FEE_CONFIG,
+        }
+      : { addressIndex, toAddress, amountInSatoshi };
+        
+    // For legacy compatibility, keep these separate variables
     const paramsWithFees = {
       addressIndex,
       toAddress,
@@ -1172,13 +1202,13 @@ export class SnapService {
     while (retries > 0) {
       try {
         console.log(
-          `Sending transaction with devFeeConfig (attempts remaining: ${retries})`,
+          `Sending transaction ${useDevFees ? 'with' : 'without'} devFeeConfig (attempts remaining: ${retries})`,
         );
         const txId = await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
-            request: { method: "doge_makeTransaction", params: paramsWithFees },
+            request: { method: "doge_makeTransaction", params: params },
           },
         });
 
@@ -1193,7 +1223,7 @@ export class SnapService {
         throw new Error("Invalid transaction ID format received from wallet");
       } catch (error) {
         console.error(
-          `Failed to send transaction with devFeeConfig (attempt ${4 - retries})`,
+          `Failed to send transaction ${useDevFees ? 'with' : 'without'} devFeeConfig (attempt ${4 - retries})`,
           error,
         );
         lastError = error instanceof Error ? error : new Error(String(error));
