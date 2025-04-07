@@ -3,8 +3,9 @@
  * Properly formats parameters for the DoggyFi Kobosu snap
  */
 
-export interface AddressParams {
-  addressIndex: number;
+// The class `addressParams` must match exactly what the snap expects
+export class AddressParams {
+  constructor(public addressIndex: number = 0) {}
 }
 
 /**
@@ -12,16 +13,16 @@ export interface AddressParams {
  * Ensures parameters are in the correct format to avoid "params must be instance of `addressParams`" errors
  * 
  * @param addressIndex The address index (usually 0)
- * @returns A properly formatted addressParams object
+ * @returns A properly formatted addressParams object as specified in DoggyFi documentation
  */
 export function formatAddressParams(addressIndex: number = 0): AddressParams {
-  return {
-    addressIndex
-  };
+  // Return an instance of AddressParams class, not a plain object
+  return new AddressParams(addressIndex);
 }
 
 /**
  * Creates a properly formatted wallet_invokeSnap request for the Kobosu snap
+ * Based on DoggyFi documentation format
  * 
  * @param method The snap method to call (e.g., "doge_getAddress")
  * @param addressIndex The address index to use (defaults to 0)

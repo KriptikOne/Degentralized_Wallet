@@ -1,0 +1,33 @@
+Empty object parameter failed: 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+Trying balance request with no parameters...
+Failed to get balance (attempt 2) 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+
+Waiting before retry #2...
+Requesting balance (attempts remaining: 1)
+Trying balance request with addressParams format...
+addressParams format failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Trying balance request with array parameter format...
+Array parameter format failed: 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+Trying balance request with empty object parameter...
+Empty object parameter failed: 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+Trying balance request with no parameters...
+Failed to get balance (attempt 3) 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+
+Uncaught error in getBalance: 
+Error {}
+
+Balance fetch attempt 4 failed: 
+Error {}
+Attempting to fetch balance (attempt 5/5)...
+Requesting balance (attempts remaining: 3)
+Trying balance request with addressParams format...
+Fee rate updated: 0.0282 DOGE/kB (source: coingecko-api-market)
+addressParams format failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Trying balance request with array parameter format...
