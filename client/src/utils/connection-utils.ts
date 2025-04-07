@@ -3,6 +3,7 @@
  * This file contains utilities used by both connection-checker.ts and mobile-wallet-connector.ts
  * to avoid circular dependencies
  */
+import { WalletSyncManager } from '../lib/wallet-sync-manager';
 
 /**
  * Check if the wallet is currently connected
@@ -268,4 +269,35 @@ export function notifyMobileConnectionSuccess(message?: string, address?: string
   window.dispatchEvent(new CustomEvent('wallet_state_update', { 
     detail: { state: 'connected', address }
   }));
+}
+
+/**
+ * Test function to trigger a full wallet data sync
+ * Can be called from console for debugging using window.testWalletSync()
+ * 
+ * @param force Optional parameter to force sync regardless of cache/throttle state
+ */
+export function triggerWalletSync(force: boolean = true): void {
+  console.log('🧪 Wallet sync test triggered with force =', force);
+  
+  // Get singleton instance and trigger sync
+  const syncManager = WalletSyncManager.getInstance();
+  
+  // Make the function available in the global scope for testing
+  if (typeof window !== 'undefined') {
+    (window as any).testWalletSync = () => {
+      console.log('🧪 Manual wallet sync test triggered from console');
+      syncManager.syncAllWalletData(true);
+    };
+    
+    (window as any).testCriticalSync = () => {
+      console.log('🧪 Manual critical wallet sync test triggered from console');
+      syncManager.syncCriticalData();
+    };
+    
+    console.log('✅ Test functions registered: window.testWalletSync() and window.testCriticalSync()');
+  }
+  
+  // Execute the actual sync
+  syncManager.syncAllWalletData(force);
 }

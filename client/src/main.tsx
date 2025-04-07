@@ -5,6 +5,7 @@ import { setupTwoFactorTest, logStorageState, forceVerify } from "./setup-2fa-te
 import { fix2FA, resetTwoFactorTest, restoreSecuritySettings } from "./fix-2fa-auth";
 import { forceUnlock } from "./setup-auth-bypass";
 import { initAuthFixes } from "./auth-auto-fix";
+import { triggerWalletSync } from "./utils/connection-utils";
 
 // Make key functions available globally
 if (typeof window !== 'undefined') {
@@ -24,6 +25,9 @@ if (typeof window !== 'undefined') {
   // Initialize authentication auto fixes
   initAuthFixes();
   
+  // Initialize wallet sync test functions
+  triggerWalletSync(false);
+  
   // Log available test functions to console
   console.log("🧪 Test functions available in console:");
   console.log("- window.setupTwoFactorTest() - Set up two-factor authentication test");
@@ -35,6 +39,8 @@ if (typeof window !== 'undefined') {
   console.log("- window.forceUnlock() - Force unlock the wallet (emergency bypass)");
   console.log("- window.emergencyUnlock() - Emergency escape hatch for stuck authentication");
   console.log("- window.superOverride() - Super override to forcibly reset all auth state and redirect home");
+  console.log("- window.testWalletSync() - Test wallet data sync sequence (address→balance→transactions→tokens)");
+  console.log("- window.testCriticalSync() - Test critical data sync only (address→balance→transactions)");
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
