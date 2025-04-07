@@ -1574,7 +1574,56 @@ export class SnapService {
             // Specific check for the exact error message we're seeing
             if (errorMessage.includes("Cannot read properties of undefined (reading 'reduce')")) {
               console.log("CRITICAL: Exact error match - Cannot read properties of undefined (reading 'reduce')");
-              console.log("Returning zero balance for empty wallet");
+              console.log("Attempting alternative balance fetch method...");
+              
+              try {
+                // Try alternative method - get unspents directly
+                const unspents = await ethereum.request({
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { 
+                      method: "doge_getUnspents", 
+                      params: { addressIndex } 
+                    },
+                  },
+                });
+                
+                if (unspents && Array.isArray(unspents) && unspents.length > 0) {
+                  // Calculate balance manually from unspents
+                  let total = 0;
+                  unspents.forEach((utxo: any) => {
+                    if (utxo && typeof utxo.value === 'number') {
+                      total += utxo.value;
+                    }
+                  });
+                  
+                  // Convert from satoshi to DOGE
+                  const balanceInDoge = (total / 100000000).toString();
+                  console.log(`Manual balance calculation successful: ${balanceInDoge} DOGE`);
+                  
+                  // Update cache and dispatch events
+                  this.cache.balance = { value: balanceInDoge, timestamp: Date.now() };
+                  window.dispatchEvent(
+                    new CustomEvent("balance_retrieved", {
+                      detail: {
+                        balance: parseFloat(balanceInDoge),
+                        address: this.cache.address?.value,
+                      },
+                    }),
+                  );
+                  
+                  this.markRequestComplete(requestKey);
+                  return balanceInDoge;
+                } else {
+                  console.log("Alternative method returned no unspents, falling back to zero balance");
+                }
+              } catch (altError) {
+                console.warn("Alternative balance fetch method failed:", altError);
+              }
+              
+              // If alternative method fails, then return zero as fallback
+              console.log("Falling back to zero balance after all recovery attempts failed");
               
               // Update cache and mark complete
               this.cache.balance = { value: "0", timestamp: Date.now() };
@@ -1590,7 +1639,7 @@ export class SnapService {
                 }),
               );
               
-              // Immediately return zero
+              // Return zero as last resort
               return "0";
             }
             
@@ -1603,10 +1652,96 @@ export class SnapService {
                 errorMessage.includes("unspents") ||
                 (typeof error === 'object' && 'code' in error && error.code === -32603)) {
               
-              console.warn("Detected UTXO error or internal error - returning zero balance");
+              console.warn("Detected UTXO error or internal error");
+              console.log("Attempting manual balance calculation...");
+              
+              try {
+                // Try to get unspents directly as an alternative
+                const unspents = await ethereum.request({
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { 
+                      method: "doge_getUnspents", 
+                      params: { addressIndex } 
+                    },
+                  },
+                });
+                
+                if (unspents && Array.isArray(unspents) && unspents.length > 0) {
+                  // Calculate balance manually from unspents
+                  let total = 0;
+                  unspents.forEach((utxo: any) => {
+                    if (utxo && typeof utxo.value === 'number') {
+                      total += utxo.value;
+                    }
+                  });
+                  
+                  // Convert from satoshi to DOGE
+                  const balanceInDoge = (total / 100000000).toString();
+                  console.log(`Manual balance calculation successful: ${balanceInDoge} DOGE`);
+                  
+                  // Update cache and dispatch events
+                  this.cache.balance = { value: balanceInDoge, timestamp: Date.now() };
+                  window.dispatchEvent(
+                    new CustomEvent("balance_retrieved", {
+                      detail: {
+                        balance: parseFloat(balanceInDoge),
+                        address: this.cache.address?.value,
+                      },
+                    }),
+                  );
+                  
+                  this.markRequestComplete(requestKey);
+                  return balanceInDoge;
+                } else {
+                  console.log("No unspents found, falling back to alternative balance method");
+                  
+                  // Try the dogecoin core method directly as last resort
+                  try {
+                    const directBalance = await ethereum.request({
+                      method: "wallet_invokeSnap",
+                      params: {
+                        snapId: SNAP_ID,
+                        request: { 
+                          method: "doge_getBalanceDirect", 
+                          params: { addressIndex } 
+                        },
+                      },
+                    });
+                    
+                    if (directBalance && typeof directBalance === 'string') {
+                      const directBalanceNum = parseFloat(directBalance);
+                      if (!isNaN(directBalanceNum)) {
+                        console.log(`Direct balance method successful: ${directBalance} DOGE`);
+                        
+                        // Update cache and dispatch events
+                        this.cache.balance = { value: directBalance, timestamp: Date.now() };
+                        window.dispatchEvent(
+                          new CustomEvent("balance_retrieved", {
+                            detail: {
+                              balance: directBalanceNum,
+                              address: this.cache.address?.value,
+                            },
+                          }),
+                        );
+                        
+                        this.markRequestComplete(requestKey);
+                        return directBalance;
+                      }
+                    }
+                  } catch (directError) {
+                    console.warn("Direct balance method failed:", directError);
+                  }
+                }
+              } catch (altError) {
+                console.warn("Manual balance calculation failed:", altError);
+              }
+              
+              console.warn("All balance recovery methods failed - returning zero balance");
               console.log("Full error details:", errorString);
               
-              // Update cache and mark complete
+              // Update cache and mark complete as a last resort
               this.cache.balance = { value: "0", timestamp: Date.now() };
               this.markRequestComplete(requestKey);
               
@@ -1620,7 +1755,7 @@ export class SnapService {
                 }),
               );
               
-              // Always return zero for any UTXO-related errors
+              // Return zero as absolute last resort
               return "0";
             }
           }
