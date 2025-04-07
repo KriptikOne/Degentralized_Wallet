@@ -62,7 +62,7 @@ export function TestBalance() {
     }
   }
   
-  // Test using direct API call with DoggyFi example - with throttling protection
+  // Test using direct API call with multiple parameter formats
   async function testDirectApiCall() {
     setIsLoading(true);
     setError(null);
@@ -83,37 +83,201 @@ export function TestBalance() {
       });
       await new Promise(resolve => setTimeout(resolve, 3000));
       
-      // Direct API call using the exact format from DoggyFi docs
-      toast({
-        title: "Sending Request",
-        description: "Making direct API call to DoggyFi snap...",
-      });
-      
       // Clear any existing requests that might be pending
       localStorage.setItem('doge_last_balance_request', '0');
       
-      const balance = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: "npm:@doggyfi-official/kobosu",
-          request: { 
-            method: "doge_getBalance", 
-            params: { addressIndex: 0 }
-          },
-        },
+      // Try multiple approaches to get the balance
+      toast({
+        title: "Trying multiple API formats",
+        description: "Testing different parameter formats to find working one...",
       });
       
-      setBalance(String(balance) || 'Error: No balance returned');
-      toast({
-        title: "Direct API Call Success",
-        description: `Balance from direct call: ${balance} DOGE`,
-      });
+      // Try approach 1: Standard format with object parameter
+      try {
+        const balance1 = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: "npm:@doggyfi-official/kobosu",
+            request: { 
+              method: "doge_getBalance", 
+              params: { addressIndex: 0 }
+            },
+          },
+        });
+        
+        if (balance1) {
+          setBalance(String(balance1) || 'Error: No balance returned');
+          toast({
+            title: "Format 1 Success",
+            description: `Balance from standard format: ${balance1} DOGE`,
+          });
+          return;
+        }
+      } catch (err1) {
+        console.warn("Format 1 failed:", err1);
+      }
+      
+      // Try approach 2: Direct number parameter
+      try {
+        toast({
+          title: "Trying Format 2", 
+          description: "Using direct number parameter"
+        });
+        
+        const balance2 = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: "npm:@doggyfi-official/kobosu",
+            request: { 
+              method: "doge_getBalance", 
+              params: 0
+            },
+          },
+        });
+        
+        if (balance2) {
+          setBalance(String(balance2) || 'Error: No balance returned');
+          toast({
+            title: "Format 2 Success",
+            description: `Balance from direct number format: ${balance2} DOGE`,
+          });
+          return;
+        }
+      } catch (err2) {
+        console.warn("Format 2 failed:", err2);
+      }
+      
+      // Try approach 3: Array parameter format
+      try {
+        toast({
+          title: "Trying Format 3", 
+          description: "Using array parameter format"
+        });
+        
+        const balance3 = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: "npm:@doggyfi-official/kobosu",
+            request: { 
+              method: "doge_getBalance", 
+              params: [0]
+            },
+          },
+        });
+        
+        if (balance3) {
+          setBalance(String(balance3) || 'Error: No balance returned');
+          toast({
+            title: "Format 3 Success",
+            description: `Balance from array parameter format: ${balance3} DOGE`,
+          });
+          return;
+        }
+      } catch (err3) {
+        console.warn("Format 3 failed:", err3);
+      }
+      
+      // Try approach 4: Empty parameters
+      try {
+        toast({
+          title: "Trying Format 4", 
+          description: "Using no parameters"
+        });
+        
+        const balance4 = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: "npm:@doggyfi-official/kobosu",
+            request: { 
+              method: "doge_getBalance", 
+              // No params at all
+            },
+          },
+        });
+        
+        if (balance4) {
+          setBalance(String(balance4) || 'Error: No balance returned');
+          toast({
+            title: "Format 4 Success",
+            description: `Balance without params: ${balance4} DOGE`,
+          });
+          return;
+        }
+      } catch (err4) {
+        console.warn("Format 4 failed:", err4);
+      }
+      
+      // Try approach 5: Empty object parameters
+      try {
+        toast({
+          title: "Trying Format 5", 
+          description: "Using empty object as parameters"
+        });
+        
+        const balance5 = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: "npm:@doggyfi-official/kobosu",
+            request: { 
+              method: "doge_getBalance", 
+              params: {}
+            },
+          },
+        });
+        
+        if (balance5) {
+          setBalance(String(balance5) || 'Error: No balance returned');
+          toast({
+            title: "Format 5 Success",
+            description: `Balance with empty params: ${balance5} DOGE`,
+          });
+          return;
+        }
+      } catch (err5) {
+        console.warn("Format 5 failed:", err5);
+      }
+      
+      // Try approach 6: Use addressParams type format 
+      try {
+        toast({
+          title: "Trying Format 6", 
+          description: "Using addressParams type formatting"
+        });
+        
+        const balance6 = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: "npm:@doggyfi-official/kobosu",
+            request: { 
+              method: "doge_getBalance", 
+              params: { 
+                addressIndex: 0 
+              }
+            },
+          },
+        });
+        
+        if (balance6) {
+          setBalance(String(balance6) || 'Error: No balance returned');
+          toast({
+            title: "Format 6 Success",
+            description: `Balance with addressParams: ${balance6} DOGE`,
+          });
+          return;
+        }
+      } catch (err6) {
+        console.warn("Format 6 failed:", err6);
+      }
+      
+      // If we get here, all approaches failed
+      throw new Error("All parameter formats failed to retrieve balance");
+      
     } catch (err) {
       console.error("Direct API call error:", err);
       setError(`Direct API error: ${err instanceof Error ? err.message : String(err)}`);
       toast({
         title: "Direct API Call Failed",
-        description: "Could not retrieve balance with direct API call",
+        description: "Could not retrieve balance with any parameter format",
         variant: "destructive",
       });
     } finally {

@@ -429,11 +429,66 @@ export class SnapService {
       while (retries > 0) {
         try {
           console.log(`Requesting address (attempts remaining: ${retries})`);
+          
+          // Based on error messages, we need to use the right parameter format
+          // Use our helper function to format the parameters correctly
+          try {
+            // Import helper here to avoid circular dependency
+            const { createSnapRequest } = await import('./format-snap-params');
+            
+            console.log("Trying address request with addressParams format...");
+            const request = createSnapRequest("doge_getAddress", addressIndex);
+            const address = await ethereum.request(request);
+            
+            if (typeof address === "string" && address.startsWith("D")) {
+              console.log(`Address retrieved successfully (addressParams format): ${address.substring(0, 8)}...`);
+              this.cache.address = { value: address, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_address", address);
+              localStorage.setItem("doge_metamask_connected", "true");
+              this.connected = true;
+              this.markRequestComplete(requestKey);
+              return address;
+            }
+          } catch (error) {
+            console.warn("addressParams format failed:", error);
+          }
+          
+          // If the above fails, try with standard array parameters
+          try {
+            console.log("Trying address request with array parameter format...");
+            const address = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { 
+                  method: "doge_getAddress", 
+                  params: [addressIndex]
+                },
+              },
+            });
+            
+            if (typeof address === "string" && address.startsWith("D")) {
+              console.log(`Address retrieved successfully (array format): ${address.substring(0, 8)}...`);
+              this.cache.address = { value: address, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_address", address);
+              localStorage.setItem("doge_metamask_connected", "true");
+              this.connected = true;
+              this.markRequestComplete(requestKey);
+              return address;
+            }
+          } catch (error) {
+            console.warn("Array parameter format failed:", error);
+          }
+          
+          // As a last resort try with no parameters
           const address = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
-              request: { method: "doge_getAddress", params: { addressIndex } },
+              request: { 
+                method: "doge_getAddress"
+                // No params
+              },
             },
           });
 
@@ -563,14 +618,76 @@ export class SnapService {
             await this.getAddress(addressIndex);
           }
           
-          // Request with exact format from DoggyFi docs
+                  // Try with addressParams format first
+          try {
+            // Import helper to avoid circular dependency
+            const { createSnapRequest } = await import('./format-snap-params');
+            
+            console.log("Trying balance request with addressParams format...");
+            const request = createSnapRequest("doge_getBalance", addressIndex);
+            const balance = await ethereum.request(request);
+            
+            if (balance) {
+              console.log("addressParams format succeeded:", balance);
+              return balance;
+            }
+          } catch (innerError) {
+            console.warn("addressParams format failed:", innerError);
+          }
+          
+          // Trying with array parameter format
+          try {
+            console.log("Trying balance request with array parameter format...");
+            const balance = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { 
+                  method: "doge_getBalance", 
+                  params: [addressIndex] // Array format
+                },
+              },
+            });
+            
+            if (balance) {
+              console.log("Array parameter format succeeded:", balance);
+              return balance;
+            }
+          } catch (innerError) {
+            console.warn("Array parameter format failed:", innerError);
+          }
+          
+          // If we get here, try with an empty object (some implementations use this)
+          try {
+            console.log("Trying balance request with empty object parameter...");
+            const balance = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { 
+                  method: "doge_getBalance", 
+                  params: {} // Empty object
+                },
+              },
+            });
+            
+            if (balance) {
+              console.log("Empty object parameter format succeeded:", balance);
+              return balance;
+            }
+          } catch (innerError) {
+            console.warn("Empty object parameter failed:", innerError);
+          }
+          
+          // Last attempt - try with no parameters at all
+          console.log("Trying balance request with no parameters...");
           const balance = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: { 
-                method: "doge_getBalance", 
-                params: { addressIndex }
+                method: "doge_getBalance"
+                // No params at all
               },
             },
           });
@@ -721,13 +838,39 @@ export class SnapService {
             `Requesting transactions (attempts remaining: ${retries})`,
           );
           if (!this.cache.address) await this.getAddress(addressIndex);
+          // Try with addressParams format first
+          try {
+            // Import helper to avoid circular dependency
+            const { createSnapRequest } = await import('./format-snap-params');
+            
+            console.log("Trying transactions request with addressParams format...");
+            const request = createSnapRequest("doge_getTransactions", addressIndex);
+            const transactions = await ethereum.request(request);
+            
+            if (Array.isArray(transactions)) {
+              console.log(
+                `Transactions retrieved successfully with addressParams format: ${transactions.length} items`,
+              );
+              this.cache.transactions = {
+                value: transactions as any[],
+                timestamp: Date.now(),
+              };
+              this.markRequestComplete(requestKey);
+              return transactions as any[];
+            }
+          } catch (innerError) {
+            console.warn("addressParams format failed for transactions:", innerError);
+          }
+          
+          // Try with array parameters next
+          console.log("Trying transactions request with array parameter format...");
           const transactions = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: {
                 method: "doge_getTransactions",
-                params: { addressIndex },
+                params: [addressIndex],
               },
             },
           });
@@ -1129,13 +1272,29 @@ export class SnapService {
           console.log(
             `Requesting Dune balances (attempts remaining: ${retries})`,
           );
+          // Try with addressParams format first
+          try {
+            // Import helper to avoid circular dependency
+            const { createSnapRequest } = await import('./format-snap-params');
+            
+            console.log("Trying Dune balances request with addressParams format...");
+            const request = createSnapRequest("doge_getDuneBalances", addressIndex);
+            const balances = await ethereum.request(request);
+            
+            return balances;
+          } catch (innerError) {
+            console.warn("addressParams format failed for Dune balances:", innerError);
+          }
+          
+          // Try with array parameters if addressParams fails
+          console.log("Trying Dune balances request with array parameter format...");
           const balances = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: {
                 method: "doge_getDuneBalances",
-                params: { addressIndex },
+                params: [addressIndex], // Array format
               },
             },
           });
