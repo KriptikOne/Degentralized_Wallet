@@ -581,20 +581,67 @@ export class SnapService {
       throw new Error("MetaMask is not installed");
     }
 
-    let retries = 3;
+    let retries = 5; // Increased from 3 for more aggressive retries
     let lastError: Error | null = null;
+    let usingAlternativeMethod = false;
+    
+    // Helper functions to categorize errors for better handling
+    const isTimeoutError = (err: any): boolean => {
+      return (
+        (err?.message?.includes("failed to respond to the request in time")) || 
+        (err?.message?.includes("Address request timeout")) ||
+        (err?.code === -32603 && err?.message?.includes("timeout"))
+      );
+    };
+    
+    const isMethodNotFoundError = (err: any): boolean => {
+      return (
+        (err?.message?.includes("Method not found")) || 
+        (err?.code === -32601) || // Standard RPC method not found code
+        (err?.code === -32603 && err?.message?.includes("Method not found"))
+      );
+    };
 
     try {
+      // Dispatch sync start event
+      window.dispatchEvent(new CustomEvent('doge-wallet-sync-start', { 
+        detail: { type: 'address' } 
+      }));
+      
       while (retries > 0) {
         try {
-          console.log(`Requesting address (attempts remaining: ${retries})`);
-          const address = await ethereum.request({
+          const attemptNumber = 6 - retries;
+          console.log(`Requesting address (attempt ${attemptNumber}, attempts remaining: ${retries})`);
+          
+          // Dispatch progress event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-progress', { 
+            detail: { 
+              type: 'address', 
+              attempt: attemptNumber,
+              message: `Fetching address (attempt ${attemptNumber})...` 
+            } 
+          }));
+          
+          // Check if we should try a different method based on previous errors
+          const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeMethod;
+          const methodName = useAltMethodName ? "getAddress" : "doge_getAddress";
+          
+          // Wrap request in a timeout
+          const timeoutPromise = new Promise<string>((_, reject) => {
+            setTimeout(() => reject(new Error("Address request timeout")), 5000);
+          });
+          
+          // Make the request
+          const addressPromise = ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
-              request: { method: "doge_getAddress", params: { addressIndex } },
+              request: { method: methodName, params: { addressIndex } },
             },
-          });
+          }) as Promise<string>;
+          
+          // Race the promises to handle timeouts
+          const address = await Promise.race([addressPromise, timeoutPromise]);
 
           if (typeof address === "string" && address.startsWith("D")) {
             console.log(
@@ -604,6 +651,15 @@ export class SnapService {
             localStorage.setItem("doge_cached_address", address);
             localStorage.setItem("doge_metamask_connected", "true");
             this.connected = true;
+            
+            // Dispatch completion event
+            window.dispatchEvent(new CustomEvent('doge-wallet-sync-complete', { 
+              detail: { 
+                type: 'address', 
+                address
+              } 
+            }));
+            
             this.markRequestComplete(requestKey);
             return address;
           }
@@ -612,13 +668,46 @@ export class SnapService {
           throw new Error("Invalid address format received from wallet");
         } catch (error) {
           console.error(
-            `Failed to get address (attempt ${4 - retries})`,
+            `Failed to get address (attempt ${6 - retries})`,
             error,
           );
           lastError = error instanceof Error ? error : new Error(String(error));
+          
+          // Dispatch error event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-error', { 
+            detail: { 
+              type: 'address', 
+              attempt: 6 - retries, 
+              error: lastError.message 
+            } 
+          }));
+          
+          // Handle Method not found errors specifically
+          if (isMethodNotFoundError(lastError) && !usingAlternativeMethod) {
+            console.warn(`Address fetch attempt failed with Method not found error`);
+            usingAlternativeMethod = true;
+          }
+          
           retries--;
-          if (retries > 0)
-            await new Promise((resolve) => setTimeout(resolve, 1000));
+          
+          if (retries > 0) {
+            // Dynamic backoff based on error type and attempt
+            let backoffDelay = 1000;
+            
+            if (isMethodNotFoundError(lastError)) {
+              // Short backoff for method not found, as we'll try a different method
+              backoffDelay = 500;
+            } else if (isTimeoutError(lastError)) {
+              // Slightly longer backoff for timeouts
+              backoffDelay = Math.min(1500 * (6 - retries), 3000);
+            } else {
+              // Standard backoff for other errors
+              backoffDelay = Math.min(1000 * (6 - retries), 2500);
+            }
+            
+            console.log(`Retrying address fetch in ${backoffDelay}ms...`);
+            await new Promise((resolve) => setTimeout(resolve, backoffDelay));
+          }
         }
       }
 
@@ -664,14 +753,44 @@ export class SnapService {
         throw new Error("MetaMask is not installed");
       }
       
+      // Helper function for Method not found error detection
+      const isMethodNotFoundError = (err: any): boolean => {
+        return (
+          (err?.message?.includes("Method not found")) || 
+          (err?.code === -32601) || // Standard RPC method not found code
+          (err?.code === -32603 && err?.message?.includes("Method not found"))
+        );
+      };
+      
       console.log('Fetching DRC-20 tokens...');
-      const tokens = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: { method: "doge_getDrc20Balances", params: { addressIndex } },
-        },
-      });
+      
+      // Check if we've had method not found errors before for better compatibility
+      let tokens;
+      try {
+        // First try with doge_ prefix (standard)
+        tokens = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { method: "doge_getDrc20Balances", params: { addressIndex } },
+          },
+        });
+      } catch (err) {
+        // If we get method not found, try without the prefix
+        if (isMethodNotFoundError(err)) {
+          console.log("Trying alternative method name for DRC-20 tokens due to Method not found error");
+          tokens = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "getDrc20Balances", params: { addressIndex } },
+            },
+          });
+        } else {
+          // For other errors, just rethrow
+          throw err;
+        }
+      }
       
       // Cache the result
       this.cache.drc20Tokens = { value: tokens || [], timestamp: Date.now() };
@@ -688,7 +807,8 @@ export class SnapService {
       console.error('Error fetching DRC-20 tokens:', error);
       
       // If method not found, it likely means no tokens or MetaMask Snap needs upgrade
-      if (error instanceof Error && error.message.includes('Method not found')) {
+      if (isMethodNotFoundError(error)) {
+        console.warn("Method not found for DRC-20 tokens - snap may need upgrading or feature not available");
         // Create empty cache to prevent repeated failed calls
         this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
         return [];
@@ -970,12 +1090,28 @@ export class SnapService {
       detail: { type: 'balance' } 
     }));
 
-    // Helper function to check if error is a timeout
+    // Helper functions to categorize errors for better handling
     const isTimeoutError = (err: any): boolean => {
       return (
         (err?.message?.includes("failed to respond to the request in time")) || 
         (err?.message?.includes("Balance request timeout")) ||
         (err?.code === -32603 && err?.message?.includes("timeout"))
+      );
+    };
+    
+    const isMethodNotFoundError = (err: any): boolean => {
+      return (
+        (err?.message?.includes("Method not found")) || 
+        (err?.code === -32601) || // Standard RPC method not found code
+        (err?.code === -32603 && err?.message?.includes("Method not found"))
+      );
+    };
+    
+    const isSnapVersionIssue = (err: any): boolean => {
+      return (
+        (err?.message?.includes("version")) || 
+        (err?.message?.includes("incompatible")) ||
+        (err?.code === -32603 && err?.message?.includes("version"))
       );
     };
 
@@ -1011,30 +1147,64 @@ export class SnapService {
               setTimeout(() => reject(new Error("Balance request timeout")), timeout);
             });
             
-            // Use different approach after too many timeouts
-            const balancePromise = usingAlternativeApproach
-              // Alternative method - bypasses some snap layers
-              ? ethereum.request({
+            // Before we make any requests, check if we've had method not found errors
+            // If so, we'll try a different method naming strategy on every third attempt
+            const useAltMethodName = isMethodNotFoundError(lastError) && attemptCount % 3 === 0;
+            const methodName = useAltMethodName ? "getBalance" : "doge_getBalance";
+            
+            // If we've tried several methods and still getting errors, try both with and without snap prefix
+            if (attemptCount > 10 && isMethodNotFoundError(lastError)) {
+              console.log(`Attempt ${attemptCount}: Trying alternative method names due to Method not found errors`);
+            }
+            
+            // Try a fallback method if we've hit method not found errors
+            // Construct different requests based on our error history and attempt count
+            let requestParams = {};
+            
+            if (usingAlternativeApproach) {
+              // Alternative approach - try cache first or any method that might work
+              if (attemptCount > 15 && isMethodNotFoundError(lastError)) {
+                // After many attempts, try legacy methods as last resort
+                requestParams = {
                   method: "wallet_invokeSnap",
                   params: {
                     snapId: SNAP_ID,
                     request: { 
-                      method: "doge_getBalanceWithCacheFirst", 
+                      method: "getBalance", 
+                      params: { addressIndex }
+                    },
+                  },
+                };
+                console.log("Trying legacy method name 'getBalance' as fallback");
+              } else {
+                // Standard alternative approach - use cache
+                requestParams = {
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { 
+                      method: useAltMethodName ? "getBalanceWithCache" : "doge_getBalanceWithCacheFirst", 
                       params: { 
                         addressIndex,
                         allowStale: true, // Accept stale data is better than no data
                       } 
                     },
                   },
-                })
-              // Standard method
-              : ethereum.request({
-                  method: "wallet_invokeSnap",
-                  params: {
-                    snapId: SNAP_ID,
-                    request: { method: "doge_getBalance", params: { addressIndex } },
-                  },
-                });
+                };
+              }
+            } else {
+              // Standard approach - just try the normal method
+              requestParams = {
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { method: methodName, params: { addressIndex } },
+                },
+              };
+            }
+            
+            // Make the balance request with our constructed parameters
+            const balancePromise = ethereum.request(requestParams);
             
             // Race the promises to handle timeouts
             balance = await Promise.race([balancePromise, timeoutPromise]);
@@ -1052,12 +1222,32 @@ export class SnapService {
               throw new Error("MetaMask snap failed with reduce error, will retry aggressively");
             }
             
+            // Handle Method not found errors specifically
+            if (isMethodNotFoundError(specificError)) {
+              console.warn(`Balance fetch attempt ${attemptCount} failed with Method not found error`);
+              // After a few method not found errors, try alternative approach
+              if (attemptCount > 3 && !usingAlternativeApproach) {
+                usingAlternativeApproach = true;
+                console.log("Switching to alternative method naming due to Method not found errors");
+              }
+              throw new Error("Method not found in MetaMask Snap, will try alternative method names");
+            }
+            
             // Handle timeout errors - common in mobile environments
-            if (specificError?.message?.includes("failed to respond to the request in time")) {
+            if (isTimeoutError(specificError)) {
               console.warn(`Balance fetch attempt ${attemptCount} timed out, will retry with different strategy`);
               // Optimize next attempt timing
               usingProgressiveBackoff = true;
               throw specificError;
+            }
+            
+            // Handle snap version issues
+            if (isSnapVersionIssue(specificError)) {
+              console.warn(`Balance fetch attempt ${attemptCount} failed due to possible version incompatibility`);
+              // Force using alternative approach for version issues
+              usingAlternativeApproach = true;
+              usingProgressiveBackoff = true;
+              throw new Error("Possible Snap version incompatibility, trying alternative methods");
             }
             
             // For other errors, just rethrow
