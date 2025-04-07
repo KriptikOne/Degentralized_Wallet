@@ -184,8 +184,18 @@ export class WalletSyncManager {
       const balance = await this.fetchBalance();
       console.log('💰 Balance fetch result:', balance);
       
+      // Fetch transactions immediately after balance (critical user data)
+      console.log('📥 Step 3: Fetching transaction history...');
+      try {
+        const transactions = await this.fetchTransactions();
+        console.log('📜 Transaction history fetch result:', transactions?.length || 0, 'transactions found');
+      } catch (error) {
+        console.log('❌ Error fetching transaction history:', error);
+        console.log('🔍 Transaction history sync status updated with error');
+      }
+      
       // These can fail if tokens don't exist, so we handle errors gracefully
-      console.log('📥 Step 3: About to fetch DRC-20 tokens...');
+      console.log('📥 Step 4: About to fetch DRC-20 tokens...');
       try {
         console.log('⏳ Attempting DRC-20 tokens fetch...');
         const tokens = await this.fetchDrc20Tokens();
@@ -196,7 +206,7 @@ export class WalletSyncManager {
         console.log('🔍 DRC-20 tokens sync status updated with error');
       }
       
-      console.log('📥 Step 4: About to fetch Dunes tokens...');
+      console.log('📥 Step 5: About to fetch Dunes tokens...');
       try {
         console.log('⏳ Attempting Dunes fetch...');
         const dunes = await this.fetchDunes();
@@ -206,8 +216,6 @@ export class WalletSyncManager {
         this.updateSyncStatus('dunes', false, undefined, error as Error);
         console.log('🔍 Dunes sync status updated with error');
       }
-      
-      await this.fetchTransactions();
       
       this.lastFullSyncTime = Date.now();
       this.emit(SyncEvent.SYNC_COMPLETED);
@@ -472,7 +480,6 @@ export class WalletSyncManager {
    */
   private async fetchTransactions(): Promise<any[] | undefined> {
     const dataType: DataType = 'transactions';
-    console.log('📥 Step 5: About to fetch transaction history...');
     
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
