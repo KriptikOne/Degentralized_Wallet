@@ -216,7 +216,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "refreshUtxos", 
+              method: "doge_refreshUtxos", 
               params: { 
                 force: true,
                 addressIndex: 0  // Add addressIndex to avoid parameter mismatch
@@ -240,7 +240,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "resetState", 
+              method: "doge_resetState", 
               params: { 
                 type: "transactions",
                 addressIndex: 0  // Include addressIndex parameter to ensure compatibility
@@ -284,7 +284,7 @@ export class SnapService {
             params: {
               snapId: SNAP_ID,
               request: { 
-                method: "repairUnspents", 
+                method: "doge_repairUnspents", 
                 params: { 
                   addressIndex: 0
                 } 
@@ -687,7 +687,7 @@ export class SnapService {
         params: { 
           snapId: SNAP_ID, 
           request: { 
-            method: "getState",
+            method: "doge_getState",
             params: {} // Empty object as params - important for API compatibility
           } 
         },
@@ -1588,7 +1588,7 @@ export class SnapService {
                   params: {
                     snapId: SNAP_ID,
                     request: { 
-                      method: "getUtxos", 
+                      method: "doge_getUtxos", 
                       params: { addressIndex } 
                     },
                   },
@@ -1837,7 +1837,7 @@ export class SnapService {
                   params: {
                     snapId: SNAP_ID,
                     request: { 
-                      method: "getUtxos", 
+                      method: "doge_getUtxos", 
                       params: { addressIndex } 
                     },
                   },
