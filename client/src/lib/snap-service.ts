@@ -166,7 +166,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "cancelOperations",
+              method: "doge_cancelOperations",
               params: {} 
             },
           },
@@ -1584,7 +1584,8 @@ export class SnapService {
               console.log("Full error details:", errorString);
               
               try {
-                // Try the correct method name from documentation: getUtxos (no doge_ prefix)
+                // Try the correct method name with doge_ prefix
+                console.log("Attempting to get UTXOs with proper doge_getUtxos method for balance calculation");
                 const utxos = await ethereum.request({
                   method: "wallet_invokeSnap",
                   params: {
@@ -1746,6 +1747,8 @@ export class SnapService {
             console.log("Requesting transaction history...");
           }
           
+          // Log the transaction retrieval attempt
+          console.log("Requesting transactions with doge_getTransactions method");
           const transactions = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
@@ -1834,6 +1837,7 @@ export class SnapService {
               
               try {
                 // Try to get UTXOs directly using the correct method name
+                console.log("Attempting to get UTXOs with proper doge_getUtxos method");
                 const utxos = await ethereum.request({
                   method: "wallet_invokeSnap",
                   params: {
