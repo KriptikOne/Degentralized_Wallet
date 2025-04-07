@@ -38,7 +38,6 @@ import Receive from "./pages/receive";
 import LoadingDemo from "./pages/loading-demo";
 import RateTest from "./pages/rate-test";
 import AuthTest from "./pages/auth-test";
-import SyncTest from "./pages/sync-test";
 import ViewProfile from "./pages/view-profile";
 import { DogeGuide } from "@/components/DogeGuide";
 import Favicon from "@/components/Favicon";
@@ -89,7 +88,6 @@ function Router() {
             <Route path="/rate-test" component={RateTest} />
             {/* Auth test routes */}
             <Route path="/auth-test" component={AuthTest} />
-            <Route path="/sync-test" component={SyncTest} />
             <Route path="/profile" component={ViewProfile} />
             <Route component={NotFound} />
           </Switch>

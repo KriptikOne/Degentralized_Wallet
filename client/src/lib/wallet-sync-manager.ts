@@ -184,20 +184,8 @@ export class WalletSyncManager {
       const balance = await this.fetchBalance();
       console.log('💰 Balance fetch result:', balance);
       
-      // Fetch transactions immediately after balance (high priority)
-      console.log('📥 Step 3: Fetching transaction history...');
-      try {
-        const transactions = await this.fetchTransactions();
-        console.log('📜 Transaction history fetch result:', 
-          transactions ? `${transactions.length} transactions` : 'No transactions found');
-      } catch (error) {
-        console.log('❌ Error fetching transactions:', error);
-        this.updateSyncStatus('transactions', false, undefined, error as Error);
-        console.log('🔍 Transaction sync status updated with error');
-      }
-      
-      // Tokens are lower priority and can fail if not available
-      console.log('📥 Step 4: About to fetch DRC-20 tokens...');
+      // These can fail if tokens don't exist, so we handle errors gracefully
+      console.log('📥 Step 3: About to fetch DRC-20 tokens...');
       try {
         console.log('⏳ Attempting DRC-20 tokens fetch...');
         const tokens = await this.fetchDrc20Tokens();
@@ -208,7 +196,7 @@ export class WalletSyncManager {
         console.log('🔍 DRC-20 tokens sync status updated with error');
       }
       
-      console.log('📥 Step 5: About to fetch Dunes tokens...');
+      console.log('📥 Step 4: About to fetch Dunes tokens...');
       try {
         console.log('⏳ Attempting Dunes fetch...');
         const dunes = await this.fetchDunes();
@@ -218,6 +206,8 @@ export class WalletSyncManager {
         this.updateSyncStatus('dunes', false, undefined, error as Error);
         console.log('🔍 Dunes sync status updated with error');
       }
+      
+      await this.fetchTransactions();
       
       this.lastFullSyncTime = Date.now();
       this.emit(SyncEvent.SYNC_COMPLETED);
@@ -245,29 +235,18 @@ export class WalletSyncManager {
    */
   public async syncCriticalData(): Promise<void> {
     if (!isConnected()) {
-      console.log('❌ Auto-refreshing critical data skipped - not connected');
+      console.log('Auto-refreshing critical data skipped - not connected');
       return;
     }
     
     try {
-      console.log('🔄 Auto-refreshing critical wallet data - address, balance and transactions');
+      console.log('Auto-refreshing wallet data - only address and balance');
       
-      // Fetch critical data in order: address -> balance -> transactions
-      console.log('📥 Critical data sync - Step 1: Fetching wallet address...');
+      // Only fetch address and balance
       await this.fetchAddress();
-      
-      console.log('📥 Critical data sync - Step 2: Fetching wallet balance...');
       await this.fetchBalance();
-      
-      // Transactions are now considered critical data
-      console.log('📥 Critical data sync - Step 3: Fetching transactions...');
-      try {
-        await this.fetchTransactions();
-      } catch (txError) {
-        console.log('⚠️ Error fetching transactions in critical data sync:', txError);
-      }
     } catch (error) {
-      console.error('❌ Error during critical data sync:', error);
+      console.error('Error during critical data sync:', error);
     }
   }
 
@@ -493,7 +472,7 @@ export class WalletSyncManager {
    */
   private async fetchTransactions(): Promise<any[] | undefined> {
     const dataType: DataType = 'transactions';
-    console.log('📥 About to fetch transaction history...');
+    console.log('📥 Step 5: About to fetch transaction history...');
     
     // Skip if cached and cache is still valid
     if (this.isCacheValid(dataType) && !this.shouldBackoff(dataType)) {
