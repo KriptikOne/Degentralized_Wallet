@@ -1067,7 +1067,128 @@ export class SnapService {
     }
   }
 
+  async getBalanceSimple(addressIndex: number = 0): Promise<string> {
+    // Similar approach to getAddress which is working correctly
+    if (this.cache.balance) {
+      const now = Date.now();
+      if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
+        return this.cache.balance.value;
+      }
+    }
+    
+    const requestKey = `getBalanceSimple-${addressIndex}`;
+    if (this.shouldThrottle(requestKey)) {
+      if (this.cache.balance) {
+        return this.cache.balance.value;
+      }
+    }
+    
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        throw new Error("MetaMask is not installed");
+      }
+      
+      let retries = 5;
+      let lastError: Error | null = null;
+      let usingAlternativeMethod = false;
+      
+      // Helper functions to categorize errors
+      const isTimeoutError = (err: any): boolean => {
+        return (
+          (err?.message?.includes("failed to respond to the request in time")) || 
+          (err?.message?.includes("Balance request timeout")) ||
+          (err?.code === -32603 && err?.message?.includes("timeout"))
+        );
+      };
+      
+      const isMethodNotFoundError = (err: any): boolean => {
+        return (
+          (err?.message?.includes("Method not found")) || 
+          (err?.code === -32601) || // Standard RPC method not found code
+          (err?.code === -32603 && err?.message?.includes("Method not found"))
+        );
+      };
+      
+      while (retries > 0) {
+        try {
+          console.log(`Attempting balance fetch (simple method) - attempt ${6-retries}/5`);
+          
+          // Check if we should try a different method name based on previous errors
+          const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeMethod;
+          const methodName = useAltMethodName ? "getBalance" : DOGGYFI_METHODS.GET_BALANCE;
+          
+          console.log(`Using method name: ${methodName} for balance fetch`);
+          
+          // Wrap request in a timeout
+          const timeoutPromise = new Promise<string>((_, reject) => {
+            setTimeout(() => reject(new Error("Balance request timeout")), 5000);
+          });
+          
+          // Make the request - keeping it simple like getAddress
+          const balancePromise = ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: methodName, params: { addressIndex } },
+            },
+          }) as Promise<string>;
+          
+          // Race the promises to handle timeouts
+          const balance = await Promise.race([balancePromise, timeoutPromise]);
+          
+          if (balance !== null && balance !== undefined) {
+            const balanceStr = typeof balance === "string" ? balance : String(balance);
+            const numBalance = parseFloat(balanceStr);
+            
+            if (!isNaN(numBalance)) {
+              console.log(`Balance fetch successful: ${numBalance} DOGE`);
+              this.cache.balance = { value: balanceStr, timestamp: Date.now() };
+              this.markRequestComplete(requestKey);
+              return balanceStr;
+            }
+          }
+          
+          throw new Error("Invalid balance format received");
+        } catch (error) {
+          console.error(`Balance fetch attempt failed (${6-retries}/5):`, error);
+          lastError = error instanceof Error ? error : new Error(String(error));
+          
+          // If we hit a method not found error, try the alternative method name next time
+          if (isMethodNotFoundError(lastError)) {
+            usingAlternativeMethod = true;
+          }
+          
+          retries--;
+          
+          if (retries > 0) {
+            // Simple backoff strategy
+            const backoffDelay = 2000 * Math.pow(1.5, 5 - retries);
+            await new Promise(resolve => setTimeout(resolve, backoffDelay));
+          }
+        }
+      }
+      
+      // All retries failed, fall back to cache or return 0
+      if (this.cache.balance) {
+        return this.cache.balance.value;
+      }
+      
+      return "0";
+    } finally {
+      this.markRequestComplete(requestKey);
+    }
+  }
+  
   async getBalance(addressIndex: number = 0): Promise<string> {
+    // First try the simple approach that matches getAddress implementation
+    try {
+      return await this.getBalanceSimple(addressIndex);
+    } catch (simpleError) {
+      console.warn("Simple balance fetch failed, falling back to original implementation:", simpleError);
+    }
+    
     // PERFORMANCE OPTIMIZATION: Use cached balance whenever possible
     // This includes during initial connection where we want to be responsive
     if (this.cache.balance) {
@@ -1222,59 +1343,21 @@ export class SnapService {
             // Before we make any requests, check if we've had method not found errors
             // If so, we'll try a different method naming strategy on every third attempt
             // Use documented method names from DoggyFi 
-            const useAltMethodName = isMethodNotFoundError(lastError) && attemptCount % 3 === 0;
+            // Use the documented method name from DoggyFi
+            // Try the plain method name ('getBalance') as a fallback if we've had method not found errors
+            const useAltMethodName = isMethodNotFoundError(lastError);
             const methodName = useAltMethodName ? "getBalance" : DOGGYFI_METHODS.GET_BALANCE;
             
-            // If we've tried several methods and still getting errors, try both with and without snap prefix
-            if (attemptCount > 10 && isMethodNotFoundError(lastError)) {
-              console.log(`Attempt ${attemptCount}: Trying alternative method names due to Method not found errors`);
-            }
+            console.log(`Attempting balance fetch using method: ${methodName}`);
             
-            // Try a fallback method if we've hit method not found errors
-            // Construct different requests based on our error history and attempt count
-            let requestParams = {};
-            
-            if (usingAlternativeApproach) {
-              // Alternative approach - try cache first or any method that might work
-              if (attemptCount > 15 && isMethodNotFoundError(lastError)) {
-                // After many attempts, try legacy methods as last resort
-                requestParams = {
-                  method: "wallet_invokeSnap",
-                  params: {
-                    snapId: SNAP_ID,
-                    request: { 
-                      method: "getBalance", 
-                      params: { addressIndex }
-                    },
-                  },
-                };
-                console.log("Trying legacy method name 'getBalance' as fallback");
-              } else {
-                // Standard alternative approach - use cache
-                requestParams = {
-                  method: "wallet_invokeSnap",
-                  params: {
-                    snapId: SNAP_ID,
-                    request: { 
-                      method: useAltMethodName ? "getBalanceWithCache" : "doge_getBalanceWithCacheFirst", 
-                      params: { 
-                        addressIndex,
-                        allowStale: true, // Accept stale data is better than no data
-                      } 
-                    },
-                  },
-                };
-              }
-            } else {
-              // Standard approach - just try the normal method
-              requestParams = {
-                method: "wallet_invokeSnap",
-                params: {
-                  snapId: SNAP_ID,
-                  request: { method: methodName, params: { addressIndex } },
-                },
-              };
-            }
+            // Keep it simple like the successful getAddress implementation
+            const requestParams = {
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { method: methodName, params: { addressIndex } },
+              },
+            };
             
             // Make the balance request with our constructed parameters
             const balancePromise = ethereum.request(requestParams);
