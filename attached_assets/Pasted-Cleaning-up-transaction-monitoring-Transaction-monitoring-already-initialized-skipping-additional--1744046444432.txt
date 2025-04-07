@@ -1,0 +1,107 @@
+Cleaning up transaction monitoring
+Transaction monitoring already initialized, skipping additional initialization
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Initializing connection checker
+Current connection state: unknown
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Requesting MetaMask account access...
+MetaMask connected with account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+Installing Dogecoin snap...
+Reconnection cooldown cleared - ready for normal operation
+MetaMask connection event detected, refreshing wallet data
+Dogecoin snap connected successfully!
+Requesting address (attempts remaining: 3)
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Requesting address (attempts remaining: 2)
+Fetching wallet information...
+Request getAddress-0 already in progress, throttling
+Address fetch failed: 
+Error {}
+Attempting to fetch balance (attempt 1/5)...
+Request getAddress-0 already in progress, throttling
+Could not get address before balance fetch, proceeding anyway
+Requesting wallet balance...
+Detected UTXO error or internal error - attempting to get UTXOs directly
+Full error details: [object Object]
+Manual UTXO calculation failed: 
+Object {code: -32603, message: "Snap execution service returned no RPC handler for running snap "npm:@doggyfi-official/kobosu".", stack: "Error: Snap execution service returned no RPC handler for running snap…"}
+Falling back to zero balance after UTXO fallback failed
+Wallet balance updated event detected
+New balance received: 0
+Dispatched wallet dropdown refresh event with new balance
+Balance fetch successful on attempt 1: 0 DOGE
+No wallet data, performing initial load
+Successfully updated main wallet indicator to green (connected)
+Dispatched wallet state update event: connected
+Failed to get address (attempt 2) 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Requesting address (attempts remaining: 1)
+Fetching wallet information...
+Request getAddress-0 already in progress, throttling
+Address fetch failed: 
+Error {}
+Using cached balance: 0
+Attempting to fetch balance (attempt 1/2)...
+Balance fetch successful on attempt 1: 0 DOGE
+Failed to get address (attempt 3) 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Initial address fetch failed: 
+Error {}
+Dogecoin snap connected successfully!
+Successfully connected to MetaMask
+Resetting SnapService cache (keeping address)
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Fetching initial wallet data after successful connection...
+Requesting address (attempts remaining: 3)
+Direct ethereum.request address fetch failed, trying snapService: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+Request getAddress-0 already in progress, throttling
+Initial wallet data fetch failed: 
+Error {}
+Failed to get address (attempt 1) 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+Requesting address (attempts remaining: 2)
+Request getAddress-0 already in progress, throttling
+Final address fetch attempt failed: 
+Error {}
+Failed to get address (attempt 2) 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Requesting address (attempts remaining: 1)
+Failed to get address (attempt 3) 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Address fetch failed after connection: 
+Error {}
+✅ Mobile connection success detected
+Reconnection cooldown cleared - ready for normal operation
+Using global updateWalletIndicator for UI update
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Successfully updated main wallet indicator to green (connected)
+Dispatched wallet state update event: connected
+🧹 Auth screen monitor cleaned up after timeout
