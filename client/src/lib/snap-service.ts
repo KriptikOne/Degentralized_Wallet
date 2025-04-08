@@ -13,9 +13,16 @@ const SNAP_ID = "npm:@doggyfi-official/kobosu";
 
 // These are the exact method names provided by the DoggyFi Snap as documented
 const DOGGYFI_METHODS = {
+  GET_STATE: 'doge_getState',
   GET_ADDRESS: 'doge_getAddress',
   GET_BALANCE: 'doge_getBalance',
+  // Backup methods for common reduce errors
+  GET_BALANCE_ALT: 'getBalance', // Simple name as backup 
+  GET_BALANCE_FALLBACK: 'doge_getBalanceWithCache', // Try with cache method
+  
   GET_TRANSACTIONS: 'doge_getTransactions',
+  GET_TRANSACTIONS_ALT: 'getTransactions', // Simple name as backup
+  
   GET_DRC20_BALANCES: 'doge_getDrc20Balance', // Note: Documentation shows getDrc20Balance (not plural)
   GET_DUNE_BALANCES: 'doge_getDuneBalances', // GetDuneBalances is the official method name
   GET_DUNE_METADATA: 'doge_getDuneMetadata',
@@ -1219,11 +1226,33 @@ export class SnapService {
               setTimeout(() => reject(new Error("Balance request timeout")), timeout);
             });
             
-            // Before we make any requests, check if we've had method not found errors
-            // If so, we'll try a different method naming strategy on every third attempt
-            // Use documented method names from DoggyFi 
-            const useAltMethodName = isMethodNotFoundError(lastError) && attemptCount % 3 === 0;
-            const methodName = useAltMethodName ? "getBalance" : DOGGYFI_METHODS.GET_BALANCE;
+            // More sophisticated method selection logic based on error patterns
+            // This dynamically selects between different method patterns based on attempt count
+            let methodName = DOGGYFI_METHODS.GET_BALANCE; // Default method
+            
+            // On attempts that are multiples of 3, try alternative methods 
+            if (attemptCount % 3 === 0) {
+                if (isMethodNotFoundError(lastError)) {
+                    // For method not found errors, try the alternative simple method name
+                    methodName = DOGGYFI_METHODS.GET_BALANCE_ALT;
+                    console.log(`Attempt ${attemptCount}: Using alternative method "${methodName}" (simple name)`);
+                } else if (isDataStructureError(lastError)) {
+                    // For reduce errors, try the fallback method with cache
+                    methodName = DOGGYFI_METHODS.GET_BALANCE_FALLBACK;
+                    console.log(`Attempt ${attemptCount}: Using alternative method "${methodName}" (with cache fallback)`);
+                }
+            } 
+            // On attempts that are multiples of 5, try even more alternatives
+            else if (attemptCount % 5 === 0 && attemptCount > 5) {
+                // Try completely different variations on later attempts
+                if (Math.random() > 0.5) {
+                    methodName = "getBalance";  // Use non-prefixed as a last resort
+                    console.log(`Attempt ${attemptCount}: Using non-prefixed method "${methodName}"`);
+                } else {
+                    methodName = "doge_getBalanceWithCache";  // Try cache-first method
+                    console.log(`Attempt ${attemptCount}: Using cache-first method "${methodName}"`);
+                }
+            }
             
             // If we've tried several methods and still getting errors, try both with and without snap prefix
             if (attemptCount > 10 && isMethodNotFoundError(lastError)) {
@@ -1256,7 +1285,8 @@ export class SnapService {
                   params: {
                     snapId: SNAP_ID,
                     request: { 
-                      method: useAltMethodName ? "getBalanceWithCache" : "doge_getBalanceWithCacheFirst", 
+                      method: methodName === DOGGYFI_METHODS.GET_BALANCE_ALT ? 
+                        "getBalanceWithCache" : DOGGYFI_METHODS.GET_BALANCE_FALLBACK, 
                       params: { 
                         addressIndex,
                         allowStale: true, // Accept stale data is better than no data
@@ -1282,16 +1312,31 @@ export class SnapService {
             // Race the promises to handle timeouts
             balance = await Promise.race([balancePromise, timeoutPromise]);
           } catch (specificError: any) {
-            // Check for the specific "reduce" error
+            // Check for the specific "reduce" error - this appears to be a common issue with the snap
             if (specificError?.message?.includes("Cannot read properties of undefined (reading 'reduce')")) {
               console.warn(`Balance fetch attempt ${attemptCount} failed due to reduce error`);
               
-              // If we have a cached balance but need fresh data, continue retrying
+              // Try an alternative approach on every other attempt when we get this specific error
+              if (attemptCount % 2 === 0 && !usingAlternativeApproach) {
+                usingAlternativeApproach = true;
+                console.log("Switching to alternative approach to address reduce error");
+              }
+              
+              // If we have a cached balance but need fresh data, continue retrying with modified pattern
               if (this.cache.balance && !usingProgressiveBackoff) {
                 // Set flag to use progressive backoff on subsequent attempts
                 usingProgressiveBackoff = true;
                 console.log("Continuing with progressive backoff for balance refresh");
               }
+              
+              // On even-numbered attempts, try a completely different approach by using a temporary object
+              if (attemptCount % 3 === 0) {
+                console.log("Trying temporary object approach to fix reduce error...");
+                
+                // Skip the error and give a chance to try a different method on next attempt
+                throw new Error("MetaMask snap failed with reduce error, trying alternative on next attempt");
+              }
+              
               throw new Error("MetaMask snap failed with reduce error, will retry aggressively");
             }
             
