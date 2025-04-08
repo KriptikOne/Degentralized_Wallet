@@ -1,0 +1,109 @@
+🔧 Authentication auto-fixes initialized
+Exchange rate updated: $0.154423 (source: coingecko-api)
+Fee rate updated: 0.0223 DOGE/kB (source: coingecko-api-market)
+Found 8 Dogecoin chains from chainid.network
+Loaded 2167 chains from chainid.network
+✅ Server connection verified! Ready to use Đegentralized.
+Continuing to disconnected live app version
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+No indicator check - no wallet connected
+Using cached address for returning user: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+Saving cached address to saved wallets list
+Creating new cached wallet for address DG2Ypkgq...
+Initializing transaction monitoring (first time)
+Notification simulation active: Test mode (120s interval)
+No cursor settings found, using default
+🔄 Setting up auth fixes for logout detection
+Initial exchange rate loaded: $0.154423
+Initial fee rate loaded: 0.0223 DOGE/kB
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+Successfully hid main wallet indicator (disconnected)
+Dispatched wallet state update event: disconnected
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Cleaning up transaction monitoring
+Transaction monitoring already initialized, skipping additional initialization
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Initializing connection checker
+Current connection state: connected
+Already connected - no need for initial verification
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Using SIMPLE APPROACH based on DoggyFi documentation
+Step 1: Connecting to standard Ethereum accounts
+Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+Step 2: Installing Dogecoin snap...
+MetaMask connection event detected, refreshing wallet data
+Dogecoin snap connected successfully!
+Step 3: Fetching Dogecoin address using method 'doge_getAddress'
+Fetching wallet information...
+Requesting address using documented method 'getAddress'...
+Dogecoin address retrieved: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+Step 4: Fetching Dogecoin balance using documented method 'getBalance'
+Address retrieved via documented method: DG2Ypkgq...
+Starting enhanced balance fetch with extreme retry strategy...
+Starting balance fetch...
+Using getBalance with empty UTXOs array to prevent reduce error
+Direct balance fetch failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Trying alternative method: getDogecoinBalance
+Alternative method also failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+Method 3: Trying to get balance from snap state
+Documented balance method failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Trying prefixed method 'doge_getBalance'
+Prefixed balance method also failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+Dogecoin snap connected successfully!
+Successfully connected to MetaMask
+Connection event detected, refreshing address
+Using cached address for returning user: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+✅ Mobile connection success detected
+Using global updateWalletIndicator for UI update
+Setting cached address in localStorage: DG2Ypkgq...
+Connection event detected, refreshing address
+Using cached address for returning user: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+MetaMask mobile connected Connection confirmed with cached address
+Starting connection verification process
+Verification attempt #1
+Method 2: Checking accounts
+Connection event detected, refreshing address
+Using cached address for returning user: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+Enhanced UI updates applied via notifyMobileConnectionSuccess with cached address
+State method failed: 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+Final attempt: doge_getBalance with unspents array
+Successfully updated main wallet indicator to green (connected)
+Dispatched wallet state update event: connected
+Green indicator check - activating connected (green) state
+Successfully updated main wallet indicator to green (connected)
+Dispatched wallet state update event: connected
+Method 2: Accounts found: 1
+Method 3: Verifying snap state
+Fetching initial wallet data after successful connection...
+Final attempt also failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+All balance methods failed, returning 0
+Direct ethereum.request address fetch failed, trying snapService: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}

@@ -370,11 +370,41 @@ export function useMetaMaskSnap() {
             notifyMobileConnectionSuccess('Successfully connected to Dogecoin snap!');
             
             // Get additional wallet info after successful connection
+            // Get ALL wallet info after successful connection
             snapService.getAddress()
               .then(address => {
                 if (address) {
                   localStorage.setItem('doge_cached_address', address);
-                  // You could also dispatch another event with the address if needed
+                  console.log(`Successfully retrieved address: ${address}`);
+                  
+                  // Now get the balance
+                  return snapService.getBalance()
+                    .then(balance => {
+                      if (balance) {
+                        console.log(`Retrieved balance: ${balance} DOGE`);
+                        localStorage.setItem('doge_cached_balance', balance);
+                        window.dispatchEvent(new CustomEvent('balance_retrieved', {
+                          detail: { balance, address }
+                        }));
+                      }
+                      
+                      // Finally get transactions
+                      return snapService.getTransactions()
+                        .then(transactions => {
+                          if (transactions && Array.isArray(transactions)) {
+                            console.log(`Retrieved ${transactions.length} transactions`);
+                            localStorage.setItem('doge_cached_transactions', JSON.stringify(transactions));
+                            localStorage.setItem('doge_cached_transactions_timestamp', Date.now().toString());
+                            
+                            // Let the UI know we have complete wallet data
+                            window.dispatchEvent(new CustomEvent('wallet_data_complete', {
+                              detail: { address, balance, transactions }
+                            }));
+                          }
+                        })
+                        .catch(err => console.warn("Could not get transactions after connection:", err));
+                    })
+                    .catch(err => console.warn("Could not get balance after connection:", err));
                 }
               })
               .catch(err => console.warn("Could not get wallet address after connection:", err));
@@ -504,12 +534,41 @@ export function useMetaMaskSnap() {
                 // Dispatch success event
                 notifyMobileConnectionSuccess('Successfully connected to Dogecoin snap!');
                 
-                // Get additional wallet info after successful connection
+                // Get ALL wallet info after successful connection
                 snapService.getAddress()
                   .then(address => {
                     if (address) {
                       localStorage.setItem('doge_cached_address', address);
-                      // You could also dispatch another event with the address if needed
+                      console.log(`Successfully retrieved address: ${address}`);
+                      
+                      // Now get the balance
+                      return snapService.getBalance()
+                        .then(balance => {
+                          if (balance) {
+                            console.log(`Retrieved balance: ${balance} DOGE`);
+                            localStorage.setItem('doge_cached_balance', balance);
+                            window.dispatchEvent(new CustomEvent('balance_retrieved', {
+                              detail: { balance, address }
+                            }));
+                          }
+                          
+                          // Finally get transactions
+                          return snapService.getTransactions()
+                            .then(transactions => {
+                              if (transactions && Array.isArray(transactions)) {
+                                console.log(`Retrieved ${transactions.length} transactions`);
+                                localStorage.setItem('doge_cached_transactions', JSON.stringify(transactions));
+                                localStorage.setItem('doge_cached_transactions_timestamp', Date.now().toString());
+                                
+                                // Let the UI know we have complete wallet data
+                                window.dispatchEvent(new CustomEvent('wallet_data_complete', {
+                                  detail: { address, balance, transactions }
+                                }));
+                              }
+                            })
+                            .catch(err => console.warn("Could not get transactions after connection:", err));
+                        })
+                        .catch(err => console.warn("Could not get balance after connection:", err));
                     }
                   })
                   .catch(err => console.warn("Could not get wallet address after connection:", err));

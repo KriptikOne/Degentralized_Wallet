@@ -881,7 +881,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "doge_getUTXOs", 
+              method: "doge_getUtxos", 
               params: { addressIndex }
             },
           },
@@ -920,7 +920,8 @@ export class SnapService {
               method: "doge_getTransactions", 
               params: { 
                 addressIndex,
-                unspents: [] // Add empty array to prevent iterable error
+                unspents: [],  // Add empty array as proper empty array object
+                utxos: []      // Try both parameter names to be safe
               }
             },
           },
@@ -986,6 +987,28 @@ export class SnapService {
       }
       
       // If all else fails, return empty array
+      return [];
+    }
+  }
+
+  /**
+   * Get Dune token balances for the connected account
+   * @returns The Dune token balances or an empty array if not available
+   */
+  async getDuneBalancesForAccount(): Promise<any[]> {
+    // Since we don't have a direct method to get Dune balances in the current snap version,
+    // we're returning an empty array for now
+    try {
+      const address = this.getCachedAddress();
+      if (!address) {
+        throw new Error("No address available");
+      }
+      
+      // For now, return an empty array since this functionality depends on specific Dune API access
+      console.warn("Dune balances not implemented in current version");
+      return [];
+    } catch (error) {
+      console.error("Failed to get Dune balances:", error);
       return [];
     }
   }

@@ -609,7 +609,31 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       }, 5000); // Longer initial delay
     };
     
+    // Handle complete wallet data event (when all data is loaded after connection)
+    const handleWalletDataComplete = (event: any) => {
+      const { address, balance, transactions } = event.detail;
+      console.log("Complete wallet data received from connection:", 
+                 { address: address.substring(0, 8) + '...', balance, transactionCount: transactions.length });
+      
+      // Update all wallet data at once
+      setAddress(address);
+      setBalance(balance.toString());
+      setTransactions(transactions);
+      setLastSynced(Date.now());
+      localStorage.setItem('doge_last_synced', Date.now().toString());
+      
+      // Also update connection state
+      setIsConnected(true);
+      
+      // Show a success toast
+      toast({
+        title: "Wallet Connected",
+        description: `Successfully connected wallet with ${transactions.length} transactions`,
+      });
+    };
+    
     window.addEventListener('metamaskConnected', handleConnectionEvent);
+    window.addEventListener('wallet_data_complete', handleWalletDataComplete as EventListener);
     
     // Greatly reduced auto-refresh frequency - only every 10 minutes
     const interval = setInterval(() => {
@@ -646,6 +670,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     
     return () => {
       window.removeEventListener('metamaskConnected', handleConnectionEvent);
+      window.removeEventListener('wallet_data_complete', handleWalletDataComplete as EventListener);
       clearInterval(interval);
     };
   }, [refreshWalletData, refreshDRC20Tokens, refreshDuneTokens, refreshTransactions]);
