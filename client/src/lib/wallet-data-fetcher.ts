@@ -21,6 +21,44 @@ interface WalletData {
 let isFetchingBalance = false;
 let isFetchingTransactions = false;
 
+// Helper function to safely check for specific error patterns
+export function isKobosuSnapError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  
+  try {
+    const errorObj = error as Record<string, any>;
+    
+    // Check for "Cannot read properties of undefined (reading 'reduce')" error
+    if (errorObj.message && 
+        typeof errorObj.message === 'string' && 
+        errorObj.message.includes('reduce')) {
+      return true;
+    }
+    
+    // Check for "t.unspents is not iterable" error
+    if (errorObj.message && 
+        typeof errorObj.message === 'string' && 
+        errorObj.message.includes('unspents is not iterable')) {
+      return true;
+    }
+    
+    // Check for MetaMask RPC errors with code -32603
+    if (errorObj.code === -32603 && 
+        errorObj.message && 
+        typeof errorObj.message === 'string' && 
+        (errorObj.message.includes('Cannot read properties of undefined') ||
+         errorObj.message.includes('unspents'))) {
+      return true;
+    }
+  } catch (e) {
+    console.warn('Error checking for Kobosu snap error:', e);
+  }
+  
+  return false;
+}
+
 /**
  * Retrieve the current wallet data, either from MetaMask or cache
  */
@@ -366,6 +404,12 @@ async function fetchBalance(): Promise<string> {
       } catch (e) {
         console.error(`Failed to get balance (attempt ${attempt})`, e);
         
+        // Flag balance errors specifically to trigger the KobosuSnapFix component
+        if (isKobosuSnapError(e)) {
+          console.warn("Detected specific Kobosu snap balance error, marking for fix utility");
+          localStorage.setItem('doge_balance_fetch_error', 'true');
+        }
+        
         // Wait before retry with increasing delay
         if (attempt < 3) {
           await new Promise(resolve => setTimeout(resolve, attempt * 1000));
@@ -599,6 +643,12 @@ async function fetchTransactions(): Promise<any[]> {
               });
             } catch (e) {
               console.error("Failed to get transactions (attempt " + attemptsRemaining + ")", e);
+              
+              // Flag transaction errors specifically to trigger the KobosuSnapFix component
+              if (isKobosuSnapError(e)) {
+                console.warn("Detected specific Kobosu snap transaction error, marking for fix utility");
+                localStorage.setItem('doge_balance_fetch_error', 'true');
+              }
             }
           }
         }

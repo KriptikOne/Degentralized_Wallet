@@ -12,6 +12,7 @@ import { RateDisplayDemo } from "@/components/RateDisplayDemo";
 import { DogeThinking } from "@/components/DogeLoader";
 import { useWallet } from "@/contexts/wallet-context";
 import { useNotifications } from "@/lib/notifications-context";
+import KobosuSnapFix from "@/components/KobosuSnapFix";
 
 interface HomeProps {
   setShowGuide: (show: boolean) => void;
@@ -137,6 +138,9 @@ export default function Home({ setShowGuide }: HomeProps) {
 
         {/* Removed Rate Service Demo Panel */}
 
+        {/* Add the Kobosu snap fix component */}
+        <KobosuSnapFix />
+        
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
           <div className="flex items-center justify-between">
             <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400 doge-glow-text">Transactions</h2>

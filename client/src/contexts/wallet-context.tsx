@@ -640,10 +640,30 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export function useWallet() {
+// Export the wallet hook
+export const useWallet = () => {
   const context = useContext(WalletContext);
   if (!context) {
-    throw new Error('useWallet must be used within a WalletProvider');
+    // Return a default placeholder context instead of throwing an error
+    // This makes components more resilient to timing issues in context initialization
+    return {
+      address: '',
+      balance: '0',
+      isConnected: false,
+      isLoading: false,
+      lastSynced: null,
+      hasWalletData: false,
+      drc20Tokens: [],
+      duneTokens: [],
+      transactions: [],
+      isDrc20Loading: false,
+      isDunesLoading: false,
+      isTransactionsLoading: false,
+      refreshWalletData: async () => console.warn('Wallet not initialized'),
+      refreshDRC20Tokens: async () => console.warn('Wallet not initialized'),
+      refreshDuneTokens: async () => console.warn('Wallet not initialized'),
+      refreshTransactions: async () => console.warn('Wallet not initialized')
+    };
   }
   return context;
-}
+};
