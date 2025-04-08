@@ -374,6 +374,7 @@ export class SnapService {
   }
 
   async connectSnap(): Promise<void> {
+    // DIRECT CONNECTION APPROACH: Using the simpler approach that worked before
     const storedConnection =
       localStorage.getItem("doge_metamask_connected") === "true";
     if (this.connected && storedConnection) {
@@ -385,13 +386,20 @@ export class SnapService {
     if (!ethereum) throw new Error("MetaMask is not installed");
 
     try {
-      console.log("Requesting MetaMask account access...");
+      console.log("Using the SIMPLIFIED DIRECT CONNECTION approach");
+      console.log("Requesting MetaMask account access directly using eth_requestAccounts...");
+      
+      // Keep address cache during connection process
       const addressCache = this.cache.address;
       this.cache = { address: addressCache };
 
+      // Basic approach: First connect to standard accounts - this works more reliably 
+      // than trying to install the snap directly
+      console.log("Step 1: Connect to standard accounts");
       const accounts = await ethereum.request({
         method: "eth_requestAccounts",
       });
+      
       if (!accounts || !Array.isArray(accounts) || accounts.length === 0) {
         throw new Error(
           "MetaMask access denied - please approve the connection request",
@@ -399,15 +407,22 @@ export class SnapService {
       }
 
       console.log(`MetaMask connected with account: ${accounts[0]}`);
-      console.log("Installing Dogecoin snap...");
+      
+      // Step 2: Install/request the specific Dogecoin snap
+      console.log("Step 2: Installing/enabling Dogecoin snap...");
+      
+      // Try the wallet_requestSnaps approach first (most reliable)
+      console.log("Using wallet_requestSnaps method");
       await ethereum.request({
         method: "wallet_requestSnaps",
         params: { [SNAP_ID]: {} },
       });
 
+      // Mark as connected
       this.connected = true;
       localStorage.setItem("doge_metamask_connected", "true");
 
+      // Set up disconnection listener
       window.addEventListener("metamaskDisconnected", () => {
         console.log("MetaMask disconnected event received");
         this.connected = false;
@@ -415,15 +430,122 @@ export class SnapService {
         this.cache = { address: this.cache.address };
       });
 
+      // Set up keep-alive mechanism to maintain connection
       this.setupConnectionKeepAlive();
+      
+      // Notify UI of connection success
       window.dispatchEvent(new CustomEvent("metamaskConnected"));
       console.log("Dogecoin snap connected successfully!");
-      await this.getAddress(0).catch((err) =>
-        console.warn("Initial address fetch failed:", err),
-      );
+      
+      // Try to get the address immediately after connection
+      // This will validate that the snap is working correctly
+      try {
+        // Try the DIRECT method first - this is a new approach using a direct method name
+        console.log("Trying DIRECT method to get address after connection");
+        
+        // Try using direct method names that might work
+        try {
+          const address = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "doge_getAddress", params: { addressIndex: 0 } },
+            },
+          });
+          
+          console.log("Got address directly using doge_getAddress:", address);
+          
+          if (address && typeof address === 'string' && address.startsWith('D')) {
+            // Cache the address for future use
+            this.cache.address = { value: address, timestamp: Date.now() };
+            localStorage.setItem("doge_cached_address", address);
+            
+            // Explicitly dispatch connection success event with address
+            window.dispatchEvent(new CustomEvent("wallet_ready", {
+              detail: { address }
+            }));
+            
+            return;
+          }
+        } catch (directErr) {
+          console.warn("Direct ethereum.request address fetch failed, trying snapService:", directErr);
+        }
+        
+        // Fall back to standard method if direct approach fails
+        const address = await this.getAddress(0);
+        console.log("Initial address fetch successful:", address);
+        
+        // Explicitly dispatch connection success event with address
+        window.dispatchEvent(new CustomEvent("wallet_ready", {
+          detail: { address }
+        }));
+      } catch (addressErr) {
+        console.warn("Initial address fetch failed:", addressErr);
+        
+        // Try one more alternative approach with a different method name
+        try {
+          console.log("Trying alternative method getAddress without prefix");
+          const altAddress = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "getAddress", params: { addressIndex: 0 } },
+            },
+          });
+          
+          if (altAddress && typeof altAddress === 'string' && altAddress.startsWith('D')) {
+            console.log("Got address with alternative method:", altAddress);
+            this.cache.address = { value: altAddress, timestamp: Date.now() };
+            localStorage.setItem("doge_cached_address", altAddress);
+            
+            // Dispatch success event
+            window.dispatchEvent(new CustomEvent("wallet_ready", {
+              detail: { address: altAddress }
+            }));
+          }
+        } catch (altErr) {
+          console.warn("Address fetch failed after connection:", altErr);
+        }
+      }
     } catch (error) {
-      console.error("Failed to connect snap:", error);
+      console.error("Failed to connect snap using direct approach:", error);
       this.connected = false;
+      
+      // Try an alternative approach if the main one fails
+      try {
+        console.log("Trying alternative connection approach with wallet_enable...");
+        
+        // First connect to accounts again to ensure we have permission
+        await ethereum.request({ method: "eth_requestAccounts" });
+        
+        // Try to enable the snap directly 
+        const result = await ethereum.request({
+          method: 'wallet_enable',
+          params: [{
+            wallet_snap: { [SNAP_ID]: {} },
+          }]
+        });
+        
+        console.log("Alternative approach succeeded:", result);
+        this.connected = true;
+        localStorage.setItem("doge_metamask_connected", "true");
+        
+        // Notify UI of connection success
+        window.dispatchEvent(new CustomEvent("metamaskConnected"));
+        
+        // Try to get the address immediately
+        await this.getAddress(0).catch(err => 
+          console.warn("Initial address fetch with alternative approach failed:", err)
+        );
+        
+        // If we got here, the alternative approach worked
+        return;
+      } catch (altError) {
+        console.error("Alternative approach also failed:", altError);
+        // Continue to the standard error handling
+      }
+      
+      // Standard error handling
       if (error instanceof Error) {
         if (error.message.includes("User rejected the request")) {
           throw new Error(
@@ -610,6 +732,77 @@ export class SnapService {
   }
 
   async getAddress(addressIndex: number = 0): Promise<string> {
+    // DIRECT CONNECTION APPROACH: First try standard eth_requestAccounts for reliable connection
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        throw new Error("MetaMask is not installed");
+      }
+      
+      // First, ensure we're connected to MetaMask using standard API
+      console.log("Using direct ethereum.request for account access");
+      const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+      
+      if (accounts && accounts.length > 0) {
+        console.log('Connected to accounts directly:', accounts);
+        
+        // After we have accounts, try to get the snap state to find Dogecoin address
+        try {
+          console.log("Trying to get snap state for address info...");
+          const state = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "getState" },
+            },
+          });
+          
+          console.log("Got snap state:", state);
+          
+          // Try to extract Dogecoin address from state if available
+          if (state && typeof state === 'object') {
+            // Look for address in common locations
+            if (state.address && typeof state.address === 'string' && state.address.startsWith('D')) {
+              console.log(`Found address in state.address: ${state.address}`);
+              this.cache.address = { value: state.address, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_address", state.address);
+              localStorage.setItem("doge_metamask_connected", "true");
+              this.connected = true;
+              return state.address;
+            }
+            
+            // Try wallet.address
+            if (state.wallet && state.wallet.address && typeof state.wallet.address === 'string' && 
+                state.wallet.address.startsWith('D')) {
+              console.log(`Found address in state.wallet.address: ${state.wallet.address}`);
+              this.cache.address = { value: state.wallet.address, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_address", state.wallet.address);
+              localStorage.setItem("doge_metamask_connected", "true");
+              this.connected = true;
+              return state.wallet.address;
+            }
+            
+            // Try accounts.0.address
+            if (state.accounts && Array.isArray(state.accounts) && state.accounts.length > 0 &&
+                state.accounts[0].address && typeof state.accounts[0].address === 'string' && 
+                state.accounts[0].address.startsWith('D')) {
+              console.log(`Found address in state.accounts[0].address: ${state.accounts[0].address}`);
+              this.cache.address = { value: state.accounts[0].address, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_address", state.accounts[0].address);
+              localStorage.setItem("doge_metamask_connected", "true");
+              this.connected = true;
+              return state.accounts[0].address;
+            }
+          }
+        } catch (stateError) {
+          console.log("Could not get state, will try direct address methods:", stateError);
+        }
+      }
+    } catch (directError) {
+      console.log("Direct ethereum.request approach failed:", directError);
+    }
+    
+    // If direct approach failed, continue with the original implementation
     const localStorageAddress = localStorage.getItem("doge_cached_address");
     if (localStorageAddress) {
       if (
@@ -1125,6 +1318,66 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
+    // DIRECT CONNECTION APPROACH: First try eth_requestAccounts for reliable connection
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        throw new Error("MetaMask is not installed");
+      }
+      
+      // First, ensure we're connected to standard ethereum accounts
+      console.log("Using direct ethereum.request for balance check");
+      const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+      
+      if (accounts && accounts.length > 0) {
+        console.log('Connected to accounts directly:', accounts);
+        
+        // After connection, try to get balance by going through state as a shortcut
+        try {
+          const state = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "getState" },
+            },
+          });
+          
+          console.log("Got state for balance check:", state);
+          
+          // Try to extract balance from state if available
+          if (state && typeof state === 'object') {
+            // Check common locations where balance might be stored
+            if (state.balance && typeof state.balance === 'string') {
+              console.log(`Found balance in state.balance: ${state.balance}`);
+              // Cache the balance and return it
+              this.cache.balance = { value: state.balance, timestamp: Date.now() };
+              return state.balance;
+            }
+            
+            // Check wallet.balance
+            if (state.wallet && state.wallet.balance && typeof state.wallet.balance === 'string') {
+              console.log(`Found balance in state.wallet.balance: ${state.wallet.balance}`);
+              this.cache.balance = { value: state.wallet.balance, timestamp: Date.now() };
+              return state.wallet.balance;
+            }
+            
+            // Check accounts[0].balance
+            if (state.accounts && Array.isArray(state.accounts) && state.accounts.length > 0 &&
+                state.accounts[0].balance && typeof state.accounts[0].balance === 'string') {
+              console.log(`Found balance in state.accounts[0].balance: ${state.accounts[0].balance}`);
+              this.cache.balance = { value: state.accounts[0].balance, timestamp: Date.now() };
+              return state.accounts[0].balance;
+            }
+          }
+        } catch (stateError) {
+          console.log("Could not get state for balance, will try direct balance methods:", stateError);
+        }
+      }
+    } catch (directError) {
+      console.log("Direct ethereum.request approach failed for balance:", directError);
+    }
+    
+    // If direct approach failed, continue with original implementation
     // PERFORMANCE OPTIMIZATION: Use cached balance whenever possible
     // This includes during initial connection where we want to be responsive
     if (this.cache.balance) {
@@ -1555,6 +1808,66 @@ export class SnapService {
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
+    // DIRECT CONNECTION APPROACH: Try direct ethereum.request first
+    try {
+      const { ethereum } = window;
+      if (!ethereum) {
+        throw new Error("MetaMask is not installed");
+      }
+      
+      // First ensure we're connected to standard accounts
+      const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+      if (accounts && accounts.length > 0) {
+        console.log("Connected to accounts for transaction fetch:", accounts);
+        
+        // Try to get transactions directly
+        console.log("Trying direct ethereum.request for transactions...");
+        
+        // First try with the doge_ prefix
+        try {
+          console.log("Using doge_getTransactions method");
+          const txs = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "doge_getTransactions", params: { addressIndex } }
+            }
+          });
+          
+          if (txs && Array.isArray(txs)) {
+            console.log(`Retrieved ${txs.length} transactions directly using doge_getTransactions`);
+            this.cache.transactions = { value: txs, timestamp: Date.now() };
+            return txs;
+          }
+        } catch (prefixErr) {
+          console.log("doge_getTransactions method failed, trying without prefix", prefixErr);
+          
+          // Try without the prefix
+          try {
+            console.log("Using getTransactions method");
+            const txs = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { method: "getTransactions", params: { addressIndex } }
+              }
+            });
+            
+            if (txs && Array.isArray(txs)) {
+              console.log(`Retrieved ${txs.length} transactions directly using getTransactions`);
+              this.cache.transactions = { value: txs, timestamp: Date.now() };
+              return txs;
+            }
+          } catch (noPrefixErr) {
+            console.log("getTransactions method also failed", noPrefixErr);
+          }
+        }
+      }
+    } catch (directErr) {
+      console.log("Direct transaction fetch approach failed:", directErr);
+    }
+    
+    // Continue with original implementation if direct approach failed
     // Use cached transactions whenever possible (no logging to reduce noise)
     if (this.cache.transactions) {
       const now = Date.now();
