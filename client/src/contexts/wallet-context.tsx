@@ -21,7 +21,18 @@ interface WalletContextType {
   refreshTransactions: (showToast?: boolean) => Promise<void>;
 }
 
+// Create the context
 const WalletContext = createContext<WalletContextType | null>(null);
+
+// Define the hook immediately after the context creation for proper Fast Refresh
+// Using regular function declaration to avoid issues with Fast Refresh
+export function useWallet() {
+  const context = useContext(WalletContext);
+  if (!context) {
+    throw new Error('useWallet must be used within a WalletProvider');
+  }
+  return context;
+}
 
 const AUTO_REFRESH_INTERVAL = 300000; // 5 minutes instead of 1 minute to reduce API load
 
@@ -702,12 +713,5 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-// This hook must be consistent to ensure proper Fast Refresh
-// The named function expression pattern helps React identify the component across re-renders
-export const useWallet = function useWalletHook() {
-  const context = useContext(WalletContext);
-  if (!context) {
-    throw new Error('useWallet must be used within a WalletProvider');
-  }
-  return context;
-}
+// The useWallet hook is now defined at the top of the file
+// to avoid circular dependency issues with Fast Refresh
