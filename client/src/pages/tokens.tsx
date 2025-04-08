@@ -9,26 +9,12 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
 
-// Define token interfaces
+// Define token interface
 interface TokenData {
   name: string;
   amount: string;
   price: string;
   icon?: string;
-  ticker: string;
-}
-
-interface TokenMetadata {
-  ticker: string;
-  name?: string;
-  description?: string;
-  maxSupply: string;
-  limit: string;
-  mintCount?: number;
-  deployer?: string;
-  deployTimestamp?: string;
-  image?: string;
-  verified?: boolean;
 }
 import {
   Dialog,
@@ -101,17 +87,15 @@ export default function Tokens() {
   // Use exchange rate service with update function
   const { rate: dogePrice, isLoading: isExchangeRateLoading, update: updateExchangeRate } = useExchangeRate();
   
-  // Token metadata state
-  const [tokenMetadata, setTokenMetadata] = useState<Record<string, TokenMetadata>>({});
-  
-  // Get DOGE balance
+  // Get DRC-20 balance
   const { data: balances, isLoading, refetch } = useQuery({
-    queryKey: ['doge-balance'],
+    queryKey: ['drc20-balance'],
     queryFn: async () => {
       try {
+        // Updated to use getBalance instead of getDRC20Balance which doesn't exist
         return await snapService.getBalance(0);
       } catch (error) {
-        console.error('Failed to fetch DOGE balance:', error);
+        console.error('Failed to fetch DRC-20 balance:', error);
         return null;
       }
     }
@@ -122,20 +106,8 @@ export default function Tokens() {
     queryKey: ['drc20-tokens'],
     queryFn: async () => {
       try {
-        // Use the new getDrc20Balance method
-        const result = await snapService.getDrc20Balance(0);
-        console.log("DRC-20 Balance data:", result);
-        
-        if (result && result.tokens && Array.isArray(result.tokens)) {
-          // Transform the data into our TokenData format
-          return result.tokens.map((token: any) => ({
-            name: token.ticker,
-            ticker: token.ticker,
-            amount: token.balance || "0",
-            price: "N/A", // We don't have price data for DRC-20 tokens yet
-            icon: undefined
-          }));
-        }
+        // In a real implementation, this would fetch actual tokens
+        // Since the snap doesn't have this method, we'll return an empty array of TokenData
         return [] as TokenData[];
       } catch (error) {
         console.error('Failed to fetch DRC-20 tokens:', error);
@@ -143,53 +115,6 @@ export default function Tokens() {
       }
     }
   });
-  
-  // Fetch token metadata for tokens
-  useEffect(() => {
-    const fetchTokenMetadata = async () => {
-      if (!drc20Tokens || drc20Tokens.length === 0) return;
-      
-      // Limit to first 5 tokens for initial metadata fetch to prevent too many requests
-      const tokensToFetch = drc20Tokens.slice(0, 5);
-      
-      for (const token of tokensToFetch) {
-        try {
-          console.log(`Fetching metadata for token ${token.ticker}...`);
-          const metadata = await snapService.getDrc20InfoObject({ ticker: token.ticker });
-          if (metadata) {
-            setTokenMetadata(prev => ({
-              ...prev,
-              [token.ticker]: metadata
-            }));
-            console.log(`Token Info:`, metadata);
-          }
-        } catch (error) {
-          console.error(`Failed to fetch metadata for token ${token.ticker}:`, error);
-        }
-      }
-    };
-    
-    fetchTokenMetadata();
-  }, [drc20Tokens]);
-  
-  // Get additional metadata for a specific token when needed
-  const fetchAdditionalTokenMetadata = async (ticker: string) => {
-    if (tokenMetadata[ticker]) return; // Already fetched
-    
-    try {
-      console.log(`Fetching metadata for token ${ticker}...`);
-      const metadata = await snapService.getDrc20InfoObject({ ticker });
-      if (metadata) {
-        setTokenMetadata(prev => ({
-          ...prev,
-          [ticker]: metadata
-        }));
-        console.log(`Token Info:`, metadata);
-      }
-    } catch (error) {
-      console.error(`Failed to fetch metadata for token ${ticker}:`, error);
-    }
-  };
 
   // Handle refreshing balances and tokens
   const handleRefreshBalance = async () => {
@@ -442,103 +367,26 @@ export default function Tokens() {
               </div>
             ) : (
               currentTokens.map((token) => (
-                <div 
-                  key={token.ticker} 
-                  className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20 hover:border-primary/50 dark:hover:border-primary/40 cursor-pointer"
-                  onClick={() => {
-                    // Load metadata on click if not already loaded
-                    if (!tokenMetadata[token.ticker]) {
-                      fetchAdditionalTokenMetadata(token.ticker);
-                    }
-                    
-                    // Show token details in a toast
-                    const metadata = tokenMetadata[token.ticker];
-                    toast({
-                      title: token.ticker.toUpperCase(),
-                      description: (
-                        <div className="space-y-1 mt-2">
-                          <p className="text-sm font-medium text-black dark:text-amber-400">
-                            Balance: {token.amount}
-                          </p>
-                          {metadata && (
-                            <>
-                              {metadata.name && (
-                                <p className="text-sm text-black dark:text-amber-300">
-                                  Name: {metadata.name}
-                                </p>
-                              )}
-                              <p className="text-sm text-black dark:text-amber-300">
-                                Max Supply: {metadata?.maxSupply || "Unknown"}
-                              </p>
-                              <p className="text-sm text-black dark:text-amber-300">
-                                Limit: {metadata?.limit || "Unknown"}
-                              </p>
-                              {metadata.description && (
-                                <p className="text-sm text-black dark:text-amber-300">
-                                  Description: {metadata.description}
-                                </p>
-                              )}
-                              {metadata.mintCount !== undefined && (
-                                <p className="text-sm text-black dark:text-amber-300">
-                                  Mint Count: {metadata.mintCount}
-                                </p>
-                              )}
-                              {metadata.deployTimestamp && (
-                                <p className="text-sm text-black dark:text-amber-300">
-                                  Created: {new Date(metadata.deployTimestamp).toLocaleDateString()}
-                                </p>
-                              )}
-                            </>
-                          )}
-                          {!metadata && (
-                            <p className="text-sm text-amber-600 dark:text-amber-500">
-                              Fetching token details...
-                            </p>
-                          )}
-                        </div>
-                      ),
-                      duration: 8000,
-                    });
-                  }}
-                >
+                <div key={token.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center border border-amber-400/30">
-                      <SiDogecoin className="w-6 h-6 text-primary stable-gold-glow" />
+                    <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
+                      <SiDogecoin className="w-5 h-5 text-primary stable-gold-glow" />
                     </div>
                     <div>
-                      <div className="flex items-center space-x-1">
-                        <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{token.ticker.toUpperCase()}</h3>
-                        {tokenMetadata[token.ticker]?.verified && (
-                          <span className="text-xs font-medium bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300 px-1.5 py-0.5 rounded">
-                            Verified
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <p className="text-sm text-black dark:text-primary/70">
-                          Balance: {token.amount}
-                        </p>
-                        {tokenMetadata[token.ticker]?.maxSupply && (
-                          <p className="text-xs text-muted-foreground">
-                            Supply: {tokenMetadata[token.ticker].maxSupply}
-                          </p>
-                        )}
-                      </div>
+                      <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{token.name}</h3>
+                      <p className="text-sm text-black dark:text-primary/70">{token.amount}</p>
                     </div>
                   </div>
-                  <div className="text-right flex flex-col items-end">
-                    <div className="flex items-center space-x-1">
-                      <p className="font-medium text-black dark:text-primary">DRC-20</p>
-                      <CircleHelp 
-                        className="h-4 w-4 text-primary/60 cursor-pointer"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          window.open(`https://lookunary.com/drc-20/${token.ticker}`, '_blank');
-                        }}
-                      />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Click for details
+                  <div className="text-right">
+                    <p className="font-medium text-black dark:text-primary">
+                      {token.price && (token.price.startsWith('Đ') || token.price.startsWith('Ð')) ? (
+                        `Ð${token.price.substring(1)}`
+                      ) : (
+                        token.price
+                      )}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      ${(parseFloat(token.price.replace(/[ĐÐ]/g, "").replace(",", "")) * dogePrice).toFixed(2)}
                     </p>
                   </div>
                 </div>

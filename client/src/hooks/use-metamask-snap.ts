@@ -116,10 +116,45 @@ export function useMetaMaskSnap() {
           setIsInstalled(true);
           setIsConnected(true);
           setIsInitialized(true);
+          
+          // Dispatch our unified connection event for wallet context to respond to
+          const connectionEvent = new CustomEvent('metamask_connection_updated', {
+            detail: {
+              connected: true,
+              address: address
+            }
+          });
+          window.dispatchEvent(connectionEvent);
+          
+          // Set explicit connection marker
+          localStorage.setItem('doge_metamask_connected', 'true');
+          localStorage.setItem('doge_using_cached_address', 'false');
+          
           return { isConnected: true, isInstalled: true };
         }
       } catch (err) {
         console.log("Snap service not connected, trying direct check");
+        
+        // Check if we have a cached address in localStorage
+        const cachedAddress = localStorage.getItem('doge_cached_address');
+        if (cachedAddress) {
+          console.log("Connection event detected, using cached address:", 
+                    cachedAddress.substring(0, 10) + '...');
+          
+          // Dispatch event but with usingCachedAddress flag
+          const cachedEvent = new CustomEvent('metamask_connection_updated', {
+            detail: {
+              connected: false,
+              usingCachedAddress: true,
+              address: cachedAddress
+            }
+          });
+          window.dispatchEvent(cachedEvent);
+          
+          // Update local storage flags
+          localStorage.setItem('doge_metamask_connected', 'false');
+          localStorage.setItem('doge_using_cached_address', 'true');
+        }
       }
 
       // Fallback to direct check if snap service fails
@@ -377,9 +412,9 @@ export function useMetaMaskSnap() {
                   // You could also dispatch another event with the address if needed
                 }
               })
-              .catch(err => console.warn("Could not get wallet address after connection:", err));
+              .catch((err: Error) => console.warn("Could not get wallet address after connection:", err));
           })
-          .catch(err => {
+          .catch((err: Error) => {
             console.warn("Direct snap connection failed, trying regular connectSnap flow:", err);
             
             // Fall back to the regular connectSnap method
@@ -398,7 +433,7 @@ export function useMetaMaskSnap() {
                 // Dispatch success event that UI can listen for
                 notifyMobileConnectionSuccess('Successfully connected to MetaMask mobile app.');
               })
-              .catch(err => {
+              .catch((err: Error) => {
                 console.warn("All auto-connection attempts after MetaMask mobile return failed:", err);
                 // Keep the timestamp but mark the last failure time
                 localStorage.setItem('doge_mm_last_failure', Date.now().toString());
@@ -447,7 +482,7 @@ export function useMetaMaskSnap() {
               // Only log this, don't trigger a full checkStatus which can cause UI disruption
               console.log("Connection check failed, but not triggering reconnection");
             });
-          } catch (err) {
+          } catch (err: unknown) {
             // Ignore errors to prevent excessive reconnection attempts
             console.warn("Connection check error:", err);
           }
@@ -512,9 +547,9 @@ export function useMetaMaskSnap() {
                       // You could also dispatch another event with the address if needed
                     }
                   })
-                  .catch(err => console.warn("Could not get wallet address after connection:", err));
+                  .catch((err: Error) => console.warn("Could not get wallet address after connection:", err));
               })
-              .catch(err => {
+              .catch((err: Error) => {
                 console.warn("Direct snap connection after visibility change failed, trying regular connectSnap flow:", err);
                 
                 // Fall back to the regular connectSnap method
@@ -533,7 +568,7 @@ export function useMetaMaskSnap() {
                     // Dispatch success event
                     notifyMobileConnectionSuccess('Successfully connected to MetaMask via visibility change.');
                   })
-                  .catch(err => {
+                  .catch((err: Error) => {
                     console.warn("All auto-connection attempts after visibility change failed:", err);
                     
                     // If this is a rejection error, remove the timestamp to prevent further auto-reconnection attempts
@@ -577,6 +612,19 @@ export function useMetaMaskSnap() {
     const hasProfile = localStorage.getItem('doge_logged_in') === 'true';
     const hasWallets = localStorage.getItem('doge_has_wallets') === 'true';
     
+    // Save the current address before disconnecting if we don't have it cached already
+    const currentCachedAddress = localStorage.getItem('doge_cached_address');
+    if (!currentCachedAddress) {
+      try {
+        const address = await snapService.getAddress().catch(() => null);
+        if (address) {
+          localStorage.setItem('doge_cached_address', address);
+        }
+      } catch (e) {
+        console.warn('Could not save address before disconnecting:', e);
+      }
+    }
+    
     // Different disconnection behavior based on profile/wallet state
     if (!hasProfile && !hasWallets) {
       // If no profile or wallets, do a complete reset
@@ -595,8 +643,15 @@ export function useMetaMaskSnap() {
     
     // Dispatch event to notify components of disconnection
     try {
+      // Get the cached address to include in the event
+      const cachedAddress = localStorage.getItem('doge_cached_address');
+      
       window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
-        detail: { connected: false }
+        detail: { 
+          connected: false,
+          usingCachedAddress: localStorage.getItem('doge_using_cached_address') === 'true',
+          address: cachedAddress
+        }
       }));
     } catch (e) {
       console.warn('Error dispatching disconnection event:', e);

@@ -103,6 +103,25 @@ export default function ConnectWallet() {
     }
   };
 
+  // Check for cached wallet status
+  useEffect(() => {
+    // Check if we have a cached address but no active connection
+    const cachedAddress = localStorage.getItem('doge_cached_address');
+    const isUsingCache = localStorage.getItem('doge_using_cached_address') === 'true';
+    const isActivelyConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    
+    if (cachedAddress && (!isActivelyConnected || isUsingCache)) {
+      console.log('Connect page detected cached address without active connection');
+      setCachedAddress(cachedAddress);
+      setConnectionStatus('cached');
+      
+      // Ensure the cached flag is set
+      if (!isUsingCache) {
+        localStorage.setItem('doge_using_cached_address', 'true');
+      }
+    }
+  }, []);
+
   // Set up connection verification and event listeners 
   useEffect(() => {
     // Initialize the connection checker
@@ -128,10 +147,21 @@ export default function ConnectWallet() {
       const customEvent = event as CustomEvent;
       console.log("MetaMask mobile connected", customEvent.detail?.message || '');
       
-      // Verify the connection after the user returns
+      // Check if we received an address directly in the event
+      const receivedAddress = customEvent.detail?.address;
+      if (receivedAddress) {
+        console.log(`Address received from mobile event: ${receivedAddress.substring(0, 8)}...`);
+        // Directly mark as connected with mobile flag and address
+        markConnectionSuccessful(true, receivedAddress);
+        checkStatus();
+        return;
+      }
+      
+      // No address in event, verify the connection after the user returns
       verifyConnection().then(verified => {
         if (verified) {
           console.log("Connection verified successfully!");
+          // The address will be retrieved during verification
           checkStatus();
         } else {
           console.log("Connection verification failed");
@@ -200,22 +230,53 @@ export default function ConnectWallet() {
         <CardContent className="space-y-4">
           {isConnected ? (
             <div className="space-y-2">
-              <Alert variant="default" className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-900">
-                <Shield className="h-4 w-4 text-green-500" />
-                <AlertTitle className="text-green-700 dark:text-green-300">Connected Successfully</AlertTitle>
-                <AlertDescription className="text-green-600 dark:text-green-400 text-sm">
-                  Your MetaMask Snap is connected and ready to use.
-                </AlertDescription>
-              </Alert>
+              {/* Check if we're using cached address - show amber warning */}
+              {localStorage.getItem('doge_using_cached_address') === 'true' ? (
+                <Alert 
+                  variant="default" 
+                  className="bg-amber-50 border-amber-200 dark:bg-amber-950 dark:border-amber-900"
+                  data-cached-wallet-message="true"
+                >
+                  <AlertTriangle className="h-4 w-4 text-amber-500" />
+                  <AlertTitle className="text-amber-700 dark:text-amber-300">Using Cached Wallet</AlertTitle>
+                  <AlertDescription className="text-amber-600 dark:text-amber-400 text-sm">
+                    Using saved wallet information. Reconnect to MetaMask for full functionality.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Alert 
+                  variant="default" 
+                  className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-900"
+                  data-connected-wallet-message="true"
+                >
+                  <Shield className="h-4 w-4 text-green-500" />
+                  <AlertTitle className="text-green-700 dark:text-green-300">Connected Successfully</AlertTitle>
+                  <AlertDescription className="text-green-600 dark:text-green-400 text-sm">
+                    Your MetaMask Snap is connected and ready to use.
+                  </AlertDescription>
+                </Alert>
+              )}
               
-              <Button 
-                variant="outline" 
-                className="w-full" 
-                onClick={disconnectSnap}
-              >
-                <RefreshCw className="mr-2 h-4 w-4" />
-                Disconnect
-              </Button>
+              {/* Show Connect button for cached wallet, Disconnect for active connection */}
+              {localStorage.getItem('doge_using_cached_address') === 'true' ? (
+                <Button 
+                  variant="default" 
+                  className="w-full bg-amber-600 hover:bg-amber-700" 
+                  onClick={connectSnap}
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Connect
+                </Button>
+              ) : (
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  onClick={disconnectSnap}
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Disconnect
+                </Button>
+              )}
             </div>
           ) : (
             <>
@@ -353,7 +414,7 @@ export default function ConnectWallet() {
                             if (verified) {
                               console.log("Manual connection verified successfully!");
                               // Explicitly mark the connection as successful
-                              markConnectionSuccessful();
+                              markConnectionSuccessful(false); // Desktop connection
                               // Update the app status to refresh wallet data
                               checkStatus();
                               // Also dispatch event for backward compatibility
@@ -420,8 +481,8 @@ export default function ConnectWallet() {
                       .then(() => {
                         setConnectionStatus('connected');
                         console.log("Successfully connected to MetaMask");
-                        // Mark connection as successful to update indicators
-                        markConnectionSuccessful();
+                        // Mark connection as successful to update indicators 
+                        markConnectionSuccessful(false); // Desktop connection
                       })
                       .catch((err) => {
                         console.error("Error connecting to MetaMask:", err);

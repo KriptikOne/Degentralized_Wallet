@@ -77,8 +77,10 @@ export function markConnectionFailed(errorMessage?: string): void {
 /**
  * Mark the connection as successful
  * Sets both the connection state and the metamask_connected flag for UI indicators
+ * @param mobileConnection Optional parameter to indicate if this is from a mobile connection
+ * @param address Optional wallet address from the mobile connection
  */
-export function markConnectionSuccessful(): void {
+export function markConnectionSuccessful(mobileConnection = false, address?: string): void {
   localStorage.removeItem(STORAGE_KEYS.PENDING_CONNECTION);
   localStorage.setItem(STORAGE_KEYS.CONNECTION_STATE, 'connected');
   localStorage.removeItem(STORAGE_KEYS.CONNECTION_ERROR);
@@ -86,95 +88,32 @@ export function markConnectionSuccessful(): void {
   // Set the flag used by nav-header for the connection indicator
   localStorage.setItem('doge_metamask_connected', 'true');
   
-  // Clear any previous cached data but NOT address (important for reconnection)
-  snapService.resetCache(true); // Keep address if available
-  
-  // Use a more reliable method for initial data fetching
-  setTimeout(async () => {
-    try {
-      console.log('Fetching initial wallet data after successful connection...');
-      
-      // First, try to get the address directly using ethereum.request() if available
-      if (window.ethereum) {
-        try {
-          const result = await window.ethereum.request({
-            method: 'wallet_invokeSnap',
-            params: {
-              snapId: 'npm:@doggyfi-official/kobosu',
-              request: {
-                method: 'doge_getAddress',
-                params: { addressIndex: 0 }
-              }
-            }
-          });
-          
-          if (result && typeof result === 'string') {
-            console.log(`Direct address fetch successful: ${result.substring(0, 10)}...`);
-            
-            // Store address in localStorage immediately (no direct cache access)
-            localStorage.setItem('doge_cached_address', result);
-            
-            // Use snapService methods to update cache properly
-            snapService.setCachedAddress(result);
-            
-            // Trigger balance fetch with delay to prevent throttling
-            setTimeout(async () => {
-              try {
-                const balance = await window.ethereum.request({
-                  method: 'wallet_invokeSnap',
-                  params: {
-                    snapId: 'npm:@doggyfi-official/kobosu',
-                    request: {
-                      method: 'doge_getBalance',
-                      params: { addressIndex: 0 }
-                    }
-                  }
-                });
-                
-                if (balance && typeof balance === 'string') {
-                  console.log(`Direct balance fetch successful: ${balance} DOGE`);
-                  localStorage.setItem('doge_cached_balance', balance);
-                  
-                  // Use snapService methods to update cache properly
-                  snapService.setCachedBalance(balance);
-                }
-              } catch (balanceErr) {
-                console.warn('Direct balance fetch failed:', balanceErr);
-              }
-            }, 1000);
-            
-            return; // Exit early if direct fetch worked
-          }
-        } catch (directErr) {
-          console.warn('Direct ethereum.request address fetch failed, trying snapService:', directErr);
-        }
+  // If we have an address from a mobile connection, save it and notify
+  if (mobileConnection && address) {
+    localStorage.setItem('doge_cached_address', address);
+    localStorage.removeItem('doge_using_cached_address');
+    
+    // Dispatch an event to notify other components about the mobile connection
+    window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+      detail: {
+        address: address,
+        message: 'Successfully connected to MetaMask Mobile'
       }
-      
-      // Fallback to snapService methods if direct ethereum.request fails
-      const address = await snapService.getAddress(0);
-      console.log(`Address fetch via snapService successful: ${address.substring(0, 10)}...`);
-      
-      // Wait before fetching balance to avoid throttling
-      setTimeout(async () => {
-        try {
-          const balance = await snapService.getBalance(0);
-          console.log(`Balance fetch successful: ${balance} DOGE`);
-        } catch (balanceErr) {
-          console.warn('Balance fetch via snapService failed:', balanceErr);
-        }
-      }, 1500);
-      
-    } catch (err) {
-      console.warn('Initial wallet data fetch failed:', err);
-      
-      // Even if direct fetch fails, still attempt one last time with a longer timeout
-      setTimeout(() => {
-        snapService.getAddress(0).catch(finalErr => {
-          console.warn('Final address fetch attempt failed:', finalErr);
-        });
-      }, 3000);
-    }
-  }, 500); // Short delay after connection before fetching data
+    }));
+    console.log('Mobile connection successful with address:', address);
+  }
+  
+  // CRITICAL: Set a last successful connection timestamp to prevent excessive verification
+  localStorage.setItem('doge_last_successful_connection', Date.now().toString());
+  
+  // IMPORTANT: Add explicit flag to skip further verification attempts for a while
+  localStorage.setItem('doge_skip_verification', 'true');
+  setTimeout(() => {
+    localStorage.removeItem('doge_skip_verification');
+  }, 30000); // Block further verification for 30 seconds
+  
+  // Don't reset the cache or fetch address immediately - this is causing the throttling loop
+  // We'll use any cached data we have for immediate UI updates
   
   // MAJOR ENHANCEMENT: Use the aggressive notifyMobileConnectionSuccess function
   // This is critical to ensure the UI updates immediately and completely
@@ -188,43 +127,38 @@ export function markConnectionSuccessful(): void {
     notifyMobileConnectionSuccess('Connection confirmed with cached address', cachedAddress);
     console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with cached address');
     
-    // Then schedule a delayed address fetch to update with the real address without throttling
-    setTimeout(() => {
-      // Try to fetch a fresh address after a delay to avoid throttling
-      snapService.getAddress(0).then(freshAddress => {
-        if (freshAddress !== cachedAddress) {
-          console.log(`Updated address from ${cachedAddress.substring(0, 8)}... to ${freshAddress.substring(0, 8)}...`);
-          notifyMobileConnectionSuccess('Connection confirmed with fresh address', freshAddress);
-        }
-        
-        // Wait before trying to fetch balance to prevent throttling
-        setTimeout(() => {
-          snapService.getBalance(0).catch(err => {
-            console.warn('Delayed balance fetch failed:', err);
-          });
-        }, 2000);
-      }).catch(err => {
-        console.warn('Delayed address fetch failed:', err);
-      });
-    }, 1500);
+    // CRITICAL FIX: Skip redundant address and balance fetches if we just got a successful connection
+    // Only do a single balance fetch after a much longer delay (15 seconds)
+    if (!localStorage.getItem('doge_balance_update_scheduled')) {
+      localStorage.setItem('doge_balance_update_scheduled', 'true');
+      
+      // Schedule a single balance update with significant delay
+      setTimeout(() => {
+        snapService.getBalance(0).catch(err => {
+          console.warn('Scheduled balance fetch failed:', err);
+        }).finally(() => {
+          localStorage.removeItem('doge_balance_update_scheduled');
+        });
+      }, 15000); // Much longer delay (15 seconds) to prevent throttling
+    }
   } else {
-    // No cached address available, try to fetch one but with a delay
-    setTimeout(() => {
-      snapService.getAddress(0).then(address => {
-        notifyMobileConnectionSuccess('Connection confirmed with address fetch', address);
-        console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with fresh address');
-        
-        // Wait before trying to fetch balance
-        setTimeout(() => {
-          snapService.getBalance(0).catch(err => {
-            console.warn('Balance fetch failed:', err);
-          });
-        }, 2000);
-      }).catch(addressErr => {
-        console.warn('Address fetch failed after connection:', addressErr);
-        notifyMobileConnectionSuccess('Connection confirmed, but address fetch failed');
-      });
-    }, 1000);
+    // No cached address available, try to fetch one but with a significant delay
+    if (!localStorage.getItem('doge_address_update_scheduled')) {
+      localStorage.setItem('doge_address_update_scheduled', 'true');
+      
+      // Schedule a single address fetch with significant delay
+      setTimeout(() => {
+        snapService.getAddress(0).then(address => {
+          notifyMobileConnectionSuccess('Connection confirmed with address fetch', address);
+          console.log('Enhanced UI updates applied via notifyMobileConnectionSuccess with fresh address');
+        }).catch(addressErr => {
+          console.warn('Address fetch failed after connection:', addressErr);
+          notifyMobileConnectionSuccess('Connection confirmed, but address fetch failed');
+        }).finally(() => {
+          localStorage.removeItem('doge_address_update_scheduled');
+        });
+      }, 10000); // Much longer delay (10 seconds) to prevent throttling
+    }
   }
     }).catch(err => {
       console.warn('Could not import notifyMobileConnectionSuccess, using fallback method:', err);
@@ -327,6 +261,23 @@ export async function verifyConnection(): Promise<boolean> {
   try {
     console.log('Starting connection verification process');
     
+    // CRITICAL FIX: Check for explicit skip verification flag
+    if (localStorage.getItem('doge_skip_verification') === 'true') {
+      console.log('Verification explicitly skipped due to recent success');
+      return true; // Optimistically return true to avoid redundant checks
+    }
+    
+    // Check if we had a successful connection very recently (within 15 seconds)
+    const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
+    if (lastSuccessful) {
+      const lastSuccessTime = parseInt(lastSuccessful, 10);
+      const now = Date.now();
+      if (now - lastSuccessTime < 15000) { // 15 second cooldown
+        console.log('Verification skipped - successful connection in the last 15 seconds');
+        return true; // Optimistically return true to avoid redundant checks
+      }
+    }
+    
     // Check if we're in the reconnection cooldown period after a disconnect
     if (isInReconnectCooldown()) {
       console.log('Connection check failed, but not triggering reconnection');
@@ -336,6 +287,17 @@ export async function verifyConnection(): Promise<boolean> {
     // Update the verification attempt counter
     const currentAttempts = localStorage.getItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
     const attempts = currentAttempts ? parseInt(currentAttempts, 10) + 1 : 1;
+    
+    // CRITICAL FIX: If we have too many attempts in a short period, back off
+    if (attempts > 5) {
+      console.log('Too many verification attempts, forcing cooldown period');
+      localStorage.setItem('doge_skip_verification', 'true');
+      setTimeout(() => {
+        localStorage.removeItem('doge_skip_verification');
+      }, 30000); // Force 30 second cooldown
+      return false;
+    }
+    
     localStorage.setItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS, attempts.toString());
     console.log(`Verification attempt #${attempts}`);
     
@@ -371,7 +333,7 @@ export async function verifyConnection(): Promise<boolean> {
       
       if (state) {
         console.log('Method 3: Snap state successfully retrieved');
-        markConnectionSuccessful();
+        markConnectionSuccessful(false); // not a mobile connection
         localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
         return true;
       } else {
@@ -385,35 +347,12 @@ export async function verifyConnection(): Promise<boolean> {
     // We do this earlier in the process, even on the first attempt
     try {
       console.log('Method 4: Attempting direct snap connection - essential for mobile');
-      
-      // First try the wallet_requestSnaps method which is more reliable for mobile
-      if (window.ethereum) {
-        try {
-          // Try requestSnaps first which works more reliably on mobile
-          await window.ethereum.request({
-            method: 'wallet_requestSnaps',
-            params: {
-              'npm:@doggyfi-official/kobosu': {}
-            }
-          });
-          console.log('Method 4: Direct wallet_requestSnaps connection succeeded!');
-          markConnectionSuccessful();
-          return true;
-        } catch (requestSnapsError) {
-          console.warn('wallet_requestSnaps failed, falling back to connectSnap:', requestSnapsError);
-          // Continue to connectSnap fallback
-        }
-      }
-      
-      // Fallback to snapService.connectSnap()
       await snapService.connectSnap();
-      console.log('Method 4: Fallback direct connection with snapService succeeded!');
-      markConnectionSuccessful();
+      console.log('Method 4: Direct snap connection succeeded!');
+      markConnectionSuccessful(true); // flag as mobile connection
       
-      // Notify UI of successful connection with event
-      window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-        detail: { message: 'Successfully connected to MetaMask' }
-      }));
+      // No need for separate event dispatch as it's now handled in markConnectionSuccessful
+      // when the mobileConnection flag is true
       
       // Reset attempt counter on success
       localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
@@ -426,34 +365,13 @@ export async function verifyConnection(): Promise<boolean> {
       // This helps in mobile environments where the wallet might need a moment
       try {
         console.log('Method 4b: Retrying direct snap connection after delay');
-        await new Promise(resolve => setTimeout(resolve, 800)); // Increased delay for mobile
-        
-        // Try requestSnaps again after delay - this often helps on mobile
-        if (window.ethereum) {
-          try {
-            await window.ethereum.request({
-              method: 'wallet_requestSnaps',
-              params: {
-                'npm:@doggyfi-official/kobosu': {}
-              }
-            });
-            console.log('Method 4b: Delayed wallet_requestSnaps succeeded!');
-            markConnectionSuccessful();
-            return true;
-          } catch (delayedRequestError) {
-            console.warn('Delayed wallet_requestSnaps failed, trying connectSnap:', delayedRequestError);
-          }
-        }
-        
-        // Final attempt with snapService.connectSnap()
+        await new Promise(resolve => setTimeout(resolve, 500));
         await snapService.connectSnap();
-        console.log('Method 4b: Fallback direct connection succeeded on retry!');
-        markConnectionSuccessful();
+        console.log('Method 4b: Direct snap connection succeeded on retry!');
+        markConnectionSuccessful(true); // flag as mobile connection
         
-        // Notify UI of successful connection with event
-        window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-          detail: { message: 'Successfully connected to MetaMask' }
-        }));
+        // No need for separate event dispatch as it's handled in markConnectionSuccessful
+        // when the mobileConnection flag is true
         
         // Reset attempt counter on success
         localStorage.removeItem(STORAGE_KEYS.VERIFICATION_ATTEMPTS);
@@ -506,6 +424,23 @@ export function setupConnectionVerificationHandlers(): () => void {
   // Handler for when page becomes visible again (user returning from MetaMask)
   const visibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
+      // CRITICAL FIX: Check for explicit skip verification flag
+      if (localStorage.getItem('doge_skip_verification') === 'true') {
+        console.log('Visibility handler - verification explicitly skipped due to recent success');
+        return;
+      }
+      
+      // CRITICAL FIX: Check if we had a successful connection very recently
+      const lastSuccessful = localStorage.getItem('doge_last_successful_connection');
+      if (lastSuccessful) {
+        const lastSuccessTime = parseInt(lastSuccessful, 10);
+        const now = Date.now();
+        if (now - lastSuccessTime < 15000) { // 15 second cooldown
+          console.log('Visibility handler skipped - successful connection in the last 15 seconds');
+          return;
+        }
+      }
+      
       // Prevent too frequent checks - only allow once every 5 seconds
       const now = Date.now();
       if (now - lastVerificationTime < VERIFICATION_COOLDOWN) {
@@ -557,32 +492,13 @@ export function setupConnectionVerificationHandlers(): () => void {
         verificationTimer = window.setTimeout(async () => {
           console.log('Starting verification after return from MetaMask');
           try {
-            // First try direct connection with wallet_requestSnaps - best for mobile
-            if (window.ethereum) {
-              try {
-                await window.ethereum.request({
-                  method: 'wallet_requestSnaps',
-                  params: {
-                    'npm:@doggyfi-official/kobosu': {}
-                  }
-                });
-                console.log('Direct wallet_requestSnaps succeeded after visibility change!');
-                markConnectionSuccessful();
-                return;
-              } catch (requestError) {
-                console.warn('wallet_requestSnaps failed after visibility change, trying connectSnap:', requestError);
-              }
-            }
-            
-            // Fallback to snapService for compatibility
+            // First try direct connection which is most important for mobile
             await snapService.connectSnap();
-            console.log('Fallback connectSnap succeeded after visibility change!');
-            markConnectionSuccessful();
+            console.log('Direct snap connection on return succeeded!');
+            markConnectionSuccessful(true); // Flag as mobile connection
             
-            // If direct connection succeeds, dispatch event for UI updates
-            window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-              detail: { message: 'Successfully connected to MetaMask' }
-            }));
+            // No need for separate event dispatch as it's now handled in markConnectionSuccessful
+            // when the mobileConnection flag is true
           } catch (error) {
             console.warn('Direct connection failed, trying standard verification:', error);
             
@@ -591,9 +507,8 @@ export function setupConnectionVerificationHandlers(): () => void {
             
             if (verified) {
               console.log('Verification successful after return');
-              window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
-                detail: { message: 'Successfully connected to MetaMask' }
-              }));
+              // No need for separate event dispatch as it's now handled in markConnectionSuccessful
+              // when the verified flag is set to true in verifyConnection()
             } else {
               console.log('Verification failed after return - will try again on next visibility change');
             }

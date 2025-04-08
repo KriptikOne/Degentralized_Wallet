@@ -2,7 +2,6 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { configureSSL } from "./ssl-config";
-import { initRateService } from "./rate-service";
 import path from "path";
 import fs from "fs";
 import { nanoid } from "nanoid";
@@ -149,10 +148,6 @@ app.use((req, res, next) => {
     });
   }
 
-  // Initialize the rate service for background rate fetching
-  console.log('Initializing rate service for exchange and fee rates...');
-  initRateService();
-  
   // Start the server with error handling
   try {
     await startServer();
