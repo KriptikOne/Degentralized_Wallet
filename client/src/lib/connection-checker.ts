@@ -106,11 +106,16 @@ export function markConnectionSuccessful(mobileConnection = false, address?: str
   // CRITICAL: Set a last successful connection timestamp to prevent excessive verification
   localStorage.setItem('doge_last_successful_connection', Date.now().toString());
   
-  // IMPORTANT: Add explicit flag to skip further verification attempts for a while
-  localStorage.setItem('doge_skip_verification', 'true');
+  // IMPORTANT: Add explicit flag to skip only ADDRESS verification attempts for a while
+  // We still want to get balance and transactions, but don't need to re-verify the address repeatedly
+  localStorage.setItem('doge_skip_address_verification', 'true');
   setTimeout(() => {
-    localStorage.removeItem('doge_skip_verification');
-  }, 30000); // Block further verification for 30 seconds
+    localStorage.removeItem('doge_skip_address_verification');
+  }, 30000); // Block address verification for 30 seconds
+  
+  // Set a special flag to indicate that we should fetch full wallet data
+  // This ensures we get balance and transactions after address verification
+  localStorage.setItem('doge_fetch_wallet_data_after_verification', 'true');
   
   // Don't reset the cache or fetch address immediately - this is causing the throttling loop
   // We'll use any cached data we have for immediate UI updates
@@ -261,10 +266,18 @@ export async function verifyConnection(): Promise<boolean> {
   try {
     console.log('Starting connection verification process');
     
-    // CRITICAL FIX: Check for explicit skip verification flag
-    if (localStorage.getItem('doge_skip_verification') === 'true') {
-      console.log('Verification explicitly skipped due to recent success');
-      return true; // Optimistically return true to avoid redundant checks
+    // CRITICAL FIX: Check for explicit skip address verification flag
+    // This is for skipping only the address verification, not all verification
+    if (localStorage.getItem('doge_skip_address_verification') === 'true') {
+      console.log('Address verification explicitly skipped due to recent success');
+      
+      // Set flag to ensure we still fetch wallet data (balance and transactions)
+      if (localStorage.getItem('doge_fetch_wallet_data_after_verification') !== 'true') {
+        localStorage.setItem('doge_fetch_wallet_data_after_verification', 'true');
+        console.log('Wallet data fetch flag set to ensure we get full wallet data');
+      }
+      
+      return true; // Optimistically return true to avoid redundant address checks
     }
     
     // Check if we had a successful connection very recently (within 15 seconds)
@@ -424,9 +437,16 @@ export function setupConnectionVerificationHandlers(): () => void {
   // Handler for when page becomes visible again (user returning from MetaMask)
   const visibilityHandler = async () => {
     if (document.visibilityState === 'visible') {
-      // CRITICAL FIX: Check for explicit skip verification flag
-      if (localStorage.getItem('doge_skip_verification') === 'true') {
-        console.log('Visibility handler - verification explicitly skipped due to recent success');
+      // CRITICAL FIX: Check for explicit skip address verification flag
+      if (localStorage.getItem('doge_skip_address_verification') === 'true') {
+        console.log('Visibility handler - address verification explicitly skipped due to recent success');
+        
+        // Set flag to ensure we still fetch wallet data (balance and transactions)
+        if (localStorage.getItem('doge_fetch_wallet_data_after_verification') !== 'true') {
+          localStorage.setItem('doge_fetch_wallet_data_after_verification', 'true');
+          console.log('Wallet data fetch flag set via visibility handler');
+        }
+        
         return;
       }
       

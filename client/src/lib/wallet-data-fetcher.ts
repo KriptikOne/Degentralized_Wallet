@@ -191,13 +191,22 @@ async function fetchAddress(): Promise<string | null> {
  * Fetch wallet balance from MetaMask
  */
 async function fetchBalance(): Promise<string> {
-  // Check if verification is in cooldown period
-  const lastVerification = parseInt(localStorage.getItem('doge_last_verification_time') || '0', 10);
-  const verificationCooldown = 30 * 1000; // 30 seconds cooldown
-  
-  if (Date.now() - lastVerification < verificationCooldown) {
-    console.log("Balance fetch skipped due to verification cooldown - using cached data if available");
-    return localStorage.getItem('doge_cached_balance') || "0";
+  // Check for the special flag indicating we should fetch wallet data even during verification cooldown
+  if (localStorage.getItem('doge_fetch_wallet_data_after_verification') === 'true') {
+    console.log("Fetching balance even during address verification cooldown due to special flag");
+    // Note: We'll keep the flag to ensure transactions are fetched too
+  } 
+  // Only skip balance if we're in the address verification cooldown AND don't have the special flag
+  else if (localStorage.getItem('doge_skip_address_verification') === 'true') {
+    // Check if we have the force fetch flag
+    if (localStorage.getItem('doge_force_fetch_balance') === 'true') {
+      // Remove the force fetch flag
+      localStorage.removeItem('doge_force_fetch_balance');
+      console.log("Forcing balance fetch despite address verification cooldown");
+    } else {
+      console.log("Balance fetch skipped due to verification cooldown - using cached data if available");
+      return localStorage.getItem('doge_cached_balance') || "0";
+    }
   }
   
   // If already fetching, don't start another fetch
@@ -487,23 +496,33 @@ async function ensureConnected(): Promise<boolean> {
  * Fetch transactions from MetaMask
  */
 async function fetchTransactions(): Promise<any[]> {
-  // Check if verification is in cooldown period
-  const lastVerification = parseInt(localStorage.getItem('doge_last_verification_time') || '0', 10);
-  const verificationCooldown = 30 * 1000; // 30 seconds cooldown
-  
-  if (Date.now() - lastVerification < verificationCooldown) {
-    console.log("Transactions fetch skipped due to verification cooldown - using cached data if available");
-    // Return cached transactions if available
-    try {
-      const cachedTx = localStorage.getItem('doge_cached_transactions');
-      if (cachedTx) {
-        const parsed = JSON.parse(cachedTx);
-        return parsed;
+  // Check for the special flag indicating we should fetch wallet data even during address verification cooldown
+  if (localStorage.getItem('doge_fetch_wallet_data_after_verification') === 'true') {
+    console.log("Fetching transactions even during address verification cooldown due to special flag");
+    // Remove the flag to prevent duplicate fetches
+    localStorage.removeItem('doge_fetch_wallet_data_after_verification');
+  } 
+  // Only skip transactions if we're in the address verification cooldown AND don't have the special flag
+  else if (localStorage.getItem('doge_skip_address_verification') === 'true') {
+    // Check if we have the force fetch flag
+    if (localStorage.getItem('doge_force_fetch_transactions') === 'true') {
+      // Remove the force fetch flag
+      localStorage.removeItem('doge_force_fetch_transactions');
+      console.log("Forcing transactions fetch despite address verification cooldown");
+    } else {
+      console.log("Transactions fetch skipped due to verification cooldown - using cached data if available");
+      // Return cached transactions if available
+      try {
+        const cachedTx = localStorage.getItem('doge_cached_transactions');
+        if (cachedTx) {
+          const parsed = JSON.parse(cachedTx);
+          return parsed;
+        }
+      } catch (e) {
+        console.warn("Error parsing cached transactions during cooldown:", e);
       }
-    } catch (e) {
-      console.warn("Error parsing cached transactions during cooldown:", e);
+      return [];
     }
-    return [];
   }
   
   // If already fetching, don't start another fetch

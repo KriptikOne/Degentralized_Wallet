@@ -517,7 +517,50 @@ export class SnapService {
   }
   
   async getAddress(addressIndex: number = 0): Promise<string> {
-    // Always check for localStorage cached address first, regardless of internal cache
+    // Check if address verification should be skipped (but we still continue with data fetching)
+    const skipAddressVerification = localStorage.getItem('doge_skip_address_verification') === 'true';
+    if (skipAddressVerification) {
+      logger.debug("Address verification skipped - we already verified the connection recently");
+      
+      // Always check for localStorage cached address first, regardless of internal cache
+      const localStorageAddress = localStorage.getItem('doge_cached_address');
+      if (localStorageAddress) {
+        // Update our internal cache with this address if needed
+        if (!this.cache.address || this.cache.address.value !== localStorageAddress) {
+          this.cache.address = {
+            value: localStorageAddress,
+            timestamp: Date.now()
+          };
+        }
+        
+        // If we have a fetch wallet data flag, trigger balance and transaction fetching
+        if (localStorage.getItem('doge_fetch_wallet_data_after_verification') === 'true') {
+          logger.info("Address verified - proceeding to fetch balance and transactions");
+          
+          // Remove the flag to prevent duplicate fetches
+          localStorage.removeItem('doge_fetch_wallet_data_after_verification');
+          
+          // Schedule balance fetch with a short delay
+          setTimeout(() => {
+            this.getBalance(addressIndex).catch(err => {
+              logger.warn('Balance fetch after address verification failed:', err);
+            });
+            
+            // Schedule transaction fetch with a slightly longer delay to avoid throttling
+            setTimeout(() => {
+              this.getTransactions(addressIndex).catch(err => {
+                logger.warn('Transactions fetch after address verification failed:', err);
+              });
+            }, 2000); // 2 second delay between balance and transaction fetches
+          }, 500); // Short 500ms delay between address and balance
+        }
+        
+        logger.sampled('CACHE_USAGE', `Using cached address: ${localStorageAddress.substring(0, 8)}...`);
+        return localStorageAddress;
+      }
+    }
+    
+    // Always check for localStorage cached address if not in skip mode
     const localStorageAddress = localStorage.getItem('doge_cached_address');
     if (localStorageAddress) {
       // Update our internal cache with this address if needed
@@ -890,14 +933,24 @@ export class SnapService {
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
-    // CRITICAL FIX: Check if we're in skip verification mode from connection-checker.ts
-    if (localStorage.getItem('doge_skip_verification') === 'true') {
-      logger.info("Transactions fetch skipped due to verification cooldown - using cached data if available");
-      if (this.cache.transactions) {
+    // We only skip ADDRESS verification, but we still want to get transactions
+    // Only check for address skip verification, not full skip verification
+    if (localStorage.getItem('doge_skip_address_verification') === 'true' &&
+        !localStorage.getItem('doge_fetch_wallet_data_after_verification') === true) {
+      logger.debug("Address verification is being skipped, but we'll still try to get transactions");
+      
+      // If we have no cached transactions, or if we want to force fetch, proceed with the request
+      if (!this.cache.transactions || localStorage.getItem('doge_force_fetch_transactions') === 'true') {
+        // Remove force fetch flag if it exists
+        localStorage.removeItem('doge_force_fetch_transactions');
+        
+        // Continue with the fetch process
+        logger.info("No cached transactions or force fetch requested - proceeding with transaction fetch");
+      } else {
+        // Use cached transactions if available during address verification skip
+        logger.info("Using cached transactions during address verification skip period");
         return this.cache.transactions.value;
       }
-      // If no cache, return empty array to avoid errors
-      return [];
     }
     
     // CRITICAL FIX: Check if there's a recent successful connection
