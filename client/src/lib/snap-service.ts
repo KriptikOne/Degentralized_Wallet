@@ -695,16 +695,10 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
-    console.log("BALANCE RETRIEVAL: Attempting to use correct method name");
+    console.log("BALANCE RETRIEVAL: Starting balance fetch sequence");
     
-    // Use cached balance from memory cache first if we have it and not expired
-    if (this.cache.balance) {
-      const now = Date.now();
-      if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
-        console.log(`Using in-memory cached balance: ${this.cache.balance.value} DOGE`);
-        return this.cache.balance.value;
-      }
-    }
+    // Check if we're connected via MetaMask
+    const isMetaMaskConnected = localStorage.getItem('doge_metamask_connected') === 'true';
     
     // Initial retrieval of localStorage cached balance to use throughout the method
     const cachedBalance = localStorage.getItem("doge_cached_balance");
@@ -713,116 +707,152 @@ export class SnapService {
     const ONE_DAY = 24 * 60 * 60 * 1000;
     const isCachedBalanceValid = cachedBalance && cachedTimestamp && cachedBalanceAge < ONE_DAY;
     
-    // Log existing cached balance if we have one
-    if (isCachedBalanceValid) {
-      console.log(`Found valid cached balance: ${cachedBalance} DOGE (age: ${Math.round(cachedBalanceAge/1000/60)} minutes)`);
+    // For active connections, prioritize live data but still use memory cache for very recent fetches
+    if (isMetaMaskConnected) {
+      console.log("BALANCE RETRIEVAL: MetaMask is actively connected, prioritizing live balance fetch");
+      
+      // Only use memory cache if it's VERY fresh (less than 30 seconds old)
+      if (this.cache.balance) {
+        const now = Date.now();
+        if (now - this.cache.balance.timestamp < 30 * 1000) { // 30 seconds
+          console.log(`BALANCE FAST PATH: Using very fresh in-memory cached balance: ${this.cache.balance.value} DOGE`);
+          
+          // Don't start a background refresh for very fresh data
+          window.dispatchEvent(new CustomEvent("balance_retrieved", {
+            detail: { balance: this.cache.balance.value, address: this.getCachedAddress() }
+          }));
+          
+          return this.cache.balance.value;
+        }
+      }
+    } 
+    // For non-connected state, prioritize cache much more heavily
+    else {
+      // Use memory cache first (for disconnected state, use regular cache TTL)
+      if (this.cache.balance) {
+        const now = Date.now();
+        if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
+          console.log(`BALANCE FAST PATH: Using in-memory cached balance: ${this.cache.balance.value} DOGE`);
+          
+          window.dispatchEvent(new CustomEvent("balance_retrieved", {
+            detail: { balance: this.cache.balance.value, address: this.getCachedAddress() }
+          }));
+          
+          return this.cache.balance.value;
+        }
+      }
+      
+      // For disconnected state, use localStorage cache before trying API (which will likely fail)
+      if (isCachedBalanceValid) {
+        console.log(`BALANCE FAST PATH: Using localStorage cached balance: ${cachedBalance} DOGE (age: ${Math.round(cachedBalanceAge/1000/60)} minutes)`);
+        
+        // Update memory cache with localStorage value
+        this.cache.balance = { value: cachedBalance, timestamp: Date.now() };
+        
+        window.dispatchEvent(new CustomEvent("balance_retrieved", {
+          detail: { balance: cachedBalance, address: this.getCachedAddress() }
+        }));
+        
+        return cachedBalance;
+      }
     }
+    
+    console.log("BALANCE FETCH: No valid cache found, attempting live fetch from MetaMask snap");
     
     try {
       const { ethereum } = window;
       if (!ethereum) {
         console.error("BALANCE ERROR: MetaMask not installed");
-        // Return cached balance if available, otherwise fallback
-        return isCachedBalanceValid ? cachedBalance : "0.00";
+        return "0.00";
       }
       
-      // Log the account addresses we are trying to get balance for
-      try {
-        const address = this.getCachedAddress() || await this.getAddress().catch(() => null);
-        if (address) {
-          console.log(`Using address: ${address.substring(0, 10)}... for balance fetch`);
-        }
-      } catch (addressErr) {
-        console.warn("Failed to get address for balance context:", addressErr);
+      // Get the address we're fetching balance for
+      const address = this.getCachedAddress();
+      if (address) {
+        console.log(`BALANCE FETCH: Using address ${address.substring(0, 10)}... for balance fetch`);
+      } else {
+        console.warn("BALANCE WARNING: No address available for balance context");
       }
       
-      // First try the direct method based on logs showing "cannot read properties of undefined"
-      try {
-        console.log("Attempting to get balance with doge_getBalance method");
-        const balanceResponse = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: { 
-              method: "doge_getBalance", 
-              params: { addressIndex } 
+      let attemptCount = 0;
+      const maxAttempts = 2;
+      
+      // Try with doge_getBalance first (this is the most likely method name)
+      while (attemptCount < maxAttempts) {
+        attemptCount++;
+        console.log(`BALANCE FETCH: Attempt ${attemptCount} with doge_getBalance method`);
+        
+        try {
+          const balanceResponse = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: "doge_getBalance", 
+                params: { addressIndex } 
+              },
             },
-          },
-        });
-        
-        // Log what we got to analyze its format
-        console.log("Raw balance response:", balanceResponse);
-        
-        if (balanceResponse !== undefined && balanceResponse !== null) {
-          // If it's a string, just use it directly
-          if (typeof balanceResponse === 'string') {
-            const numericBalance = parseFloat(balanceResponse);
-            if (!isNaN(numericBalance)) {
-              const formattedBalance = numericBalance.toFixed(8);
-              console.log(`Balance retrieved: ${formattedBalance} DOGE`);
-              this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
-              
-              // Store in localStorage for future use
-              localStorage.setItem("doge_cached_balance", formattedBalance);
-              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-              
-              // Trigger event for UI updates
-              window.dispatchEvent(new CustomEvent("balance_retrieved", {
-                detail: { balance: formattedBalance, address: this.getCachedAddress() }
-              }));
-              
-              return formattedBalance;
-            }
-          }
-          // If it's a number, format it properly
-          else if (typeof balanceResponse === 'number') {
-            const formattedBalance = balanceResponse.toFixed(8);
-            console.log(`Balance retrieved (numeric): ${formattedBalance} DOGE`);
-            this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
+          });
+          
+          // Successfully retrieved something - analyze and process the response
+          console.log(`BALANCE FETCH: Raw balance response:`, balanceResponse);
+          
+          if (balanceResponse !== undefined && balanceResponse !== null) {
+            let validBalance = null;
             
-            // Store in localStorage for future use
-            localStorage.setItem("doge_cached_balance", formattedBalance);
-            localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-            
-            // Trigger event for UI updates
-            window.dispatchEvent(new CustomEvent("balance_retrieved", {
-              detail: { balance: formattedBalance, address: this.getCachedAddress() }
-            }));
-            
-            return formattedBalance;
-          }
-          // If it's an object with 'balance' property (some API responses format this way)
-          else if (typeof balanceResponse === 'object' && balanceResponse !== null) {
-            if ('balance' in balanceResponse) {
-              const numericBalance = parseFloat(balanceResponse.balance);
+            // Process different response formats
+            if (typeof balanceResponse === 'string') {
+              const numericBalance = parseFloat(balanceResponse);
               if (!isNaN(numericBalance)) {
-                const formattedBalance = numericBalance.toFixed(8);
-                console.log(`Balance retrieved (from object): ${formattedBalance} DOGE`);
-                this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
-                
-                // Store in localStorage for future use
-                localStorage.setItem("doge_cached_balance", formattedBalance);
-                localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-                
-                // Trigger event for UI updates
-                window.dispatchEvent(new CustomEvent("balance_retrieved", {
-                  detail: { balance: formattedBalance, address: this.getCachedAddress() }
-                }));
-                
-                return formattedBalance;
+                validBalance = numericBalance.toFixed(8);
               }
             }
+            else if (typeof balanceResponse === 'number') {
+              validBalance = balanceResponse.toFixed(8);
+            }
+            else if (typeof balanceResponse === 'object' && balanceResponse !== null) {
+              if ('balance' in balanceResponse) {
+                const numericBalance = parseFloat(balanceResponse.balance);
+                if (!isNaN(numericBalance)) {
+                  validBalance = numericBalance.toFixed(8);
+                }
+              }
+            }
+            
+            // If we found a valid balance, store and return it
+            if (validBalance !== null) {
+              console.log(`BALANCE FETCH: Success! Retrieved balance: ${validBalance} DOGE`);
+              
+              // Update caches
+              this.cache.balance = { value: validBalance, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_balance", validBalance);
+              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+              
+              // Dispatch event for UI updates
+              window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                detail: { balance: validBalance, address: this.getCachedAddress() }
+              }));
+              
+              return validBalance;
+            }
           }
+          
+          console.warn(`BALANCE FETCH: Attempt ${attemptCount} failed - invalid response format`);
+          
+        } catch (error) {
+          console.warn(`BALANCE FETCH: Attempt ${attemptCount} failed:`, error);
         }
         
-        console.warn("Direct balance fetch failed: Invalid response format");
-      } catch (directError) {
-        console.warn("Direct balance fetch failed:", directError);
+        // If we get here, the first attempt failed, so wait briefly before trying again
+        if (attemptCount < maxAttempts) {
+          console.log(`BALANCE FETCH: Waiting before retry attempt ${attemptCount + 1}...`);
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
       }
       
-      // Try alternative method names as fallbacks
+      // If direct method failed after all attempts, try alternative method
+      console.log("BALANCE FETCH: Attempting alternative method: doge_getWalletState");
       try {
-        console.log("Attempting to get balance with alternative method: doge_getWalletState");
         const walletState = await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
@@ -834,74 +864,150 @@ export class SnapService {
           },
         });
         
-        console.log("Wallet state response:", walletState);
+        console.log("BALANCE FETCH: Wallet state response:", walletState);
         
         if (walletState && typeof walletState === 'object') {
+          let validBalance = null;
+          
           // Check different possible property names
           if ('balance' in walletState) {
             const balance = parseFloat(walletState.balance);
             if (!isNaN(balance)) {
-              const formatted = balance.toFixed(8);
-              this.cache.balance = { value: formatted, timestamp: Date.now() };
-              
-              // Store in localStorage for future use
-              localStorage.setItem("doge_cached_balance", formatted);
-              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-              
-              return formatted;
+              validBalance = balance.toFixed(8);
             }
           } else if ('totalBalance' in walletState) {
             const balance = parseFloat(walletState.totalBalance);
             if (!isNaN(balance)) {
-              const formatted = balance.toFixed(8);
-              this.cache.balance = { value: formatted, timestamp: Date.now() };
-              
-              // Store in localStorage for future use
-              localStorage.setItem("doge_cached_balance", formatted);
-              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-              
-              return formatted;
+              validBalance = balance.toFixed(8);
             }
+          }
+          
+          if (validBalance !== null) {
+            console.log(`BALANCE FETCH: Success with alternative method! Balance: ${validBalance} DOGE`);
+            
+            // Update caches
+            this.cache.balance = { value: validBalance, timestamp: Date.now() };
+            localStorage.setItem("doge_cached_balance", validBalance);
+            localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+            
+            return validBalance;
           }
         }
       } catch (alternativeError) {
-        console.warn("Alternative balance method failed:", alternativeError);
+        console.warn("BALANCE FETCH: Alternative method failed:", alternativeError);
       }
       
-      // If all attempts fail, use cached balance if available
-      console.log("All balance fetch methods failed");
+      // All methods failed - we have no valid balance
+      console.log("BALANCE FETCH: All balance fetch methods failed");
       
-      if (isCachedBalanceValid) {
-        console.log(`Using cached balance from storage: ${cachedBalance} DOGE`);
-        this.cache.balance = { value: cachedBalance, timestamp: Date.now() };
-        return cachedBalance;
+      // Check one more time for cached balance in case a race condition updated it
+      const finalCachedBalance = localStorage.getItem("doge_cached_balance");
+      if (finalCachedBalance) {
+        console.log(`BALANCE FETCH: Using last-resort cached balance: ${finalCachedBalance} DOGE`);
+        return finalCachedBalance;
       }
       
-      // Only if no cached balance is available, use placeholder
-      console.log("No cached balance available, using placeholder 0.00");
-      const placeholderValue = "0.00";
-      this.cache.balance = { value: placeholderValue, timestamp: Date.now() };
+      // No cached balance, use fallback
+      console.log("BALANCE FETCH: No cached balance available, using fallback 0.00");
+      return "0.00";
       
-      return placeholderValue;
     } catch (error) {
       console.error("BALANCE ERROR: Unexpected error in getBalance method:", error);
       
-      // In case of error, still prioritize cached balance if available
-      if (isCachedBalanceValid) {
-        console.log(`Using cached balance after error: ${cachedBalance} DOGE`);
-        return cachedBalance;
+      // Final check for cached balance
+      const emergencyCachedBalance = localStorage.getItem("doge_cached_balance");
+      if (emergencyCachedBalance) {
+        console.log(`BALANCE ERROR: Using emergency cached balance: ${emergencyCachedBalance} DOGE`);
+        return emergencyCachedBalance;
       }
       
-      // Absolute last resort fallback
       return "0.00";
     }
   }
+  
+  private async refreshBalanceInBackground(addressIndex: number = 0): Promise<void> {
+    // Don't await this - it runs in the background
+    setTimeout(async () => {
+      console.log("BACKGROUND REFRESH: Starting balance refresh in background");
+      
+      try {
+        const { ethereum } = window;
+        if (!ethereum) {
+          console.log("BACKGROUND REFRESH: MetaMask not available, skipping balance refresh");
+          return;
+        }
+        
+        try {
+          console.log("BACKGROUND REFRESH: Attempting balance refresh with doge_getBalance");
+          const balanceResponse = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: "doge_getBalance", 
+                params: { addressIndex } 
+              },
+            },
+          });
+          
+          if (balanceResponse !== undefined && balanceResponse !== null) {
+            let validBalance = null;
+            
+            // Process different response formats
+            if (typeof balanceResponse === 'string') {
+              const numericBalance = parseFloat(balanceResponse);
+              if (!isNaN(numericBalance)) {
+                validBalance = numericBalance.toFixed(8);
+              }
+            }
+            else if (typeof balanceResponse === 'number') {
+              validBalance = balanceResponse.toFixed(8);
+            }
+            else if (typeof balanceResponse === 'object' && balanceResponse !== null) {
+              if ('balance' in balanceResponse) {
+                const numericBalance = parseFloat(balanceResponse.balance);
+                if (!isNaN(numericBalance)) {
+                  validBalance = numericBalance.toFixed(8);
+                }
+              }
+            }
+            
+            if (validBalance !== null) {
+              console.log(`BACKGROUND REFRESH: Updated balance: ${validBalance} DOGE`);
+              
+              // Update caches without returning (since this is background)
+              this.cache.balance = { value: validBalance, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_balance", validBalance);
+              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+              
+              // Dispatch event for UI updates
+              window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                detail: { balance: validBalance, address: this.getCachedAddress() }
+              }));
+              
+              console.log("BACKGROUND REFRESH: Successfully refreshed balance in background");
+            }
+          }
+        } catch (error) {
+          console.log("BACKGROUND REFRESH: Balance refresh failed, will try again later:", error);
+        }
+      } catch (err) {
+        console.log("BACKGROUND REFRESH: Unexpected error in background refresh:", err);
+      }
+    }, 3000); // Wait 3 seconds before trying a background refresh
+  }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
-    // Use cached transactions if available
+    // Check if we're connected via MetaMask
+    const isMetaMaskConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    
+    console.log("TRANSACTION FETCH: Starting transaction fetch sequence");
+    
+    // Use cached transactions if available and not too old
     if (this.cache.transactions) {
       const now = Date.now();
       if (now - this.cache.transactions.timestamp < this.CACHE_TTL * 3) {
+        console.log(`TRANSACTION FETCH: Using cached transactions (${this.cache.transactions.value.length} items)`);
         return this.cache.transactions.value;
       }
     }
@@ -909,6 +1015,7 @@ export class SnapService {
     // Throttle transaction requests as they're more expensive
     const requestKey = `getTransactions-${addressIndex}`;
     if (this.shouldThrottle(requestKey)) {
+      console.log("TRANSACTION FETCH: Request throttled, using cached data if available");
       if (this.cache.transactions) {
         return this.cache.transactions.value;
       }
@@ -919,25 +1026,84 @@ export class SnapService {
       const { ethereum } = window;
       if (!ethereum) {
         this.markRequestComplete(requestKey);
-        throw new Error("MetaMask is not installed");
+        console.error("TRANSACTION FETCH: MetaMask not installed");
+        return [];
       }
       
       // Get the address for context
       const address = this.getCachedAddress();
       if (address) {
-        console.log(`Fetching transactions for ${address.substring(0, 10)}...`);
+        console.log(`TRANSACTION FETCH: Using address ${address.substring(0, 10)}... for transaction fetch`);
+      } else {
+        console.warn("TRANSACTION FETCH: No address available, cannot fetch transactions");
+        this.markRequestComplete(requestKey);
+        return [];
       }
       
-      // Since we've confirmed none of the transaction methods are working properly,
-      // we'll return an empty array but still log the attempts for debugging
-      console.log("Transaction fetch: All methods were previously attempted and failed");
-      console.log("Known issues with snap implementation: Method not found or unspents not iterable");
+      // Only attempt live fetch when actually connected (to avoid unnecessary errors)
+      if (isMetaMaskConnected) {
+        // Even though we know these methods aren't working, let's try them once per session
+        // to see if there have been any updates to the snap implementation
+        const sessionKey = 'doge_transaction_fetch_attempted';
+        if (!localStorage.getItem(sessionKey)) {
+          console.log("TRANSACTION FETCH: First transaction fetch attempt this session, trying methods");
+          localStorage.setItem(sessionKey, 'true');
+          
+          // Try multiple method names that could potentially work
+          const methodNames = ['doge_getTransactions', 'doge_getHistory', 'doge_getUtxos'];
+          
+          for (const methodName of methodNames) {
+            try {
+              console.log(`TRANSACTION FETCH: Attempting to use method: ${methodName}`);
+              const response = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { 
+                    method: methodName, 
+                    params: { addressIndex } 
+                  },
+                },
+              });
+              
+              console.log(`TRANSACTION FETCH: Got response from ${methodName}:`, response);
+              
+              // If we get a valid array, use it
+              if (Array.isArray(response)) {
+                console.log(`TRANSACTION FETCH: Success! Retrieved ${response.length} transactions`);
+                this.cache.transactions = {
+                  value: response,
+                  timestamp: Date.now()
+                };
+                
+                // Store successful method name for future use
+                localStorage.setItem('doge_transaction_method', methodName);
+                
+                this.markRequestComplete(requestKey);
+                return response;
+              }
+              
+            } catch (methodError) {
+              console.warn(`TRANSACTION FETCH: Method ${methodName} failed:`, methodError);
+            }
+          }
+          
+          console.log("TRANSACTION FETCH: All transaction method attempts failed");
+        } else {
+          console.log("TRANSACTION FETCH: Skipping transaction methods - already attempted this session");
+        }
+      } else {
+        console.log("TRANSACTION FETCH: Not connected to MetaMask, skipping transaction fetch");
+      }
       
-      // Return empty array for now - in the future, we could implement a 
-      // fallback API service that fetches transactions from a blockchain explorer
+      // At this point, all methods have failed or we're not connected
+      console.log("TRANSACTION FETCH: Returning empty transactions array due to implementation limitations");
+      console.log("NOTE: Transaction functionality is not currently working in the MetaMask snap. This is a limitation of the current implementation, not an error in the application.");
+      
+      // Create an empty array that UI can display properly
       const emptyTransactions: any[] = [];
       
-      // Mark last attempted timestamp for future improvements
+      // Cache the empty result to avoid repeated failed attempts
       this.cache.transactions = {
         value: emptyTransactions,
         timestamp: Date.now()
@@ -946,7 +1112,7 @@ export class SnapService {
       this.markRequestComplete(requestKey);
       return emptyTransactions;
     } catch (error) {
-      console.error("Failed to get transactions:", error);
+      console.error("TRANSACTION FETCH: Unexpected error:", error);
       this.markRequestComplete(requestKey);
       
       // If we have cached transactions, return them as fallback
