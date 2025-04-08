@@ -799,16 +799,15 @@ export class SnapService {
         }
       }
       
-      // If we get here, use current test value for UI development
-      // For displaying a non-zero balance while we work on fixing the API connection
-      console.log("BALANCE RETRIEVAL - All approaches failed. Using 123.45 as placeholder for development");
-      const testValue = "123.45";
-      this.cache.balance = { value: testValue, timestamp: Date.now() };
-      return testValue;
+      // If we get here, use exactly 0.00 as placeholder to avoid confusion
+      console.log("BALANCE RETRIEVAL - All approaches failed. Using 0.00 as placeholder for development");
+      const placeholderValue = "0.00";
+      this.cache.balance = { value: placeholderValue, timestamp: Date.now() };
+      return placeholderValue;
       
     } catch (error) {
       console.error("BALANCE ERROR: Unexpected error in getBalance method:", error);
-      return "123.45";
+      return "0.00";
     }
   }
 
