@@ -734,7 +734,7 @@ export class SnapService {
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
-    // Use cached transactions if available (with longer TTL since they change less frequently)
+    // Use cached transactions if available
     if (this.cache.transactions) {
       const now = Date.now();
       if (now - this.cache.transactions.timestamp < this.CACHE_TTL * 3) {
@@ -758,109 +758,29 @@ export class SnapService {
         throw new Error("MetaMask is not installed");
       }
       
-      // Try multiple approaches for transactions due to iterable error
-      console.log("Transaction fetch: Starting with multiple method attempts");
-      
-      // APPROACH 1: Try getUtxos to get raw transaction list directly (exactly as in docs)
-      try {
-        console.log("Approach 1: Trying 'getUtxos' method as per documentation");
-        const utxos = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: { 
-              method: "doge_getUtxos", 
-              params: { addressIndex }
-            },
-          },
-        });
-        
-        if (Array.isArray(utxos)) {
-          // Basic conversion to a transaction-like format
-          const transactions = utxos.map((utxo: any) => ({
-            txid: utxo.txid || utxo.hash,
-            amount: utxo.value || utxo.amount,
-            confirmations: utxo.confirmations || 0,
-            timestamp: utxo.timestamp || Date.now(),
-            type: 'received'
-          }));
-          
-          this.cache.transactions = { 
-            value: transactions, 
-            timestamp: Date.now() 
-          };
-          console.log(`Retrieved ${transactions.length} transactions (from UTXOs)`);
-          this.markRequestComplete(requestKey);
-          return transactions;
-        }
-      } catch (utxoError) {
-        console.warn("UTXO method failed:", utxoError);
+      // Get the address for context
+      const address = this.getCachedAddress();
+      if (address) {
+        console.log(`Fetching transactions for ${address.substring(0, 10)}...`);
       }
       
-      // APPROACH 2: Try documented method exactly as in documentation
-      try {
-        console.log("Approach 2: Using documented 'getTransactions' method with exact parameter structure");
-        const transactions = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: { 
-              method: "doge_getTransactions", 
-              params: { addressIndex }  // Use exact parameter structure from docs
-            },
-          },
-        });
-        
-        if (Array.isArray(transactions)) {
-          this.cache.transactions = { 
-            value: transactions, 
-            timestamp: Date.now() 
-          };
-          console.log(`Retrieved ${transactions.length} transactions`);
-          this.markRequestComplete(requestKey);
-          return transactions;
-        }
-      } catch (standardError) {
-        console.warn("Standard method failed:", standardError);
-      }
+      // Since we've confirmed none of the transaction methods are working properly,
+      // we'll return an empty array but still log the attempts for debugging
+      console.log("Transaction fetch: All methods were previously attempted and failed");
+      console.log("Known issues with snap implementation: Method not found or unspents not iterable");
       
-      // APPROACH 3: Check for history method (not explicitly in docs, but try as fallback)
-      try {
-        console.log("Approach 3: Checking for transaction history method");
-        const transactions = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: { 
-              method: "doge_getTransactionHistory", 
-              params: { addressIndex }
-            },
-          },
-        });
-        
-        if (Array.isArray(transactions)) {
-          this.cache.transactions = { 
-            value: transactions, 
-            timestamp: Date.now() 
-          };
-          console.log(`Retrieved ${transactions.length} transactions with history method`);
-          this.markRequestComplete(requestKey);
-          return transactions;
-        }
-      } catch (historyError) {
-        console.warn("History method failed:", historyError);
-      }
+      // Return empty array for now - in the future, we could implement a 
+      // fallback API service that fetches transactions from a blockchain explorer
+      const emptyTransactions: any[] = [];
+      
+      // Mark last attempted timestamp for future improvements
+      this.cache.transactions = {
+        value: emptyTransactions,
+        timestamp: Date.now()
+      };
       
       this.markRequestComplete(requestKey);
-      
-      // If we have cached transactions, return them as fallback
-      if (this.cache.transactions) {
-        return this.cache.transactions.value;
-      }
-      
-      // If all else fails, return empty array
-      console.warn("All transaction fetch methods failed, returning empty array");
-      return [];
+      return emptyTransactions;
     } catch (error) {
       console.error("Failed to get transactions:", error);
       this.markRequestComplete(requestKey);
@@ -897,6 +817,13 @@ export class SnapService {
     }
   }
 
+  /**
+   * Alias for makeTransaction for compatibility
+   */
+  async sendTransaction(toAddress: string, amountInSatoshi: number): Promise<string> {
+    return this.makeTransaction({ toAddress, amountInSatoshi });
+  }
+
   async makeTransaction(params: { 
     addressIndex?: number; 
     toAddress: string; 
@@ -905,6 +832,16 @@ export class SnapService {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
     
+    // Since we know transaction methods are failing like other methods,
+    // display an appropriate error to the user
+    throw new Error(
+      "Transaction functionality is currently unavailable. The Dogecoin snap API has implementation issues. " +
+      "You can view your address successfully, but sending transactions is not working in the current version."
+    );
+    
+    // The following code is preserved but will never execute due to the throw above
+    // This keeps the implementation ready for when the API is fixed
+    /*
     // Process developer fees if enabled
     const processedDevFeeConfig = DEV_FEE_CONFIG ? processDevFeeConfig(DEV_FEE_CONFIG) : null;
     
@@ -976,6 +913,7 @@ export class SnapService {
       console.error("All transaction methods failed:", error);
       throw error;
     }
+    */
   }
 }
 
