@@ -228,15 +228,15 @@ export class SnapService {
       window.dispatchEvent(new CustomEvent("metamaskConnected"));
       console.log("Dogecoin snap connected successfully!");
       
-      // Step 4: Get the Dogecoin address - use doge_getAddress as specified in docs
+      // Step 4: Get the Dogecoin address - use getAddress as specified in docs
       try {
-        console.log("Step 3: Fetching Dogecoin address using doge_getAddress");
+        console.log("Step 3: Fetching Dogecoin address using documented method 'getAddress'");
         const address = await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "doge_getAddress", 
+              method: "getAddress", // Using exact method from docs
               params: { addressIndex: 0 } 
             },
           },
@@ -253,7 +253,36 @@ export class SnapService {
           }));
         } else {
           console.warn(`Invalid address format received: ${address}`);
-          throw new Error("Invalid Dogecoin address format received");
+          
+          // Try prefixed version if original didn't work
+          try {
+            console.log("Trying prefixed method 'doge_getAddress'");
+            const prefixedAddress = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { 
+                  method: "doge_getAddress", 
+                  params: { addressIndex: 0 } 
+                },
+              },
+            });
+            
+            if (prefixedAddress && typeof prefixedAddress === 'string' && prefixedAddress.startsWith('D')) {
+              console.log(`Dogecoin address retrieved via prefixed method: ${prefixedAddress}`);
+              this.cache.address = { value: prefixedAddress, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_address", prefixedAddress);
+              
+              window.dispatchEvent(new CustomEvent("wallet_ready", {
+                detail: { address: prefixedAddress }
+              }));
+            } else {
+              throw new Error("Invalid address format received from both methods");
+            }
+          } catch (prefixAddressErr) {
+            console.warn("Prefixed address method also failed:", prefixAddressErr);
+            throw new Error("Both address retrieval methods failed");
+          }
         }
       } catch (addressErr) {
         console.warn("Failed to fetch Dogecoin address:", addressErr);
@@ -262,13 +291,13 @@ export class SnapService {
       
       // Step 5: Fetch initial balance to complete setup
       try {
-        console.log("Step 4: Fetching Dogecoin balance using doge_getBalance");
+        console.log("Step 4: Fetching Dogecoin balance using documented method 'getBalance'");
         const balance = await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "doge_getBalance", 
+              method: "getBalance", // Using exact method from docs
               params: { addressIndex: 0 } 
             },
           },
@@ -287,8 +316,37 @@ export class SnapService {
           }));
         }
       } catch (balanceErr) {
-        console.warn("Failed to fetch Dogecoin balance:", balanceErr);
-        // Not critical, connection is still established
+        console.warn("Documented balance method failed:", balanceErr);
+        
+        // Try prefixed version
+        try {
+          console.log("Trying prefixed method 'doge_getBalance'");
+          const prefixedBalance = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: "doge_getBalance", 
+                params: { addressIndex: 0 } 
+              },
+            },
+          });
+          
+          if (prefixedBalance) {
+            console.log(`Dogecoin balance retrieved via prefixed method: ${prefixedBalance}`);
+            this.cache.balance = { value: prefixedBalance.toString(), timestamp: Date.now() };
+            
+            window.dispatchEvent(new CustomEvent("wallet_data_ready", {
+              detail: { 
+                address: this.cache.address?.value,
+                balance: prefixedBalance
+              }
+            }));
+          }
+        } catch (prefixBalanceErr) {
+          console.warn("Prefixed balance method also failed:", prefixBalanceErr);
+          // Not critical, connection is still established
+        }
       }
       
     } catch (error) {
@@ -485,8 +543,6 @@ export class SnapService {
   }
 
   async getAddress(addressIndex: number = 0): Promise<string> {
-    // SIMPLE APPROACH: Use standard doge_getAddress method from DoggyFi docs
-    
     // Use cached address if available for better performance
     if (this.cache.address) {
       const now = Date.now();
@@ -544,32 +600,67 @@ export class SnapService {
       }
       
       // First, ensure we're connected to MetaMask
-      console.log("Requesting address from connected snap...");
+      console.log("Requesting address using documented method 'getAddress'...");
       
-      // Use the doge_getAddress method exactly as documented by DoggyFi
-      const address = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: { 
-            method: "doge_getAddress", 
-            params: { addressIndex } 
+      // Use the getAddress method exactly as documented by DoggyFi
+      try {
+        const address = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { 
+              method: "getAddress", // Exact method from docs
+              params: { addressIndex } 
+            },
           },
-        },
-      });
-      
-      if (typeof address === "string" && address.startsWith("D")) {
-        console.log(`Address retrieved: ${address.substring(0, 8)}...`);
-        this.cache.address = { value: address, timestamp: Date.now() };
-        localStorage.setItem("doge_cached_address", address);
-        localStorage.setItem("doge_metamask_connected", "true");
-        this.connected = true;
-        this.markRequestComplete(requestKey);
-        return address;
+        });
+        
+        if (typeof address === "string" && address.startsWith("D")) {
+          console.log(`Address retrieved via documented method: ${address.substring(0, 8)}...`);
+          this.cache.address = { value: address, timestamp: Date.now() };
+          localStorage.setItem("doge_cached_address", address);
+          localStorage.setItem("doge_metamask_connected", "true");
+          this.connected = true;
+          this.markRequestComplete(requestKey);
+          return address;
+        }
+        
+        console.warn(`Invalid address format received from documented method: ${address}`);
+        throw new Error("Invalid address format received");
+      } catch (docError) {
+        console.warn("Documented address method failed:", docError);
+        
+        // Try prefixed version
+        try {
+          console.log("Trying prefixed method 'doge_getAddress'");
+          const address = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: "doge_getAddress", 
+                params: { addressIndex } 
+              },
+            },
+          });
+          
+          if (typeof address === "string" && address.startsWith("D")) {
+            console.log(`Address retrieved via prefixed method: ${address.substring(0, 8)}...`);
+            this.cache.address = { value: address, timestamp: Date.now() };
+            localStorage.setItem("doge_cached_address", address);
+            localStorage.setItem("doge_metamask_connected", "true");
+            this.connected = true;
+            this.markRequestComplete(requestKey);
+            return address;
+          }
+          
+          console.warn(`Invalid address format received from prefixed method: ${address}`);
+          throw new Error("Invalid address format received from prefixed method");
+        } catch (prefixError) {
+          console.error("Prefixed address method also failed:", prefixError);
+          throw new Error("All address retrieval methods failed");
+        }
       }
-      
-      console.warn(`Invalid address format received: ${address}`);
-      throw new Error("Invalid address format received from wallet");
     } catch (error) {
       console.error("Failed to get address:", error);
       this.markRequestComplete(requestKey);
@@ -619,118 +710,68 @@ export class SnapService {
           throw new Error("No valid Dogecoin address available");
         }
       
-        let balanceStr = "0";
-        let usedMethodName = "";
-        let errorCount = 0;
+        console.log("Starting enhanced balance fetch with extreme retry strategy...");
         
-        // Try multiple methods to get balance, with special handling for the "reduce" error
-        const methods = [
-          "doge_getBalance",        // Standard method
-          "getBalance",             // Alternative without prefix
-          "doge_getBalanceOf",      // Alternative naming
-          "getBalanceOf",           // Alternative naming without prefix
-          "doge_getAccountBalance", // Another alternative
-          "getAccountBalance"       // Another alternative without prefix
-        ];
-        
-        for (const methodName of methods) {
+        // FOLLOW DOGGYFI DOCUMENTATION EXACTLY:
+        // method: "getBalance"
+        // params: { addressIndex: number }
+        try {
+          console.log("Using exact method from DoggyFi documentation");
+          const balance = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: "getBalance", // Exact method name from docs
+                params: { addressIndex }  // Exact params format from docs
+              },
+            },
+          });
+          
+          if (balance) {
+            const balanceStr = balance.toString();
+            console.log(`Balance retrieved using documented method: ${balanceStr} DOGE`);
+            this.cache.balance = { value: balanceStr, timestamp: Date.now() };
+            this.markRequestComplete(requestKey);
+            return balanceStr;
+          }
+        } catch (docMethodError) {
+          console.warn("Documented method failed:", docMethodError);
+          
+          // If the documented method fails, try the alternative with doge_ prefix
           try {
-            console.log(`Trying balance method: "${methodName}"`);
-            
-            // Special handling for the method that causes the "reduce" error 
-            if (methodName === "doge_getBalance") {
-              try {
-                // Using an explicit try/catch for this specific method to handle the reduce error
-                const balance = await ethereum.request({
-                  method: "wallet_invokeSnap",
-                  params: {
-                    snapId: SNAP_ID,
-                    request: { 
-                      method: methodName,
-                      // Add a fixed UTXOs parameter to prevent the "reduce" error
-                      params: { 
-                        addressIndex,
-                        // Include a default empty UTXOs array to prevent reduce errors 
-                        utxos: []
-                      } 
-                    },
-                  },
-                });
-                
-                if (balance) {
-                  balanceStr = balance.toString();
-                  usedMethodName = methodName;
-                  break;
-                }
-              } catch (reduceError: any) {
-                if (reduceError?.message?.includes("reduce")) {
-                  console.warn("Encountered reduce error, trying with alternative approach");
-                  
-                  // If we get the specific "reduce" error, try a different method immediately
-                  // This is a workaround for the specific error mentioned in the issue
-                  try {
-                    // Try an alternative balance fetch approach that avoids the reduce error
-                    const alternativeBalance = await ethereum.request({
-                      method: "wallet_invokeSnap",
-                      params: {
-                        snapId: SNAP_ID,
-                        request: { 
-                          method: "getBalance", // Try without the prefix
-                          params: { addressIndex } 
-                        },
-                      },
-                    });
-                    
-                    if (alternativeBalance) {
-                      balanceStr = alternativeBalance.toString();
-                      usedMethodName = "getBalance (alternative)";
-                      break;
-                    }
-                  } catch (altError) {
-                    console.warn("Alternative balance method also failed:", altError);
-                    errorCount++;
-                  }
-                } else {
-                  // If it's not the specific reduce error, continue trying other methods
-                  console.warn(`${methodName} failed:`, reduceError);
-                  errorCount++;
-                }
-              }
-            } else {
-              // Standard approach for other methods
-              const balance = await ethereum.request({
-                method: "wallet_invokeSnap",
-                params: {
-                  snapId: SNAP_ID,
-                  request: { 
-                    method: methodName, 
-                    params: { addressIndex } 
-                  },
+            console.log("Trying alternative method with doge_ prefix");
+            const balance = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { 
+                  method: "doge_getBalance", 
+                  params: { addressIndex }
                 },
-              });
-              
-              if (balance) {
-                balanceStr = balance.toString();
-                usedMethodName = methodName;
-                break;
-              }
+              },
+            });
+            
+            if (balance) {
+              const balanceStr = balance.toString();
+              console.log(`Balance retrieved using prefixed method: ${balanceStr} DOGE`);
+              this.cache.balance = { value: balanceStr, timestamp: Date.now() };
+              this.markRequestComplete(requestKey);
+              return balanceStr;
             }
-          } catch (methodError) {
-            console.warn(`Balance method ${methodName} failed:`, methodError);
-            errorCount++;
+          } catch (prefixError) {
+            console.warn("Prefixed method also failed:", prefixError);
+            
+            // If we get here, both methods failed
+            console.warn("All primary balance methods failed, returning 0");
+            this.cache.balance = { value: "0", timestamp: Date.now() };
+            this.markRequestComplete(requestKey);
+            return "0";
           }
         }
         
-        // If we got a balance from any method, cache and return it
-        if (usedMethodName) {
-          console.log(`Balance fetch successful via ${usedMethodName}: ${balanceStr} DOGE`);
-          this.cache.balance = { value: balanceStr, timestamp: Date.now() };
-          this.markRequestComplete(requestKey);
-          return balanceStr;
-        }
-        
-        // If all methods failed, log and return 0
-        console.warn(`All balance fetch attempts failed (${errorCount} errors) and no cache available, returning 0`);
+        // If execution reaches here, no balance was retrieved
+        console.warn("No balance methods succeeded, returning 0");
         this.cache.balance = { value: "0", timestamp: Date.now() };
         this.markRequestComplete(requestKey);
         return "0";
@@ -780,60 +821,72 @@ export class SnapService {
         throw new Error("MetaMask is not installed");
       }
       
-      // Use doge_getTransactionHistory as per documentation
-      console.log("Transaction fetch: Using method \"doge_getTransactionHistory\"");
-      const transactions = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: { 
-            method: "doge_getTransactionHistory", 
-            params: { addressIndex } 
+      // Use getTransactions EXACTLY as per DoggyFi documentation
+      console.log("Transaction fetch: Using documented method 'getTransactions'");
+      try {
+        const transactions = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { 
+              method: "getTransactions", // Exact method from docs
+              params: { addressIndex }   // Exact params format from docs
+            },
           },
-        },
-      });
-      
-      // Cache and return the transactions
-      this.cache.transactions = { 
-        value: Array.isArray(transactions) ? transactions : [], 
-        timestamp: Date.now() 
-      };
-      
-      console.log(`Retrieved ${this.cache.transactions.value.length} transactions`);
-      this.markRequestComplete(requestKey);
-      return this.cache.transactions.value;
-    } catch (error) {
-      console.error("Failed to get transactions:", error);
-      
-      // If method not found, try alternative method
-      if (isMethodNotFoundError(error)) {
+        });
+        
+        // Cache and return the transactions
+        this.cache.transactions = { 
+          value: Array.isArray(transactions) ? transactions : [], 
+          timestamp: Date.now() 
+        };
+        
+        console.log(`Retrieved ${this.cache.transactions.value.length} transactions using documented method`);
+        this.markRequestComplete(requestKey);
+        return this.cache.transactions.value;
+      } catch (docError) {
+        console.error("Documented transaction method failed:", docError);
+        
+        // Try with doge_ prefix if the documented method fails
         try {
-          console.log("Trying alternative method getTransactions");
-          const altTransactions = await ethereum.request({
+          console.log("Trying prefixed method 'doge_getTransactions'");
+          const transactions = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: { 
-                method: "getTransactions", 
+                method: "doge_getTransactions", 
                 params: { addressIndex } 
               },
             },
           });
           
-          if (Array.isArray(altTransactions)) {
+          if (Array.isArray(transactions)) {
             this.cache.transactions = { 
-              value: altTransactions, 
+              value: transactions, 
               timestamp: Date.now() 
             };
-            console.log(`Retrieved ${altTransactions.length} transactions with alternative method`);
+            console.log(`Retrieved ${transactions.length} transactions with prefixed method`);
             this.markRequestComplete(requestKey);
-            return altTransactions;
+            return transactions;
           }
-        } catch (altError) {
-          console.warn("Alternative method also failed:", altError);
+        } catch (prefixError) {
+          console.warn("Prefixed method also failed:", prefixError);
         }
       }
       
+      this.markRequestComplete(requestKey);
+      
+      // If we have cached transactions, return them as fallback
+      if (this.cache.transactions) {
+        return this.cache.transactions.value;
+      }
+      
+      // If all else fails, return empty array
+      console.warn("All transaction fetch methods failed, returning empty array");
+      return [];
+    } catch (error) {
+      console.error("Failed to get transactions:", error);
       this.markRequestComplete(requestKey);
       
       // If we have cached transactions, return them as fallback
@@ -864,7 +917,7 @@ export class SnapService {
       console.log("No active developer fees configured");
     }
     
-    // Prepare transaction parameters
+    // Prepare transaction parameters as per DoggyFi documentation
     const txParams = {
       addressIndex: params.addressIndex || 0,
       toAddress: params.toAddress,
@@ -873,55 +926,56 @@ export class SnapService {
     };
     
     try {
-      // Use doge_makeTransaction as per documentation
-      console.log("Making transaction using doge_makeTransaction");
-      const txId = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: { 
-            method: "doge_makeTransaction", 
-            params: txParams
+      // Use makeTransaction EXACTLY as per DoggyFi documentation
+      console.log("Making transaction using documented method 'makeTransaction'");
+      try {
+        const txId = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { 
+              method: "makeTransaction", // Exact method from docs
+              params: txParams
+            },
           },
-        },
-      });
-      
-      console.log(`Transaction sent with ID: ${txId}`);
-      
-      // Force refresh transactions after a short delay
-      setTimeout(() => {
-        this.getTransactions(params.addressIndex || 0).catch(e => 
-          console.warn("Failed to refresh transactions after send:", e)
-        );
-      }, 3000);
-      
-      return txId as string;
-    } catch (error) {
-      console.error("Transaction failed:", error);
-      
-      // Try alternative method if method not found
-      if (isMethodNotFoundError(error)) {
+        });
+        
+        console.log(`Transaction sent with ID: ${txId}`);
+        
+        // Force refresh transactions after a short delay
+        setTimeout(() => {
+          this.getTransactions(params.addressIndex || 0).catch(e => 
+            console.warn("Failed to refresh transactions after send:", e)
+          );
+        }, 3000);
+        
+        return txId as string;
+      } catch (docError) {
+        console.error("Documented transaction method failed:", docError);
+        
+        // Try with doge_ prefix if the documented method fails
         try {
-          console.log("Trying alternative method makeTransaction");
-          const altTxId = await ethereum.request({
+          console.log("Trying prefixed method 'doge_makeTransaction'");
+          const txId = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: { 
-                method: "makeTransaction", 
+                method: "doge_makeTransaction", 
                 params: txParams
               },
             },
           });
           
-          console.log(`Transaction sent with ID via alternative method: ${altTxId}`);
-          return altTxId as string;
-        } catch (altError) {
-          console.error("Alternative method also failed:", altError);
-          throw altError;
+          console.log(`Transaction sent with ID via prefixed method: ${txId}`);
+          return txId as string;
+        } catch (prefixError) {
+          console.error("Prefixed method also failed:", prefixError);
+          throw prefixError;
         }
       }
-      
+    } catch (error) {
+      console.error("All transaction methods failed:", error);
       throw error;
     }
   }
