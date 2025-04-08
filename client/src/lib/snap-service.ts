@@ -849,6 +849,23 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
+    // Check if we have the reduce error flag set - if so, try to fix it first
+    if (localStorage.getItem('doge_balance_fetch_error') === 'true') {
+      console.log('Balance fetch error flag detected, attempting to fix before proceeding');
+      
+      // Try to use the auto-fix utility if available
+      if (window.kobosuSnapFixLoaded && typeof window.fixKobosuSnap === 'function') {
+        try {
+          console.log('Found Kobosu fix utility, attempting repair...');
+          await window.fixKobosuSnap();
+          // Clear the error flag since we attempted a fix
+          localStorage.removeItem('doge_balance_fetch_error');
+        } catch (fixErr) {
+          console.warn('Auto-fix attempt failed, proceeding with normal flow:', fixErr);
+        }
+      }
+    }
+    
     // PERFORMANCE OPTIMIZATION: Use cached balance whenever possible
     // This includes during initial connection where we want to be responsive
     if (this.cache.balance) {

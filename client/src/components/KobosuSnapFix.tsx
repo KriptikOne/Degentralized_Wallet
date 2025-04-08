@@ -8,6 +8,7 @@ declare global {
   interface Window {
     fixKobosuSnap?: () => Promise<boolean>;
     showKobosuDiagnostics?: () => void;
+    kobosuSnapFixLoaded?: boolean;
   }
 }
 
@@ -56,20 +57,51 @@ export function KobosuSnapFix() {
   const [hasError, setHasError] = useState(false);
   const [isUtilityAvailable, setIsUtilityAvailable] = useState(false);
   
-  // Check if the utility script is loaded
+  // Check if the utility script is loaded and load it if not found
   useEffect(() => {
+    // Load the snap fix utility script dynamically
+    const loadScript = () => {
+      // Check if script already exists to avoid duplicate loads
+      if (document.querySelector('script[src="/fix-kobosu-snap.js"]')) {
+        console.log('Kobosu snap fix script already loaded');
+        return;
+      }
+      
+      console.log('Loading Kobosu snap fix utility script...');
+      const script = document.createElement('script');
+      script.src = '/fix-kobosu-snap.js';
+      script.async = true;
+      script.onload = () => {
+        console.log('Kobosu snap fix utility loaded successfully');
+        window.kobosuSnapFixLoaded = true;
+        setIsUtilityAvailable(typeof window.fixKobosuSnap === 'function');
+      };
+      script.onerror = (err) => {
+        console.error('Failed to load Kobosu snap fix utility:', err);
+      };
+      document.body.appendChild(script);
+    };
+    
     // Check if the fix utility is available
     const checkUtility = () => {
-      setIsUtilityAvailable(typeof window.fixKobosuSnap === 'function');
+      const isAvailable = typeof window.fixKobosuSnap === 'function';
+      setIsUtilityAvailable(isAvailable);
+      
+      // If not available, try to load the script
+      if (!isAvailable) {
+        loadScript();
+      }
     };
     
     // Initial check
     checkUtility();
     
-    // Script may load after component mounts, so check again after a delay
-    const timerId = setTimeout(checkUtility, 1000);
+    // Keep checking for the utility functions
+    const timerId = setInterval(() => {
+      setIsUtilityAvailable(typeof window.fixKobosuSnap === 'function');
+    }, 1000);
     
-    return () => clearTimeout(timerId);
+    return () => clearInterval(timerId);
   }, []);
   
   const handleFix = async () => {
@@ -115,8 +147,8 @@ export function KobosuSnapFix() {
     const hasAddress = localStorage.getItem('doge_cached_address') !== null;
     const hasZeroBalance = localStorage.getItem('doge_cached_balance') === '0';
     
-    // Force show the component for deep debugging
-    const debugEnabled = true; // Set to true for deep debugging 
+    // Force show component for debugging (set to true only during development)
+    const debugEnabled = false; // Set to false in production
     
     // If we have an address but zero balance, or explicit balance errors, show the component
     const shouldShow = (hasAddress && (hasZeroBalance || hasBalanceErrors)) || debugEnabled;
