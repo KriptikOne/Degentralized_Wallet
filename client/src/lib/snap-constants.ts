@@ -23,14 +23,14 @@ export const TX_CONSTANTS = {
   MAX_UTXOS: 100,
   
   // Transaction retry limits 
-  MAX_RETRIES: 3,
+  MAX_RETRIES: 10,
   RETRY_DELAY: 2000  // 2 seconds between retries
 };
 
 // Connection-related constants
 export const CONNECTION_CONSTANTS = {
   // Connection retry limits
-  MAX_CONNECTION_ATTEMPTS: 5,
+  MAX_CONNECTION_ATTEMPTS: 10,
   
   // Cooldown times in milliseconds
   RECONNECT_COOLDOWN_BASE: 2000,  // 2 seconds base cooldown

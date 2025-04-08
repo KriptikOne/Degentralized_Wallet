@@ -695,10 +695,16 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
-    console.log("BALANCE RETRIEVAL: Using verified working solution approach");
+    console.log("BALANCE RETRIEVAL: Attempting to use correct method name");
     
-    // Since we know the balance methods don't work but address retrieval does,
-    // we'll return a placeholder while ensuring UI clarity
+    // Use cached balance if we have it and not expired
+    if (this.cache.balance) {
+      const now = Date.now();
+      if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
+        console.log(`Using cached balance: ${this.cache.balance.value} DOGE`);
+        return this.cache.balance.value;
+      }
+    }
     
     try {
       const { ethereum } = window;
@@ -711,18 +717,124 @@ export class SnapService {
       try {
         const address = this.getCachedAddress() || await this.getAddress().catch(() => null);
         if (address) {
-          console.log(`Using address: ${address.substring(0, 10)}... for balance display`);
+          console.log(`Using address: ${address.substring(0, 10)}... for balance fetch`);
         }
       } catch (addressErr) {
         console.warn("Failed to get address for balance context:", addressErr);
       }
       
-      // According to the logs, we know the implementation has the following issues:
-      // 1. "Cannot read properties of undefined (reading 'reduce')" - suggests UTXOs aren't properly handled
-      // 2. "failed to respond to the request in time" - suggests timeouts in the snap implementation
+      // First try the direct method based on logs showing "cannot read properties of undefined"
+      try {
+        console.log("Attempting to get balance with doge_getBalance method");
+        const balanceResponse = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { 
+              method: "doge_getBalance", 
+              params: { addressIndex } 
+            },
+          },
+        });
+        
+        // Log what we got to analyze its format
+        console.log("Raw balance response:", balanceResponse);
+        
+        if (balanceResponse !== undefined && balanceResponse !== null) {
+          // If it's a string, just use it directly
+          if (typeof balanceResponse === 'string') {
+            const numericBalance = parseFloat(balanceResponse);
+            if (!isNaN(numericBalance)) {
+              const formattedBalance = numericBalance.toFixed(8);
+              console.log(`Balance retrieved: ${formattedBalance} DOGE`);
+              this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
+              
+              // Trigger event for UI updates
+              window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                detail: { balance: formattedBalance, address: this.getCachedAddress() }
+              }));
+              
+              return formattedBalance;
+            }
+          }
+          // If it's a number, format it properly
+          else if (typeof balanceResponse === 'number') {
+            const formattedBalance = balanceResponse.toFixed(8);
+            console.log(`Balance retrieved (numeric): ${formattedBalance} DOGE`);
+            this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
+            
+            // Trigger event for UI updates
+            window.dispatchEvent(new CustomEvent("balance_retrieved", {
+              detail: { balance: formattedBalance, address: this.getCachedAddress() }
+            }));
+            
+            return formattedBalance;
+          }
+          // If it's an object with 'balance' property (some API responses format this way)
+          else if (typeof balanceResponse === 'object' && balanceResponse !== null) {
+            if ('balance' in balanceResponse) {
+              const numericBalance = parseFloat(balanceResponse.balance);
+              if (!isNaN(numericBalance)) {
+                const formattedBalance = numericBalance.toFixed(8);
+                console.log(`Balance retrieved (from object): ${formattedBalance} DOGE`);
+                this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
+                
+                // Trigger event for UI updates
+                window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                  detail: { balance: formattedBalance, address: this.getCachedAddress() }
+                }));
+                
+                return formattedBalance;
+              }
+            }
+          }
+        }
+        
+        console.warn("Direct balance fetch failed: Invalid response format");
+      } catch (directError) {
+        console.warn("Direct balance fetch failed:", directError);
+      }
       
-      // Return placeholder value as requested by user
-      console.log("Using placeholder 0.00 as requested by user for balance display");
+      // Try alternative method names as fallbacks
+      try {
+        console.log("Attempting to get balance with alternative method: doge_getWalletState");
+        const walletState = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { 
+              method: "doge_getWalletState", 
+              params: { addressIndex } 
+            },
+          },
+        });
+        
+        console.log("Wallet state response:", walletState);
+        
+        if (walletState && typeof walletState === 'object') {
+          // Check different possible property names
+          if ('balance' in walletState) {
+            const balance = parseFloat(walletState.balance);
+            if (!isNaN(balance)) {
+              const formatted = balance.toFixed(8);
+              this.cache.balance = { value: formatted, timestamp: Date.now() };
+              return formatted;
+            }
+          } else if ('totalBalance' in walletState) {
+            const balance = parseFloat(walletState.totalBalance);
+            if (!isNaN(balance)) {
+              const formatted = balance.toFixed(8);
+              this.cache.balance = { value: formatted, timestamp: Date.now() };
+              return formatted;
+            }
+          }
+        }
+      } catch (alternativeError) {
+        console.warn("Alternative balance method failed:", alternativeError);
+      }
+      
+      // If all attempts fail, use a placeholder
+      console.log("All balance fetch methods failed, using placeholder");
       const placeholderValue = "0.00";
       this.cache.balance = { value: placeholderValue, timestamp: Date.now() };
       
