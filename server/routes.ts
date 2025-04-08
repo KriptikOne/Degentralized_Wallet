@@ -3,14 +3,10 @@ import { createServer, Server } from "http";
 import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
-import fixRouter from "./api-fix"; // Import our API fixes
 
 export function registerRoutes(app: Express): Server {
   // Create HTTP server
   const server = createServer(app);
-  
-  // Register our API fixes with priority (these will override the default routes)
-  app.use("/api", fixRouter);
 
   // Serve the creator's profile picture
   app.get("/CreatorPic.jpeg", (req, res) => {
@@ -134,119 +130,66 @@ export function registerRoutes(app: Express): Server {
   // Exchange rate API endpoint
   app.get("/api/exchange-rate/doge", async (_req, res) => {
     try {
-      // Try multiple API sources for price data
+      // Import the rate service at runtime to avoid circular dependencies
+      const { exchangeRateCache, fetchExchangeRate } = await import('./rate-service');
       
-      // Try CoinGecko API first
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-        
-        const cgResponse = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd", {
-          headers: {
-            'Accept': 'application/json',
-            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
-          },
-          signal: controller.signal
+      // First check if we have a valid cached value
+      const now = Date.now();
+      const cacheAge = now - exchangeRateCache.timestamp;
+      const isCacheValid = exchangeRateCache.timestamp > 0 && cacheAge < 15 * 60 * 1000; // 15 minutes
+      
+      if (isCacheValid && exchangeRateCache.rate > 0) {
+        // Use the cached value
+        return res.json({
+          rate: exchangeRateCache.rate,
+          source: exchangeRateCache.source,
+          cached: true,
+          cacheAge: Math.round(cacheAge / 1000) // in seconds
         });
-        
-        clearTimeout(timeoutId);
-        
-        if (cgResponse.ok) {
-          const cgData = await cgResponse.json() as Record<string, { usd: number }>;
-          
-          if (cgData && 'dogecoin' in cgData && typeof cgData.dogecoin?.usd === 'number') {
-            const price = cgData.dogecoin.usd;
-            console.log(`Fetched DOGE price from CoinGecko: $${price}`);
-            return res.json({ 
-              rate: price,
-              source: "coingecko-api" 
-            });
-          }
-        } else {
-          console.error(`CoinGecko API responded with status: ${cgResponse.status}`);
-        }
-      } catch (cgError) {
-        console.error("Error fetching from CoinGecko API:", cgError);
       }
       
-      // Try SoChain API
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-        
-        const apiResponse = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD", {
-          headers: {
-            'Accept': 'application/json',
-            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
-          },
-          signal: controller.signal
-        });
-        
-        clearTimeout(timeoutId);
-        
-        if (apiResponse.ok) {
-          const apiData = await apiResponse.json() as { 
-            status?: string, 
-            data?: { 
-              prices?: Array<{price_base: string, price: string}>
-            } 
-          };
-          
-          if (apiData?.status === "success" && apiData?.data?.prices) {
-            const priceData = apiData.data.prices.find(p => p.price_base === "USD");
-            if (priceData && priceData.price) {
-              const price = parseFloat(priceData.price);
-              if (!isNaN(price) && price > 0) {
-                console.log(`Fetched DOGE price from SoChain: $${price}`);
-                return res.json({
-                  rate: price,
-                  source: "sochain-api"
-                });
+      // Try to fetch a fresh rate
+      const fetchExchangeRateFunc = typeof fetchExchangeRate === 'function' 
+        ? fetchExchangeRate 
+        : async () => {
+            // Fallback implementation if import fails
+            try {
+              const response = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd");
+              if (response.ok) {
+                const data = await response.json();
+                return data?.dogecoin?.usd;
               }
+            } catch (error) {
+              console.error("Error fetching exchange rate:", error);
             }
-          }
-        }
-      } catch (soChainError) {
-        console.error("Error fetching from SoChain API:", soChainError);
-      }
+            return undefined;
+          };
       
-      // Try Binance API as a final backup
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
-        
-        const binanceResponse = await fetch("https://api.binance.com/api/v3/ticker/price?symbol=DOGEUSDT", {
-          headers: {
-            'Accept': 'application/json',
-            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
-          },
-          signal: controller.signal
+      const freshRate = await fetchExchangeRateFunc();
+      
+      if (freshRate !== undefined && freshRate > 0) {
+        // We got a fresh rate
+        return res.json({
+          rate: freshRate,
+          source: exchangeRateCache.source || "api-direct",
+          cached: false
         });
-        
-        clearTimeout(timeoutId);
-        
-        if (binanceResponse.ok) {
-          const binanceData = await binanceResponse.json() as { symbol?: string, price?: string };
-          
-          if (binanceData && binanceData.symbol === "DOGEUSDT" && binanceData.price) {
-            const price = parseFloat(binanceData.price);
-            if (!isNaN(price) && price > 0) {
-              console.log(`Fetched DOGE price from Binance: $${price}`);
-              return res.json({
-                rate: price,
-                source: "binance-api"
-              });
-            }
-          }
-        }
-      } catch (binanceError) {
-        console.error("Error fetching from Binance API:", binanceError);
       }
       
-      // All APIs failed, return a fallback value
-      console.warn("All price APIs failed, using fallback value");
+      // If we have any cached value (even if expired), use it as fallback
+      if (exchangeRateCache.rate > 0) {
+        return res.json({
+          rate: exchangeRateCache.rate,
+          source: exchangeRateCache.source + "-expired",
+          cached: true,
+          cacheAge: Math.round(cacheAge / 1000) // in seconds
+        });
+      }
+      
+      // Absolutely last resort fallback
+      console.warn("All price APIs failed and no cache available, using fallback value");
       return res.json({
-        rate: 0.123, // Fallback rate if all APIs fail
+        rate: 0.123, // Last resort fallback
         source: "fallback"
       });
     } catch (error) {
@@ -261,72 +204,106 @@ export function registerRoutes(app: Express): Server {
   // Fee rate endpoint for Dogecoin
   app.get("/api/fee-rate/doge", async (req, res) => {
     try {
-      // Try to estimate fee rate using CoinGecko market data
-      let rate = 0;
-      let source = "";
-      let congestion = "unknown";
+      // Import the rate service at runtime to avoid circular dependencies
+      const { feeRateCache, fetchFeeRate } = await import('./rate-service');
       
-      try {
-        // Use CoinGecko market data to estimate a reasonable fee rate
-        const response = await fetch('https://api.coingecko.com/api/v3/coins/dogecoin');
-        if (response.ok) {
-          const data = await response.json();
-          
-          if (data && data.market_data) {
-            const volume24h = data.market_data.total_volume?.usd || 0;
-            const marketCap = data.market_data.market_cap?.usd || 1;
-            
-            if (volume24h > 0) {
-              // Calculate volume to market cap ratio (higher ratio suggests more network activity)
-              const volumeToMarketCapRatio = volume24h / marketCap;
-              
-              // Base fee adjusts with network activity while staying within reasonable bounds
-              // Typical Dogecoin fee is around 0.01-0.05 DOGE/kB
-              const baseFeeInDoge = 0.01;
-              const activityMultiplier = Math.min(1 + volumeToMarketCapRatio * 10, 5);
-              const estimatedFeeRate = baseFeeInDoge * activityMultiplier;
-              
-              // Ensure the fee is reasonable (between 0.01 and 0.2 DOGE/kB)
-              rate = Math.min(Math.max(estimatedFeeRate, 0.01), 0.2);
-              source = "coingecko-api-market";
-              
-              // Determine network congestion based on activity ratio
-              if (volumeToMarketCapRatio > 0.3) {
-                congestion = "high";
-              } else if (volumeToMarketCapRatio > 0.1) {
-                congestion = "medium";
-              } else {
-                congestion = "low";
-              }
-            }
+      // First check if we have a valid cached value
+      const now = Date.now();
+      const cacheAge = now - feeRateCache.timestamp;
+      const isCacheValid = feeRateCache.timestamp > 0 && cacheAge < 15 * 60 * 1000; // 15 minutes
+      
+      if (isCacheValid && feeRateCache.rate > 0) {
+        // Use the cached value
+        return res.json({
+          rate: feeRateCache.rate,
+          timestamp: feeRateCache.timestamp,
+          source: feeRateCache.source,
+          cached: true,
+          cacheAge: Math.round(cacheAge / 1000), // in seconds
+          networkStatus: {
+            congestion: "normal",
+            blockHeight: 5123456, // Would be actual blockchain height in production
+            recommendedConfirmations: 6
           }
-        }
-      } catch (apiError) {
-        console.warn("CoinGecko API error for fee estimation:", apiError);
+        });
       }
       
-      // If CoinGecko failed, return a fallback rate
-      if (rate <= 0) {
-        rate = 0.042; // Reasonable fallback value
-        source = "fallback";
-        congestion = "unknown";
+      // Try to fetch a fresh rate
+      const fetchFeeRateFunc = typeof fetchFeeRate === 'function' 
+        ? fetchFeeRate 
+        : async () => {
+            // Fallback implementation if import fails
+            try {
+              const response = await fetch('https://api.coingecko.com/api/v3/coins/dogecoin');
+              if (response.ok) {
+                const data = await response.json();
+                
+                if (data && data.market_data) {
+                  const volume24h = data.market_data.total_volume?.usd || 0;
+                  const marketCap = data.market_data.market_cap?.usd || 1;
+                  
+                  if (volume24h > 0) {
+                    const volumeToMarketCapRatio = volume24h / marketCap;
+                    const baseFeeInDoge = 0.01;
+                    const activityMultiplier = Math.min(1 + volumeToMarketCapRatio * 10, 5);
+                    const estimatedFeeRate = baseFeeInDoge * activityMultiplier;
+                    return Math.min(Math.max(estimatedFeeRate, 0.01), 0.2);
+                  }
+                }
+              }
+            } catch (error) {
+              console.error("Error fetching fee rate:", error);
+            }
+            return undefined;
+          };
+      
+      const freshRate = await fetchFeeRateFunc();
+      
+      if (freshRate !== undefined && freshRate > 0) {
+        // We got a fresh rate
+        const formattedRate = parseFloat(freshRate.toFixed(4));
+        
+        return res.json({
+          rate: formattedRate,
+          timestamp: Date.now(),
+          source: feeRateCache.source || "api-direct",
+          cached: false,
+          networkStatus: {
+            congestion: "normal",
+            blockHeight: 5123456, // Would be actual blockchain height in production
+            recommendedConfirmations: 6
+          }
+        });
       }
       
-      // Format to 4 decimal places for consistency
-      const formattedRate = parseFloat(rate.toFixed(4));
+      // If we have any cached value (even if expired), use it as fallback
+      if (feeRateCache.rate > 0) {
+        return res.json({
+          rate: feeRateCache.rate,
+          timestamp: feeRateCache.timestamp,
+          source: feeRateCache.source + "-expired",
+          cached: true,
+          cacheAge: Math.round(cacheAge / 1000), // in seconds
+          networkStatus: {
+            congestion: "unknown",
+            blockHeight: 5123456,
+            recommendedConfirmations: 6
+          }
+        });
+      }
       
-      const feeRate = {
-        rate: formattedRate, // DOGE per kilobyte
+      // Absolutely last resort fallback
+      console.warn("All fee rate APIs failed and no cache available, using fallback value");
+      return res.json({
+        rate: 0.042, // Reasonable fallback value
         timestamp: Date.now(),
-        source,
+        source: "fallback",
         networkStatus: {
-          congestion,
-          blockHeight: 5123456, // Would be actual blockchain height in production
+          congestion: "unknown",
+          blockHeight: 5123456,
           recommendedConfirmations: 6
         }
-      };
-      
-      res.json(feeRate);
+      });
     } catch (error) {
       console.error("Error fetching fee rate:", error);
       res.status(500).json({ 

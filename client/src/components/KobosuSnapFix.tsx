@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { isKobosuSnapError } from "@/lib/wallet-data-fetcher";
 
 // Declare the window function from our utility script
 declare global {
@@ -10,6 +9,46 @@ declare global {
     fixKobosuSnap?: () => Promise<boolean>;
     showKobosuDiagnostics?: () => void;
   }
+}
+
+/**
+ * Helper function to safely check for specific error patterns
+ */
+function isKobosuSnapError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  
+  try {
+    const errorObj = error as Record<string, any>;
+    
+    // Check for "Cannot read properties of undefined (reading 'reduce')" error
+    if (errorObj.message && 
+        typeof errorObj.message === 'string' && 
+        errorObj.message.includes('reduce')) {
+      return true;
+    }
+    
+    // Check for "t.unspents is not iterable" error
+    if (errorObj.message && 
+        typeof errorObj.message === 'string' && 
+        errorObj.message.includes('unspents is not iterable')) {
+      return true;
+    }
+    
+    // Check for MetaMask RPC errors with code -32603
+    if (errorObj.code === -32603 && 
+        errorObj.message && 
+        typeof errorObj.message === 'string' && 
+        (errorObj.message.includes('Cannot read properties of undefined') ||
+         errorObj.message.includes('unspents'))) {
+      return true;
+    }
+  } catch (e) {
+    console.warn('Error checking for Kobosu snap error:', e);
+  }
+  
+  return false;
 }
 
 export function KobosuSnapFix() {
@@ -48,7 +87,7 @@ export function KobosuSnapFix() {
       console.error("Error running Kobosu snap fix utility:", error);
       
       // Use our specialized error detector function
-      if (typeof isKobosuSnapError === 'function' && isKobosuSnapError(error)) {
+      if (isKobosuSnapError(error)) {
         console.warn("Detected specific Kobosu snap error during fix attempt - this may require multiple attempts");
         localStorage.setItem('doge_balance_fetch_error', 'true');
       }

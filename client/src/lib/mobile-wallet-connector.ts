@@ -335,11 +335,10 @@ export function notifyMobileConnectionSuccess(message?: string, walletAddress?: 
   try {
     // Record this update time
     localStorage.setItem('doge_last_ui_update', now.toString());
+    localStorage.setItem('doge_metamask_connected', 'true');
+    localStorage.setItem('doge_connection_state', 'connected');
     
-    // Use our enhanced markConnectionSuccessful function with the mobile flag and address
-    markConnectionSuccessful(true, walletAddress);
-    
-    // Single global UI update through central function if available as backup
+    // Single global UI update through central function if available
     if (window.updateWalletIndicator) {
       console.log('Using global updateWalletIndicator for UI update');
       window.updateWalletIndicator('connected');
@@ -374,8 +373,17 @@ export function notifyMobileConnectionSuccess(message?: string, walletAddress?: 
       }
     }
     
-    // Dispatch event - this is now redundant with markConnectionSuccessful(true, address)
-    // but keeping for backwards compatibility with any existing listeners
+    // If we have an address, store it properly in localStorage for reconnection
+    if (walletAddress) {
+      localStorage.setItem('doge_cached_address', walletAddress);
+      console.log(`Setting cached address in localStorage: ${walletAddress.substring(0, 8)}...`);
+    }
+    
+    // Dispatch events for wider component reactivity
+    window.dispatchEvent(new CustomEvent('metamask_mobile_connected', {
+      detail: { message: message || defaultMessage }
+    }));
+    
     window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
       detail: { connected: true }
     }));

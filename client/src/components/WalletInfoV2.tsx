@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { snapService } from "@/lib/snap-service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -231,6 +231,29 @@ export function WalletInfoV2() {
   if (dogeToUsdRate === null && !isRateLoading) {
     updateExchangeRate();
   }
+  
+  // Listen for wallet balance update events
+  useEffect(() => {
+    // Handler for wallet_balance_updated event
+    const handleBalanceUpdate = (event: any) => {
+      if (event.detail && event.detail.balance) {
+        console.log("⚡ Wallet balance updated automatically:", event.detail.balance);
+        
+        // Update the exchange rate with the new balance
+        if (!isRateLoading && dogeToUsdRate === null) {
+          updateExchangeRate();
+        }
+      }
+    };
+    
+    // Add event listener
+    window.addEventListener('wallet_balance_updated', handleBalanceUpdate);
+    
+    // Clean up
+    return () => {
+      window.removeEventListener('wallet_balance_updated', handleBalanceUpdate);
+    };
+  }, [dogeToUsdRate, isRateLoading]);
 
   return (
     <Card className="mb-6">
