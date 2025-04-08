@@ -1226,32 +1226,17 @@ export class SnapService {
               setTimeout(() => reject(new Error("Balance request timeout")), timeout);
             });
             
-            // More sophisticated method selection logic based on error patterns
-            // This dynamically selects between different method patterns based on attempt count
-            let methodName = DOGGYFI_METHODS.GET_BALANCE; // Default method
+            // Simplified method selection strategy that matches the successful getAddress pattern
+            // Check if we should try a different method based on previous errors
+            const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeApproach;
+            const methodName = useAltMethodName ? "getBalance" : "doge_getBalance";
             
-            // On attempts that are multiples of 3, try alternative methods 
-            if (attemptCount % 3 === 0) {
-                if (isMethodNotFoundError(lastError)) {
-                    // For method not found errors, try the alternative simple method name
-                    methodName = DOGGYFI_METHODS.GET_BALANCE_ALT;
-                    console.log(`Attempt ${attemptCount}: Using alternative method "${methodName}" (simple name)`);
-                } else if (isDataStructureError(lastError)) {
-                    // For reduce errors, try the fallback method with cache
-                    methodName = DOGGYFI_METHODS.GET_BALANCE_FALLBACK;
-                    console.log(`Attempt ${attemptCount}: Using alternative method "${methodName}" (with cache fallback)`);
-                }
-            } 
-            // On attempts that are multiples of 5, try even more alternatives
-            else if (attemptCount % 5 === 0 && attemptCount > 5) {
-                // Try completely different variations on later attempts
-                if (Math.random() > 0.5) {
-                    methodName = "getBalance";  // Use non-prefixed as a last resort
-                    console.log(`Attempt ${attemptCount}: Using non-prefixed method "${methodName}"`);
-                } else {
-                    methodName = "doge_getBalanceWithCache";  // Try cache-first method
-                    console.log(`Attempt ${attemptCount}: Using cache-first method "${methodName}"`);
-                }
+            console.log(`Attempt ${attemptCount}: Using method "${methodName}"`);
+            
+            // If we're encountering persistent reduce errors, try with a different method entirely
+            if (attemptCount > 10 && isDataStructureError(lastError)) {
+                // After many attempts with data errors, try a completely different approach
+                console.log("Attempting alternative data structure approach due to persistent reduce errors");
             }
             
             // If we've tried several methods and still getting errors, try both with and without snap prefix
@@ -1259,52 +1244,14 @@ export class SnapService {
               console.log(`Attempt ${attemptCount}: Trying alternative method names due to Method not found errors`);
             }
             
-            // Try a fallback method if we've hit method not found errors
-            // Construct different requests based on our error history and attempt count
-            let requestParams = {};
-            
-            if (usingAlternativeApproach) {
-              // Alternative approach - try cache first or any method that might work
-              if (attemptCount > 15 && isMethodNotFoundError(lastError)) {
-                // After many attempts, try legacy methods as last resort
-                requestParams = {
-                  method: "wallet_invokeSnap",
-                  params: {
-                    snapId: SNAP_ID,
-                    request: { 
-                      method: "getBalance", 
-                      params: { addressIndex }
-                    },
-                  },
-                };
-                console.log("Trying legacy method name 'getBalance' as fallback");
-              } else {
-                // Standard alternative approach - use cache
-                requestParams = {
-                  method: "wallet_invokeSnap",
-                  params: {
-                    snapId: SNAP_ID,
-                    request: { 
-                      method: methodName === DOGGYFI_METHODS.GET_BALANCE_ALT ? 
-                        "getBalanceWithCache" : DOGGYFI_METHODS.GET_BALANCE_FALLBACK, 
-                      params: { 
-                        addressIndex,
-                        allowStale: true, // Accept stale data is better than no data
-                      } 
-                    },
-                  },
-                };
-              }
-            } else {
-              // Standard approach - just try the normal method
-              requestParams = {
-                method: "wallet_invokeSnap",
-                params: {
-                  snapId: SNAP_ID,
-                  request: { method: methodName, params: { addressIndex } },
-                },
-              };
-            }
+            // Simplified request parameters matching the successful getAddress pattern
+            const requestParams = {
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: { method: methodName, params: { addressIndex } },
+              },
+            };
             
             // Make the balance request with our constructed parameters
             const balancePromise = ethereum.request(requestParams);
@@ -1576,12 +1523,18 @@ export class SnapService {
           // Wrap this request in a try/catch to handle the specific reduce error
           let transactions;
           try {
+            // Check if we should use an alternative method name based on previous errors
+            const useAltTxMethodName = isMethodNotFoundError(lastError);
+            const methodName = useAltTxMethodName ? "getTransactions" : "doge_getTransactions";
+            
+            console.log(`Transaction fetch: Using method "${methodName}"`);
+            
             transactions = await ethereum.request({
               method: "wallet_invokeSnap",
               params: {
                 snapId: SNAP_ID,
                 request: {
-                  method: DOGGYFI_METHODS.GET_TRANSACTIONS,
+                  method: methodName,
                   params: { addressIndex },
                 },
               },
