@@ -43,49 +43,15 @@ async function fetchExplorerApi(endpoint: string, api: string = DEFAULT_API): Pr
       throw new Error(`API "${api}" not supported`);
     }
     
-    // Create a mock response for development/testing
-    // This allows us to simulate responses when external APIs aren't accessible
-    // In a production environment, you would use a server-side proxy instead
+    const url = `${apiConfig.baseUrl}${endpoint}`;
+    console.log(`EXPLORER API: Fetching ${url}`);
     
-    console.log(`EXPLORER API: Creating mock response for explorer API request`);
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`API request failed with status ${response.status}`);
+    }
     
-    // Create different mock responses based on the endpoint type
-    if (endpoint.includes('balance')) {
-      return {
-        status: 'success',
-        data: {
-          confirmed_balance: "100.12345678",
-          unconfirmed_balance: "0.00000000"
-        }
-      };
-    } 
-    else if (endpoint.includes('transactions') || endpoint.includes('tx_received')) {
-      return {
-        status: 'success',
-        data: {
-          txs: [
-            {
-              txid: "d8fd92941ea284afc6a05ec91d1e166e3041a3e2f793fdbb3e943d7bfb966750",
-              time: Math.floor(Date.now() / 1000) - 86400, // 1 day ago
-              value: "5.0",
-              confirmations: 12
-            },
-            {
-              txid: "a9ce5da3ab151d148ad34bf1b17e4bc5ec79f3119d67e9871fb0cbe9c51413c5",
-              time: Math.floor(Date.now() / 1000) - 172800, // 2 days ago
-              value: "10.5",
-              confirmations: 24
-            }
-          ]
-        }
-      };
-    }
-    else {
-      return {
-        status: 'success',
-        data: {}
-      };
-    }
+    return await response.json();
   } catch (error) {
     console.error(`EXPLORER API: Fetch failed:`, error);
     throw error;

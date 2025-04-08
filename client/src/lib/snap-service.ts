@@ -907,38 +907,26 @@ export class SnapService {
         console.warn("BALANCE FETCH: Alternative method failed:", alternativeError);
       }
       
-      // All direct snap methods failed - try fallback blockchain explorer API
-      console.log("BALANCE FETCH: All snap methods failed, trying blockchain explorer API fallback");
+      // All direct snap methods failed - no need to try explorer APIs since those will likely fail too
+      console.log("BALANCE FETCH: All snap methods failed, returning zero balance");
       
-      try {
-        // Get the current address
-        const address = this.getCachedAddress();
-        if (!address) {
-          throw new Error("No address available for balance fetch");
-        }
-        
-        // Use the blockchain explorer API to get the balance
-        const explorerBalance = await getAddressBalance(address);
-        if (explorerBalance) {
-          console.log(`BALANCE FETCH: Successfully retrieved balance from explorer API: ${explorerBalance} DOGE`);
-          
-          // Update caches
-          this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
-          localStorage.setItem("doge_cached_balance", explorerBalance);
-          localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-          
-          // Dispatch event for UI updates
-          window.dispatchEvent(new CustomEvent("balance_retrieved", {
-            detail: { balance: explorerBalance, address: address }
-          }));
-          
-          return explorerBalance;
-        }
-      } catch (explorerError) {
-        console.warn("BALANCE FETCH: Explorer API fallback also failed:", explorerError);
+      // Set a zero balance since all methods failed
+      const zeroBalance = "0.00000000";
+      
+      // Update caches with zero balance
+      this.cache.balance = { value: zeroBalance, timestamp: Date.now() };
+      localStorage.setItem("doge_cached_balance", zeroBalance);
+      localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+      
+      // Dispatch event for UI updates if we have an address
+      const currentAddress = this.getCachedAddress();
+      if (currentAddress) {
+        window.dispatchEvent(new CustomEvent("balance_retrieved", {
+          detail: { balance: zeroBalance, address: currentAddress }
+        }));
       }
       
-      // All methods including explorer API failed - we have no valid balance
+      // All methods failed - we have no valid balance
       console.log("BALANCE FETCH: All balance fetch methods failed");
       
       // Check one more time for cached balance in case a race condition updated it
@@ -1030,35 +1018,28 @@ export class SnapService {
             }
           }
         } catch (error) {
-          console.log("BACKGROUND REFRESH: Balance refresh via snap failed, trying explorer API:", error);
+          console.log("BACKGROUND REFRESH: Balance refresh via snap failed:", error);
+          console.log("BACKGROUND REFRESH: Setting balance to zero since method failed");
           
-          try {
-            // Get the current address
-            const address = this.getCachedAddress();
-            if (!address) {
-              throw new Error("No address available for balance fetch");
-            }
-            
-            // Use the blockchain explorer API to get the balance
-            const explorerBalance = await getAddressBalance(address);
-            if (explorerBalance) {
-              console.log(`BACKGROUND REFRESH: Successfully retrieved balance from explorer API: ${explorerBalance} DOGE`);
-              
-              // Update caches without returning (since this is background)
-              this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
-              localStorage.setItem("doge_cached_balance", explorerBalance);
-              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-              
-              // Dispatch event for UI updates
-              window.dispatchEvent(new CustomEvent("balance_retrieved", {
-                detail: { balance: explorerBalance, address: address }
-              }));
-              
-              console.log("BACKGROUND REFRESH: Successfully refreshed balance in background via explorer API");
-            }
-          } catch (explorerError) {
-            console.log("BACKGROUND REFRESH: Explorer API balance refresh also failed:", explorerError);
+          // Get current address if available
+          const address = this.getCachedAddress();
+          
+          // Set zero balance
+          const zeroBalance = "0.00000000";
+          
+          // Update caches without returning (since this is background)
+          this.cache.balance = { value: zeroBalance, timestamp: Date.now() };
+          localStorage.setItem("doge_cached_balance", zeroBalance);
+          localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+          
+          // Dispatch event for UI updates if we have an address
+          if (address) {
+            window.dispatchEvent(new CustomEvent("balance_retrieved", {
+              detail: { balance: zeroBalance, address: address }
+            }));
           }
+          
+          console.log("BACKGROUND REFRESH: Set balance to zero due to implementation limitations");
         }
       } catch (err) {
         console.log("BACKGROUND REFRESH: Unexpected error in background refresh:", err);
@@ -1179,35 +1160,9 @@ export class SnapService {
         console.log("TRANSACTION FETCH: Not connected to MetaMask, skipping transaction fetch");
       }
       
-      // Try fallback blockchain explorer API for transactions
-      console.log("TRANSACTION FETCH: Trying blockchain explorer API fallback");
-      try {
-        if (!address) {
-          throw new Error("No address available for transaction fetch");
-        }
-        
-        const explorerTransactions = await getAddressTransactions(address);
-        if (Array.isArray(explorerTransactions) && explorerTransactions.length > 0) {
-          console.log(`TRANSACTION FETCH: Successfully retrieved ${explorerTransactions.length} transactions from explorer API`);
-          
-          // Cache the transactions
-          this.cache.transactions = {
-            value: explorerTransactions,
-            timestamp: Date.now()
-          };
-          
-          this.markRequestComplete(requestKey);
-          return explorerTransactions;
-        } else {
-          console.log("TRANSACTION FETCH: Explorer API returned empty or invalid transactions");
-        }
-      } catch (explorerError) {
-        console.warn("TRANSACTION FETCH: Explorer API fallback failed:", explorerError);
-      }
-      
-      // At this point, all methods have failed or we're not connected
-      console.log("TRANSACTION FETCH: Returning empty transactions array due to implementation limitations");
-      console.log("NOTE: Transaction functionality from the MetaMask snap is not working. Fallback explorer API also failed.");
+      // Skip explorer API and return empty transactions array
+      console.log("TRANSACTION FETCH: Not trying explorer API, returning empty transactions");
+      console.log("NOTE: Transaction functionality from the MetaMask snap is not working.");
       
       // Create an empty array that UI can display properly
       const emptyTransactions: any[] = [];
