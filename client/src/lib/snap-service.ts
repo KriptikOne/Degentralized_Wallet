@@ -15,9 +15,13 @@ const SNAP_ID = "npm:@doggyfi-official/kobosu";
 const DOGGYFI_METHODS = {
   GET_STATE: 'doge_getState',
   GET_ADDRESS: 'doge_getAddress',
+  GET_ADDRESS_ALT: 'getAddress', // Simple name as backup
+  
+  // Balance methods - multiple formats exist across different versions of the snap
   GET_BALANCE: 'doge_getBalance',
-  // Backup methods for common reduce errors
   GET_BALANCE_ALT: 'getBalance', // Simple name as backup 
+  GET_BALANCE_FOR_ADDRESS: 'doge_getBalanceForAddress', // Alternative format
+  GET_BALANCE_FOR_ADDRESS_ALT: 'getBalanceForAddress', // Simple alternative format
   GET_BALANCE_FALLBACK: 'doge_getBalanceWithCache', // Try with cache method
   
   GET_TRANSACTIONS: 'doge_getTransactions',
@@ -703,7 +707,10 @@ export class SnapService {
           
           // Check if we should try a different method based on previous errors
           const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeMethod;
-          const methodName = useAltMethodName ? "getAddress" : "doge_getAddress";
+          const methodName = useAltMethodName ? DOGGYFI_METHODS.GET_ADDRESS_ALT : DOGGYFI_METHODS.GET_ADDRESS;
+          
+          // Log which method we're trying for easier debugging
+          console.log(`Trying address method: "${methodName}" (attempt ${attemptNumber})`);
           
           // Wrap request in a timeout
           const timeoutPromise = new Promise<string>((_, reject) => {
@@ -1228,17 +1235,18 @@ export class SnapService {
             
             // Try different method names in sequence based on attempt count
             // Documentation shows both patterns in different places
-            let methodName: string;
-            
             // Rotate through method names since the naming pattern isn't consistent in DoggyFi
-            if (attemptCount % 4 === 1) {
-              methodName = "doge_getBalance"; // Primary documented method
-            } else if (attemptCount % 4 === 2) {
-              methodName = "getBalance"; // Simple version without prefix
-            } else if (attemptCount % 4 === 3) {
-              methodName = "doge_getBalanceForAddress"; // Alternative with more specific name
+            let methodName: string;
+            if (attemptCount % 5 === 1) {
+              methodName = DOGGYFI_METHODS.GET_BALANCE; // Primary documented method
+            } else if (attemptCount % 5 === 2) {
+              methodName = DOGGYFI_METHODS.GET_BALANCE_ALT; // Simple version without prefix
+            } else if (attemptCount % 5 === 3) {
+              methodName = DOGGYFI_METHODS.GET_BALANCE_FOR_ADDRESS; // Alternative with more specific name
+            } else if (attemptCount % 5 === 4) {
+              methodName = DOGGYFI_METHODS.GET_BALANCE_FOR_ADDRESS_ALT; // Another alternative
             } else {
-              methodName = "getBalanceForAddress"; // Another alternative
+              methodName = DOGGYFI_METHODS.GET_BALANCE_FALLBACK; // Try with cache method
             }
             
             console.log(`Balance fetch attempt ${attemptCount} trying method: "${methodName}"`);
@@ -1326,7 +1334,7 @@ export class SnapService {
           // Ensure balance is valid
           let balanceStr = "0";
           if (balance !== null && balance !== undefined) {
-            console.log(`Raw balance response from method "${methodName}":`, balance);
+            console.log(`Raw balance response:`, balance);
             balanceStr = typeof balance === "string" ? balance : String(balance);
           } else {
             console.warn("Received null/undefined balance from snap, using default 0");
@@ -1336,11 +1344,11 @@ export class SnapService {
           const numBalance = parseFloat(balanceStr);
 
           if (!isNaN(numBalance)) {
-            console.log(`Balance retrieved successfully: ${numBalance} DOGE using method: ${methodName}`);
+            console.log(`Balance retrieved successfully: ${numBalance} DOGE`);
             this.cache.balance = { value: balanceStr, timestamp: Date.now() };
             
-            // Store the successful method name for future use
-            localStorage.setItem("doge_successful_balance_method", methodName);
+            // Store a successful timestamp
+            localStorage.setItem("doge_successful_balance_timestamp", Date.now().toString());
             
             // Only update UI indicators on first successful balance retrieval
             if (!localStorage.getItem("doge_balance_updated")) {
@@ -1533,7 +1541,7 @@ export class SnapService {
           try {
             // Check if we should use an alternative method name based on previous errors
             const useAltTxMethodName = isMethodNotFoundError(lastError);
-            const methodName = useAltTxMethodName ? "getTransactions" : "doge_getTransactions";
+            const methodName = useAltTxMethodName ? DOGGYFI_METHODS.GET_TRANSACTIONS_ALT : DOGGYFI_METHODS.GET_TRANSACTIONS;
             
             console.log(`Transaction fetch: Using method "${methodName}"`);
             
