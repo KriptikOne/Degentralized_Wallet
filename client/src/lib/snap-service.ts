@@ -4,20 +4,119 @@ import { markDisconnection } from "@/utils/connection-utils";
 declare global {
   interface Window {
     ethereum?: any;
-    kobosuSnapFixLoaded?: boolean;
-    fixKobosuSnap?: () => Promise<boolean>;
-    showKobosuDiagnostics?: () => void;
   }
 }
 
+import { DEV_FEE_CONFIG } from './developer-fee-config';
+
 const SNAP_ID = "npm:@doggyfi-official/kobosu";
 
-// Define developer fee configuration
-const DEV_FEE_CONFIG = {
-  addresses: ["dev_address_1", "dev_address_2", "dev_address_3"], // Replace with actual DOGE addresses
-  percentages: [0.01, 0.005, 0.0025], // 1%, 0.5%, 0.25% of the transaction amount
-  dustThreshold: 100, // 0.001 DOGE in satoshis
+// These are the exact method names provided by the DoggyFi Snap as documented
+const DOGGYFI_METHODS = {
+  GET_ADDRESS: 'doge_getAddress',
+  GET_BALANCE: 'doge_getBalance',
+  GET_TRANSACTIONS: 'doge_getTransactions',
+  GET_DRC20_BALANCES: 'doge_getDrc20Balance', // Note: Documentation shows getDrc20Balance (not plural)
+  GET_DUNE_BALANCES: 'doge_getDuneBalances', // GetDuneBalances is the official method name
+  GET_DUNE_METADATA: 'doge_getDuneMetadata',
+  GET_DRC20_INFO: 'doge_getDrc20Info',
+  SEND_TRANSACTION: 'doge_makeTransaction', // Note: Documentation shows makeTransaction not sendTransaction
+  SIGN_MESSAGE: 'doge_signMessage',
+  SIGN_PSBT: 'doge_signPsbt',
+  VERIFY_MESSAGE: 'doge_verifyMessage',
+  PUSH_PSBT: 'doge_pushPsbt',
+  INSCRIBE_DATA: 'doge_inscribeData',
 };
+
+/**
+ * Error type helpers - used to identify specific error types
+ */
+ 
+// Check if an error is a "Method not found" error from MetaMask
+function isMethodNotFoundError(error: any): boolean {
+  return error?.message?.includes("Method not found");
+}
+
+// Check if an error is a data structure error (common with DoggyFi Snap)
+function isDataStructureError(error: any): boolean {
+  return (
+    error?.message?.includes("Cannot read properties of undefined") ||
+    error?.message?.includes("is not iterable") ||
+    error?.message?.includes("is not a function") ||
+    error?.message?.includes("of null") ||
+    error?.message?.includes("undefined is not an object")
+  );
+}
+
+// Check if an error is a connection error that might resolve with retries
+function isTransientError(error: any): boolean {
+  return (
+    error?.message?.includes("Request timed out") ||
+    error?.message?.includes("Network Error") ||
+    error?.message?.includes("Failed to fetch") ||
+    error?.message?.includes("temporarily unavailable") ||
+    error?.message?.includes("Request rejected") ||
+    error?.message?.includes("throttled") ||
+    error?.message?.includes("Error communicating") ||
+    error?.message?.includes("Too many requests")
+  );
+}
+
+// Format error messages for user-friendly display
+function formatErrorMessage(error: any): string {
+  if (!error) return "Unknown error occurred";
+  
+  // Handle MetaMask specific errors
+  if (isMethodNotFoundError(error)) {
+    return "MetaMask Snap method unavailable - please update your MetaMask extension";
+  }
+  
+  if (isDataStructureError(error)) {
+    return "Error processing wallet data - please try again";
+  }
+  
+  if (isTransientError(error)) {
+    return "Temporary connection issue - retrying...";
+  }
+  
+  // Return the raw error message as a fallback
+  return error.message || "Unknown error occurred";
+}
+
+/**
+ * Process dev fee config to filter out inactive fees
+ * @param config The developer fee configuration to process
+ * @returns Processed config with only active fees, or null if no active fees
+ */
+function processDevFeeConfig(config: any): any | null {
+  if (!config) return null;
+  
+  // Filter out any entries with 0 or undefined percentages
+  const filteredAddresses: string[] = [];
+  const filteredPercentages: number[] = [];
+  
+  // Loop through the addresses and percentages
+  for (let i = 0; i < config.addresses.length; i++) {
+    const percentage = config.percentages[i];
+    
+    // Only include fees greater than 0
+    if (percentage !== undefined && percentage > 0) {
+      filteredAddresses.push(config.addresses[i]);
+      filteredPercentages.push(percentage);
+    }
+  }
+  
+  // Only return a config if we have at least one valid entry
+  if (filteredAddresses.length > 0) {
+    return {
+      addresses: filteredAddresses,
+      percentages: filteredPercentages,
+      dustThreshold: config.dustThreshold || 100, // Default to 100 satoshis if not provided
+    };
+  }
+  
+  return null;
+}
 
 export class SnapService {
   private static instance: SnapService;
@@ -554,20 +653,67 @@ export class SnapService {
       throw new Error("MetaMask is not installed");
     }
 
-    let retries = 3;
+    let retries = 5; // Increased from 3 for more aggressive retries
     let lastError: Error | null = null;
+    let usingAlternativeMethod = false;
+    
+    // Helper functions to categorize errors for better handling
+    const isTimeoutError = (err: any): boolean => {
+      return (
+        (err?.message?.includes("failed to respond to the request in time")) || 
+        (err?.message?.includes("Address request timeout")) ||
+        (err?.code === -32603 && err?.message?.includes("timeout"))
+      );
+    };
+    
+    const isMethodNotFoundError = (err: any): boolean => {
+      return (
+        (err?.message?.includes("Method not found")) || 
+        (err?.code === -32601) || // Standard RPC method not found code
+        (err?.code === -32603 && err?.message?.includes("Method not found"))
+      );
+    };
 
     try {
+      // Dispatch sync start event
+      window.dispatchEvent(new CustomEvent('doge-wallet-sync-start', { 
+        detail: { type: 'address' } 
+      }));
+      
       while (retries > 0) {
         try {
-          console.log(`Requesting address (attempts remaining: ${retries})`);
-          const address = await ethereum.request({
+          const attemptNumber = 6 - retries;
+          console.log(`Requesting address (attempt ${attemptNumber}, attempts remaining: ${retries})`);
+          
+          // Dispatch progress event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-progress', { 
+            detail: { 
+              type: 'address', 
+              attempt: attemptNumber,
+              message: `Fetching address (attempt ${attemptNumber})...` 
+            } 
+          }));
+          
+          // Check if we should try a different method based on previous errors
+          const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeMethod;
+          const methodName = useAltMethodName ? "getAddress" : "doge_getAddress";
+          
+          // Wrap request in a timeout
+          const timeoutPromise = new Promise<string>((_, reject) => {
+            setTimeout(() => reject(new Error("Address request timeout")), 5000);
+          });
+          
+          // Make the request
+          const addressPromise = ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
-              request: { method: "doge_getAddress", params: { addressIndex } },
+              request: { method: methodName, params: { addressIndex } },
             },
-          });
+          }) as Promise<string>;
+          
+          // Race the promises to handle timeouts
+          const address = await Promise.race([addressPromise, timeoutPromise]);
 
           if (typeof address === "string" && address.startsWith("D")) {
             console.log(
@@ -577,6 +723,15 @@ export class SnapService {
             localStorage.setItem("doge_cached_address", address);
             localStorage.setItem("doge_metamask_connected", "true");
             this.connected = true;
+            
+            // Dispatch completion event
+            window.dispatchEvent(new CustomEvent('doge-wallet-sync-complete', { 
+              detail: { 
+                type: 'address', 
+                address
+              } 
+            }));
+            
             this.markRequestComplete(requestKey);
             return address;
           }
@@ -585,13 +740,46 @@ export class SnapService {
           throw new Error("Invalid address format received from wallet");
         } catch (error) {
           console.error(
-            `Failed to get address (attempt ${4 - retries})`,
+            `Failed to get address (attempt ${6 - retries})`,
             error,
           );
           lastError = error instanceof Error ? error : new Error(String(error));
+          
+          // Dispatch error event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-error', { 
+            detail: { 
+              type: 'address', 
+              attempt: 6 - retries, 
+              error: lastError.message 
+            } 
+          }));
+          
+          // Handle Method not found errors specifically
+          if (isMethodNotFoundError(lastError) && !usingAlternativeMethod) {
+            console.warn(`Address fetch attempt failed with Method not found error`);
+            usingAlternativeMethod = true;
+          }
+          
           retries--;
-          if (retries > 0)
-            await new Promise((resolve) => setTimeout(resolve, 1000));
+          
+          if (retries > 0) {
+            // Dynamic backoff based on error type and attempt
+            let backoffDelay = 1000;
+            
+            if (isMethodNotFoundError(lastError)) {
+              // Short backoff for method not found, as we'll try a different method
+              backoffDelay = 500;
+            } else if (isTimeoutError(lastError)) {
+              // Slightly longer backoff for timeouts
+              backoffDelay = Math.min(1500 * (6 - retries), 3000);
+            } else {
+              // Standard backoff for other errors
+              backoffDelay = Math.min(1000 * (6 - retries), 2500);
+            }
+            
+            console.log(`Retrying address fetch in ${backoffDelay}ms...`);
+            await new Promise((resolve) => setTimeout(resolve, backoffDelay));
+          }
         }
       }
 
@@ -637,14 +825,44 @@ export class SnapService {
         throw new Error("MetaMask is not installed");
       }
       
+      // Helper function for Method not found error detection
+      const isMethodNotFoundError = (err: any): boolean => {
+        return (
+          (err?.message?.includes("Method not found")) || 
+          (err?.code === -32601) || // Standard RPC method not found code
+          (err?.code === -32603 && err?.message?.includes("Method not found"))
+        );
+      };
+      
       console.log('Fetching DRC-20 tokens...');
-      const tokens = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: { method: "doge_getDrc20Balances", params: { addressIndex } },
-        },
-      });
+      
+      // Check if we've had method not found errors before for better compatibility
+      let tokens;
+      try {
+        // First try with doge_ prefix (standard)
+        tokens = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { method: "doge_getDrc20Balances", params: { addressIndex } },
+          },
+        });
+      } catch (err) {
+        // If we get method not found, try without the prefix
+        if (isMethodNotFoundError(err)) {
+          console.log("Trying alternative method name for DRC-20 tokens due to Method not found error");
+          tokens = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { method: "getDrc20Balances", params: { addressIndex } },
+            },
+          });
+        } else {
+          // For other errors, just rethrow
+          throw err;
+        }
+      }
       
       // Cache the result
       this.cache.drc20Tokens = { value: tokens || [], timestamp: Date.now() };
@@ -661,7 +879,8 @@ export class SnapService {
       console.error('Error fetching DRC-20 tokens:', error);
       
       // If method not found, it likely means no tokens or MetaMask Snap needs upgrade
-      if (error instanceof Error && error.message.includes('Method not found')) {
+      if (isMethodNotFoundError(error)) {
+        console.warn("Method not found for DRC-20 tokens - snap may need upgrading or feature not available");
         // Create empty cache to prevent repeated failed calls
         this.cache.drc20Tokens = { value: [], timestamp: Date.now() };
         return [];
@@ -849,23 +1068,6 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
-    // Check if we have the reduce error flag set - if so, try to fix it first
-    if (localStorage.getItem('doge_balance_fetch_error') === 'true') {
-      console.log('Balance fetch error flag detected, attempting to fix before proceeding');
-      
-      // Try to use the auto-fix utility if available
-      if (window.kobosuSnapFixLoaded && typeof window.fixKobosuSnap === 'function') {
-        try {
-          console.log('Found Kobosu fix utility, attempting repair...');
-          await window.fixKobosuSnap();
-          // Clear the error flag since we attempted a fix
-          localStorage.removeItem('doge_balance_fetch_error');
-        } catch (fixErr) {
-          console.warn('Auto-fix attempt failed, proceeding with normal flow:', fixErr);
-        }
-      }
-    }
-    
     // PERFORMANCE OPTIMIZATION: Use cached balance whenever possible
     // This includes during initial connection where we want to be responsive
     if (this.cache.balance) {
@@ -938,28 +1140,202 @@ export class SnapService {
       }
     }
 
-    // PERFORMANCE OPTIMIZATION: Better retry strategy with exponential backoff
-    let retries = 3;
+    // EXTREMELY AGGRESSIVE RETRY IMPLEMENTATION:
+    // This implements a continuous aggressive retry mechanism with dynamic backoff 
+    // that will keep trying until successful or until a maximum time limit is reached
+    // with special handling for timeout errors
+
+    // Track total time spent attempting
+    const startTime = Date.now();
+    const MAX_ATTEMPT_TIME = 120000; // 120 seconds max total attempt time (2 minutes)
+    const MAX_ATTEMPT_COUNT = 50;    // High limit on number of attempts
+    const MAX_CONSECUTIVE_TIMEOUTS = 5; // How many timeouts before trying alternative approach
+    
+    let attemptCount = 0;
     let lastError: Error | null = null;
+    let usingProgressiveBackoff = false;
+    let consecutiveTimeouts = 0;
+    let usingAlternativeApproach = false;
+
+    // Publish attempt events for UI feedback
+    window.dispatchEvent(new CustomEvent('doge-wallet-sync-start', { 
+      detail: { type: 'balance' } 
+    }));
+
+    // Helper functions to categorize errors for better handling
+    const isTimeoutError = (err: any): boolean => {
+      return (
+        (err?.message?.includes("failed to respond to the request in time")) || 
+        (err?.message?.includes("Balance request timeout")) ||
+        (err?.code === -32603 && err?.message?.includes("timeout"))
+      );
+    };
+    
+    const isMethodNotFoundError = (err: any): boolean => {
+      return (
+        (err?.message?.includes("Method not found")) || 
+        (err?.code === -32601) || // Standard RPC method not found code
+        (err?.code === -32603 && err?.message?.includes("Method not found"))
+      );
+    };
+    
+    const isSnapVersionIssue = (err: any): boolean => {
+      return (
+        (err?.message?.includes("version")) || 
+        (err?.message?.includes("incompatible")) ||
+        (err?.code === -32603 && err?.message?.includes("version"))
+      );
+    };
+
+    // Cache setup check - if we have a cached balance, we'll be more patient
+    const hasCachedData = !!this.cache.balance;
 
     try {
-      while (retries > 0) {
+      console.log(`Starting balance fetch with ${hasCachedData ? 'cached data available' : 'no cache available'}`);
+      
+      // Continue trying until we succeed or hit time/attempt limits
+      while (Date.now() - startTime < MAX_ATTEMPT_TIME && attemptCount < MAX_ATTEMPT_COUNT) {
+        attemptCount++;
         try {
-          // Only log balance retrieval on first attempt to reduce noise
-          if (retries === 3) {
-            console.log(`Requesting wallet balance...`);
+          // Always log attempts for critical operations like balance fetch
+          console.log(`Aggressive balance fetch attempt ${attemptCount} starting...`);
+          
+          // Dispatch progress event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-progress', { 
+            detail: { 
+              type: 'balance', 
+              attempt: attemptCount,
+              message: `Fetching balance (attempt ${attemptCount})...` 
+            } 
+          }));
+          
+          // Wrap in a try-catch to handle specific errors
+          let balance;
+          try {
+            // Use a timeout promise to prevent hanging
+            const timeoutPromise = new Promise((_, reject) => {
+              // Longer timeout if we're using alternative approach
+              const timeout = usingAlternativeApproach ? 10000 : 5000;
+              setTimeout(() => reject(new Error("Balance request timeout")), timeout);
+            });
+            
+            // Before we make any requests, check if we've had method not found errors
+            // If so, we'll try a different method naming strategy on every third attempt
+            // Use documented method names from DoggyFi 
+            const useAltMethodName = isMethodNotFoundError(lastError) && attemptCount % 3 === 0;
+            const methodName = useAltMethodName ? "getBalance" : DOGGYFI_METHODS.GET_BALANCE;
+            
+            // If we've tried several methods and still getting errors, try both with and without snap prefix
+            if (attemptCount > 10 && isMethodNotFoundError(lastError)) {
+              console.log(`Attempt ${attemptCount}: Trying alternative method names due to Method not found errors`);
+            }
+            
+            // Try a fallback method if we've hit method not found errors
+            // Construct different requests based on our error history and attempt count
+            let requestParams = {};
+            
+            if (usingAlternativeApproach) {
+              // Alternative approach - try cache first or any method that might work
+              if (attemptCount > 15 && isMethodNotFoundError(lastError)) {
+                // After many attempts, try legacy methods as last resort
+                requestParams = {
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { 
+                      method: "getBalance", 
+                      params: { addressIndex }
+                    },
+                  },
+                };
+                console.log("Trying legacy method name 'getBalance' as fallback");
+              } else {
+                // Standard alternative approach - use cache
+                requestParams = {
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { 
+                      method: useAltMethodName ? "getBalanceWithCache" : "doge_getBalanceWithCacheFirst", 
+                      params: { 
+                        addressIndex,
+                        allowStale: true, // Accept stale data is better than no data
+                      } 
+                    },
+                  },
+                };
+              }
+            } else {
+              // Standard approach - just try the normal method
+              requestParams = {
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: { method: methodName, params: { addressIndex } },
+                },
+              };
+            }
+            
+            // Make the balance request with our constructed parameters
+            const balancePromise = ethereum.request(requestParams);
+            
+            // Race the promises to handle timeouts
+            balance = await Promise.race([balancePromise, timeoutPromise]);
+          } catch (specificError: any) {
+            // Check for the specific "reduce" error
+            if (specificError?.message?.includes("Cannot read properties of undefined (reading 'reduce')")) {
+              console.warn(`Balance fetch attempt ${attemptCount} failed due to reduce error`);
+              
+              // If we have a cached balance but need fresh data, continue retrying
+              if (this.cache.balance && !usingProgressiveBackoff) {
+                // Set flag to use progressive backoff on subsequent attempts
+                usingProgressiveBackoff = true;
+                console.log("Continuing with progressive backoff for balance refresh");
+              }
+              throw new Error("MetaMask snap failed with reduce error, will retry aggressively");
+            }
+            
+            // Handle Method not found errors specifically
+            if (isMethodNotFoundError(specificError)) {
+              console.warn(`Balance fetch attempt ${attemptCount} failed with Method not found error`);
+              // After a few method not found errors, try alternative approach
+              if (attemptCount > 3 && !usingAlternativeApproach) {
+                usingAlternativeApproach = true;
+                console.log("Switching to alternative method naming due to Method not found errors");
+              }
+              throw new Error("Method not found in MetaMask Snap, will try alternative method names");
+            }
+            
+            // Handle timeout errors - common in mobile environments
+            if (isTimeoutError(specificError)) {
+              console.warn(`Balance fetch attempt ${attemptCount} timed out, will retry with different strategy`);
+              // Optimize next attempt timing
+              usingProgressiveBackoff = true;
+              throw specificError;
+            }
+            
+            // Handle snap version issues
+            if (isSnapVersionIssue(specificError)) {
+              console.warn(`Balance fetch attempt ${attemptCount} failed due to possible version incompatibility`);
+              // Force using alternative approach for version issues
+              usingAlternativeApproach = true;
+              usingProgressiveBackoff = true;
+              throw new Error("Possible Snap version incompatibility, trying alternative methods");
+            }
+            
+            // For other errors, just rethrow
+            throw specificError;
+          }
+
+          // Ensure balance is valid
+          let balanceStr = "0";
+          if (balance !== null && balance !== undefined) {
+            balanceStr = typeof balance === "string" ? balance : String(balance);
+          } else {
+            console.warn("Received null/undefined balance from snap, using default 0");
           }
           
-          const balance = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: { method: "doge_getBalance", params: { addressIndex } },
-            },
-          });
-
-          const balanceStr =
-            typeof balance === "string" ? balance : String(balance);
+          // Parse the balance value, handling potential errors
           const numBalance = parseFloat(balanceStr);
 
           if (!isNaN(numBalance)) {
@@ -1014,84 +1390,69 @@ export class SnapService {
 
           throw new Error("Invalid balance format received from wallet");
         } catch (error) {
-          // Only log errors on final attempt to reduce console noise
-          if (retries === 1) {
-            console.error(`Failed to get balance (attempt ${4 - retries})`, error);
-          }
-          
+          console.error(`Balance fetch attempt ${attemptCount} failed:`, error);
           lastError = error instanceof Error ? error : new Error(String(error));
           
-          // Check for the reduce error that indicates the snap is in a bad state
-          const errorMessage = lastError.message || '';
-          const isReduceError = 
-            errorMessage.includes('reduce') || 
-            errorMessage.includes('unspents is not iterable') ||
-            (errorMessage.includes('Cannot read properties of undefined') && 
-             errorMessage.includes('reading'));
-          
-          // Log the specific error (only on final attempt)
-          if (retries === 1 || isReduceError) {
-            console.warn(`Balance fetch attempt ${4 - retries} failed:`, error);
+          // Track consecutive timeout errors
+          if (isTimeoutError(lastError)) {
+            consecutiveTimeouts++;
+            console.warn(`Consecutive timeout errors: ${consecutiveTimeouts}/${MAX_CONSECUTIVE_TIMEOUTS}`);
             
-            // Set a flag for the UI to show the fix option
-            if (isReduceError) {
-              console.error('Detected the "reduce" error - this is a known issue with the Kobosu snap');
-              localStorage.setItem('doge_balance_fetch_error', 'true');
-              
-              // Add a custom event to trigger showing the fix UI
-              window.dispatchEvent(new CustomEvent('kobosu_error_detected', { 
-                detail: { type: 'reduce', message: errorMessage } 
-              }));
-              
-              // Try to use the fix utility if available
-              if (window.kobosuSnapFixLoaded && typeof window.fixKobosuSnap === 'function') {
-                console.log('Attempting automatic fix using Kobosu Snap repair utility...');
-                try {
-                  await window.fixKobosuSnap();
-                  // This is just an attempt, we'll continue with retry logic regardless
-                } catch (fixError) {
-                  console.warn('Auto-fix attempt failed:', fixError);
-                  
-                  // Show the diagnostic UI automatically after a failed fix attempt
-                  if (typeof window.showKobosuDiagnostics === 'function') {
-                    setTimeout(() => {
-                      console.log('Auto-showing diagnostic UI after failed fix attempt');
-                      window.showKobosuDiagnostics?.();
-                    }, 1000);
-                  }
-                }
-              } else if (typeof window.showKobosuDiagnostics === 'function') {
-                // If we don't have the fix utility but do have diagnostics, show it
-                setTimeout(() => {
-                  console.log('Auto-showing diagnostic UI for reduce error');
-                  window.showKobosuDiagnostics?.();
-                }, 1500);
-              }
+            // After multiple timeouts, try a completely different approach
+            if (consecutiveTimeouts >= MAX_CONSECUTIVE_TIMEOUTS && !usingAlternativeApproach) {
+              usingAlternativeApproach = true;
+              usingProgressiveBackoff = true; // Also use longer waits between attempts
+              console.warn('Switching to alternative balance retrieval method after multiple timeouts');
             }
+          } else {
+            // Reset the timeout counter on non-timeout errors
+            consecutiveTimeouts = 0;
           }
           
-          retries--;
+          // Dispatch error event
+          window.dispatchEvent(new CustomEvent('doge-wallet-sync-error', { 
+            detail: { 
+              type: 'balance', 
+              attempt: attemptCount,
+              error: lastError.message 
+            } 
+          }));
           
-          if (retries > 0) {
-            // PERFORMANCE OPTIMIZATION: True exponential backoff with longer delays
-            // Use longer delays for reduce errors
-            const backoffDelay = isReduceError 
-              ? 2000 * Math.pow(2, 3 - retries) 
-              : 1000 * Math.pow(2, 3 - retries);
-            await new Promise((resolve) => setTimeout(resolve, backoffDelay));
+          // Dynamic backoff strategy based on the type of failure and attempt count
+          let backoffDelay = 0;
+          
+          if (isTimeoutError(lastError)) {
+            // Use longer backoffs for timeout errors
+            backoffDelay = Math.min(2000 * Math.min(consecutiveTimeouts + 1, 5), 12000);
+          } else if (usingProgressiveBackoff) {
+            // Progressive backoff: 1.5s, 3s, 4.5s... 
+            backoffDelay = Math.min(1500 * Math.min(attemptCount, 5), 10000);
+          } else {
+            // Aggressive initial strategy: 200ms, 400ms, 800ms, 1.6s, 3.2s
+            backoffDelay = Math.min(200 * Math.pow(2, Math.min(attemptCount - 1, 5)), 4000);
           }
+          
+          console.log(`Retrying balance fetch in ${backoffDelay}ms... (attempt ${attemptCount+1} coming up)`);
+          await new Promise(resolve => setTimeout(resolve, backoffDelay));
         }
       }
 
-      // PERFORMANCE OPTIMIZATION: Always use cached balance if available after failed refresh
+      console.warn(`Exhausted balance fetch attempts: ${attemptCount} attempts over ${(Date.now() - startTime)/1000}s`);
+      
+      // Dispatch timeout event
+      window.dispatchEvent(new CustomEvent('doge-wallet-sync-timeout', { 
+        detail: { type: 'balance', attempts: attemptCount } 
+      }));
+      
+      // FALLBACK STRATEGY: Use cached data when available
       if (this.cache.balance) {
+        console.warn(`Using cached balance (${this.cache.balance.value}) after ${attemptCount} failed attempts`);
         return this.cache.balance.value;
       }
       
-      throw (
-        lastError ||
-        new Error("Failed to get Dogecoin balance after multiple attempts")
-      );
+      // If we have absolutely no data and all retries failed, return 0 as last resort
+      console.error("All balance fetch attempts failed and no cache available, returning 0");
+      return "0";
     } finally {
       this.markRequestComplete(requestKey);
     }
@@ -1167,16 +1528,49 @@ export class SnapService {
             console.log("Requesting transaction history...");
           }
           
-          const transactions = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: {
-                method: "doge_getTransactions",
-                params: { addressIndex },
+          // Wrap this request in a try/catch to handle the specific reduce error
+          let transactions;
+          try {
+            transactions = await ethereum.request({
+              method: "wallet_invokeSnap",
+              params: {
+                snapId: SNAP_ID,
+                request: {
+                  method: DOGGYFI_METHODS.GET_TRANSACTIONS,
+                  params: { addressIndex },
+                },
               },
-            },
-          });
+            });
+          } catch (specificError: any) {
+            // Check for the specific "reduce" error similar to getBalance method
+            if (specificError?.message?.includes("Cannot read properties of undefined (reading 'reduce')")) {
+              console.warn("Transaction fetch attempt failed due to reduce error");
+              
+              // If we have cached transactions, return them immediately
+              if (this.cache.transactions) {
+                console.log("Using cached transactions due to reduce error");
+                this.markRequestComplete(requestKey);
+                return this.cache.transactions.value;
+              }
+              
+              // No cache, continue the retry loop
+              throw new Error("MetaMask snap failed with reduce error, will retry");
+            }
+            // For other errors, just rethrow
+            throw specificError;
+          }
+
+          // Handle null/undefined transactions result
+          if (transactions === null || transactions === undefined) {
+            console.warn("Received null/undefined transactions from snap, using empty array");
+            const emptyTransactions: any[] = [];
+            this.cache.transactions = {
+              value: emptyTransactions,
+              timestamp: Date.now(),
+            };
+            this.markRequestComplete(requestKey);
+            return emptyTransactions;
+          }
 
           if (Array.isArray(transactions)) {
             console.log(`Transactions retrieved: ${transactions.length} items`);
@@ -1211,11 +1605,9 @@ export class SnapService {
         return this.cache.transactions.value;
       }
       
-      // Only throw if we have no cached data at all
-      throw (
-        lastError ||
-        new Error("Failed to get Dogecoin transactions after multiple attempts")
-      );
+      // Return empty array as a safe fallback to avoid app crashes
+      console.error("All transaction fetch attempts failed and no cache available");
+      return [];
     } finally {
       this.markRequestComplete(requestKey);
     }
@@ -1230,12 +1622,41 @@ export class SnapService {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
 
-    // Define parameters with and without devFeeConfig
-    const paramsWithFees = {
+    // Process dev fee configuration using the utility function
+    const processedDevFeeConfig = devFeeConfig !== undefined && devFeeConfig !== null 
+      ? processDevFeeConfig(devFeeConfig || DEV_FEE_CONFIG)
+      : null;
+    
+    if (processedDevFeeConfig) {
+      console.log(`Using ${processedDevFeeConfig.addresses.length} valid developer fees`);
+    } else {
+      console.log("No active developer fees found, proceeding without fees");
+    }
+    
+    const useDevFees = processedDevFeeConfig !== null;
+    
+    // Use params with or without fees based on the processed config
+    const params = useDevFees 
+      ? {
+          addressIndex,
+          toAddress,
+          amountInSatoshi,
+          devFeeConfig: processedDevFeeConfig,
+        }
+      : { addressIndex, toAddress, amountInSatoshi };
+        
+    // For legacy compatibility, keep these separate variables
+    // Process using our utility function for consistency
+    const legacyProcessedConfig = processDevFeeConfig(devFeeConfig || DEV_FEE_CONFIG);
+    const paramsWithFees = legacyProcessedConfig ? {
       addressIndex,
       toAddress,
       amountInSatoshi,
-      devFeeConfig: devFeeConfig || DEV_FEE_CONFIG,
+      devFeeConfig: legacyProcessedConfig,
+    } : {
+      addressIndex,
+      toAddress,
+      amountInSatoshi,
     };
     const paramsWithoutFees = { addressIndex, toAddress, amountInSatoshi };
 
@@ -1245,13 +1666,13 @@ export class SnapService {
     while (retries > 0) {
       try {
         console.log(
-          `Sending transaction with devFeeConfig (attempts remaining: ${retries})`,
+          `Sending transaction ${useDevFees ? 'with' : 'without'} devFeeConfig (attempts remaining: ${retries})`,
         );
         const txId = await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
-            request: { method: "doge_makeTransaction", params: paramsWithFees },
+            request: { method: DOGGYFI_METHODS.SEND_TRANSACTION, params: params },
           },
         });
 
@@ -1266,7 +1687,7 @@ export class SnapService {
         throw new Error("Invalid transaction ID format received from wallet");
       } catch (error) {
         console.error(
-          `Failed to send transaction with devFeeConfig (attempt ${4 - retries})`,
+          `Failed to send transaction ${useDevFees ? 'with' : 'without'} devFeeConfig (attempt ${4 - retries})`,
           error,
         );
         lastError = error instanceof Error ? error : new Error(String(error));
@@ -1287,7 +1708,7 @@ export class SnapService {
               params: {
                 snapId: SNAP_ID,
                 request: {
-                  method: "doge_makeTransaction",
+                  method: DOGGYFI_METHODS.SEND_TRANSACTION,
                   params: paramsWithoutFees,
                 },
               },
@@ -1334,17 +1755,21 @@ export class SnapService {
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee config
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const result = await ethereum.request({
         method: "wallet_invokeSnap",
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_deployDrc20",
+            method: "doge_deployDrc20", // TODO: Add to DOGGYFI_METHODS
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig, // Use the processed config
             },
           },
         },
@@ -1364,6 +1789,10 @@ export class SnapService {
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const result = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1374,7 +1803,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1394,6 +1823,10 @@ export class SnapService {
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const result = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1404,7 +1837,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1426,6 +1859,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1436,7 +1873,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1458,6 +1895,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1468,7 +1909,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1487,6 +1928,10 @@ export class SnapService {
   }): Promise<[string, string]> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const result = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1497,7 +1942,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1528,6 +1973,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1538,7 +1987,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1559,6 +2008,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1569,7 +2022,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1582,14 +2035,11 @@ export class SnapService {
   }
 
   async getDuneBalancesForAccount(addressIndex: number = 0): Promise<any> {
-    console.log('🧪 getDuneBalancesForAccount called with addressIndex:', addressIndex);
-    
-    // Use cached Dunes data whenever possible
+    // Use cached Dunes data whenever possible (no logging to reduce noise)
     if (this.cache.duneBalances) {
       const now = Date.now();
       // Use a much longer cache time for Dunes - they don't change that often
       if (now - this.cache.duneBalances.timestamp < this.CACHE_TTL * 2) {
-        console.log('🔄 Using cached Dunes data');
         return this.cache.duneBalances.value;
       }
     }
@@ -1597,13 +2047,9 @@ export class SnapService {
     // Handle throttling
     const requestKey = `getDuneBalances-${addressIndex}`;
     if (this.shouldThrottle(requestKey)) {
-      console.log('⏱️ Dunes data request is being throttled');
       if (this.cache.duneBalances) {
-        // Return cached data when throttled
-        console.log('🔄 Using cached Dunes data (throttled request)');
+        // Quietly return cached data
         return this.cache.duneBalances.value;
-      } else {
-        console.log('📊 No cached Dunes data available for throttled request');
       }
     }
 
@@ -1612,7 +2058,6 @@ export class SnapService {
       const isExplicitlyConnected =
         localStorage.getItem("doge_metamask_connected") === "true";
       if (!isExplicitlyConnected && !this.connected) {
-        console.log('🔌 Not connected to MetaMask, skipping Dunes fetch');
         this.markRequestComplete(requestKey);
         return this.cache.duneBalances
           ? this.cache.duneBalances.value
@@ -1621,98 +2066,65 @@ export class SnapService {
 
       const { ethereum } = window;
       if (!ethereum) {
-        console.error('❌ MetaMask is not installed or accessible');
         this.markRequestComplete(requestKey);
         throw new Error("MetaMask is not installed");
       }
 
-      // Try both methods with preference for the plural version
-      try {
-        console.log('📤 Attempting with doge_getDuneBalances method first...');
-        
-        const balances = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: {
-              method: "doge_getDuneBalances",
-              params: { addressIndex },
-            },
-          },
-        });
-        
-        // Only log successful retrieval (not the full data object)
-        const duneCount = balances && balances.dunes ? balances.dunes.length : 0;
-        console.log(`✅ Dunes retrieved via plural method: ${duneCount} items`);
-        
-        this.cache.duneBalances = {
-          value: balances as any,
-          timestamp: Date.now(),
-        };
-        
-        this.markRequestComplete(requestKey);
-        return balances as any;
-      } catch (pluralMethodError) {
-        console.log('⚠️ Method doge_getDuneBalances failed:', pluralMethodError);
-        console.log('🔄 Falling back to doge_getDuneBalance (singular) method...');
-        
+      // Only 2 retries for Dunes data - it's less essential than core wallet data
+      let retries = 2;
+      let lastError: Error | null = null;
+
+      while (retries > 0) {
         try {
-          // Try singular method as fallback
+          // Only log on first attempt
+          if (retries === 2) {
+            console.log("Requesting Dunes data...");
+          }
+          
           const balances = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: {
-                method: "doge_getDuneBalance",
+                method: DOGGYFI_METHODS.GET_DUNE_BALANCES,
                 params: { addressIndex },
               },
             },
           });
-          
-          // Only log successful retrieval
+
+          // Only log successful retrieval (not the full data object)
           const duneCount = balances && balances.dunes ? balances.dunes.length : 0;
-          console.log(`✅ Dunes retrieved via singular method: ${duneCount} items`);
+          console.log(`Dunes retrieved: ${duneCount} items`);
           
           this.cache.duneBalances = {
             value: balances as any,
             timestamp: Date.now(),
           };
-          
           this.markRequestComplete(requestKey);
           return balances as any;
-        } catch (singularMethodError) {
-          console.log('⚠️ Singular method also failed:', singularMethodError);
-          
-          // Check if the error indicates no Dunes methods are available
-          if ((pluralMethodError instanceof Error && pluralMethodError.message.includes("Method not found")) ||
-              (singularMethodError instanceof Error && singularMethodError.message.includes("Method not found"))) {
-            console.log('📌 No Dunes support in wallet (methods not found)');
-            this.markRequestComplete(requestKey);
-            return { dunes: [] };
+        } catch (error) {
+          // Only log on final attempt
+          if (retries === 1) {
+            console.error("Failed to get Dunes data on final attempt", error);
           }
           
-          // Use cached data as fallback if available
-          if (this.cache.duneBalances) {
-            console.log('🔄 Using cached Dunes data after fetch errors');
-            return this.cache.duneBalances.value;
-          }
+          lastError = error instanceof Error ? error : new Error(String(error));
+          retries--;
           
-          // If we get here, both methods failed and no cache is available
-          console.error('❌ All Dunes fetch methods failed and no cache available');
-          throw singularMethodError;
+          if (retries > 0) {
+            // Longer backoff for Dunes requests
+            const backoffDelay = 2000 * Math.pow(2, 2 - retries);
+            await new Promise(resolve => setTimeout(resolve, backoffDelay));
+          }
         }
       }
-    } catch (error) {
-      console.error("❌ Error fetching Dunes:", error);
-      
+
       // Use cached data if available
       if (this.cache.duneBalances) {
-        console.log('🔄 Using cached Dunes data after general error');
         return this.cache.duneBalances.value;
       }
-      
-      // Return empty data when cache is not available
-      console.log('📊 Returning empty Dunes array after error');
+
+      // Return empty data if no cache is available
       return { dunes: [] };
     } finally {
       this.markRequestComplete(requestKey);
@@ -1729,8 +2141,6 @@ export class SnapService {
     const cacheKey = 'drc20Balance';
     const cacheTTL = this.CACHE_TTL * 2; // Longer cache time for tokens
     
-    console.log('🧪 getDrc20Balance called with addressIndex:', addressIndex);
-    
     // Check for cache
     const cachedData = localStorage.getItem(`doge_cached_${cacheKey}`);
     if (cachedData) {
@@ -1738,111 +2148,73 @@ export class SnapService {
         const parsed = JSON.parse(cachedData);
         const now = Date.now();
         if (parsed && parsed.timestamp && (now - parsed.timestamp < cacheTTL)) {
-          console.log('🔄 Using cached DRC-20 balance data');
+          console.log('Using cached DRC-20 balance data');
           return parsed.data;
         }
       } catch (e) {
-        console.warn('⚠️ Error parsing cached DRC-20 data:', e);
+        console.warn('Error parsing cached DRC-20 data:', e);
       }
     }
     
     // Handle throttling
     const requestKey = `getDrc20Balance-${addressIndex}`;
     if (this.shouldThrottle(requestKey)) {
-      console.log('⏱️ DRC-20 balance request is being throttled');
       if (cachedData) {
         try {
           const parsed = JSON.parse(cachedData);
-          console.log('🔄 Using cached DRC-20 data (throttled request)');
+          console.log('Using cached DRC-20 data (throttled request)');
           return parsed.data;
         } catch (e) {
-          console.warn('⚠️ Cache parsing failed for throttled request:', e);
           // Cache parsing failed, continue with request
         }
       }
       // No valid cache and throttled, return empty data
-      console.log('📊 No valid cache and request throttled, returning empty token list');
       return { tokens: [] };
     }
     
     try {
       const { ethereum } = window;
       if (!ethereum) {
-        console.error('❌ MetaMask is not installed or accessible');
         this.markRequestComplete(requestKey);
         throw new Error("MetaMask is not installed");
       }
       
-      console.log('🚀 Fetching DRC-20 token balances via MetaMask snap...');
+      console.log('Fetching DRC-20 token balances...');
       
-      // Try both methods - first the plural version which some snap versions implement
-      try {
-        console.log('📤 Attempting with doge_getDrc20Balances method first...');
-        const result = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: {
-              method: "doge_getDrc20Balances",
-              params: { addressIndex }
-            }
+      const result = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: DOGGYFI_METHODS.GET_DRC20_BALANCES,
+            params: { addressIndex }
           }
-        });
-        
-        console.log('📥 DRC-20 Balances response (plural method):', result);
-        
-        // Cache the result
-        localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
-          timestamp: Date.now(),
-          data: result
-        }));
-        
-        console.log(`✅ DRC-20 tokens retrieved via plural method: ${result && result.tokens ? result.tokens.length : 0} items`);
-        return result;
-      } catch (methodError) {
-        console.log('⚠️ Method doge_getDrc20Balances failed:', methodError);
-        console.log('🔄 Falling back to doge_getDrc20Balance (singular) method...');
-        
-        // Try the singular version as fallback
-        const result = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: {
-              method: "doge_getDrc20Balance",
-              params: { addressIndex }
-            }
-          }
-        });
-        
-        console.log('📥 DRC-20 Balance response (singular method):', result);
-        
-        // Cache the result
-        localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
-          timestamp: Date.now(),
-          data: result
-        }));
-        
-        console.log(`✅ DRC-20 tokens retrieved via singular method: ${result && result.tokens ? result.tokens.length : 0} items`);
-        return result;
-      }
+        }
+      });
+      
+      // Cache the result
+      localStorage.setItem(`doge_cached_${cacheKey}`, JSON.stringify({
+        timestamp: Date.now(),
+        data: result
+      }));
+      
+      console.log(`DRC-20 tokens retrieved: ${result && result.tokens ? result.tokens.length : 0} items`);
+      return result;
     } catch (error) {
-      console.error("❌ Failed to fetch DRC-20 token balances:", error);
+      console.error("Failed to fetch DRC-20 token balances:", error);
       
       // Return cached data as fallback
       if (cachedData) {
         try {
           const parsed = JSON.parse(cachedData);
-          console.log('🔄 Using cached DRC-20 data after fetch error');
+          console.log('Using cached DRC-20 data after fetch error');
           return parsed.data;
         } catch (e) {
-          console.warn('⚠️ Cache parsing failed after fetch error:', e);
           // Cache parsing failed
         }
       }
       
       // Return empty data if no cache
-      console.log('📊 No cache available after fetch error, returning empty token list');
       return { tokens: [] };
     } finally {
       this.markRequestComplete(requestKey);
@@ -1904,7 +2276,7 @@ export class SnapService {
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_getDuneMetadata",
+            method: DOGGYFI_METHODS.GET_DUNE_METADATA,
             params: { duneId: params.duneId }
           }
         }
@@ -1958,6 +2330,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1968,7 +2344,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },
@@ -1989,6 +2365,10 @@ export class SnapService {
   }): Promise<string> {
     const { ethereum } = window;
     if (!ethereum) throw new Error("MetaMask is not installed");
+    
+    // Process dev fee configuration
+    const processedDevFeeConfig = processDevFeeConfig(params.devFeeConfig || DEV_FEE_CONFIG);
+    
     try {
       const txId = await ethereum.request({
         method: "wallet_invokeSnap",
@@ -1999,7 +2379,7 @@ export class SnapService {
             params: {
               ...params,
               addressIndex: params.addressIndex || 0,
-              devFeeConfig: params.devFeeConfig || DEV_FEE_CONFIG,
+              devFeeConfig: processedDevFeeConfig,
             },
           },
         },

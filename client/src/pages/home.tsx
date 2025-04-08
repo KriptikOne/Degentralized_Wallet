@@ -12,7 +12,6 @@ import { RateDisplayDemo } from "@/components/RateDisplayDemo";
 import { DogeThinking } from "@/components/DogeLoader";
 import { useWallet } from "@/contexts/wallet-context";
 import { useNotifications } from "@/lib/notifications-context";
-import { KobosuSnapFix } from "@/components/KobosuSnapFix";
 
 interface HomeProps {
   setShowGuide: (show: boolean) => void;
@@ -81,9 +80,6 @@ export default function Home({ setShowGuide }: HomeProps) {
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Kobosu Snap Fix Component */}
-      <KobosuSnapFix />
-      
       <div className="flex-1 max-w-md w-full mx-auto px-3 sm:px-4 space-y-6 sm:space-y-8 mb-20 pt-4">
         <div className="text-center space-y-3 sm:space-y-4">
           <div className="relative">

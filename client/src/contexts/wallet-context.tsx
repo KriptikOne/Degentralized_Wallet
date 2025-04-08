@@ -38,6 +38,19 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const [isDunesLoading, setIsDunesLoading] = useState<boolean>(false);
   const [isTransactionsLoading, setIsTransactionsLoading] = useState<boolean>(false);
   
+  // Sync state for tracking wallet synchronization
+  const [syncState, setSyncState] = useState({
+    isBalanceSyncing: false,
+    balanceSyncAttempts: 0,
+    balanceSyncSuccess: false,
+    balanceErrors: 0,
+    isAddressSyncing: false,
+    isTransactionsSyncing: false,
+    timedOut: false,
+    statusMessage: '',
+    lastError: ''
+  });
+  
   const { toast } = useToast();
 
   // Helper function to add delay between API calls
@@ -97,51 +110,121 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         setBalance(cachedBalance);
       }
       
-      // If we're connected, use a more aggressive retry strategy for initial balance fetch
+      // New architecture: Set up event listeners for the enhanced balance fetching process
       if (isExplicitlyConnected) {
-        // Initial balance fetching with multiple retries and shorter delays for first fetch
-        const isInitialFetch = !localStorage.getItem('doge_balance_fetched_once');
-        const maxRetries = isInitialFetch ? 5 : 2; // More aggressive retries for initial fetch
-        const initialDelay = isInitialFetch ? 1000 : 2000; // Shorter delay for initial fetch
         
-        let attempt = 0;
-        let fetchSuccessful = false;
-        
-        while (attempt < maxRetries && !fetchSuccessful) {
-          attempt++;
-          await delay(initialDelay + (attempt > 1 ? (attempt - 1) * 1000 : 0));
-          
-          try {
-            console.log(`Attempting to fetch balance (attempt ${attempt}/${maxRetries})...`);
-            const balance = await snapService.getBalance();
-            if (balance) {
-              setBalance(balance);
-              localStorage.setItem('doge_cached_balance', balance);
-              localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
-              
-              // Mark that we've successfully fetched balance at least once
-              if (isInitialFetch) {
-                localStorage.setItem('doge_balance_fetched_once', 'true');
-                // Also trigger a wallet UI update event
-                window.dispatchEvent(new CustomEvent('wallet_balance_updated', { 
-                  detail: { balance, address }
-                }));
-              }
-              
-              balanceFetched = true;
-              fetchSuccessful = true;
-              console.log(`Balance fetch successful on attempt ${attempt}: ${balance} DOGE`);
+        // Set up sync event listeners to track the enhanced balance fetching process
+        const setupSyncEventListeners = () => {
+          // Handle sync start events
+          const handleSyncStart = (event: any) => {
+            const { type } = event.detail;
+            if (type === 'balance') {
+              console.log('Balance sync started');
+              setSyncState(prev => ({ ...prev, isBalanceSyncing: true }));
             }
-          } catch (error) {
-            console.warn(`Balance fetch attempt ${attempt} failed:`, error);
-            // Brief delay before next retry
-            await delay(500);
-          }
-        }
+          };
+          
+          // Handle sync progress events
+          const handleSyncProgress = (event: any) => {
+            const { type, attempt, message } = event.detail;
+            if (type === 'balance') {
+              console.log(`Balance sync progress: ${message} (attempt ${attempt})`);
+              setSyncState(prev => ({ 
+                ...prev, 
+                balanceSyncAttempts: attempt,
+                statusMessage: message 
+              }));
+            }
+          };
+          
+          // Handle sync error events
+          const handleSyncError = (event: any) => {
+            const { type, attempt, error } = event.detail;
+            if (type === 'balance') {
+              console.warn(`Balance sync error on attempt ${attempt}: ${error}`);
+              setSyncState(prev => ({ 
+                ...prev, 
+                balanceErrors: prev.balanceErrors + 1,
+                lastError: error
+              }));
+            }
+          };
+          
+          // Handle sync timeout events
+          const handleSyncTimeout = (event: any) => {
+            const { type, attempts } = event.detail;
+            if (type === 'balance') {
+              console.warn(`Balance sync timed out after ${attempts} attempts`);
+              setSyncState(prev => ({ 
+                ...prev, 
+                isBalanceSyncing: false,
+                timedOut: true,
+                statusMessage: `Balance update timed out after ${attempts} attempts` 
+              }));
+            }
+          };
+          
+          // Handle successful balance update events
+          const handleBalanceRetrieved = (event: any) => {
+            const { balance, address: walletAddress } = event.detail;
+            if (balance !== undefined) {
+              console.log(`Balance retrieved: ${balance} DOGE`);
+              setBalance(String(balance));
+              localStorage.setItem('doge_cached_balance', String(balance));
+              localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+              localStorage.setItem('doge_balance_fetched_once', 'true');
+              
+              // Mark that this fetch was successful
+              balanceFetched = true;
+              
+              // Update sync state to show success
+              setSyncState(prev => ({ 
+                ...prev, 
+                isBalanceSyncing: false,
+                balanceSyncSuccess: true,
+                statusMessage: `Balance updated: ${balance} DOGE` 
+              }));
+              
+              // Also trigger a wallet UI update event
+              window.dispatchEvent(new CustomEvent('wallet_balance_updated', { 
+                detail: { 
+                  balance, 
+                  address: walletAddress || address 
+                }
+              }));
+            }
+          };
+          
+          // Register all event listeners
+          window.addEventListener('doge-wallet-sync-start', handleSyncStart);
+          window.addEventListener('doge-wallet-sync-progress', handleSyncProgress);
+          window.addEventListener('doge-wallet-sync-error', handleSyncError);
+          window.addEventListener('doge-wallet-sync-timeout', handleSyncTimeout);
+          window.addEventListener('balance_retrieved', handleBalanceRetrieved);
+          
+          // Return cleanup function
+          return () => {
+            window.removeEventListener('doge-wallet-sync-start', handleSyncStart);
+            window.removeEventListener('doge-wallet-sync-progress', handleSyncProgress);
+            window.removeEventListener('doge-wallet-sync-error', handleSyncError);
+            window.removeEventListener('doge-wallet-sync-timeout', handleSyncTimeout);
+            window.removeEventListener('balance_retrieved', handleBalanceRetrieved);
+          };
+        };
         
-        if (!fetchSuccessful) {
-          console.warn(`All ${maxRetries} balance fetch attempts failed, using cached balance`);
-        }
+        // Set up the event listeners
+        const cleanupListeners = setupSyncEventListeners();
+        
+        // Trigger the enhanced balance fetch process (the implementation is in snap-service.ts)
+        console.log('Starting enhanced balance fetch with extreme retry strategy...');
+        snapService.getBalance().catch(error => {
+          console.error('Balance fetch process error:', error);
+        });
+        
+        // Return cleanup function (for future use when we convert this to a proper hook/effect)
+        const cleanup = () => {
+          cleanupListeners();
+        };
       }
       
       // Update last synced timestamp
@@ -181,7 +264,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [address, balance, toast]);
+  }, [address, balance, toast, syncState, setSyncState]);
 
   const refreshDRC20Tokens = useCallback(async function(showToast = true) {
     try {

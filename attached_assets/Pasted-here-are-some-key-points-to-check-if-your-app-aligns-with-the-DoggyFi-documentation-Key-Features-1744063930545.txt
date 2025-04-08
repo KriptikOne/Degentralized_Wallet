@@ -1,0 +1,69 @@
+here are some key points to check if your app aligns with the DoggyFi documentation:
+
+Key Features and Methods from DoggyFi Snap
+Send & Receive Dogecoin: Your app should support sending and receiving Dogecoin by deriving the first (0th) wallet using the BIP44 entropy on the 3rd coin path.
+Send & Receive Doginals: Your app should support sending Doginal inscriptions and inscribing data to Doginals.
+DRC-20 Tokens: Your app should provide functionalities to deploy, mint, transfer, and send DRC-20 tokens.
+Dunes: Your app should support sending, opening, minting, and splitting Dunes.
+Methods Provided by DoggyFi Snap
+getAddress: Retrieve the Dogecoin address associated with a specific address index.
+getTransactions: Fetch all transactions associated with a specific address index.
+getBalance: Retrieve the balance of a specific address index.
+inscribeData: Inscribe arbitrary data onto the Dogecoin blockchain.
+makeTransaction: Create and broadcast a Dogecoin transaction.
+signPsbt: Sign a Partially Signed Bitcoin Transaction (PSBT) using the specified private key.
+signMessage: Sign a message using the specified private key.
+verifyMessage: Verify a signed message.
+pushPsbt: Finalize and broadcast a signed PSBT.
+mintDrc20: Mint a specific amount of a DRC20 token.
+mintTransferDrc20: Mint and transfer a DRC20 token to another address.
+sendDune: Send a Dune token to a specified address.
+openDune: Deploy an open Dune transaction.
+splitDune: Split a Dune token among multiple addresses.
+sendDoginal: Send a Doginal (a Dogecoin ordinal) to a specified address.
+sendDrc20: Send a DRC20 token to a specified address.
+deployDrc20: Deploy a new DRC20 token.
+getDrc20Balance: Retrieve the DRC20 token balances for a specific address.
+getDrc20Info: Retrieve information about a specific DRC20 token.
+getDuneBalancesForAccount: Retrieve the Dune token balances for a specific account.
+getDuneMetadata: Retrieve metadata for a specific Dune token.
+Integration Example
+The DoggyFi Snap provides methods for integrating with MetaMask. Here is an example of how to integrate the Snap methods:
+
+JavaScript
+const snapOrigin = "npm:@doggyfi-official/kobosu";
+
+const doggyfi = {
+  connect: async () => {
+    const sdk = getSdk();
+    await sdk.connect();
+
+    const provider = sdk.getProvider()!;
+    await provider.request({
+      method: "wallet_requestSnaps",
+      params: {
+        [snapOrigin]: {
+          version: "0.1.10", // or the latest version
+        },
+      },
+    });
+
+    const address = (await invokeSnap("doge_getAddress", { addressIndex: 0 })) as string;
+    return { address, publicKey: "" };
+  },
+  getAddress: async () => {
+    return invokeSnap("doge_getAddress", { addressIndex: 0 }) as Promise<string>;
+  },
+  signMessage: async (message: string) => {
+    return invokeSnap("doge_signMessage", { addressIndex: 0, message }) as Promise<string>;
+  },
+  signPsbt: async (psbt: string) => {
+    return invokeSnap("doge_signPsbt", { addressIndex: 0, psbtHexString: psbt }) as Promise<string>;
+  },
+  isPresent: () => isInstalled(),
+};
+Next Steps
+Review Your Code: Ensure that your app's code aligns with the methods and features provided by the DoggyFi Snap.
+Test Functionality: Test the functionalities of sending/receiving Dogecoin, Doginals, DRC-20 tokens, and Dunes using the provided methods.
+Check Documentation: Verify that you are using the correct parameters and handling errors as specified in the DoggyFi documentation.
+By following these steps, you can ensure that your app aligns with the DoggyFi documentation for the Dogecoin Snap. If you encounter any issues, refer to the official DoggyFi Snap documentation for further details.
