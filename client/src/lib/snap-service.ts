@@ -1,6 +1,7 @@
 import { SNAP_ID } from "./snap-constants";
 import { DEV_FEE_CONFIG } from "./developer-fee-config";
 import { markDisconnection } from "../utils/connection-utils";
+import { getAddressBalance, getAddressTransactions } from "./doge-explorer-api";
 
 /**
  * Helper to check if an error is a Method Not Found error
@@ -777,20 +778,29 @@ export class SnapService {
       let attemptCount = 0;
       const maxAttempts = 2;
       
-      // Try with doge_getBalance first (this is the most likely method name)
-      while (attemptCount < maxAttempts) {
+      // Try with different method variations and parameters
+      // The error suggests there's an issue with parameters or method implementation
+      const methodVariations = [
+        { method: "doge_getBalance", params: { addressIndex } },
+        { method: "doge_getBalance", params: { index: addressIndex } },
+        { method: "doge_getBalance", params: addressIndex }, // Try direct number parameter
+        { method: "doge_getBalance", params: {} }, // Try without parameters
+        { method: "getBalance", params: { addressIndex } }, // Try without doge_ prefix
+      ];
+      
+      // Iterate through method variations
+      for (const methodVariation of methodVariations) {
+        if (attemptCount >= maxAttempts) break;
         attemptCount++;
-        console.log(`BALANCE FETCH: Attempt ${attemptCount} with doge_getBalance method`);
+        
+        console.log(`BALANCE FETCH: Attempt ${attemptCount} with method "${methodVariation.method}" and params:`, methodVariation.params);
         
         try {
           const balanceResponse = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
-              request: { 
-                method: "doge_getBalance", 
-                params: { addressIndex } 
-              },
+              request: methodVariation,
             },
           });
           
@@ -897,7 +907,38 @@ export class SnapService {
         console.warn("BALANCE FETCH: Alternative method failed:", alternativeError);
       }
       
-      // All methods failed - we have no valid balance
+      // All direct snap methods failed - try fallback blockchain explorer API
+      console.log("BALANCE FETCH: All snap methods failed, trying blockchain explorer API fallback");
+      
+      try {
+        // Get the current address
+        const address = this.getCachedAddress();
+        if (!address) {
+          throw new Error("No address available for balance fetch");
+        }
+        
+        // Use the blockchain explorer API to get the balance
+        const explorerBalance = await getAddressBalance(address);
+        if (explorerBalance) {
+          console.log(`BALANCE FETCH: Successfully retrieved balance from explorer API: ${explorerBalance} DOGE`);
+          
+          // Update caches
+          this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
+          localStorage.setItem("doge_cached_balance", explorerBalance);
+          localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+          
+          // Dispatch event for UI updates
+          window.dispatchEvent(new CustomEvent("balance_retrieved", {
+            detail: { balance: explorerBalance, address: address }
+          }));
+          
+          return explorerBalance;
+        }
+      } catch (explorerError) {
+        console.warn("BALANCE FETCH: Explorer API fallback also failed:", explorerError);
+      }
+      
+      // All methods including explorer API failed - we have no valid balance
       console.log("BALANCE FETCH: All balance fetch methods failed");
       
       // Check one more time for cached balance in case a race condition updated it
@@ -989,7 +1030,35 @@ export class SnapService {
             }
           }
         } catch (error) {
-          console.log("BACKGROUND REFRESH: Balance refresh failed, will try again later:", error);
+          console.log("BACKGROUND REFRESH: Balance refresh via snap failed, trying explorer API:", error);
+          
+          try {
+            // Get the current address
+            const address = this.getCachedAddress();
+            if (!address) {
+              throw new Error("No address available for balance fetch");
+            }
+            
+            // Use the blockchain explorer API to get the balance
+            const explorerBalance = await getAddressBalance(address);
+            if (explorerBalance) {
+              console.log(`BACKGROUND REFRESH: Successfully retrieved balance from explorer API: ${explorerBalance} DOGE`);
+              
+              // Update caches without returning (since this is background)
+              this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_balance", explorerBalance);
+              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+              
+              // Dispatch event for UI updates
+              window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                detail: { balance: explorerBalance, address: address }
+              }));
+              
+              console.log("BACKGROUND REFRESH: Successfully refreshed balance in background via explorer API");
+            }
+          } catch (explorerError) {
+            console.log("BACKGROUND REFRESH: Explorer API balance refresh also failed:", explorerError);
+          }
         }
       } catch (err) {
         console.log("BACKGROUND REFRESH: Unexpected error in background refresh:", err);
@@ -1049,24 +1118,38 @@ export class SnapService {
           console.log("TRANSACTION FETCH: First transaction fetch attempt this session, trying methods");
           localStorage.setItem(sessionKey, 'true');
           
-          // Try multiple method names that could potentially work
-          const methodNames = ['doge_getTransactions', 'doge_getHistory', 'doge_getUtxos'];
+          // Try different method variations and parameter combinations
+          const methodVariations = [
+            { method: "doge_getTransactions", params: { addressIndex } },
+            { method: "doge_getTransactions", params: { index: addressIndex } },
+            { method: "doge_getTransactions", params: {} },
+            { method: "getTransactions", params: { addressIndex } },
+            { method: "doge_getHistory", params: { addressIndex } },
+            { method: "doge_getHistory", params: {} },
+            { method: "getHistory", params: { addressIndex } },
+            { method: "doge_getUtxos", params: { addressIndex } },
+            { method: "doge_getUtxos", params: {} },
+            { method: "getUtxos", params: { addressIndex } },
+            // Also try explicit address parameter if we have one
+            ...(address ? [
+              { method: "doge_getTransactions", params: { address } },
+              { method: "doge_getHistory", params: { address } },
+              { method: "doge_getUtxos", params: { address } }
+            ] : [])
+          ];
           
-          for (const methodName of methodNames) {
+          for (const methodVariation of methodVariations) {
             try {
-              console.log(`TRANSACTION FETCH: Attempting to use method: ${methodName}`);
+              console.log(`TRANSACTION FETCH: Attempting method "${methodVariation.method}" with params:`, methodVariation.params);
               const response = await ethereum.request({
                 method: "wallet_invokeSnap",
                 params: {
                   snapId: SNAP_ID,
-                  request: { 
-                    method: methodName, 
-                    params: { addressIndex } 
-                  },
+                  request: methodVariation,
                 },
               });
               
-              console.log(`TRANSACTION FETCH: Got response from ${methodName}:`, response);
+              console.log(`TRANSACTION FETCH: Got response from ${methodVariation.method}:`, response);
               
               // If we get a valid array, use it
               if (Array.isArray(response)) {
@@ -1077,14 +1160,14 @@ export class SnapService {
                 };
                 
                 // Store successful method name for future use
-                localStorage.setItem('doge_transaction_method', methodName);
+                localStorage.setItem('doge_transaction_method', methodVariation.method);
                 
                 this.markRequestComplete(requestKey);
                 return response;
               }
               
             } catch (methodError) {
-              console.warn(`TRANSACTION FETCH: Method ${methodName} failed:`, methodError);
+              console.warn(`TRANSACTION FETCH: Method ${methodVariation.method} failed:`, methodError);
             }
           }
           
@@ -1096,9 +1179,35 @@ export class SnapService {
         console.log("TRANSACTION FETCH: Not connected to MetaMask, skipping transaction fetch");
       }
       
+      // Try fallback blockchain explorer API for transactions
+      console.log("TRANSACTION FETCH: Trying blockchain explorer API fallback");
+      try {
+        if (!address) {
+          throw new Error("No address available for transaction fetch");
+        }
+        
+        const explorerTransactions = await getAddressTransactions(address);
+        if (Array.isArray(explorerTransactions) && explorerTransactions.length > 0) {
+          console.log(`TRANSACTION FETCH: Successfully retrieved ${explorerTransactions.length} transactions from explorer API`);
+          
+          // Cache the transactions
+          this.cache.transactions = {
+            value: explorerTransactions,
+            timestamp: Date.now()
+          };
+          
+          this.markRequestComplete(requestKey);
+          return explorerTransactions;
+        } else {
+          console.log("TRANSACTION FETCH: Explorer API returned empty or invalid transactions");
+        }
+      } catch (explorerError) {
+        console.warn("TRANSACTION FETCH: Explorer API fallback failed:", explorerError);
+      }
+      
       // At this point, all methods have failed or we're not connected
       console.log("TRANSACTION FETCH: Returning empty transactions array due to implementation limitations");
-      console.log("NOTE: Transaction functionality is not currently working in the MetaMask snap. This is a limitation of the current implementation, not an error in the application.");
+      console.log("NOTE: Transaction functionality from the MetaMask snap is not working. Fallback explorer API also failed.");
       
       // Create an empty array that UI can display properly
       const emptyTransactions: any[] = [];
