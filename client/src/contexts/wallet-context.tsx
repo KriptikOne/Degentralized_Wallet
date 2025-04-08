@@ -337,7 +337,8 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         if (response && typeof response === 'object') {
           // Convert response to array format if needed
           const duneArray = Array.isArray(response) ? response : 
-            (response.items ? response.items : Object.values(response));
+            (response && typeof response === 'object' && 'items' in response ? 
+              (response as any).items : Object.values(response as Record<string, any>));
           
           setDuneTokens(duneArray);
           
