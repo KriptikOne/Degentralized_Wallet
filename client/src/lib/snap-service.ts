@@ -1,7 +1,7 @@
 import { SNAP_ID } from "./snap-constants";
 import { DEV_FEE_CONFIG } from "./developer-fee-config";
 import { markDisconnection } from "../utils/connection-utils";
-import { getAddressBalance, getAddressTransactions } from "./doge-explorer-api";
+import { getAddressBalance, getAddressTransactions, getDrc20Tokens } from "./doge-explorer-api";
 
 /**
  * Helper to check if an error is a Method Not Found error
@@ -1029,6 +1029,175 @@ export class SnapService {
     }
   }
   
+  /**
+   * Fetch DRC-20 token balances from a Dogecoin address
+   * Tries both the MetaMask snap method and fallback explorer APIs
+   * @param addressIndex The address index (default 0)
+   * @returns Object containing token data
+   */
+  async getDrc20Balance(addressIndex: number = 0): Promise<any> {
+    console.log("DRC20 RETRIEVAL: Starting DRC-20 tokens fetch sequence");
+    
+    // If not connected to snap, use last known address or return empty
+    if (!this.connected) {
+      console.log("DRC20 CONNECTION STATUS: Not connected to MetaMask, using cached address");
+      
+      // If we have a cached address, use it with fallback methods
+      const cachedAddress = this.cache.address?.value || localStorage.getItem("doge_cached_address");
+      if (cachedAddress) {
+        return this.getDrc20TokensViaExplorer(cachedAddress);
+      }
+      
+      console.log("DRC20 ERROR: No cached address available for fallback");
+      return { tokens: [] };
+    }
+    
+    // Log detailed connection status to help debug
+    try {
+      const { ethereum } = window;
+      if (ethereum) {
+        const accounts = await ethereum.request({ method: "eth_accounts" });
+        console.log(`DRC20 CONNECTION STATUS: Connected to Ethereum account: ${accounts[0] || 'none'}`);
+        
+        const snaps = await ethereum.request({ method: "wallet_getSnaps" });
+        console.log("DRC20 SNAP STATUS: Installed snaps:", snaps);
+        console.log(`DRC20 SNAP INSTALLED: ${SNAP_ID} is ${snaps && SNAP_ID in snaps ? 'installed' : 'not installed'}`);
+      }
+    } catch (e) {
+      console.warn("DRC20 ERROR: Error checking snap status:", e);
+    }
+    
+    // Check for valid cached address first
+    const currentAddress = this.cache.address?.value || await this.getAddress(addressIndex);
+    if (!currentAddress) {
+      console.error("DRC20 ERROR: No address available for DRC-20 token fetch");
+      return { tokens: [] };
+    }
+    
+    // Check for fresh cache first
+    if (this.cache.drc20Tokens && 
+        (Date.now() - this.cache.drc20Tokens.timestamp < this.CACHE_TTL)) {
+      console.log("DRC20 FETCH: Using valid cached DRC-20 tokens");
+      return { 
+        tokens: this.cache.drc20Tokens.value,
+        cached: true,
+        timestamp: this.cache.drc20Tokens.timestamp
+      };
+    }
+    
+    // Try direct snap method first
+    try {
+      console.log("DRC20 FETCH: Attempting to fetch tokens directly from MetaMask snap");
+      const { ethereum } = window;
+
+      // Try various parameter formats for the snap method
+      const methodsToTry = [
+        { method: "doge_getDrc20Tokens", params: { addressIndex } },
+        { method: "doge_getDrc20Tokens", params: { index: addressIndex } },
+        { method: "doge_getDrc20TokensByAddress", params: { address: currentAddress } },
+        { method: "doge_getDrc20Balances", params: { addressIndex } },
+      ];
+      
+      let tokenData = null;
+      
+      for (const methodConfig of methodsToTry) {
+        try {
+          console.log(`DRC20 FETCH: Trying method "${methodConfig.method}" with params:`, methodConfig.params);
+          
+          tokenData = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: methodConfig,
+            },
+          });
+          
+          if (tokenData) {
+            console.log(`DRC20 FETCH: Success with method "${methodConfig.method}"!`, tokenData);
+            break;
+          }
+        } catch (methodError) {
+          if (isMethodNotFoundError(methodError)) {
+            console.log(`DRC20 FETCH: Method "${methodConfig.method}" not found, trying next method`);
+          } else {
+            console.warn(`DRC20 FETCH: Error with method "${methodConfig.method}":`, methodError);
+          }
+        }
+      }
+      
+      // If we got token data from any method, process and return it
+      if (tokenData) {
+        // Cache the results
+        this.cache.drc20Tokens = { value: tokenData, timestamp: Date.now() };
+        
+        // Store in localStorage as well for persistence
+        try {
+          localStorage.setItem("doge_cached_drc20", JSON.stringify(tokenData));
+        } catch (storageErr) {
+          console.warn("DRC20 STORAGE: Failed to cache tokens in localStorage:", storageErr);
+        }
+        
+        return { tokens: tokenData, source: "snap" };
+      }
+      
+      // If we get here, all snap methods failed but didn't throw
+      console.log("DRC20 FETCH: All snap methods failed, trying fallback explorer API");
+    } catch (error) {
+      console.error("DRC20 FETCH: Error retrieving DRC-20 tokens from snap:", error);
+    }
+    
+    // Fallback to explorer API
+    return this.getDrc20TokensViaExplorer(currentAddress);
+  }
+  
+  /**
+   * Fetch DRC-20 tokens via blockchain explorer API
+   * This is a fallback method when direct snap methods fail
+   * @param address The Dogecoin address to fetch tokens for
+   * @returns Token data from explorer
+   */
+  private async getDrc20TokensViaExplorer(address: string): Promise<any> {
+    try {
+      console.log(`DRC20 EXPLORER: Fetching DRC-20 tokens for address ${address} via explorer API`);
+      const tokenData = await getDrc20Tokens(address);
+      
+      if (tokenData && tokenData.tokens) {
+        // Cache the results
+        this.cache.drc20Tokens = { value: tokenData.tokens, timestamp: Date.now() };
+        
+        // Store in localStorage as well for persistence
+        try {
+          localStorage.setItem("doge_cached_drc20", JSON.stringify(tokenData.tokens));
+        } catch (storageErr) {
+          console.warn("DRC20 STORAGE: Failed to cache tokens in localStorage:", storageErr);
+        }
+        
+        return tokenData;
+      }
+      
+      // Return empty result if no token data
+      return { tokens: [], source: "explorer_empty" };
+    } catch (error) {
+      console.error("DRC20 EXPLORER: Error fetching DRC-20 tokens via explorer:", error);
+      
+      // Check for cached tokens as last resort
+      const cachedTokensJson = localStorage.getItem("doge_cached_drc20");
+      if (cachedTokensJson) {
+        try {
+          const cachedTokens = JSON.parse(cachedTokensJson);
+          if (Array.isArray(cachedTokens)) {
+            console.log("DRC20 EXPLORER: Using emergency cached tokens from localStorage");
+            return { tokens: cachedTokens, source: "emergency_cache" };
+          }
+        } catch (e) {
+          console.error("DRC20 EXPLORER: Error parsing cached tokens:", e);
+        }
+      }
+      
+      return { tokens: [], error: error instanceof Error ? error.message : "Unknown error" };
+    }
+  }
+
   private async refreshBalanceInBackground(addressIndex: number = 0): Promise<void> {
     // Don't await this - it runs in the background
     setTimeout(async () => {

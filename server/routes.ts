@@ -1631,6 +1631,216 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     }
   });
 
+  // Get DRC-20 tokens for a Dogecoin address
+  app.get("/api/blockchain/address/:address/drc20", async (req, res) => {
+    try {
+      const { address } = req.params;
+      
+      // More lenient validation to support all legitimate Dogecoin address formats
+      const isValidDogeAddress = /^D[a-zA-Z0-9]{25,40}$/i.test(address);
+      if (!isValidDogeAddress) {
+        return res.status(400).json({ 
+          error: "Invalid Dogecoin address format", 
+          message: "Address must start with D and be a valid Dogecoin address" 
+        });
+      }
+
+      console.log(`DRC-20 tokens request for address: ${address}`);
+      
+      // Query all APIs in parallel and combine results
+      const results: any = {
+        address,
+        sources: [],
+        errors: [],
+        timestamp: Date.now(),
+        tokens: []
+      };
+      
+      // Define all API endpoints to fetch from
+      const apiEndpoints = [
+        {
+          name: "ordifind",
+          url: `https://api.ordifind.com/drc20/balance/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            
+            if (data && Array.isArray(data.balances)) {
+              return data.balances.map((token: any) => ({
+                ticker: token.tick,
+                balance: token.available || "0",
+                transferable: token.transferable || "0",
+                protocol: "drc-20",
+                source: "ordifind"
+              }));
+            }
+            // Handle case where data format is different
+            if (data && typeof data === 'object') {
+              const tokens = [];
+              // Try to extract token data from different possible formats
+              for (const key in data) {
+                if (typeof data[key] === 'object' && data[key] !== null) {
+                  tokens.push({
+                    ticker: key,
+                    balance: data[key].available || data[key].balance || "0",
+                    transferable: data[key].transferable || "0",
+                    protocol: "drc-20",
+                    source: "ordifind"
+                  });
+                }
+              }
+              if (tokens.length > 0) {
+                return tokens;
+              }
+            }
+            return [];
+          }
+        },
+        {
+          name: "wonky-ord",
+          url: `https://wonky-ord.dogeord.io/address/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              // Wonky-ord returns HTML, we need to parse DRC-20 token data
+              const text = await response.text();
+              
+              // Extract DRC-20 token data from HTML
+              // Example pattern: "drc-20 $MYTOKEN: balance 1000"
+              const drc20Matches = text.matchAll(/drc-20\s+\$([A-Z0-9]+):\s+balance\s+([0-9]+)/gi);
+              
+              const tokens = [];
+              for (const match of drc20Matches) {
+                const ticker = match[1];
+                const balance = match[2];
+                
+                tokens.push({
+                  ticker: ticker,
+                  balance: balance,
+                  transferable: balance, // Assuming all tokens are transferable
+                  protocol: "drc-20",
+                  source: "wonky-ord"
+                });
+              }
+              
+              return tokens;
+            } catch (e) {
+              console.error("Error parsing Wonky-ord HTML for DRC-20 tokens:", e);
+              return [];
+            }
+          }
+        },
+        {
+          name: "dogeord-api",
+          url: `https://dogeord.io/api/address/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const data = await response.json();
+              
+              // Check for drc20 section in response
+              if (data && data.drc20 && Array.isArray(data.drc20.balances)) {
+                return data.drc20.balances.map((token: any) => ({
+                  ticker: token.tick,
+                  balance: token.available.toString(),
+                  transferable: token.transferable.toString(),
+                  protocol: "drc-20", 
+                  source: "dogeord-api"
+                }));
+              }
+              
+              return [];
+            } catch (e) {
+              console.error("Error parsing DogeOrd API response:", e);
+              return [];
+            }
+          }
+        }
+      ];
+      
+      // Execute all API requests in parallel
+      const apiRequests = apiEndpoints.map(async (endpoint) => {
+        try {
+          console.log(`Attempting ${endpoint.name} API for DRC-20 tokens...`);
+          const response = await fetch(endpoint.url);
+          const tokens = await endpoint.parseResponse(response);
+          
+          console.log(`${endpoint.name} API returned ${tokens.length} DRC-20 tokens`);
+          
+          if (tokens.length > 0) {
+            // Add to successful sources
+            results.sources.push(endpoint.name);
+            
+            // Store the tokens from this source
+            results[`${endpoint.name}_tokens`] = tokens;
+            
+            // Add to the combined tokens list
+            results.tokens = [...results.tokens, ...tokens];
+          }
+          
+          return { success: true, source: endpoint.name, count: tokens.length };
+        } catch (error) {
+          console.error(`${endpoint.name} API error:`, error);
+          results.errors.push(`${endpoint.name}: ${(error as Error).message}`);
+          return { success: false, source: endpoint.name, error };
+        }
+      });
+      
+      // Wait for all API requests to complete
+      await Promise.all(apiRequests);
+      
+      // Remove duplicate tokens based on ticker
+      const uniqueTokens: Record<string, any> = {};
+      results.tokens.forEach((token: any) => {
+        const ticker = token.ticker.toUpperCase();
+        // If we already have this token, keep the one with the higher balance
+        if (uniqueTokens[ticker]) {
+          const existingBalance = parseFloat(uniqueTokens[ticker].balance || "0");
+          const newBalance = parseFloat(token.balance || "0");
+          if (newBalance > existingBalance) {
+            uniqueTokens[ticker] = token;
+          }
+        } else {
+          uniqueTokens[ticker] = token;
+        }
+      });
+      
+      // Convert back to array
+      results.tokens = Object.values(uniqueTokens);
+      
+      // If we have no successful sources but have tried all APIs
+      if (results.sources.length === 0) {
+        // Return an empty array rather than an error, with details about the failed APIs
+        return res.json({
+          address,
+          source: "fallback",
+          tokens: [],
+          errors: results.errors,
+          timestamp: Date.now()
+        });
+      }
+      
+      // Return combined results
+      return res.json(results);
+    } 
+    catch (error) {
+      console.error("Error in DRC-20 tokens endpoint:", error);
+      res.status(500).json({
+        error: "Failed to fetch DRC-20 tokens",
+        message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: Date.now()
+      });
+    }
+  });
+
   // Get details for a specific transaction
   app.get("/api/blockchain/tx/:txid", async (req, res) => {
     try {

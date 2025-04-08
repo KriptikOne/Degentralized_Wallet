@@ -623,29 +623,63 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     
     // Handle complete wallet data event (when all data is loaded after connection)
     const handleWalletDataComplete = (event: any) => {
-      const { address, balance, transactions } = event.detail;
+      const { address, balance, transactions, tokens } = event.detail;
       console.log("Complete wallet data received from connection:", 
-                 { address: address.substring(0, 8) + '...', balance, transactionCount: transactions.length });
+                 { 
+                   address: address.substring(0, 8) + '...', 
+                   balance, 
+                   transactionCount: transactions?.length || 0,
+                   tokenCount: tokens?.length || 0
+                 });
       
       // Update all wallet data at once
       setAddress(address);
       setBalance(balance.toString());
-      setTransactions(transactions);
+      
+      if (transactions && Array.isArray(transactions)) {
+        setTransactions(transactions);
+      }
+      
+      if (tokens && Array.isArray(tokens)) {
+        setDrc20Tokens(tokens);
+      }
+      
       setLastSynced(Date.now());
       localStorage.setItem('doge_last_synced', Date.now().toString());
       
       // Also update connection state
       setIsConnected(true);
       
+      // Build a more comprehensive description
+      let description = `Successfully connected wallet`;
+      
+      if (transactions && transactions.length > 0) {
+        description += ` with ${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`;
+      }
+      
+      if (tokens && tokens.length > 0) {
+        description += ` and ${tokens.length} DRC-20 token${tokens.length !== 1 ? 's' : ''}`;
+      }
+      
       // Show a success toast
       toast({
         title: "Wallet Connected",
-        description: `Successfully connected wallet with ${transactions.length} transactions`,
+        description,
       });
+    };
+    
+    // Add a handler for DRC-20 token retrieval event
+    const handleDrc20TokensRetrieved = (event: any) => {
+      const { tokens } = event.detail;
+      if (tokens && Array.isArray(tokens)) {
+        console.log(`DRC-20 tokens event received with ${tokens.length} tokens`);
+        setDrc20Tokens(tokens);
+      }
     };
     
     window.addEventListener('metamaskConnected', handleConnectionEvent);
     window.addEventListener('wallet_data_complete', handleWalletDataComplete as EventListener);
+    window.addEventListener('drc20_tokens_retrieved', handleDrc20TokensRetrieved as EventListener);
     
     // Greatly reduced auto-refresh frequency - only every 10 minutes
     const interval = setInterval(() => {
@@ -683,6 +717,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     return () => {
       window.removeEventListener('metamaskConnected', handleConnectionEvent);
       window.removeEventListener('wallet_data_complete', handleWalletDataComplete as EventListener);
+      window.removeEventListener('drc20_tokens_retrieved', handleDrc20TokensRetrieved as EventListener);
       clearInterval(interval);
     };
   }, [refreshWalletData, refreshDRC20Tokens, refreshDuneTokens, refreshTransactions]);

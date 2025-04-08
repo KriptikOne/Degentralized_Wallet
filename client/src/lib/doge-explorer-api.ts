@@ -105,3 +105,36 @@ export async function getTransactionDetails(txid: string): Promise<any> {
     throw error;
   }
 }
+
+/**
+ * Get DRC-20 tokens for a Dogecoin address
+ * @param address The Dogecoin address
+ * @returns Array of DRC-20 tokens and their balances
+ */
+export async function getDrc20Tokens(address: string): Promise<any> {
+  try {
+    console.log(`EXPLORER API: Getting DRC-20 tokens for ${address}`);
+    // Use our backend proxy to fetch DRC-20 token data
+    const data = await fetchExplorerApi(`/api/blockchain/address/${address}/drc20`);
+    
+    if (data && data.tokens) {
+      console.log(`EXPLORER API: Retrieved ${data.tokens.length} DRC-20 tokens for ${address} (from ${data.sources.join(', ')})`);
+      return {
+        tokens: data.tokens,
+        sources: data.sources || [],
+        timestamp: data.timestamp
+      };
+    }
+    
+    // If we get a valid response but no tokens, return empty array
+    if (data && data.tokens === undefined) {
+      console.log(`EXPLORER API: No DRC-20 tokens found for ${address}`);
+      return { tokens: [], sources: [], timestamp: Date.now() };
+    }
+    
+    throw new Error('Invalid response format from backend');
+  } catch (error) {
+    console.error('EXPLORER API: DRC-20 tokens fetch failed:', error);
+    return { tokens: [], error: error instanceof Error ? error.message : 'Unknown error' }; 
+  }
+}
