@@ -407,9 +407,9 @@ export function useMetaMaskSnap() {
                     .catch(err => console.warn("Could not get balance after connection:", err));
                 }
               })
-              .catch(err => console.warn("Could not get wallet address after connection:", err));
+              .catch((err: unknown) => console.warn("Could not get wallet address after connection:", err));
           })
-          .catch(err => {
+          .catch((err: unknown) => {
             console.warn("Direct snap connection failed, trying regular connectSnap flow:", err);
             
             // Fall back to the regular connectSnap method
@@ -571,9 +571,9 @@ export function useMetaMaskSnap() {
                         .catch(err => console.warn("Could not get balance after connection:", err));
                     }
                   })
-                  .catch(err => console.warn("Could not get wallet address after connection:", err));
+                  .catch((err: unknown) => console.warn("Could not get wallet address after connection:", err));
               })
-              .catch(err => {
+              .catch((err: unknown) => {
                 console.warn("Direct snap connection after visibility change failed, trying regular connectSnap flow:", err);
                 
                 // Fall back to the regular connectSnap method

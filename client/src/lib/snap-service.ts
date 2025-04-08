@@ -697,20 +697,33 @@ export class SnapService {
   async getBalance(addressIndex: number = 0): Promise<string> {
     console.log("BALANCE RETRIEVAL: Attempting to use correct method name");
     
-    // Use cached balance if we have it and not expired
+    // Use cached balance from memory cache first if we have it and not expired
     if (this.cache.balance) {
       const now = Date.now();
       if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
-        console.log(`Using cached balance: ${this.cache.balance.value} DOGE`);
+        console.log(`Using in-memory cached balance: ${this.cache.balance.value} DOGE`);
         return this.cache.balance.value;
       }
+    }
+    
+    // Initial retrieval of localStorage cached balance to use throughout the method
+    const cachedBalance = localStorage.getItem("doge_cached_balance");
+    const cachedTimestamp = localStorage.getItem("doge_cached_balance_timestamp");
+    const cachedBalanceAge = cachedTimestamp ? (Date.now() - parseInt(cachedTimestamp)) : Infinity;
+    const ONE_DAY = 24 * 60 * 60 * 1000;
+    const isCachedBalanceValid = cachedBalance && cachedTimestamp && cachedBalanceAge < ONE_DAY;
+    
+    // Log existing cached balance if we have one
+    if (isCachedBalanceValid) {
+      console.log(`Found valid cached balance: ${cachedBalance} DOGE (age: ${Math.round(cachedBalanceAge/1000/60)} minutes)`);
     }
     
     try {
       const { ethereum } = window;
       if (!ethereum) {
         console.error("BALANCE ERROR: MetaMask not installed");
-        return "0.00";
+        // Return cached balance if available, otherwise fallback
+        return isCachedBalanceValid ? cachedBalance : "0.00";
       }
       
       // Log the account addresses we are trying to get balance for
@@ -749,6 +762,10 @@ export class SnapService {
               console.log(`Balance retrieved: ${formattedBalance} DOGE`);
               this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
               
+              // Store in localStorage for future use
+              localStorage.setItem("doge_cached_balance", formattedBalance);
+              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+              
               // Trigger event for UI updates
               window.dispatchEvent(new CustomEvent("balance_retrieved", {
                 detail: { balance: formattedBalance, address: this.getCachedAddress() }
@@ -762,6 +779,10 @@ export class SnapService {
             const formattedBalance = balanceResponse.toFixed(8);
             console.log(`Balance retrieved (numeric): ${formattedBalance} DOGE`);
             this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
+            
+            // Store in localStorage for future use
+            localStorage.setItem("doge_cached_balance", formattedBalance);
+            localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
             
             // Trigger event for UI updates
             window.dispatchEvent(new CustomEvent("balance_retrieved", {
@@ -778,6 +799,10 @@ export class SnapService {
                 const formattedBalance = numericBalance.toFixed(8);
                 console.log(`Balance retrieved (from object): ${formattedBalance} DOGE`);
                 this.cache.balance = { value: formattedBalance, timestamp: Date.now() };
+                
+                // Store in localStorage for future use
+                localStorage.setItem("doge_cached_balance", formattedBalance);
+                localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
                 
                 // Trigger event for UI updates
                 window.dispatchEvent(new CustomEvent("balance_retrieved", {
@@ -818,6 +843,11 @@ export class SnapService {
             if (!isNaN(balance)) {
               const formatted = balance.toFixed(8);
               this.cache.balance = { value: formatted, timestamp: Date.now() };
+              
+              // Store in localStorage for future use
+              localStorage.setItem("doge_cached_balance", formatted);
+              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+              
               return formatted;
             }
           } else if ('totalBalance' in walletState) {
@@ -825,6 +855,11 @@ export class SnapService {
             if (!isNaN(balance)) {
               const formatted = balance.toFixed(8);
               this.cache.balance = { value: formatted, timestamp: Date.now() };
+              
+              // Store in localStorage for future use
+              localStorage.setItem("doge_cached_balance", formatted);
+              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+              
               return formatted;
             }
           }
@@ -833,14 +868,31 @@ export class SnapService {
         console.warn("Alternative balance method failed:", alternativeError);
       }
       
-      // If all attempts fail, use a placeholder
-      console.log("All balance fetch methods failed, using placeholder");
+      // If all attempts fail, use cached balance if available
+      console.log("All balance fetch methods failed");
+      
+      if (isCachedBalanceValid) {
+        console.log(`Using cached balance from storage: ${cachedBalance} DOGE`);
+        this.cache.balance = { value: cachedBalance, timestamp: Date.now() };
+        return cachedBalance;
+      }
+      
+      // Only if no cached balance is available, use placeholder
+      console.log("No cached balance available, using placeholder 0.00");
       const placeholderValue = "0.00";
       this.cache.balance = { value: placeholderValue, timestamp: Date.now() };
       
       return placeholderValue;
     } catch (error) {
       console.error("BALANCE ERROR: Unexpected error in getBalance method:", error);
+      
+      // In case of error, still prioritize cached balance if available
+      if (isCachedBalanceValid) {
+        console.log(`Using cached balance after error: ${cachedBalance} DOGE`);
+        return cachedBalance;
+      }
+      
+      // Absolute last resort fallback
       return "0.00";
     }
   }
