@@ -1,0 +1,58 @@
+Initial fee rate loaded: 0.0223 DOGE/kB
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+Successfully hid main wallet indicator (disconnected)
+Dispatched wallet state update event: disconnected
+Fetching wallet information...
+Not connected to MetaMask, skipping wallet data fetch
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Cleaning up transaction monitoring
+Transaction monitoring already initialized, skipping additional initialization
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Initializing connection checker
+Current connection state: unknown
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Requesting MetaMask account access...
+MetaMask connected with account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+Installing Dogecoin snap...
+MetaMask connection event detected, refreshing wallet data
+Dogecoin snap connected successfully!
+Requesting address (attempt 1, attempts remaining: 5)
+Fetching wallet information...
+Request getAddress-0 already in progress, throttling
+Address fetch failed: 
+Error {}
+Starting enhanced balance fetch with extreme retry strategy...
+Request getAddress-0 already in progress, throttling
+Could not get address before balance fetch, proceeding anyway
+Balance sync started
+Starting balance fetch with no cache available
+Aggressive balance fetch attempt 1 starting...
+Balance sync progress: Fetching balance (attempt 1)... (attempt 1)
+Balance fetch attempt 1 trying method: "doge_getBalance"
+No wallet data, performing initial load
+Failed to get address (attempt 1) 
+Error {}
+
+Retrying address fetch in 3000ms...
+Fetching wallet information...
+Request getAddress-0 already in progress, throttling
+Address fetch failed: 
+Error {}
+Starting enhanced balance fetch with extreme retry strategy...
