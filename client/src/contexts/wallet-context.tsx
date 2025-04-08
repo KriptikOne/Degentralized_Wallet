@@ -702,7 +702,9 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export function useWallet() {
+// This hook must be consistent to ensure proper Fast Refresh
+// The named function expression pattern helps React identify the component across re-renders
+export const useWallet = function useWalletHook() {
   const context = useContext(WalletContext);
   if (!context) {
     throw new Error('useWallet must be used within a WalletProvider');
