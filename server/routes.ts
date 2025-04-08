@@ -1226,90 +1226,187 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       }
 
       console.log(`Balance request for address: ${address}`);
-      let apiErrors = [];
-
-      // Try Doggy Market API first
-      try {
-        console.log("Attempting Doggy Market API for balance...");
-        const response = await fetch(`https://api.doggy.market/wallet/${address}/balance`);
-        
-        if (response.ok) {
-          const data = await response.json();
-          console.log("Doggy Market API response:", data);
-          
-          if (data && typeof data.balance !== 'undefined') {
-            // Parse the returned balance 
-            const balance = parseFloat(data.balance);
-            
-            if (!isNaN(balance)) {
-              return res.json({
-                address,
-                balance: balance.toFixed(8),
-                source: "doggy.market",
-                confirmed: balance.toFixed(8),
-                unconfirmed: "0.00000000", // API doesn't provide unconfirmed balance
-                timestamp: Date.now()
-              });
+      
+      // Query all APIs in parallel and combine results
+      const results: any = {
+        address,
+        sources: [],
+        errors: [],
+        timestamp: Date.now(),
+        doginals: null,
+        inscriptions: null,
+        utxos: null,
+        balance: "0.00000000",
+        confirmed_balance: "0.00000000",
+        unconfirmed_balance: "0.00000000"
+      };
+      
+      // Define all API endpoints to fetch from
+      const apiEndpoints = [
+        {
+          name: "doggy.market",
+          url: `https://api.doggy.market/wallet/${address}/balance`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
             }
-          }
-        } else {
-          const errorText = await response.text();
-          console.error(`Doggy Market API error (${response.status}): ${errorText}`);
-          apiErrors.push(`Doggy Market: HTTP ${response.status}`);
-        }
-        
-        throw new Error("Doggy Market API failed to return valid data");
-      } 
-      catch (doggyMarketError) {
-        console.error("Doggy Market API failed:", doggyMarketError);
-        apiErrors.push(`Doggy Market: ${doggyMarketError.message}`);
-        
-        // Try BlockCypher API as fallback
-        try {
-          console.log("Attempting BlockCypher API for balance...");
-          const response = await fetch(`https://api.blockcypher.com/v1/doge/main/addrs/${address}/balance`);
-          
-          if (response.ok) {
             const data = await response.json();
-            console.log("BlockCypher API response:", data);
-            
+            if (data && typeof data.balance !== 'undefined') {
+              const balance = parseFloat(data.balance);
+              if (!isNaN(balance)) {
+                return {
+                  balance: balance.toFixed(8),
+                  confirmed: balance.toFixed(8),
+                  unconfirmed: "0.00000000", // API doesn't provide unconfirmed
+                  hasInscriptions: data.hasInscriptions || false,
+                  inscriptionCount: data.inscriptionCount || 0,
+                };
+              }
+            }
+            throw new Error("Invalid response format");
+          }
+        },
+        {
+          name: "blockcypher",
+          url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/balance`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
             if (data && typeof data.final_balance !== 'undefined') {
-              // BlockCypher returns values in satoshis, need to convert to DOGE
-              const confirmedBalance = data.final_balance / 100000000; // Convert from satoshis
+              // BlockCypher returns values in satoshis, convert to DOGE
+              const confirmedBalance = data.final_balance / 100000000;
               const unconfirmedBalance = (data.unconfirmed_balance || 0) / 100000000;
               const totalBalance = confirmedBalance + unconfirmedBalance;
-              
-              return res.json({
-                address,
+              return {
                 balance: totalBalance.toFixed(8),
-                source: "blockcypher",
                 confirmed: confirmedBalance.toFixed(8),
                 unconfirmed: unconfirmedBalance.toFixed(8),
-                timestamp: Date.now()
-              });
+                txCount: data.n_tx || 0,
+                totalReceived: (data.total_received || 0) / 100000000,
+                totalSent: (data.total_sent || 0) / 100000000,
+              };
             }
-          } else {
-            const errorText = await response.text();
-            console.error(`BlockCypher API error (${response.status}): ${errorText}`);
-            apiErrors.push(`BlockCypher: HTTP ${response.status}`);
+            throw new Error("Invalid response format");
+          }
+        },
+        {
+          name: "wonky-ord",
+          url: `https://wonky-ord.dogeord.io/address/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              // Wonky-ord returns HTML, we need to extract the JSON data
+              const text = await response.text();
+              
+              // Extract balance information from HTML
+              const balanceMatch = text.match(/Balance:\s*([0-9.]+)\s*DOGE/i);
+              const confirmedBalance = balanceMatch ? parseFloat(balanceMatch[1]) : 0;
+              
+              // Extract inscriptions information if available
+              const inscriptionsMatch = text.match(/Inscriptions:\s*([0-9]+)/i);
+              const inscriptionCount = inscriptionsMatch ? parseInt(inscriptionsMatch[1], 10) : 0;
+              
+              // Extract UTXO count if available
+              const utxoMatch = text.match(/UTXOs:\s*([0-9]+)/i);
+              const utxoCount = utxoMatch ? parseInt(utxoMatch[1], 10) : 0;
+              
+              // Return structured data
+              return {
+                balance: confirmedBalance.toFixed(8),
+                confirmed: confirmedBalance.toFixed(8),
+                unconfirmed: "0.00000000", // Wonky-ord doesn't show unconfirmed
+                inscriptionCount: inscriptionCount,
+                utxoCount: utxoCount,
+                hasInscriptions: inscriptionCount > 0,
+                hasWonkyData: true
+              };
+            } catch (e) {
+              // If HTML parsing fails, return minimal info 
+              return {
+                hasWonkyData: true,
+                error: "HTML parsing failed"
+              };
+            }
+          }
+        }
+      ];
+      
+      // Execute all API requests in parallel
+      const apiRequests = apiEndpoints.map(async (endpoint) => {
+        try {
+          console.log(`Attempting ${endpoint.name} API for balance...`);
+          const response = await fetch(endpoint.url);
+          const parsed = await endpoint.parseResponse(response);
+          
+          console.log(`${endpoint.name} API response:`, parsed);
+          
+          // Add to successful sources
+          results.sources.push(endpoint.name);
+          
+          // Store the complete response for this source
+          results[endpoint.name] = parsed;
+          
+          // Update primary balance fields if this source has balance info
+          if (parsed.balance && parseFloat(parsed.balance) > 0) {
+            // Only update if we don't have a balance yet or this one is higher
+            // This way we prioritize sources showing higher balances
+            if (parseFloat(results.balance) === 0 || parseFloat(parsed.balance) > parseFloat(results.balance)) {
+              results.balance = parsed.balance;
+              results.confirmed_balance = parsed.confirmed || parsed.balance;
+              results.unconfirmed_balance = parsed.unconfirmed || "0.00000000";
+            }
           }
           
-          throw new Error("BlockCypher API failed to return valid data");
-        } 
-        catch (blockcypherError) {
-          console.error("BlockCypher API failed:", blockcypherError);
-          apiErrors.push(`BlockCypher: ${blockcypherError.message}`);
+          // Update inscription/doginal data
+          if (parsed.hasInscriptions) {
+            results.doginals = results.doginals || {
+              count: parsed.inscriptionCount || 0,
+              source: endpoint.name
+            };
             
-          // All APIs failed, return detailed error response
-          return res.status(500).json({
-            error: "Failed to fetch balance",
-            message: "All blockchain explorer APIs failed to return valid data",
-            details: apiErrors,
-            address: address,
-            timestamp: Date.now()
-          });
+            results.inscriptions = results.inscriptions || {
+              count: parsed.inscriptionCount || 0,
+              source: endpoint.name
+            };
+          }
+          
+          // Update UTXO data if available
+          if (parsed.utxoCount) {
+            results.utxos = {
+              count: parsed.utxoCount,
+              source: endpoint.name
+            };
+          }
+          
+          return { success: true, source: endpoint.name, data: parsed };
+        } catch (error) {
+          console.error(`${endpoint.name} API error:`, error);
+          results.errors.push(`${endpoint.name}: ${(error as Error).message}`);
+          return { success: false, source: endpoint.name, error };
         }
+      });
+      
+      // Wait for all API requests to complete
+      await Promise.all(apiRequests);
+      
+      // If we have no successful sources, return error
+      if (results.sources.length === 0) {
+        return res.status(500).json({
+          error: "Failed to fetch balance",
+          message: "All blockchain explorer APIs failed to return valid data",
+          details: results.errors,
+          address: address,
+          timestamp: Date.now()
+        });
       }
+      
+      // Return combined results
+      return res.json(results);
     } 
     catch (error) {
       console.error("Unexpected error in balance endpoint:", error);
@@ -1336,63 +1433,51 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       }
 
       console.log(`Transactions request for address: ${address}`);
-      let apiErrors = [];
-
-      // Try Doggy Market API first
-      try {
-        console.log("Attempting Doggy Market API for transactions...");
-        const response = await fetch(`https://api.doggy.market/wallet/${address}/transactions`);
-        
-        if (response.ok) {
-          const data = await response.json();
-          console.log("Doggy Market API transactions response:", data);
-          
-          if (data && Array.isArray(data.transactions)) {
-            // Format transactions for consistent display
-            const transactions = data.transactions.map((tx: any) => ({
-              txid: tx.txid || tx.hash,
-              time: tx.time ? new Date(tx.time * 1000).toISOString() : new Date().toISOString(),
-              amount: parseFloat(tx.amount || tx.value || "0"),
-              confirmations: tx.confirmations || 0,
-              type: tx.type || (parseFloat(tx.amount) > 0 ? 'received' : 'sent')
-            }));
-            
-            return res.json({
-              address,
-              source: "doggy.market",
-              transactions,
-              timestamp: Date.now()
-            });
-          }
-        } else {
-          const errorText = await response.text();
-          console.error(`Doggy Market API transactions error (${response.status}): ${errorText}`);
-          apiErrors.push(`Doggy Market: HTTP ${response.status}`);
-        }
-        
-        throw new Error("Doggy Market API failed to return valid transaction data");
-      } 
-      catch (doggyMarketError) {
-        console.error("Doggy Market API transactions failed:", doggyMarketError);
-        apiErrors.push(`Doggy Market: ${(doggyMarketError as Error).message}`);
-        
-        // Try BlockCypher API as fallback
-        try {
-          console.log("Attempting BlockCypher API for transactions...");
-          const response = await fetch(`https://api.blockcypher.com/v1/doge/main/addrs/${address}/full`);
-          
-          if (response.ok) {
+      
+      // Query all APIs in parallel and combine results
+      const results: any = {
+        address,
+        sources: [],
+        errors: [],
+        timestamp: Date.now(),
+        transactions: []
+      };
+      
+      // Define all API endpoints to fetch from
+      const apiEndpoints = [
+        {
+          name: "doggy.market",
+          url: `https://api.doggy.market/wallet/${address}/transactions`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
             const data = await response.json();
-            console.log("BlockCypher API transactions response:", data);
-            
+            if (data && Array.isArray(data.transactions)) {
+              // Format transactions for consistent display
+              return data.transactions.map((tx: any) => ({
+                txid: tx.txid || tx.hash,
+                time: tx.time ? new Date(tx.time * 1000).toISOString() : new Date().toISOString(),
+                amount: parseFloat(tx.amount || tx.value || "0"),
+                confirmations: tx.confirmations || 0,
+                type: tx.type || (parseFloat(tx.amount) > 0 ? 'received' : 'sent'),
+                source: "doggy.market"
+              }));
+            }
+            return [];
+          }
+        },
+        {
+          name: "blockcypher",
+          url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/full?limit=50`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
             if (data && Array.isArray(data.txs)) {
               // Format transactions for consistent display
-              const transactions = data.txs.map((tx: any) => {
-                // Determine if this transaction was sending or receiving
-                const isReceiving = tx.outputs.some((output: any) => 
-                  output.addresses && output.addresses.includes(address)
-                );
-                
+              return data.txs.map((tx: any) => {
                 // Calculate the net value for this address
                 let netValue = 0;
                 
@@ -1418,39 +1503,123 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
                   time: new Date(tx.received).toISOString(),
                   amount: netValue,
                   confirmations: tx.confirmations || 0,
-                  type: netValue >= 0 ? 'received' : 'sent'
+                  type: netValue >= 0 ? 'received' : 'sent',
+                  source: "blockcypher",
+                  // Include additional metadata that might be useful
+                  block_height: tx.block_height,
+                  fees: (tx.fees || 0) / 100000000, // Convert to DOGE
+                  total: (tx.total || 0) / 100000000 // Convert to DOGE
                 };
               });
-              
-              return res.json({
-                address,
-                source: "blockcypher",
-                transactions,
-                timestamp: Date.now()
-              });
             }
-          } else {
-            const errorText = await response.text();
-            console.error(`BlockCypher API transactions error (${response.status}): ${errorText}`);
-            apiErrors.push(`BlockCypher: HTTP ${response.status}`);
+            return [];
+          }
+        },
+        {
+          name: "wonky-ord", 
+          url: `https://wonky-ord.dogeord.io/address/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              // Wonky-ord returns HTML, we need to scrape transaction data
+              const text = await response.text();
+              
+              // This is more complex as we need to extract transaction data from HTML
+              // For now, just return inscriptions if they exist
+              const transactionMatches = text.match(/<a href="\/tx\/([a-fA-F0-9]{64})"/g);
+              
+              if (transactionMatches) {
+                // Extract TX IDs from matches
+                const txIds = transactionMatches.map(match => {
+                  const idMatch = match.match(/\/tx\/([a-fA-F0-9]{64})/);
+                  return idMatch ? idMatch[1] : null;
+                }).filter(Boolean);
+                
+                // Return basic transaction info
+                return txIds.map(txid => ({
+                  txid,
+                  time: new Date().toISOString(), // We don't have time info
+                  amount: 0, // We don't have amount info
+                  confirmations: 1, // We don't have confirmation info
+                  type: 'unknown',
+                  source: "wonky-ord",
+                  is_inscription_related: true
+                }));
+              }
+              return [];
+            } catch (e) {
+              console.error("Error parsing Wonky-ord HTML:", e);
+              return [];
+            }
+          }
+        }
+      ];
+      
+      // Execute all API requests in parallel
+      const apiRequests = apiEndpoints.map(async (endpoint) => {
+        try {
+          console.log(`Attempting ${endpoint.name} API for transactions...`);
+          const response = await fetch(endpoint.url);
+          const transactions = await endpoint.parseResponse(response);
+          
+          console.log(`${endpoint.name} API returned ${transactions.length} transactions`);
+          
+          if (transactions.length > 0) {
+            // Add to successful sources
+            results.sources.push(endpoint.name);
+            
+            // Store the transactions from this source
+            results[`${endpoint.name}_transactions`] = transactions;
+            
+            // Add to the combined transactions list
+            results.transactions = [...results.transactions, ...transactions];
           }
           
-          throw new Error("BlockCypher API failed to return valid transaction data");
-        } 
-        catch (blockcypherError) {
-          console.error("BlockCypher API transactions failed:", blockcypherError);
-          apiErrors.push(`BlockCypher: ${(blockcypherError as Error).message}`);
-          
-          // Both APIs failed, return empty transactions array with error info
-          return res.json({
-            address,
-            source: "fallback",
-            transactions: [],
-            errors: apiErrors,
-            timestamp: Date.now()
-          });
+          return { success: true, source: endpoint.name, count: transactions.length };
+        } catch (error) {
+          console.error(`${endpoint.name} API error:`, error);
+          results.errors.push(`${endpoint.name}: ${(error as Error).message}`);
+          return { success: false, source: endpoint.name, error };
         }
+      });
+      
+      // Wait for all API requests to complete
+      await Promise.all(apiRequests);
+      
+      // If we have no successful sources but have tried all APIs
+      if (results.sources.length === 0) {
+        // Return an empty array rather than an error, with details about the failed APIs
+        return res.json({
+          address,
+          source: "fallback",
+          transactions: [],
+          errors: results.errors,
+          timestamp: Date.now()
+        });
       }
+      
+      // Sort combined transactions by time (newest first)
+      results.transactions.sort((a: any, b: any) => {
+        const timeA = new Date(a.time).getTime();
+        const timeB = new Date(b.time).getTime();
+        return timeB - timeA;
+      });
+      
+      // Remove duplicate transactions based on txid
+      const txidSet = new Set();
+      results.transactions = results.transactions.filter((tx: any) => {
+        if (txidSet.has(tx.txid)) {
+          return false;
+        }
+        txidSet.add(tx.txid);
+        return true;
+      });
+      
+      // Return combined results
+      return res.json(results);
     } 
     catch (error) {
       console.error("Error in transactions endpoint:", error);
@@ -1476,95 +1645,224 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       }
 
       console.log(`Transaction details request for txid: ${txid}`);
-      let apiErrors = [];
-
-      // Try Doggy Market API first
-      try {
-        console.log("Attempting Doggy Market API for transaction details...");
-        const response = await fetch(`https://api.doggy.market/transaction/${txid}`);
-        
-        if (response.ok) {
-          const data = await response.json();
-          console.log("Doggy Market API transaction details response:", data);
-          
-          if (data && data.transaction) {
-            const tx = data.transaction;
-            
-            return res.json({
-              txid: tx.txid || tx.hash,
-              time: tx.time ? new Date(tx.time * 1000).toISOString() : new Date().toISOString(),
-              block: tx.block_no || tx.block || 0,
-              confirmations: tx.confirmations || 0,
-              fees: parseFloat(tx.fee || "0"),
-              inputsCount: Array.isArray(tx.inputs) ? tx.inputs.length : 0,
-              outputsCount: Array.isArray(tx.outputs) ? tx.outputs.length : 0,
-              inputs: tx.inputs || [],
-              outputs: tx.outputs || [],
-              source: "doggy.market",
-              timestamp: Date.now()
-            });
+      
+      // Query all APIs in parallel and combine results
+      const results: any = {
+        txid,
+        sources: [],
+        errors: [],
+        timestamp: Date.now(),
+        inputs: [],
+        outputs: [],
+        time: null,
+        block: 0,
+        confirmations: 0,
+        fees: 0
+      };
+      
+      // Define all API endpoints to fetch from
+      const apiEndpoints = [
+        {
+          name: "doggy.market",
+          url: `https://api.doggy.market/transaction/${txid}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            if (data && data.transaction) {
+              const tx = data.transaction;
+              return {
+                txid: tx.txid || tx.hash,
+                time: tx.time ? new Date(tx.time * 1000).toISOString() : new Date().toISOString(),
+                block: tx.block_no || tx.block || 0,
+                confirmations: tx.confirmations || 0,
+                fees: parseFloat(tx.fee || "0"),
+                inputs: Array.isArray(tx.inputs) ? tx.inputs : [],
+                outputs: Array.isArray(tx.outputs) ? tx.outputs : [],
+                hasInscriptions: tx.hasInscriptions || false,
+                inscriptions: tx.inscriptions || []
+              };
+            }
+            throw new Error("Invalid response format");
           }
-        } else {
-          const errorText = await response.text();
-          console.error(`Doggy Market API transaction details error (${response.status}): ${errorText}`);
-          apiErrors.push(`Doggy Market: HTTP ${response.status}`);
-        }
-        
-        throw new Error("Doggy Market API failed to return valid transaction details");
-      } 
-      catch (doggyMarketError) {
-        console.error("Doggy Market API transaction details error:", doggyMarketError);
-        apiErrors.push(`Doggy Market: ${(doggyMarketError as Error).message}`);
-        
-        // Try BlockCypher API as fallback
-        try {
-          console.log("Attempting BlockCypher API for transaction details...");
-          const response = await fetch(`https://api.blockcypher.com/v1/doge/main/txs/${txid}`);
-          
-          if (response.ok) {
+        },
+        {
+          name: "blockcypher",
+          url: `https://api.blockcypher.com/v1/doge/main/txs/${txid}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
             const tx = await response.json();
-            console.log("BlockCypher API transaction details response:", tx);
-            
             if (tx && tx.hash) {
-              // Calculate fees in DOGE (convert from satoshis)
-              const fees = tx.fees ? tx.fees / 100000000 : 0;
+              // Convert satoshis to DOGE
+              const convertSatoshisToDoge = (sats: number) => (sats || 0) / 100000000;
               
-              return res.json({
+              // Process inputs and outputs for consistency
+              const processInputs = tx.inputs?.map((input: any) => ({
+                ...input,
+                amount_doge: convertSatoshisToDoge(input.output_value),
+                addresses: input.addresses || []
+              })) || [];
+              
+              const processOutputs = tx.outputs?.map((output: any) => ({
+                ...output,
+                amount_doge: convertSatoshisToDoge(output.value),
+                addresses: output.addresses || []
+              })) || [];
+              
+              return {
                 txid: tx.hash,
                 time: tx.received ? new Date(tx.received).toISOString() : new Date().toISOString(),
                 block: tx.block_height || 0,
                 confirmations: tx.confirmations || 0,
-                fees: fees,
-                inputsCount: Array.isArray(tx.inputs) ? tx.inputs.length : 0,
-                outputsCount: Array.isArray(tx.outputs) ? tx.outputs.length : 0,
-                inputs: tx.inputs || [],
-                outputs: tx.outputs || [],
-                source: "blockcypher",
-                timestamp: Date.now()
-              });
+                fees: convertSatoshisToDoge(tx.fees),
+                total: convertSatoshisToDoge(tx.total),
+                inputs: processInputs,
+                outputs: processOutputs,
+                double_spend: tx.double_spend || false,
+                size: tx.size || 0
+              };
             }
-          } else {
-            const errorText = await response.text();
-            console.error(`BlockCypher API transaction details error (${response.status}): ${errorText}`);
-            apiErrors.push(`BlockCypher: HTTP ${response.status}`);
+            throw new Error("Invalid response format");
+          }
+        },
+        {
+          name: "wonky-ord",
+          url: `https://wonky-ord.dogeord.io/tx/${txid}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              // Wonky-ord returns HTML, need to parse for any inscription info
+              const text = await response.text();
+              
+              // Check if this is an inscription transaction
+              const isInscription = text.includes("Inscription");
+              
+              // Extract inscription ID if present
+              let inscriptionId = null;
+              const inscriptionMatch = text.match(/Inscription\s+(\d+)/i);
+              if (inscriptionMatch) {
+                inscriptionId = inscriptionMatch[1];
+              }
+              
+              // Extract content type if present
+              let contentType = null;
+              const contentTypeMatch = text.match(/Content-Type:\s+([^<]+)/i);
+              if (contentTypeMatch) {
+                contentType = contentTypeMatch[1].trim();
+              }
+              
+              return {
+                txid,
+                isInscription: isInscription,
+                inscriptionId: inscriptionId,
+                contentType: contentType,
+                hasWonkyData: true
+              };
+            } catch (e) {
+              console.error("Error parsing Wonky-ord HTML:", e);
+              return {
+                hasWonkyData: false,
+                error: "HTML parsing failed"
+              };
+            }
+          }
+        }
+      ];
+      
+      // Execute all API requests in parallel
+      const apiRequests = apiEndpoints.map(async (endpoint) => {
+        try {
+          console.log(`Attempting ${endpoint.name} API for transaction details...`);
+          const response = await fetch(endpoint.url);
+          const parsed = await endpoint.parseResponse(response);
+          
+          console.log(`${endpoint.name} API transaction response:`, parsed);
+          
+          // Add to successful sources
+          results.sources.push(endpoint.name);
+          
+          // Store the complete response for this source
+          results[endpoint.name] = parsed;
+          
+          // Update the main response with this source's data
+          // If we don't have this field yet or priority order of sources
+          if (!results.time && parsed.time) {
+            results.time = parsed.time;
           }
           
-          throw new Error("BlockCypher API failed to return valid transaction details");
-        } 
-        catch (blockcypherError) {
-          console.error("BlockCypher API transaction details error:", blockcypherError);
-          apiErrors.push(`BlockCypher: ${(blockcypherError as Error).message}`);
+          if (parsed.block > results.block) {
+            results.block = parsed.block;
+          }
           
-          // All APIs failed, return detailed error
-          return res.status(500).json({
-            error: "Failed to fetch transaction details from blockchain explorers",
-            message: "All blockchain explorer APIs failed to return valid data",
-            details: apiErrors,
-            txid: txid,
-            timestamp: Date.now()
-          });
+          if (parsed.confirmations > results.confirmations) {
+            results.confirmations = parsed.confirmations;
+          }
+          
+          if (parsed.fees > results.fees) {
+            results.fees = parsed.fees;
+          }
+          
+          // Collect inputs and outputs
+          if (Array.isArray(parsed.inputs) && parsed.inputs.length > 0) {
+            // Only use this source's inputs if we don't have any yet or these are better
+            if (results.inputs.length === 0 || parsed.inputs.length > results.inputs.length) {
+              results.inputs = parsed.inputs;
+              results.inputSource = endpoint.name;
+            }
+          }
+          
+          if (Array.isArray(parsed.outputs) && parsed.outputs.length > 0) {
+            // Only use this source's outputs if we don't have any yet or these are better
+            if (results.outputs.length === 0 || parsed.outputs.length > results.outputs.length) {
+              results.outputs = parsed.outputs;
+              results.outputSource = endpoint.name;
+            }
+          }
+          
+          // Add inscription data if available
+          if (parsed.isInscription || parsed.inscriptions) {
+            results.isInscription = true;
+            if (parsed.inscriptionId) {
+              results.inscriptionId = parsed.inscriptionId;
+            }
+            if (parsed.contentType) {
+              results.contentType = parsed.contentType;
+            }
+            if (parsed.inscriptions) {
+              results.inscriptions = parsed.inscriptions;
+            }
+          }
+          
+          return { success: true, source: endpoint.name };
+        } catch (error) {
+          console.error(`${endpoint.name} API error:`, error);
+          results.errors.push(`${endpoint.name}: ${(error as Error).message}`);
+          return { success: false, source: endpoint.name, error };
         }
+      });
+      
+      // Wait for all API requests to complete
+      await Promise.all(apiRequests);
+      
+      // If we have no successful sources, return error
+      if (results.sources.length === 0) {
+        return res.status(500).json({
+          error: "Failed to fetch transaction details",
+          message: "All blockchain explorer APIs failed to return valid data",
+          details: results.errors,
+          txid: txid,
+          timestamp: Date.now()
+        });
       }
+      
+      // Return combined results
+      return res.json(results);
     } 
     catch (error) {
       console.error("Error in transaction details endpoint:", error);
