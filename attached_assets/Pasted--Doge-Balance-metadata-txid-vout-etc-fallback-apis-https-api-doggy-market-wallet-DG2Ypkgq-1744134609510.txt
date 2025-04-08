@@ -1,0 +1,130 @@
+# Doge Balance & metadata txid vout, etc. fallback apis:
+
+https://api.doggy.market/wallet/DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU/balance
+
+https://api.blockcypher.com/v1/doge/main/addrs/DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU/balance
+
+https://wonky-ord.dogeord.io/address/DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+
+
+# Drc20 balance and metadata fallback apis for displaying a wallets Drc20 tokems on /tokens page, Drc20 token list viewing:
+
+https://api.ordifind.com/drc20/balance/DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+
+# NFTs only fallback APis:
+
+metadata, txids used for content and previews:
+https://api.doggy.market/wallet/DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU/nfts
+
+previews content for displaying NFTS in NFTs Page:
+https://wonky-ord-v2.dogeord.io/preview/babc46e7095a90c814d4c161b1d9d47f921c566ea93ad483d78741cc27c07debi0
+
+actual content of the displayed nft, for expanded click view of a nft in nfts page:
+https://wonky-ord-v2.dogeord.io/content/babc46e7095a90c814d4c161b1d9d47f921c566ea93ad483d78741cc27c07debi0
+
+specific collection searching function apis, use on listings tab on nfts page /inscriptions , use on nfts page listings tab for users to search a specific collection, needs a input field added to ui for collection name entry for searching collections on doggy.market :
+https://api.doggy.market/listings/nfts/ape-stract-art?sortBy=price&sortOrder=asc&offset=0&limit=1000
+
+all recent nft market data including biggest sales, doge price, fees, etc., on doggy.market, use for history tab on nfts page /inscriptions it should not be a fall back but a constant on history tab:
+
+https://api.doggy.market/market
+
+# Dunes apis:
+search specfic dune:
+https://wonky-ord-v2.dogeord.io/dune/DOGECOIN%E2%80%A2DUNES
+
+api for all Dunes ever created:
+https://wonky-ord-v2.dogeord.io/dune/DOGECOIN%E2%80%A2DUNES
+
+
+api for all Inscriptions by inscription id this will pull up any doginals nfts, any drc20 token, or any dunes, by using txid:
+https://wonky-ord.dogeord.io/
+
+
+# for reference when connecting with node:
+## API Docs for Ordinals/Doginals inscriptions
+### https://docs.ordinals.com/guides/api.html
+ord server gives access to endpoints that return JSON instead of HTML if you set the HTTP Accept: application/json header. The structure of these objects closely follows what is shown in the HTML. These endpoints are:
+
+Endpoints
+GET /address/<ADDRESS>
+GET /block/<BLOCKHASH>
+GET /block/<BLOCKHEIGHT>
+GET /blockcount
+GET /blockhash
+GET /blockhash/<BLOCKHEIGHT>    
+GET /blockheight
+GET /blocks
+GET /blocktime
+GET /decode/<TRANSCATION_ID>
+GET /inscription/<INSCRIPTION_ID>
+GET /inscription/<INSCRIPTION_ID>/<CHILD>
+POST /inscriptions
+GET /inscriptions
+GET /inscriptions/<PAGE>
+GET /inscriptions/block/<BLOCKHEIGHT>
+GET /install.sh
+GET /output/<OUTPOINT>
+POST /outputs
+GET /outputs/<ADDRESS>
+GET /rune/<RUNE>
+GET /runes
+GET /runes/<PAGE>
+GET /sat/<SAT>
+GET /status
+GET /tx/<TRANSACTION_ID>
+
+
+Recursion
+An important exception to sandboxing is recursion. Recursive endpoints are whitelisted endpoints that allow access to on-chain data, including the content of other inscriptions.
+
+Since changes to recursive endpoints might break inscriptions that rely on them, recursive endpoints have backwards-compatibility guarantees not shared by ord server's other endpoints. In particular:
+
+Recursive endpoints will not be removed
+Object fields returned by recursive endpoints will not be renamed or change types
+However, additional object fields may be added or reordered, so inscriptions must handle additional, unexpected fields, and must not expect fields to be returned in a specific order.
+
+Recursion has a number of interesting use-cases:
+
+Remixing the content of existing inscriptions.
+
+Publishing snippets of code, images, audio, or stylesheets as shared public resources.
+
+Generative art collections where an algorithm is inscribed as JavaScript, and instantiated from multiple inscriptions with unique seeds.
+
+Generative profile picture collections where accessories and attributes are inscribed as individual images, or in a shared texture atlas, and then combined, collage-style, in unique combinations in multiple inscriptions.
+
+Endpoints
+GET /content/<INSCRIPTION_ID>
+GET /r/blockhash
+GET /r/blockhash/<HEIGHT>
+GET /r/blockheight
+GET /r/blockinfo/<QUERY>
+GET /r/blocktime
+GET /r/children/<INSCRIPTION_ID>
+GET /r/children/<INSCRIPTION_ID>/<PAGE>
+GET /r/children/<INSCRIPTION_ID>/inscriptions
+GET /r/children/<INSCRIPTION_ID>/inscriptions/<PAGE>
+GET /r/undelegated-content/<INSCRIPTION_ID>
+GET /r/inscription/<INSCRIPTION_ID>
+GET /r/metadata/<INSCRIPTION_ID>
+GET /r/parents/<INSCRIPTION_ID>
+GET /r/parents/<INSCRIPTION_ID>/<PAGE>
+GET /r/parents/<INSCRIPTION_ID>/inscriptions
+GET /r/parents/<INSCRIPTION_ID>/inscriptions/<PAGE>
+GET /r/sat/<SAT_NUMBER>
+GET /r/sat/<SAT_NUMBER>/<PAGE>
+GET /r/sat/<SAT_NUMBER>/at/<INDEX>
+GET /r/sat/<SAT_NUMBER>/at/<INDEX>/content
+GET /r/tx/<TRANSACTION_ID>
+GET /r/utxo/<OUTPOINT>
+   
+
+Note: <SAT_NUMBER> only allows the actual number of a sat no other sat notations like degree, percentile or decimal. We may expand to allow those in the future.
+
+Responses from most of the above recursive endpoints are JSON. For backwards compatibility, some endpoints are supported which only return plain-text responses.
+
+/blockheight: latest block height.
+/blockhash: latest block hash.
+/blockhash/<HEIGHT>: block hash at given block height.
+/blocktime: UNIX time stamp of latest block.

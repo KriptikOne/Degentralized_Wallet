@@ -1,0 +1,97 @@
+# Dogecoin Blockchain APIs for DoggyFi
+
+## Balance & Wallet Metadata APIs
+- https://api.doggy.market/wallet/{ADDRESS}/balance
+- https://api.blockcypher.com/v1/doge/main/addrs/{ADDRESS}/balance
+- https://wonky-ord.dogeord.io/address/{ADDRESS}
+
+## DRC-20 Token APIs
+- https://api.ordifind.com/drc20/balance/{ADDRESS}
+
+## NFT and Inscription APIs
+### Metadata and Transaction IDs
+- https://api.doggy.market/wallet/{ADDRESS}/nfts
+
+### Preview & Content
+- Previews: https://wonky-ord-v2.dogeord.io/preview/{INSCRIPTION_ID}
+- Content: https://wonky-ord-v2.dogeord.io/content/{INSCRIPTION_ID}
+
+### Collection Search APIs
+- https://api.doggy.market/listings/nfts/{COLLECTION_NAME}?sortBy=price&sortOrder=asc&offset=0&limit=1000
+
+### Market Data
+- https://api.doggy.market/market
+
+## Dunes APIs
+- Search specific Dune: https://wonky-ord-v2.dogeord.io/dune/{DUNE_NAME}
+- All Dunes: https://wonky-ord-v2.dogeord.io/dune/DOGECOIN%E2%80%A2DUNES
+
+## Transaction & UTXO APIs
+- https://api.blockcypher.com/v1/doge/main/txs/{TXID}
+- https://api.blockcypher.com/v1/doge/main/addrs/{ADDRESS}/full
+- https://wonky-ord.dogeord.io/tx/{TXID}
+
+## Exchange Rate & Fee APIs
+- CoinGecko Exchange Rate: https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd
+- Mempool.Space Fee Rates: https://mempool.space/api/v1/fees/recommended
+- Alternative Fee Rate API: https://api.blockcypher.com/v1/doge/main
+
+## Ordinals API Reference
+### Standard Endpoints
+- GET /address/{ADDRESS}
+- GET /block/{BLOCKHASH}
+- GET /block/{BLOCKHEIGHT}
+- GET /blockcount
+- GET /blockhash
+- GET /blockhash/{BLOCKHEIGHT}    
+- GET /blockheight
+- GET /blocks
+- GET /blocktime
+- GET /decode/{TRANSACTION_ID}
+- GET /inscription/{INSCRIPTION_ID}
+- GET /inscription/{INSCRIPTION_ID}/{CHILD}
+- POST /inscriptions
+- GET /inscriptions
+- GET /inscriptions/{PAGE}
+- GET /inscriptions/block/{BLOCKHEIGHT}
+- GET /output/{OUTPOINT}
+- POST /outputs
+- GET /outputs/{ADDRESS}
+- GET /rune/{RUNE}
+- GET /runes
+- GET /runes/{PAGE}
+- GET /sat/{SAT}
+- GET /status
+- GET /tx/{TRANSACTION_ID}
+
+### Recursion Endpoints (Access to On-Chain Data)
+- GET /content/{INSCRIPTION_ID}
+- GET /r/blockhash
+- GET /r/blockhash/{HEIGHT}
+- GET /r/blockheight
+- GET /r/blockinfo/{QUERY}
+- GET /r/blocktime
+- GET /r/children/{INSCRIPTION_ID}
+- GET /r/children/{INSCRIPTION_ID}/{PAGE}
+- GET /r/children/{INSCRIPTION_ID}/inscriptions
+- GET /r/children/{INSCRIPTION_ID}/inscriptions/{PAGE}
+- GET /r/undelegated-content/{INSCRIPTION_ID}
+- GET /r/inscription/{INSCRIPTION_ID}
+- GET /r/metadata/{INSCRIPTION_ID}
+- GET /r/parents/{INSCRIPTION_ID}
+- GET /r/parents/{INSCRIPTION_ID}/{PAGE}
+- GET /r/parents/{INSCRIPTION_ID}/inscriptions
+- GET /r/parents/{INSCRIPTION_ID}/inscriptions/{PAGE}
+- GET /r/sat/{SAT_NUMBER}
+- GET /r/sat/{SAT_NUMBER}/{PAGE}
+- GET /r/sat/{SAT_NUMBER}/at/{INDEX}
+- GET /r/sat/{SAT_NUMBER}/at/{INDEX}/content
+- GET /r/tx/{TRANSACTION_ID}
+- GET /r/utxo/{OUTPOINT}
+
+## Notes
+- All APIs should be used with proper error handling and rate limiting
+- Some APIs may require registration or API keys for production use
+- BlockCypher returns values in satoshis (need to divide by 100,000,000 for DOGE)
+- Wonky-ord returns HTML that needs parsing rather than JSON
+- When using recursive endpoints, be aware of the sandboxing exceptions
