@@ -705,17 +705,60 @@ export class SnapService {
             } 
           }));
           
-          // Check if we should try a different method based on previous errors
-          const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeMethod;
-          const methodName = useAltMethodName ? DOGGYFI_METHODS.GET_ADDRESS_ALT : DOGGYFI_METHODS.GET_ADDRESS;
+          // EXPANDED STRATEGY: Try multiple method names based on attempt number
+          // This increases our chances of finding a compatible method
+          let methodName: string;
+          
+          // Each attempt tries a different method to maximize chance of success
+          switch (attemptNumber % 8) {
+            case 1:
+              methodName = "doge_getAddress"; // Standard prefixed method
+              break;
+            case 2:
+              methodName = "getAddress"; // Simple unprefixed method
+              break;
+            case 3:
+              methodName = "doge_getAddressForAccount"; // Alternative prefixed format
+              break;
+            case 4:
+              methodName = "getAddressForAccount"; // Alternative unprefixed format
+              break;
+            case 5:
+              methodName = "getWalletAddress"; // Generic wallet method
+              break;
+            case 6:
+              methodName = "doge_getWalletAddress"; // Prefixed generic method
+              break;
+            case 7:
+              methodName = "dogecoin_getAddress"; // Try with dogecoin prefix
+              break;
+            default:
+              methodName = "getPublicAddress"; // Most generic method name
+          }
           
           // Log which method we're trying for easier debugging
           console.log(`Trying address method: "${methodName}" (attempt ${attemptNumber})`);
           
+          // Add more aggressive timeout for later attempts
+          const timeoutMs = attemptNumber > 3 ? 8000 : 5000;
+          
           // Wrap request in a timeout
           const timeoutPromise = new Promise<string>((_, reject) => {
-            setTimeout(() => reject(new Error("Address request timeout")), 5000);
+            setTimeout(() => reject(new Error("Address request timeout")), timeoutMs);
           });
+          
+          // DIAGNOSTIC: Check snap info for debugging
+          if (attemptNumber === 1) {
+            try {
+              console.log("DIAGNOSTIC: Getting installed snaps info...");
+              const snaps = await ethereum.request({
+                method: "wallet_getSnaps",
+              });
+              console.log("Installed snaps:", snaps);
+            } catch (snapError) {
+              console.warn("Couldn't get snap info:", snapError);
+            }
+          }
           
           // Make the request
           const addressPromise = ethereum.request({
@@ -1233,20 +1276,65 @@ export class SnapService {
               setTimeout(() => reject(new Error("Balance request timeout")), timeout);
             });
             
-            // Try different method names in sequence based on attempt count
-            // Documentation shows both patterns in different places
-            // Rotate through method names since the naming pattern isn't consistent in DoggyFi
+            // EXPANDED STRATEGY: Try multiple method names based on attempt number
+            // This increases our chances of finding a compatible method
             let methodName: string;
-            if (attemptCount % 5 === 1) {
-              methodName = DOGGYFI_METHODS.GET_BALANCE; // Primary documented method
-            } else if (attemptCount % 5 === 2) {
-              methodName = DOGGYFI_METHODS.GET_BALANCE_ALT; // Simple version without prefix
-            } else if (attemptCount % 5 === 3) {
-              methodName = DOGGYFI_METHODS.GET_BALANCE_FOR_ADDRESS; // Alternative with more specific name
-            } else if (attemptCount % 5 === 4) {
-              methodName = DOGGYFI_METHODS.GET_BALANCE_FOR_ADDRESS_ALT; // Another alternative
-            } else {
-              methodName = DOGGYFI_METHODS.GET_BALANCE_FALLBACK; // Try with cache method
+            
+            // Each attempt tries a different method to maximize chance of success
+            switch (attemptCount % 10) {
+              case 1:
+                methodName = "doge_getBalance"; // Standard prefixed method
+                break;
+              case 2:
+                methodName = "getBalance"; // Simple unprefixed method
+                break;
+              case 3:
+                methodName = "doge_getBalanceForAddress"; // Alternative prefixed format
+                break;
+              case 4:
+                methodName = "getBalanceForAddress"; // Alternative unprefixed format
+                break;
+              case 5:
+                methodName = "getWalletBalance"; // Generic wallet method
+                break;
+              case 6:
+                methodName = "doge_getWalletBalance"; // Prefixed generic method
+                break;
+              case 7:
+                methodName = "dogecoin_getBalance"; // Try with dogecoin prefix
+                break;
+              case 8:
+                methodName = "doge_checkBalance"; // Another potential variation
+                break;
+              case 9:
+                methodName = "checkBalance"; // Simpler form
+                break;
+              default:
+                methodName = "getAccountBalance"; // Most generic method name
+            }
+            
+            // DIAGNOSTIC: On first attempt, try to get the entire state
+            if (attemptCount === 1) {
+              try {
+                console.log("DIAGNOSTIC: Checking snap state to analyze API schema...");
+                const stateCheck = await ethereum.request({
+                  method: "wallet_invokeSnap",
+                  params: {
+                    snapId: SNAP_ID,
+                    request: { method: "doge_getState" }
+                  }
+                });
+                console.log("Available snap state:", stateCheck);
+                
+                // Look for any available method list in state
+                if (stateCheck && typeof stateCheck === 'object') {
+                  console.log("Analyzing object for method information...");
+                  // Print keys that might help identify available methods
+                  console.log("State keys:", Object.keys(stateCheck));
+                }
+              } catch (stateError) {
+                console.log("Could not get state, not critical:", stateError);
+              }
             }
             
             console.log(`Balance fetch attempt ${attemptCount} trying method: "${methodName}"`);
@@ -1539,9 +1627,26 @@ export class SnapService {
           // Wrap this request in a try/catch to handle the specific reduce error
           let transactions;
           try {
-            // Check if we should use an alternative method name based on previous errors
-            const useAltTxMethodName = isMethodNotFoundError(lastError);
-            const methodName = useAltTxMethodName ? DOGGYFI_METHODS.GET_TRANSACTIONS_ALT : DOGGYFI_METHODS.GET_TRANSACTIONS;
+            // EXPANDED METHOD ROTATION: Try different methods based on attempt/retries
+            let methodName: string;
+            
+            // On first attempt, try standard methods; on second, try alternatives
+            if (retries === 2) {
+              // First attempt - try standard methods
+              methodName = "doge_getTransactions"; // Standard prefixed method
+            } else if (retries === 1) {
+              // Different variations on retry
+              if (isMethodNotFoundError(lastError)) {
+                // Try unprefixed version if method not found
+                methodName = "getTransactions"; // Simple unprefixed method
+              } else {
+                // Try another alternative on other errors
+                methodName = "doge_getTransactionHistory"; // Alternative phrasing
+              }
+            } else {
+              // Last resort
+              methodName = "getTransactionHistory"; // Generic alternative
+            }
             
             console.log(`Transaction fetch: Using method "${methodName}"`);
             
