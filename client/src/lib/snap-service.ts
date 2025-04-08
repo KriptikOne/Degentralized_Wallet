@@ -230,13 +230,13 @@ export class SnapService {
       
       // Step 4: Get the Dogecoin address - use getAddress as specified in docs
       try {
-        console.log("Step 3: Fetching Dogecoin address using documented method 'getAddress'");
+        console.log("Step 3: Fetching Dogecoin address using method 'doge_getAddress'");
         const address = await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "getAddress", // Using exact method from docs
+              method: "doge_getAddress", // Must be prefixed with doge_
               params: { addressIndex: 0 } 
             },
           },
@@ -297,7 +297,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "getBalance", // Using exact method from docs
+              method: "doge_getBalance", // Must prefix all methods with doge_
               params: { addressIndex: 0 } 
             },
           },
@@ -449,7 +449,7 @@ export class SnapService {
             try {
               await ethereum.request({
                 method: "wallet_invokeSnap",
-                params: { snapId: SNAP_ID, request: { method: "disconnect" } },
+                params: { snapId: SNAP_ID, request: { method: "doge_disconnect" } },
               });
               console.log("Used snap's disconnect method");
             } catch (alternateError) {
@@ -609,7 +609,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "getAddress", // Exact method from docs
+              method: "doge_getAddress", // Must prefix all methods with doge_
               params: { addressIndex } 
             },
           },
@@ -720,7 +720,7 @@ export class SnapService {
             params: {
               snapId: SNAP_ID,
               request: { 
-                method: "getBalance", 
+                method: "doge_getBalance", 
                 params: { 
                   addressIndex,
                   utxos: []  // Add empty UTXOs to prevent reduce error
@@ -747,7 +747,7 @@ export class SnapService {
               params: {
                 snapId: SNAP_ID,
                 request: { 
-                  method: "getDogecoinBalance", 
+                  method: "doge_getDogecoinBalance", 
                   params: { addressIndex }
                 },
               },
@@ -881,7 +881,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "getUTXOs", 
+              method: "doge_getUTXOs", 
               params: { addressIndex }
             },
           },
@@ -917,7 +917,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "getTransactions", 
+              method: "doge_getTransactions", 
               params: { 
                 addressIndex,
                 unspents: [] // Add empty array to prevent iterable error
@@ -1025,7 +1025,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "makeTransaction", // Exact method from docs
+              method: "doge_makeTransaction", // Must prefix all methods with doge_
               params: txParams
             },
           },
