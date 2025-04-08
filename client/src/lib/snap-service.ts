@@ -1035,7 +1035,13 @@ export class SnapService {
             
             // Set a flag for the UI to show the fix option
             if (isReduceError) {
+              console.error('Detected the "reduce" error - this is a known issue with the Kobosu snap');
               localStorage.setItem('doge_balance_fetch_error', 'true');
+              
+              // Add a custom event to trigger showing the fix UI
+              window.dispatchEvent(new CustomEvent('kobosu_error_detected', { 
+                detail: { type: 'reduce', message: errorMessage } 
+              }));
               
               // Try to use the fix utility if available
               if (window.kobosuSnapFixLoaded && typeof window.fixKobosuSnap === 'function') {
@@ -1045,7 +1051,21 @@ export class SnapService {
                   // This is just an attempt, we'll continue with retry logic regardless
                 } catch (fixError) {
                   console.warn('Auto-fix attempt failed:', fixError);
+                  
+                  // Show the diagnostic UI automatically after a failed fix attempt
+                  if (typeof window.showKobosuDiagnostics === 'function') {
+                    setTimeout(() => {
+                      console.log('Auto-showing diagnostic UI after failed fix attempt');
+                      window.showKobosuDiagnostics?.();
+                    }, 1000);
+                  }
                 }
+              } else if (typeof window.showKobosuDiagnostics === 'function') {
+                // If we don't have the fix utility but do have diagnostics, show it
+                setTimeout(() => {
+                  console.log('Auto-showing diagnostic UI for reduce error');
+                  window.showKobosuDiagnostics?.();
+                }, 1500);
               }
             }
           }

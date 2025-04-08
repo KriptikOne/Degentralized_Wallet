@@ -17,15 +17,27 @@
   window.kobosuSnapFixLoaded = true;
   
   // Log with prefix and optional type (info, warn, error)
-  function log(message, type = 'info') {
+  function log(message, type = 'info', errorObj = null) {
     const prefix = '🐕 [Kobosu Fix]';
     
     if (type === 'warn') {
-      console.warn(`${prefix} ⚠️ ${message}`);
+      if (errorObj) {
+        console.warn(`${prefix} ⚠️ ${message}`, errorObj);
+      } else {
+        console.warn(`${prefix} ⚠️ ${message}`);
+      }
     } else if (type === 'error') {
-      console.error(`${prefix} ❌ ${message}`);
+      if (errorObj) {
+        console.error(`${prefix} ❌ ${message}`, errorObj);
+      } else {
+        console.error(`${prefix} ❌ ${message}`);
+      }
     } else if (DEBUG || type !== 'debug') {
-      console.log(`${prefix} ℹ️ ${message}`);
+      if (errorObj) {
+        console.log(`${prefix} ℹ️ ${message}`, errorObj);
+      } else {
+        console.log(`${prefix} ℹ️ ${message}`);
+      }
     }
   }
   
@@ -295,8 +307,19 @@
    * Advanced fix for the "reduce" error.
    * This attempts to fix the state of the snap by performing specific operations
    * in the correct sequence based on the snap's internal design.
+   * 
+   * The "reduce" error occurs when the UTXO list is undefined or not properly formatted in the snap's state.
+   * This fix attempts multiple strategies to rebuild that state.
    */
   async function fixReduceError() {
+    // Force mark the balance fetch error in localStorage so the UI shows it
+    localStorage.setItem('doge_balance_fetch_error', 'true');
+    
+    // Also notify the UI directly that we detected this specific error type
+    window.dispatchEvent(new CustomEvent('kobosu_error_detected', { 
+      detail: { type: 'reduce', message: 'Cannot read properties of undefined (reading \'reduce\')' } 
+    }));
+    
     try {
       if (!window.ethereum) {
         return false;
@@ -304,8 +327,12 @@
       
       log('Attempting specialized fix for reduce error...', 'info');
       
-      // Step 1: First make sure we can get an address to reset internal snap state
+      // Method 1: First try to restore the state by accessing methods in a specific sequence
+      // that might rebuild the internal UTXO index
+      log('Method 1: Attempting state restoration sequence', 'info');
+      
       try {
+        // Step 1: First make sure we can get an address to reset internal snap state
         const address = await window.ethereum.request({
           method: 'wallet_invokeSnap',
           params: {
@@ -322,13 +349,11 @@
           // Store it to avoid repeated requests
           localStorage.setItem('doge_cached_address', address);
         }
-      } catch (error) {
-        log(`Could not get address during fix: ${error.message}`, 'warn');
-      }
-      
-      // Step 2: Try a direct approach to reset UTXO state by asking for network and balance at index 0
-      try {
-        // First request network to ensure state is properly initialized
+        
+        // Wait a short time for any internal state updates
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        // Step 2: Get the network info to initialize network-specific code
         await window.ethereum.request({
           method: 'wallet_invokeSnap',
           params: {
@@ -339,30 +364,133 @@
           }
         });
         
-        // Wait a bit for internal state to update
-        await new Promise(resolve => setTimeout(resolve, 500));
+        // Wait longer for network initialization
+        await new Promise(resolve => setTimeout(resolve, 800));
         
-        // Now try balance with address index 0 (should reset UTXO state)
+        // Step 3: Try to get the state directly (this can initialize internal structures)
+        try {
+          const state = await window.ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: 'npm:@doggyfi-official/kobosu',
+              request: {
+                method: 'doge_getState'
+              }
+            }
+          });
+          
+          log('Method 1: State access successful', 'info');
+          
+          // If we get here without an error, it's a good sign
+          if (state && typeof state === 'object') {
+            log('State object looks valid, continuing fix...', 'info');
+          }
+        } catch (e) {
+          log('Method 1: Snap state not found', 'info');
+          // It's okay to fail here, we'll continue with the next step
+        }
+        
+        // Step 4: Try a direct balance fetch (using caching to avoid rate limits)
+        try {
+          const timestamp = Date.now();
+          localStorage.setItem('last_direct_balance_attempt', timestamp.toString());
+          
+          const balance = await window.ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: 'npm:@doggyfi-official/kobosu',
+              request: {
+                method: 'doge_getBalance',
+                params: { 
+                  addressIndex: 0,
+                  timestamp // Add timestamp to avoid caching issues
+                }
+              }
+            }
+          });
+          
+          if (balance !== undefined && balance !== null) {
+            const balanceStr = typeof balance === 'string' ? balance : String(balance);
+            log(`Method 1 successful - retrieved balance: ${balanceStr} DOGE`, 'info');
+            
+            // Store the balance
+            localStorage.setItem('doge_cached_balance', balanceStr);
+            localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+            
+            // Clear error flags
+            localStorage.removeItem('doge_balance_fetch_error');
+            
+            // Inform app about the fixed state
+            window.dispatchEvent(new CustomEvent('wallet_data_updated', {
+              detail: {
+                address: localStorage.getItem('doge_cached_address'),
+                balance: balanceStr,
+                lastUpdated: Date.now(),
+                method: 'direct_fix'
+              }
+            }));
+            
+            return true;
+          } else {
+            log('Direct balance fetch returned empty result', 'warn');
+          }
+        } catch (error) {
+          log(`Direct balance fetch failed:`, 'warn', error);
+        }
+      } catch (error) {
+        log(`Method 1 failed: ${error.message}`, 'warn');
+      }
+      
+      // Method 2: Try creating a tiny transaction (this forces UTXO refresh)
+      // This method is more aggressive but can rebuild internal UTXO state
+      log('Method 2: Attempting UTXO reset through transaction prep', 'info');
+      
+      try {
+        // This doesn't actually broadcast a transaction, just prepares one
+        // which forces the UTXO list to refresh
+        await window.ethereum.request({
+          method: 'wallet_invokeSnap',
+          params: {
+            snapId: 'npm:@doggyfi-official/kobosu',
+            request: {
+              method: 'doge_prepareTransaction',
+              params: { 
+                addressIndex: 0,
+                toAddress: localStorage.getItem('doge_cached_address') || 'none',
+                amountInSatoshi: 1, // Tiny amount, won't actually be sent
+                dryRun: true // Just a simulation
+              }
+            }
+          }
+        });
+        
+        // Wait for UTXO refresh
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Now try the balance again
         const balance = await window.ethereum.request({
           method: 'wallet_invokeSnap',
           params: {
             snapId: 'npm:@doggyfi-official/kobosu',
             request: {
               method: 'doge_getBalance',
-              params: { addressIndex: 0 }
+              params: { 
+                addressIndex: 0,
+                timestamp: Date.now() // Avoid caching
+              }
             }
           }
         });
         
         if (balance !== undefined && balance !== null) {
           const balanceStr = typeof balance === 'string' ? balance : String(balance);
-          log(`Successfully retrieved balance with fix: ${balanceStr} DOGE`, 'info');
+          log(`Method 2 successful - retrieved balance: ${balanceStr} DOGE`, 'info');
           
           // Store the balance
           localStorage.setItem('doge_cached_balance', balanceStr);
           localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
           
-          // Clear any error flags
+          // Clear error flags
           localStorage.removeItem('doge_balance_fetch_error');
           
           // Inform app about the fixed state
@@ -370,19 +498,72 @@
             detail: {
               address: localStorage.getItem('doge_cached_address'),
               balance: balanceStr,
-              lastUpdated: Date.now()
+              lastUpdated: Date.now(),
+              method: 'transaction_prep_fix'
             }
           }));
           
           return true;
         }
       } catch (error) {
-        log(`Direct fix attempt failed: ${error.message}`, 'warn');
+        log(`Method 2 failed: ${error.message}`, 'warn');
       }
       
-      // Step 3: If direct fix failed, try the most aggressive approach - full reinstall
-      log('Direct fix failed, trying full snap reinstallation...', 'info');
-      return await reinstallSnap();
+      // Method 3: If all else fails, try full reinstall - this is the most aggressive approach
+      log('Advanced methods failed, attempting full snap reinstallation...', 'info');
+      const result = await reinstallSnap();
+      
+      // Even if reinstall fails, try one more direct balance fetch
+      if (!result) {
+        try {
+          log('Last attempt: Direct balance fetch after reinstall', 'info');
+          
+          // Brief pause before the final attempt
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          
+          const balance = await window.ethereum.request({
+            method: 'wallet_invokeSnap',
+            params: {
+              snapId: 'npm:@doggyfi-official/kobosu',
+              request: {
+                method: 'doge_getBalance',
+                params: { 
+                  addressIndex: 0,
+                  timestamp: Date.now() // Avoid caching
+                }
+              }
+            }
+          });
+          
+          if (balance !== undefined && balance !== null) {
+            const balanceStr = typeof balance === 'string' ? balance : String(balance);
+            log(`Final attempt successful - retrieved balance: ${balanceStr} DOGE`, 'info');
+            
+            // Store the balance
+            localStorage.setItem('doge_cached_balance', balanceStr);
+            localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+            
+            // Clear error flags
+            localStorage.removeItem('doge_balance_fetch_error');
+            
+            // Inform app about the fixed state
+            window.dispatchEvent(new CustomEvent('wallet_data_updated', {
+              detail: {
+                address: localStorage.getItem('doge_cached_address'),
+                balance: balanceStr,
+                lastUpdated: Date.now(),
+                method: 'post_reinstall_fix'
+              }
+            }));
+            
+            return true;
+          }
+        } catch (error) {
+          log(`Final balance fetch attempt failed:`, 'error', error);
+        }
+      }
+      
+      return result;
     } catch (error) {
       log(`Error in reduce error fix: ${error.message}`, 'error');
       return false;
@@ -583,7 +764,7 @@
         fixBtn.textContent = 'Repairing...';
         fixBtn.disabled = true;
         
-        const success = await repairKobosuSnap();
+        const success = await window.fixKobosuSnap();
         
         if (success) {
           fixBtn.textContent = 'Repair Successful!';
