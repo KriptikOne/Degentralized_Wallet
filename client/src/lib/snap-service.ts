@@ -677,43 +677,24 @@ export class SnapService {
   }
 
   async getBalance(addressIndex: number = 0): Promise<string> {
-    console.log("BALANCE RETRIEVAL: Following official DoggyFi snap documentation");
+    console.log("BALANCE RETRIEVAL: Using exact method from official documentation");
     
     // Clear any previous balance cache to force a fresh check
     delete this.cache.balance;
-    
-    // Clear any throttle entries for balance requests
-    delete this.lastRequestTimes[`getBalance-${addressIndex}`];
-    delete this.activeRequests[`getBalance-${addressIndex}`];
     
     try {
       const { ethereum } = window;
       if (!ethereum) {
         console.error("BALANCE ERROR: MetaMask not installed");
-        return "0";
+        return "0.00";
       }
       
-      // First, let's get UTXOs as per the official documentation
-      console.log("BALANCE RETRIEVAL STEP 1: Getting UTXOs for address index", addressIndex);
+      // Follow EXACTLY the example from the documentation
+      // const balance = await getBalance({ addressIndex: 0 });
+      console.log("Calling doge_getBalance with addressIndex", addressIndex);
       
       try {
-        // Get the UTXOs first
-        const utxos = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: { 
-              method: "doge_getUtxos", 
-              params: { addressIndex }
-            },
-          },
-        });
-        
-        console.log("UTXOs retrieved:", utxos);
-        
-        // Now get the balance with the exact parameters from documentation
-        console.log("BALANCE RETRIEVAL STEP 2: Getting balance using UTXOs");
-        
+        // Using the exact parameter structure from documentation
         const balance = await ethereum.request({
           method: "wallet_invokeSnap",
           params: {
@@ -730,14 +711,12 @@ export class SnapService {
           console.log(`BALANCE SUCCESS: Retrieved ${balanceStr} DOGE`);
           this.cache.balance = { value: balanceStr, timestamp: Date.now() };
           return balanceStr;
-        } else {
-          throw new Error("Balance returned was null or undefined");
         }
       } catch (error) {
         console.log("BALANCE ERROR - Documentation approach failed:", error);
         
-        // Try the fallback with pre-provided UTXOs
-        console.log("BALANCE RETRIEVAL - Fallback: Using pre-provided UTXOs to fix reduce error");
+        // If the method isn't immediately found, try using simpler parameter structure
+        console.log("BALANCE RETRIEVAL - Attempt 2: Using minimal params");
         
         try {
           const balance = await ethereum.request({
@@ -746,61 +725,48 @@ export class SnapService {
               snapId: SNAP_ID,
               request: { 
                 method: "doge_getBalance",
-                params: { 
-                  addressIndex,
-                  unspents: [
-                    // Providing a minimal valid unspent to prevent the reduce error
-                    {
-                      txid: "dummy",
-                      vout: 0,
-                      value: 0,
-                      height: 0,
-                      confirmations: 0
-                    }
-                  ] 
-                }
+                params: {}  // Try with empty params
               },
             },
           });
           
           if (balance !== undefined && balance !== null) {
             const balanceStr = balance.toString();
-            console.log(`BALANCE SUCCESS: Fallback approach succeeded with ${balanceStr} DOGE`);
+            console.log(`BALANCE SUCCESS: Minimal params succeeded with ${balanceStr} DOGE`);
             this.cache.balance = { value: balanceStr, timestamp: Date.now() };
             return balanceStr;
           }
-        } catch (fallbackError) {
-          console.log("BALANCE ERROR - Fallback approach also failed:", fallbackError);
+        } catch (secondError) {
+          console.log("BALANCE ERROR - Second attempt also failed:", secondError);
           
-          // Try direct method call without parameters
-          console.log("BALANCE RETRIEVAL - Final attempt: Just using addressIndex");
+          // Try one last approach - directly getting state
+          console.log("BALANCE RETRIEVAL - Final attempt: Getting wallet state");
           
           try {
-            const balance = await ethereum.request({
+            const state = await ethereum.request({
               method: "wallet_invokeSnap",
               params: {
                 snapId: SNAP_ID,
                 request: { 
-                  method: "doge_getBalance",
-                  params: { addressIndex }
+                  method: "doge_getState"
                 },
               },
             });
             
-            if (balance !== undefined && balance !== null) {
-              const balanceStr = balance.toString();
-              console.log(`BALANCE SUCCESS: Final attempt succeeded with ${balanceStr} DOGE`);
+            if (state && state.wallet && typeof state.wallet.balance !== 'undefined') {
+              const balanceStr = state.wallet.balance.toString();
+              console.log(`BALANCE SUCCESS: Retrieved ${balanceStr} DOGE from state`);
               this.cache.balance = { value: balanceStr, timestamp: Date.now() };
               return balanceStr;
             }
-          } catch (finalError) {
-            console.log("BALANCE ERROR - All attempts failed:", finalError);
+          } catch (stateError) {
+            console.log("BALANCE ERROR - State approach failed:", stateError);
           }
         }
       }
       
-      // If we get here, use exactly 0.00 as placeholder to avoid confusion
-      console.log("BALANCE RETRIEVAL - All approaches failed. Using 0.00 as placeholder for development");
+      // If we get here, use 0.00 as placeholder
+      console.log("BALANCE RETRIEVAL - All approaches failed. Using 0.00 as placeholder");
       const placeholderValue = "0.00";
       this.cache.balance = { value: placeholderValue, timestamp: Date.now() };
       return placeholderValue;
