@@ -193,6 +193,22 @@ export class SnapService {
       localStorage.getItem("doge_metamask_connected") === "true";
     if (this.connected && storedConnection) {
       console.log("Already connected to MetaMask");
+      
+      // Add detailed connection status logging
+      try {
+        const { ethereum } = window;
+        if (ethereum) {
+          const accounts = await ethereum.request({ method: "eth_accounts" });
+          console.log(`CONNECTION STATUS: Connected to Ethereum account: ${accounts[0] || 'none'}`);
+          
+          const snaps = await ethereum.request({ method: "wallet_getSnaps" });
+          console.log("SNAP STATUS: Installed snaps:", snaps);
+          console.log(`SNAP INSTALLED: ${SNAP_ID} is ${snaps && SNAP_ID in snaps ? 'installed' : 'not installed'}`);
+        }
+      } catch (e) {
+        console.warn("Error checking detailed connection status:", e);
+      }
+      
       return;
     }
 
@@ -407,9 +423,23 @@ export class SnapService {
       try {
         const { ethereum } = window;
         if (!ethereum) return;
+        
+        // Get detailed connection status
+        try {
+          const accounts = await ethereum.request({ method: "eth_accounts" });
+          console.log(`KEEP ALIVE: Connected to Ethereum account: ${accounts[0] || 'none'}`);
+        } catch (e) {
+          console.warn("Error checking account in keep-alive:", e);
+        }
+        
+        // Check snap installation status
         const snaps: any = await ethereum.request({
           method: "wallet_getSnaps",
         });
+        
+        console.log("KEEP ALIVE: Installed snaps:", snaps);
+        console.log(`KEEP ALIVE: ${SNAP_ID} is ${snaps && SNAP_ID in snaps ? 'installed' : 'not installed'}`);
+        
         if (!snaps || !(SNAP_ID in snaps)) {
           console.log("Snap no longer installed, marking as disconnected");
           this.connected = false;
@@ -697,6 +727,21 @@ export class SnapService {
 
   async getBalance(addressIndex: number = 0): Promise<string> {
     console.log("BALANCE RETRIEVAL: Starting balance fetch sequence");
+    
+    // Log detailed connection status at the start of the balance fetch
+    try {
+      const { ethereum } = window;
+      if (ethereum) {
+        const accounts = await ethereum.request({ method: "eth_accounts" });
+        console.log(`BALANCE CONNECTION STATUS: Connected to Ethereum account: ${accounts[0] || 'none'}`);
+        
+        const snaps = await ethereum.request({ method: "wallet_getSnaps" });
+        console.log("BALANCE SNAP STATUS: Installed snaps:", snaps);
+        console.log(`BALANCE SNAP INSTALLED: ${SNAP_ID} is ${snaps && SNAP_ID in snaps ? 'installed' : 'not installed'}`);
+      }
+    } catch (e) {
+      console.warn("Error checking connection status during balance fetch:", e);
+    }
     
     // Check if we're connected via MetaMask
     const isMetaMaskConnected = localStorage.getItem('doge_metamask_connected') === 'true';
@@ -989,11 +1034,24 @@ export class SnapService {
     setTimeout(async () => {
       console.log("BACKGROUND REFRESH: Starting balance refresh in background");
       
+      // Log detailed connection status at the start of the background refresh
       try {
         const { ethereum } = window;
         if (!ethereum) {
           console.log("BACKGROUND REFRESH: MetaMask not available, skipping balance refresh");
           return;
+        }
+        
+        // Check connection status
+        try {
+          const accounts = await ethereum.request({ method: "eth_accounts" });
+          console.log(`BACKGROUND CONNECTION STATUS: Connected to Ethereum account: ${accounts[0] || 'none'}`);
+          
+          const snaps = await ethereum.request({ method: "wallet_getSnaps" });
+          console.log("BACKGROUND SNAP STATUS: Installed snaps:", snaps);
+          console.log(`BACKGROUND SNAP INSTALLED: ${SNAP_ID} is ${snaps && SNAP_ID in snaps ? 'installed' : 'not installed'}`);
+        } catch (statusError) {
+          console.warn("Error checking connection status in background refresh:", statusError);
         }
         
         try {
