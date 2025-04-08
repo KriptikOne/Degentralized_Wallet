@@ -1208,5 +1208,278 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     res.send(html);
   });
 
+  // Blockchain Explorer API Proxy Routes
+  // These endpoints allow the frontend to access blockchain explorer APIs without CORS issues
+
+  // Get balance for a Dogecoin address
+  app.get("/api/blockchain/address/:address/balance", async (req, res) => {
+    try {
+      const { address } = req.params;
+      
+      // Validate the Dogecoin address format
+      const isValidDogeAddress = /^D[a-zA-Z0-9]{33}$/.test(address);
+      if (!isValidDogeAddress) {
+        return res.status(400).json({ 
+          error: "Invalid Dogecoin address format", 
+          message: "Address must start with D and be 34 characters long" 
+        });
+      }
+
+      // We'll try two different blockchain explorer APIs
+      // First: SoChain API
+      try {
+        const response = await fetch(`https://sochain.com/api/v2/get_address_balance/DOGE/${address}`);
+        
+        if (response.ok) {
+          const data = await response.json();
+          
+          if (data && data.status === 'success' && data.data) {
+            const confirmedBalance = parseFloat(data.data.confirmed_balance || '0');
+            const unconfirmedBalance = parseFloat(data.data.unconfirmed_balance || '0');
+            const totalBalance = confirmedBalance + unconfirmedBalance;
+            
+            return res.json({
+              address,
+              balance: totalBalance.toFixed(8),
+              source: "sochain",
+              confirmed: confirmedBalance.toFixed(8),
+              unconfirmed: unconfirmedBalance.toFixed(8)
+            });
+          }
+        }
+        
+        // If we reach here, the API call failed or returned invalid data
+        throw new Error("SoChain API failed to return valid data");
+      } 
+      catch (sochainError) {
+        console.error("SoChain API error:", sochainError);
+        
+        // Fallback to DogeChain API
+        try {
+          const response = await fetch(`https://dogechain.info/api/v1/address/balance/${address}`);
+          
+          if (response.ok) {
+            const data = await response.json();
+            
+            if (data && data.success === 1) {
+              const balance = parseFloat(data.balance);
+              
+              return res.json({
+                address,
+                balance: balance.toFixed(8),
+                source: "dogechain",
+                confirmed: balance.toFixed(8),
+                unconfirmed: "0.00000000"
+              });
+            }
+          }
+          
+          // If we reach here, the API call failed or returned invalid data
+          throw new Error("DogeChain API failed to return valid data");
+        } 
+        catch (dogechainError) {
+          console.error("DogeChain API error:", dogechainError);
+          
+          // Both APIs failed, return error
+          return res.status(500).json({
+            error: "Failed to fetch balance from blockchain explorers",
+            message: "All blockchain explorer APIs failed to return valid data"
+          });
+        }
+      }
+    } 
+    catch (error) {
+      console.error("Error in balance endpoint:", error);
+      res.status(500).json({
+        error: "Failed to fetch balance",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Get transactions for a Dogecoin address
+  app.get("/api/blockchain/address/:address/transactions", async (req, res) => {
+    try {
+      const { address } = req.params;
+      
+      // Validate the Dogecoin address format
+      const isValidDogeAddress = /^D[a-zA-Z0-9]{33}$/.test(address);
+      if (!isValidDogeAddress) {
+        return res.status(400).json({ 
+          error: "Invalid Dogecoin address format", 
+          message: "Address must start with D and be 34 characters long" 
+        });
+      }
+
+      // Try SoChain API first
+      try {
+        const response = await fetch(`https://sochain.com/api/v2/get_tx_received/DOGE/${address}`);
+        
+        if (response.ok) {
+          const data = await response.json();
+          
+          if (data && data.status === 'success' && data.data && Array.isArray(data.data.txs)) {
+            // Format transactions for consistent display
+            const transactions = data.data.txs.map((tx: any) => ({
+              txid: tx.txid,
+              time: new Date(tx.time * 1000).toISOString(),
+              amount: parseFloat(tx.value),
+              confirmations: tx.confirmations,
+              type: 'received', // SoChain endpoint is for received transactions
+            }));
+            
+            return res.json({
+              address,
+              source: "sochain",
+              transactions
+            });
+          }
+        }
+        
+        // If we reach here, the API call failed or returned invalid data
+        throw new Error("SoChain API failed to return valid transaction data");
+      } 
+      catch (sochainError) {
+        console.error("SoChain API transaction error:", sochainError);
+        
+        // Fallback to DogeChain API
+        try {
+          const response = await fetch(`https://dogechain.info/api/v1/address/transactions/${address}`);
+          
+          if (response.ok) {
+            const data = await response.json();
+            
+            if (data && data.success === 1 && Array.isArray(data.transactions)) {
+              // Format transactions for consistent display
+              const transactions = data.transactions.map((tx: any) => ({
+                txid: tx.hash,
+                time: new Date(tx.time * 1000).toISOString(),
+                amount: parseFloat(tx.amount),
+                confirmations: tx.confirmations || 0,
+                type: tx.type || 'unknown',
+              }));
+              
+              return res.json({
+                address,
+                source: "dogechain",
+                transactions
+              });
+            }
+          }
+          
+          // If we reach here, the API call failed or returned invalid data
+          throw new Error("DogeChain API failed to return valid transaction data");
+        } 
+        catch (dogechainError) {
+          console.error("DogeChain API transaction error:", dogechainError);
+          
+          // Both APIs failed, return empty transactions array
+          return res.json({
+            address,
+            source: "fallback",
+            transactions: []
+          });
+        }
+      }
+    } 
+    catch (error) {
+      console.error("Error in transactions endpoint:", error);
+      res.status(500).json({
+        error: "Failed to fetch transactions",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
+  // Get details for a specific transaction
+  app.get("/api/blockchain/tx/:txid", async (req, res) => {
+    try {
+      const { txid } = req.params;
+      
+      // Validate the transaction ID format (usually 64-character hex string)
+      if (!/^[a-fA-F0-9]{64}$/.test(txid)) {
+        return res.status(400).json({ 
+          error: "Invalid transaction ID format", 
+          message: "Transaction ID must be a 64-character hexadecimal string" 
+        });
+      }
+
+      // Try SoChain API first
+      try {
+        const response = await fetch(`https://sochain.com/api/v2/get_tx/DOGE/${txid}`);
+        
+        if (response.ok) {
+          const data = await response.json();
+          
+          if (data && data.status === 'success' && data.data) {
+            return res.json({
+              txid: data.data.txid,
+              time: new Date(data.data.time * 1000).toISOString(),
+              block: data.data.block_no,
+              confirmations: data.data.confirmations,
+              fees: parseFloat(data.data.fee),
+              inputsCount: data.data.inputs.length,
+              outputsCount: data.data.outputs.length,
+              inputs: data.data.inputs,
+              outputs: data.data.outputs,
+              source: "sochain"
+            });
+          }
+        }
+        
+        // If we reach here, the API call failed or returned invalid data
+        throw new Error("SoChain API failed to return valid transaction details");
+      } 
+      catch (sochainError) {
+        console.error("SoChain API transaction details error:", sochainError);
+        
+        // Fallback to DogeChain API
+        try {
+          const response = await fetch(`https://dogechain.info/api/v1/transaction/${txid}`);
+          
+          if (response.ok) {
+            const data = await response.json();
+            
+            if (data && data.success === 1 && data.transaction) {
+              const tx = data.transaction;
+              
+              return res.json({
+                txid: tx.hash,
+                time: new Date(tx.time * 1000).toISOString(),
+                block: tx.block || 0,
+                confirmations: tx.confirmations || 0,
+                fees: parseFloat(tx.fee || "0"),
+                inputsCount: Array.isArray(tx.inputs) ? tx.inputs.length : 0,
+                outputsCount: Array.isArray(tx.outputs) ? tx.outputs.length : 0,
+                inputs: tx.inputs || [],
+                outputs: tx.outputs || [],
+                source: "dogechain"
+              });
+            }
+          }
+          
+          // If we reach here, the API call failed or returned invalid data
+          throw new Error("DogeChain API failed to return valid transaction details");
+        } 
+        catch (dogechainError) {
+          console.error("DogeChain API transaction details error:", dogechainError);
+          
+          // Both APIs failed, return error
+          return res.status(500).json({
+            error: "Failed to fetch transaction details from blockchain explorers",
+            message: "All blockchain explorer APIs failed to return valid data"
+          });
+        }
+      }
+    } 
+    catch (error) {
+      console.error("Error in transaction details endpoint:", error);
+      res.status(500).json({
+        error: "Failed to fetch transaction details",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   return server;
 }
