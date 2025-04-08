@@ -1665,8 +1665,22 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             if (!response.ok) {
               throw new Error(`HTTP ${response.status}`);
             }
-            const data = await response.json();
             
+            const data = await response.json();
+            console.log("Ordifind API response:", JSON.stringify(data));
+            
+            // Updated to handle new response format: {"code":2000,"success":true,"data":[{"tick":"dogx","amount":2,"Transferable":0,"total":2}]}
+            if (data && data.success === true && Array.isArray(data.data)) {
+              return data.data.map((token: any) => ({
+                ticker: token.tick,
+                balance: token.amount || token.total || "0",
+                transferable: token.Transferable || token.transferable || "0",
+                protocol: "drc-20",
+                source: "ordifind"
+              }));
+            }
+            
+            // Keep old format handling for backward compatibility
             if (data && Array.isArray(data.balances)) {
               return data.balances.map((token: any) => ({
                 ticker: token.tick,
@@ -1676,6 +1690,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
                 source: "ordifind"
               }));
             }
+            
             // Handle case where data format is different
             if (data && typeof data === 'object') {
               const tokens = [];
@@ -1695,6 +1710,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
                 return tokens;
               }
             }
+            
             return [];
           }
         },
