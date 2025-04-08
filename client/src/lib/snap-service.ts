@@ -1226,22 +1226,26 @@ export class SnapService {
               setTimeout(() => reject(new Error("Balance request timeout")), timeout);
             });
             
-            // Simplified method selection strategy that matches the successful getAddress pattern
-            // Check if we should try a different method based on previous errors
-            const useAltMethodName = isMethodNotFoundError(lastError) || usingAlternativeApproach;
-            const methodName = useAltMethodName ? "getBalance" : "doge_getBalance";
+            // Try different method names in sequence based on attempt count
+            // Documentation shows both patterns in different places
+            let methodName: string;
             
-            console.log(`Attempt ${attemptCount}: Using method "${methodName}"`);
-            
-            // If we're encountering persistent reduce errors, try with a different method entirely
-            if (attemptCount > 10 && isDataStructureError(lastError)) {
-                // After many attempts with data errors, try a completely different approach
-                console.log("Attempting alternative data structure approach due to persistent reduce errors");
+            // Rotate through method names since the naming pattern isn't consistent in DoggyFi
+            if (attemptCount % 4 === 1) {
+              methodName = "doge_getBalance"; // Primary documented method
+            } else if (attemptCount % 4 === 2) {
+              methodName = "getBalance"; // Simple version without prefix
+            } else if (attemptCount % 4 === 3) {
+              methodName = "doge_getBalanceForAddress"; // Alternative with more specific name
+            } else {
+              methodName = "getBalanceForAddress"; // Another alternative
             }
             
-            // If we've tried several methods and still getting errors, try both with and without snap prefix
-            if (attemptCount > 10 && isMethodNotFoundError(lastError)) {
-              console.log(`Attempt ${attemptCount}: Trying alternative method names due to Method not found errors`);
+            console.log(`Balance fetch attempt ${attemptCount} trying method: "${methodName}"`);
+            
+            // If we're encountering persistent errors, log detailed debugging information
+            if (attemptCount > 10) {
+              console.log(`Persistent errors detected after ${attemptCount} attempts. Error type: ${lastError?.message || 'unknown'}`);
             }
             
             // Simplified request parameters matching the successful getAddress pattern
@@ -1322,6 +1326,7 @@ export class SnapService {
           // Ensure balance is valid
           let balanceStr = "0";
           if (balance !== null && balance !== undefined) {
+            console.log(`Raw balance response from method "${methodName}":`, balance);
             balanceStr = typeof balance === "string" ? balance : String(balance);
           } else {
             console.warn("Received null/undefined balance from snap, using default 0");
@@ -1331,8 +1336,11 @@ export class SnapService {
           const numBalance = parseFloat(balanceStr);
 
           if (!isNaN(numBalance)) {
-            console.log(`Balance retrieved successfully: ${numBalance} DOGE`);
+            console.log(`Balance retrieved successfully: ${numBalance} DOGE using method: ${methodName}`);
             this.cache.balance = { value: balanceStr, timestamp: Date.now() };
+            
+            // Store the successful method name for future use
+            localStorage.setItem("doge_successful_balance_method", methodName);
             
             // Only update UI indicators on first successful balance retrieval
             if (!localStorage.getItem("doge_balance_updated")) {
