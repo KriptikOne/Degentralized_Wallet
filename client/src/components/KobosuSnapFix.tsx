@@ -115,18 +115,59 @@ export function KobosuSnapFix() {
     const hasAddress = localStorage.getItem('doge_cached_address') !== null;
     const hasZeroBalance = localStorage.getItem('doge_cached_balance') === '0';
     
+    // Force show the component for deep debugging
+    const debugEnabled = true; // Set to true for deep debugging 
+    
     // If we have an address but zero balance, or explicit balance errors, show the component
-    setShowComponent(hasAddress && (hasZeroBalance || hasBalanceErrors));
+    const shouldShow = (hasAddress && (hasZeroBalance || hasBalanceErrors)) || debugEnabled;
+    
+    console.log('KobosuSnapFix Debug:', {
+      hasBalanceErrors,
+      hasAddress,
+      hasZeroBalance,
+      shouldShow,
+      cachedAddress: localStorage.getItem('doge_cached_address'),
+      cachedBalance: localStorage.getItem('doge_cached_balance'),
+      fixUtilityAvailable: typeof window.fixKobosuSnap === 'function'
+    });
+    
+    setShowComponent(shouldShow);
+    
+    // Check if MetaMask is available
+    const hasMetaMask = typeof window.ethereum !== 'undefined';
+    if (!hasMetaMask) {
+      console.warn('MetaMask not detected - fix tools may not work properly');
+    }
     
     // Also add a listener for wallet data update events to check again
     const handleWalletUpdate = (event: CustomEvent) => {
       const data = event.detail;
+      console.log('Wallet data updated event received:', data);
       if (data && data.address && (!data.balance || data.balance === '0')) {
+        console.log('Showing Kobosu fix component due to wallet update with zero balance');
         setShowComponent(true);
       }
     };
     
     window.addEventListener('wallet_data_updated', handleWalletUpdate as EventListener);
+    
+    // Try to auto-trigger the diagnostic UI after a delay - but only if errors are detected
+    if (shouldShow && typeof window.showKobosuDiagnostics === 'function') {
+      // Set a flag in localStorage that we know about the issue
+      localStorage.setItem('doge_balance_fetch_error', 'true');
+      
+      // Auto-open diagnostics if we have explicit errors
+      if (hasBalanceErrors) {
+        const timer = setTimeout(() => {
+          console.log('Auto-opening Kobosu diagnostics due to balance fetch errors');
+          window.showKobosuDiagnostics?.();
+        }, 1500);
+        return () => {
+          clearTimeout(timer);
+          window.removeEventListener('wallet_data_updated', handleWalletUpdate as EventListener);
+        };
+      }
+    }
     
     return () => {
       window.removeEventListener('wallet_data_updated', handleWalletUpdate as EventListener);

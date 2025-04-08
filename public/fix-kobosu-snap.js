@@ -13,6 +13,9 @@
   // Debug mode for more verbose logging
   const DEBUG = true;
   
+  // Add a global flag to indicate when the script is loaded
+  window.kobosuSnapFixLoaded = true;
+  
   // Log with prefix and optional type (info, warn, error)
   function log(message, type = 'info') {
     const prefix = '🐕 [Kobosu Fix]';
@@ -389,7 +392,7 @@
   /**
    * Main function to repair the Kobosu snap
    */
-  async function repairKobosuSnap() {
+  window.fixKobosuSnap = async function() {
     try {
       // Start the diagnostic UI
       log('🛠️ Starting Kobosu snap repair process...', 'info');
@@ -653,8 +656,7 @@
     }
   }
   
-  // Export the functions to the window object
-  window.fixKobosuSnap = repairKobosuSnap;
+  // Export the diagnostic function to the window object
   window.showKobosuDiagnostics = showDiagnosticUI;
   
   // Log that the script is ready

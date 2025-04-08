@@ -4,6 +4,9 @@ import { markDisconnection } from "@/utils/connection-utils";
 declare global {
   interface Window {
     ethereum?: any;
+    kobosuSnapFixLoaded?: boolean;
+    fixKobosuSnap?: () => Promise<boolean>;
+    showKobosuDiagnostics?: () => void;
   }
 }
 
@@ -1000,11 +1003,44 @@ export class SnapService {
           }
           
           lastError = error instanceof Error ? error : new Error(String(error));
+          
+          // Check for the reduce error that indicates the snap is in a bad state
+          const errorMessage = lastError.message || '';
+          const isReduceError = 
+            errorMessage.includes('reduce') || 
+            errorMessage.includes('unspents is not iterable') ||
+            (errorMessage.includes('Cannot read properties of undefined') && 
+             errorMessage.includes('reading'));
+          
+          // Log the specific error (only on final attempt)
+          if (retries === 1 || isReduceError) {
+            console.warn(`Balance fetch attempt ${4 - retries} failed:`, error);
+            
+            // Set a flag for the UI to show the fix option
+            if (isReduceError) {
+              localStorage.setItem('doge_balance_fetch_error', 'true');
+              
+              // Try to use the fix utility if available
+              if (window.kobosuSnapFixLoaded && typeof window.fixKobosuSnap === 'function') {
+                console.log('Attempting automatic fix using Kobosu Snap repair utility...');
+                try {
+                  await window.fixKobosuSnap();
+                  // This is just an attempt, we'll continue with retry logic regardless
+                } catch (fixError) {
+                  console.warn('Auto-fix attempt failed:', fixError);
+                }
+              }
+            }
+          }
+          
           retries--;
           
           if (retries > 0) {
             // PERFORMANCE OPTIMIZATION: True exponential backoff with longer delays
-            const backoffDelay = 1000 * Math.pow(2, 3 - retries);
+            // Use longer delays for reduce errors
+            const backoffDelay = isReduceError 
+              ? 2000 * Math.pow(2, 3 - retries) 
+              : 1000 * Math.pow(2, 3 - retries);
             await new Promise((resolve) => setTimeout(resolve, backoffDelay));
           }
         }
