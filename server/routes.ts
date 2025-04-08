@@ -1216,83 +1216,144 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     try {
       const { address } = req.params;
       
-      // Validate the Dogecoin address format
-      const isValidDogeAddress = /^D[a-zA-Z0-9]{33}$/.test(address);
+      // More lenient validation to support all legitimate Dogecoin address formats
+      const isValidDogeAddress = /^D[a-zA-Z0-9]{25,40}$/i.test(address);
       if (!isValidDogeAddress) {
         return res.status(400).json({ 
           error: "Invalid Dogecoin address format", 
-          message: "Address must start with D and be 34 characters long" 
+          message: "Address must start with D and be a valid Dogecoin address" 
         });
       }
 
-      // We'll try two different blockchain explorer APIs
-      // First: SoChain API
+      console.log(`Balance request for address: ${address}`);
+      let apiErrors = [];
+
+      // Try BlockCypher API first - one of the most reliable blockchain APIs
       try {
-        const response = await fetch(`https://sochain.com/api/v2/get_address_balance/DOGE/${address}`);
+        console.log("Attempting BlockCypher API for balance...");
+        const response = await fetch(`https://api.blockcypher.com/v1/doge/main/addrs/${address}/balance`);
         
         if (response.ok) {
           const data = await response.json();
+          console.log("BlockCypher API response:", data);
           
-          if (data && data.status === 'success' && data.data) {
-            const confirmedBalance = parseFloat(data.data.confirmed_balance || '0');
-            const unconfirmedBalance = parseFloat(data.data.unconfirmed_balance || '0');
+          if (data && typeof data.final_balance !== 'undefined') {
+            // BlockCypher returns values in satoshis, need to convert to DOGE
+            const confirmedBalance = data.final_balance / 100000000; // Convert from satoshis
+            const unconfirmedBalance = (data.unconfirmed_balance || 0) / 100000000;
             const totalBalance = confirmedBalance + unconfirmedBalance;
             
             return res.json({
               address,
               balance: totalBalance.toFixed(8),
-              source: "sochain",
+              source: "blockcypher",
               confirmed: confirmedBalance.toFixed(8),
-              unconfirmed: unconfirmedBalance.toFixed(8)
+              unconfirmed: unconfirmedBalance.toFixed(8),
+              timestamp: Date.now()
             });
           }
+        } else {
+          const errorText = await response.text();
+          console.error(`BlockCypher API error (${response.status}): ${errorText}`);
+          apiErrors.push(`BlockCypher: HTTP ${response.status}`);
         }
         
-        // If we reach here, the API call failed or returned invalid data
-        throw new Error("SoChain API failed to return valid data");
+        throw new Error("BlockCypher API failed to return valid data");
       } 
-      catch (sochainError) {
-        console.error("SoChain API error:", sochainError);
+      catch (blockcypherError) {
+        console.error("BlockCypher API failed:", blockcypherError);
+        apiErrors.push(`BlockCypher: ${blockcypherError.message}`);
         
-        // Fallback to DogeChain API
+        // Try Bitaps API as second option
         try {
-          const response = await fetch(`https://dogechain.info/api/v1/address/balance/${address}`);
+          console.log("Attempting Bitaps API for balance...");
+          const response = await fetch(`https://api.bitaps.com/doge/v1/blockchain/address/state/${address}`);
           
           if (response.ok) {
             const data = await response.json();
+            console.log("Bitaps API response:", data);
             
-            if (data && data.success === 1) {
-              const balance = parseFloat(data.balance);
+            if (data && data.data && typeof data.data.balance !== 'undefined') {
+              // Bitaps also returns values in satoshis
+              const confirmedBalance = data.data.balance / 100000000;
+              // Check if unconfirmed exists, otherwise use 0
+              const unconfirmedBalance = (data.data.pendingReceived || 0) / 100000000;
+              const totalBalance = confirmedBalance + unconfirmedBalance;
               
               return res.json({
                 address,
-                balance: balance.toFixed(8),
-                source: "dogechain",
-                confirmed: balance.toFixed(8),
-                unconfirmed: "0.00000000"
+                balance: totalBalance.toFixed(8),
+                source: "bitaps",
+                confirmed: confirmedBalance.toFixed(8),
+                unconfirmed: unconfirmedBalance.toFixed(8),
+                timestamp: Date.now()
               });
             }
+          } else {
+            const errorText = await response.text();
+            console.error(`Bitaps API error (${response.status}): ${errorText}`);
+            apiErrors.push(`Bitaps: HTTP ${response.status}`);
           }
           
-          // If we reach here, the API call failed or returned invalid data
-          throw new Error("DogeChain API failed to return valid data");
+          throw new Error("Bitaps API failed to return valid data");
         } 
-        catch (dogechainError) {
-          console.error("DogeChain API error:", dogechainError);
-          
-          // Both APIs failed, return error
-          return res.status(500).json({
-            error: "Failed to fetch balance from blockchain explorers",
-            message: "All blockchain explorer APIs failed to return valid data"
-          });
+        catch (bitapsError) {
+          console.error("Bitaps API failed:", bitapsError);
+          apiErrors.push(`Bitaps: ${bitapsError.message}`);
+            
+          // Third option: Try ChainSo API
+          try {
+            console.log("Attempting Chain.so API for balance...");
+            const response = await fetch(`https://chain.so/api/v2/get_address_balance/DOGE/${address}`);
+            
+            if (response.ok) {
+              const data = await response.json();
+              console.log("Chain.so API response:", data);
+              
+              if (data && data.status === 'success' && data.data) {
+                const confirmedBalance = parseFloat(data.data.confirmed_balance || '0');
+                const unconfirmedBalance = parseFloat(data.data.unconfirmed_balance || '0'); 
+                const totalBalance = confirmedBalance + unconfirmedBalance;
+                
+                return res.json({
+                  address,
+                  balance: totalBalance.toFixed(8),
+                  source: "chain.so",
+                  confirmed: confirmedBalance.toFixed(8),
+                  unconfirmed: unconfirmedBalance.toFixed(8),
+                  timestamp: Date.now()
+                });
+              }
+            } else {
+              const errorText = await response.text();
+              console.error(`Chain.so API error (${response.status}): ${errorText}`);
+              apiErrors.push(`Chain.so: HTTP ${response.status}`);
+            }
+            
+            throw new Error("Chain.so API failed to return valid data");
+          } 
+          catch (chainsoError) {
+            console.error("Chain.so API failed:", chainsoError);
+            apiErrors.push(`Chain.so: ${chainsoError.message}`);
+            
+            // All APIs failed, return detailed error response
+            return res.status(500).json({
+              error: "Failed to fetch balance",
+              message: "All blockchain explorer APIs failed to return valid data",
+              details: apiErrors,
+              address: address,
+              timestamp: Date.now()
+            });
+          }
         }
       }
     } 
     catch (error) {
-      console.error("Error in balance endpoint:", error);
+      console.error("Unexpected error in balance endpoint:", error);
       res.status(500).json({
         error: "Failed to fetch balance",
-        message: error instanceof Error ? error.message : "Unknown error"
+        message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: Date.now()
       });
     }
   });
