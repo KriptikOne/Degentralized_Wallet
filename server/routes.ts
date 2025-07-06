@@ -408,6 +408,40 @@ export function registerRoutes(app: Express): Server {
       // Define API endpoints for fetching inscriptions
       const apiEndpoints = [
         {
+          name: "wonky-ord-v2",
+          url: `https://wonky-ord-v2.dogeord.io/address/${address}/inscriptions`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const data = await response.json();
+              
+              if (Array.isArray(data)) {
+                return data.map((inscription: any) => ({
+                  id: inscription.id || inscription.inscription_id,
+                  content: inscription.content_url || `https://wonky-ord-v2.dogeord.io/content/${inscription.id}`,
+                  metadata: {
+                    title: inscription.title || `Inscription ${inscription.id}`,
+                    description: inscription.description || "Doginal inscription",
+                    inscriptionId: inscription.id,
+                    contentType: inscription.content_type,
+                    timestamp: inscription.timestamp
+                  },
+                  protocol: "doginals",
+                  source: "wonky-ord-v2"
+                }));
+              }
+              
+              return [];
+            } catch (error) {
+              console.error("Error parsing wonky-ord-v2 response:", error);
+              return [];
+            }
+          }
+        },
+        {
           name: "wonky-ord",
           url: `https://wonky-ord.dogeord.io/address/${address}`,
           parseResponse: async (response: Response) => {
@@ -418,25 +452,26 @@ export function registerRoutes(app: Express): Server {
             try {
               const text = await response.text();
               
-              // Parse HTML for inscriptions data
-              // Look for inscription patterns in the HTML
-              const inscriptionMatches = text.matchAll(/inscription\s+(\w+)/gi);
+              // Parse HTML for inscriptions data with better patterns
+              const inscriptionMatches = text.matchAll(/inscription[^>]*>([a-f0-9]+)/gi);
               const inscriptions = [];
               
               for (const match of inscriptionMatches) {
                 const inscriptionId = match[1];
                 
-                inscriptions.push({
-                  id: inscriptionId,
-                  content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
-                  metadata: {
-                    title: `Inscription ${inscriptionId.substring(0, 8)}...`,
-                    description: "Doginal inscription",
-                    inscriptionId: inscriptionId
-                  },
-                  protocol: "doginals",
-                  source: "wonky-ord"
-                });
+                if (inscriptionId && inscriptionId.length > 10) {
+                  inscriptions.push({
+                    id: inscriptionId,
+                    content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
+                    metadata: {
+                      title: `Inscription ${inscriptionId.substring(0, 8)}...`,
+                      description: "Doginal inscription",
+                      inscriptionId: inscriptionId
+                    },
+                    protocol: "doginals",
+                    source: "wonky-ord"
+                  });
+                }
               }
               
               return inscriptions;
@@ -527,6 +562,106 @@ export function registerRoutes(app: Express): Server {
         error: "Failed to fetch inscriptions",
         message: error instanceof Error ? error.message : "Unknown error",
         timestamp: Date.now()
+      });
+    }
+  });
+
+  // Dunes metadata endpoint for getting detailed information about a specific Dune
+  app.get("/api/dunes/:duneId/metadata", async (req, res) => {
+    try {
+      const duneId = req.params.duneId;
+      console.log(`Fetching metadata for Dune ${duneId}...`);
+      
+      // Try wonky-ord-v2 API first for comprehensive metadata
+      try {
+        const wonkyV2Response = await fetch(`https://wonky-ord-v2.dogeord.io/dune/${duneId}`);
+        if (wonkyV2Response.ok) {
+          const data = await wonkyV2Response.json();
+          console.log(`wonky-ord-v2 API response for Dune ${duneId}:`, data);
+          
+          if (data && typeof data === 'object') {
+            const metadata = {
+              id: duneId,
+              symbol: data.symbol || '',
+              limit: data.limit || data.per_mint_limit || '',
+              divisibility: data.divisibility || 0,
+              supply: data.supply || data.total_supply || '',
+              mintStart: data.mint_start || data.start_height || '',
+              mintEnd: data.mint_end || data.end_height || '',
+              premine: data.premine || '',
+              turbo: data.turbo || false,
+              cap: data.cap || data.mint_cap || '',
+              mintable: data.mintable !== false,
+              number: data.number || data.dune_number || '',
+              etchingTransaction: data.etching_txid || data.etching_transaction || '',
+              spacers: data.spacers || '',
+              name: data.name || '',
+              totalMinted: data.total_minted || data.minted || '',
+              holders: data.holders || '',
+              source: 'wonky-ord-v2'
+            };
+            
+            return res.json(metadata);
+          }
+        }
+      } catch (error) {
+        console.error(`wonky-ord-v2 API error for Dune ${duneId}:`, error);
+      }
+      
+      // Try original wonky-ord API as fallback
+      try {
+        const response = await fetch(`https://wonky-ord.dogeord.io/dune/${duneId}`);
+        if (response.ok) {
+          const text = await response.text();
+          
+          // Parse HTML for metadata
+          const metadata = {
+            id: duneId,
+            symbol: text.match(/Symbol:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            limit: text.match(/Limit:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            divisibility: text.match(/Divisibility:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            supply: text.match(/Supply:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            mintStart: text.match(/Mint Start:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            mintEnd: text.match(/Mint End:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            premine: text.match(/Premine:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            turbo: text.toLowerCase().includes('turbo'),
+            cap: text.match(/Cap:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            mintable: !text.toLowerCase().includes('not mintable'),
+            number: text.match(/Number:\s*([^\n<]+)/i)?.[1]?.trim() || '',
+            etchingTransaction: text.match(/Etching.*?([a-f0-9]{64})/i)?.[1] || '',
+            source: 'wonky-ord'
+          };
+          
+          return res.json(metadata);
+        }
+      } catch (error) {
+        console.error(`wonky-ord API error for Dune ${duneId}:`, error);
+      }
+      
+      // Fallback response
+      res.json({
+        id: duneId,
+        symbol: '',
+        limit: '',
+        divisibility: '',
+        supply: '',
+        mintStart: '',
+        mintEnd: '',
+        premine: '',
+        turbo: false,
+        cap: '',
+        mintable: true,
+        number: '',
+        etchingTransaction: '',
+        error: 'Unable to fetch metadata from any source',
+        source: 'fallback'
+      });
+      
+    } catch (error) {
+      console.error(`Error fetching metadata for Dune ${duneId}:`, error);
+      res.status(500).json({ 
+        error: "Failed to fetch Dune metadata",
+        message: error instanceof Error ? error.message : "Unknown error"
       });
     }
   });
