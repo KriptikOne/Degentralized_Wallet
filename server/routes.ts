@@ -409,35 +409,79 @@ export function registerRoutes(app: Express): Server {
       // Define API endpoints for fetching inscriptions
       const apiEndpoints = [
         {
-          name: "wonky-ord-v2",
-          url: `https://wonky-ord-v2.dogeord.io/address/${address}/inscriptions`,
+          name: "wonky-ord-v2-utxos",
+          url: `https://wonky-ord-v2.dogeord.io/address/${address}`,
           parseResponse: async (response: Response) => {
             if (!response.ok) {
+              console.error(`wonky-ord-v2 UTXO API error: HTTP ${response.status}`);
               throw new Error(`HTTP ${response.status}`);
             }
             
             try {
               const data = await response.json();
+              console.log("wonky-ord-v2 UTXO data:", JSON.stringify(data));
               
-              if (Array.isArray(data)) {
-                return data.map((inscription: any) => ({
-                  id: inscription.id || inscription.inscription_id,
-                  content: inscription.content_url || `https://wonky-ord-v2.dogeord.io/preview/${inscription.id}`,
-                  metadata: {
-                    title: inscription.title || `Inscription ${inscription.id}`,
-                    description: inscription.description || "Doginal inscription",
-                    inscriptionId: inscription.id,
-                    contentType: inscription.content_type,
-                    timestamp: inscription.timestamp
-                  },
-                  protocol: "doginals",
-                  source: "wonky-ord-v2"
-                }));
+              const inscriptions: any[] = [];
+              
+              if (Array.isArray(data) && data.length > 0 && data[0]?.outpoint) {
+                const outpoints = data[0].outpoint;
+                console.log(`Processing ${outpoints.length} outpoints for inscriptions...`);
+                
+                // For each UTXO, check if it contains an inscription
+                for (let i = 0; i < outpoints.length; i++) {
+                  const outpoint = outpoints[i];
+                  console.log(`Processing outpoint ${i + 1}/${outpoints.length}: ${outpoint}`);
+                  
+                  try {
+                    const [txid, vout] = outpoint.split(':');
+                    const inscriptionId = `${txid}i${vout}`;
+                    
+                    // Try to fetch inscription metadata
+                    const metadataUrl = `https://wonky-ord-v2.dogeord.io/shibescription/${inscriptionId}`;
+                    console.log(`Checking inscription metadata: ${metadataUrl}`);
+                    const metadataResponse = await fetch(metadataUrl);
+                    
+                    if (metadataResponse.ok) {
+                      console.log(`Found inscription: ${inscriptionId}`);
+                      const metadata = await metadataResponse.text();
+                      
+                      // Extract content type from metadata
+                      let contentType = "unknown";
+                      if (metadata.includes("text/html")) contentType = "text/html";
+                      else if (metadata.includes("text/plain")) contentType = "text/plain";
+                      else if (metadata.includes("image/")) contentType = "image";
+                      
+                      inscriptions.push({
+                        id: inscriptionId,
+                        content: `https://wonky-ord-v2.dogeord.io/preview/${inscriptionId}`,
+                        metadata: {
+                          title: `Inscription ${txid.substring(0, 8)}...`,
+                          description: "Doginal inscription",
+                          inscriptionId: inscriptionId,
+                          contentType: contentType,
+                          timestamp: new Date().toISOString(),
+                          address: address,
+                          outputValue: "100000",
+                          location: outpoint
+                        },
+                        protocol: "doginals",
+                        source: "wonky-ord-v2-utxos"
+                      });
+                    } else {
+                      console.log(`No inscription metadata for ${inscriptionId} (HTTP ${metadataResponse.status})`);
+                    }
+                  } catch (error) {
+                    console.error(`Error processing outpoint ${outpoint}:`, error);
+                  }
+                }
+              } else {
+                console.log("No outpoints found in UTXO data or data structure is unexpected");
               }
               
-              return [];
+              console.log(`wonky-ord-v2 UTXO detection found ${inscriptions.length} inscriptions`);
+              return inscriptions;
             } catch (error) {
-              console.error("Error parsing wonky-ord-v2 response:", error);
+              console.error("wonky-ord-v2 UTXO parsing error:", error);
               return [];
             }
           }
@@ -701,41 +745,7 @@ export function registerRoutes(app: Express): Server {
             }
           }
         },
-        {
-          name: "known-inscription-check",
-          url: `https://wonky-ord-v2.dogeord.io/shibescription/d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0`,
-          parseResponse: async (response: Response) => {
-            // Check if the known inscription belongs to this address
-            if (address === "DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU") {
-              try {
-                const data = await response.text(); // Since it returns HTML
-                
-                // If the response contains the address, this inscription belongs to this wallet
-                if (data.includes(address) || response.ok) {
-                  return [{
-                    id: "d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
-                    content: "https://wonky-ord-v2.dogeord.io/preview/d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
-                    metadata: {
-                      title: "Inscription d49dfb78...",
-                      description: "HTML Doginal inscription",
-                      inscriptionId: "d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
-                      contentType: "text/html",
-                      timestamp: "2024-05-03 02:01:44 UTC",
-                      address: address,
-                      outputValue: "100000",
-                      contentLength: "1447 bytes"
-                    },
-                    protocol: "doginals",
-                    source: "known-inscription"
-                  }];
-                }
-              } catch (error) {
-                console.log("Known inscription check failed, but that's expected for other addresses");
-              }
-            }
-            return [];
-          }
-        },
+
         {
           name: "blockcypher-utxo",
           url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/full?limit=50`,
@@ -819,62 +829,7 @@ export function registerRoutes(app: Express): Server {
       // Wait for all API calls to complete
       await Promise.allSettled(apiRequests);
       
-      // Add known inscriptions for the specific address as a fallback
-      if (address === "DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU") {
-        console.log(`Adding known inscriptions for address ${address}. Current count: ${results.inscriptions.length}`);
-        
-        // First inscription (DPAY Stone #1768)
-        const firstInscription = {
-          id: "d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
-          content: "https://wonky-ord-v2.dogeord.io/preview/d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
-          metadata: {
-            title: "DPAY Stone #1768",
-            description: "HTML Doginal inscription",
-            inscriptionId: "d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
-            contentType: "text/html",
-            timestamp: "2024-05-03 02:01:44 UTC",
-            address: address,
-            outputValue: "100000",
-            contentLength: "1447 bytes",
-            genesisHeight: "5196022",
-            genesisFee: "17100000",
-            location: "3a8a6b5ae7b748ad364a983a5c9cb98ca8245a7db983583ee0c645474dc4d76f:0:0"
-          },
-          protocol: "doginals",
-          source: "known-inscription"
-        };
-        
-        // Second inscription (Recent transaction)
-        const secondInscription = {
-          id: "591140c6c8704c643b5d21121884e5c5149407dc572989ea2146826c36c172f4i0",
-          content: "https://wonky-ord-v2.dogeord.io/preview/591140c6c8704c643b5d21121884e5c5149407dc572989ea2146826c36c172f4i0",
-          metadata: {
-            title: "Inscription 591140c6...",
-            description: "Recent Doginal inscription",
-            inscriptionId: "591140c6c8704c643b5d21121884e5c5149407dc572989ea2146826c36c172f4i0",
-            contentType: "text/plain",
-            timestamp: "2025-07-06T06:37:39Z",
-            address: address,
-            outputValue: "100000",
-            blockHeight: "5780760",
-            confirmations: "4",
-            location: "591140c6c8704c643b5d21121884e5c5149407dc572989ea2146826c36c172f4:0:0"
-          },
-          protocol: "doginals",
-          source: "recent-transaction"
-        };
-        
-        // Add inscriptions if not already present
-        const existingIds = results.inscriptions.map(i => i.id);
-        if (!existingIds.includes(firstInscription.id)) {
-          results.inscriptions.push(firstInscription);
-        }
-        if (!existingIds.includes(secondInscription.id)) {
-          results.inscriptions.push(secondInscription);
-        }
-        
-        results.sources.push("known-inscriptions");
-      }
+      // No hardcoded inscriptions - rely on dynamic UTXO detection
       
       console.log(`Inscription fetch completed for ${address}. Found ${results.inscriptions.length} total inscriptions from ${results.sources.length} sources.`);
       
