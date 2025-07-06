@@ -643,16 +643,7 @@ export function registerRoutes(app: Express): Server {
                 'Total supply[^>]*>([^<]+)',
                 '"supply":"([^"]*)"'
               ]),
-              mintStart: parseField(html, [
-                'Start height[^>]*>([^<]+)',
-                'Mint start[^>]*>([^<]+)',
-                '"start_height":"([^"]*)"'
-              ]),
-              mintEnd: parseField(html, [
-                'End height[^>]*>([^<]+)',
-                'Mint end[^>]*>([^<]+)',
-                '"end_height":"([^"]*)"'
-              ]),
+
               premine: parseField(html, [
                 'Premine[^>]*>([^<]+)',
                 '"premine":"([^"]*)"'
@@ -673,15 +664,7 @@ export function registerRoutes(app: Express): Server {
                 'Transaction[^>]*>([a-f0-9]{64})',
                 '"etching":"([a-f0-9]{64})"'
               ]),
-              totalMinted: parseField(html, [
-                'Minted[^>]*>([^<]+)',
-                'Total minted[^>]*>([^<]+)',
-                '"minted":"([^"]*)"'
-              ]),
-              holders: parseField(html, [
-                'Holders[^>]*>([^<]+)',
-                '"holders":"([^"]*)"'
-              ]),
+
               source: 'wonky-ord-v2-html'
             };
             
@@ -771,12 +754,7 @@ export function registerRoutes(app: Express): Server {
             supply: parseValue(text, [
               '<dt>supply</dt>\\s*<dd>([^<]+)</dd>'
             ]),
-            mintStart: parseValue(text, [
-              '<dt>start</dt>\\s*<dd>([^<]+)</dd>'
-            ]),
-            mintEnd: parseValue(text, [
-              '<dt>end</dt>\\s*<dd>([^<]+)</dd>'
-            ]),
+
             premine: parseValue(text, [
               '<dt>premine</dt>\\s*<dd>([^<]+)</dd>'
             ]),
@@ -822,18 +800,21 @@ export function registerRoutes(app: Express): Server {
               '<dt>etching</dt>\\s*<dd><a[^>]*>([a-f0-9]{64})</a></dd>',
               '([a-f0-9]{64})'
             ]),
-            totalMinted: parseValue(text, [
-              '<dt>minted</dt>\\s*<dd>([^<]+)</dd>',
-              '<dt>total minted</dt>\\s*<dd>([^<]+)</dd>'
-            ]),
-            holders: parseValue(text, [
-              '<dt>holders</dt>\\s*<dd>([^<]+)</dd>'
-            ]),
+
             source: 'wonky-ord-enhanced'
           };
           
           console.log(`wonky-ord enhanced parsed metadata for Dune ${duneId}:`, metadata);
-          return res.json(metadata);
+          
+          // Filter out empty fields before returning
+          const cleanedMetadata = Object.fromEntries(
+            Object.entries(metadata).filter(([key, value]) => {
+              // Keep fields that have actual content
+              return value !== '' && value !== null && value !== undefined && value !== false;
+            })
+          );
+          
+          return res.json(cleanedMetadata);
         }
       } catch (error) {
         console.error(`wonky-ord API error for Dune ${duneId}:`, error);

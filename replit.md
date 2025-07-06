@@ -114,6 +114,12 @@ DogeWallet is a comprehensive cryptocurrency wallet application that provides se
   - Fixed DRC20 token display to show both Total and Transferable amounts
   - Created inscriptions API endpoint for Doginals from explorer APIs
   - Updated data mapping to handle different API response formats
+- July 06, 2025: Comprehensive Dunes metadata enhancement
+  - Enhanced HTML parsing from wonky-ord.dogeord.io for complete metadata extraction
+  - Added detailed metadata fields: timestamp, etching block, transaction hash, supply info
+  - Implemented robust parsing for turbo status, mint info, premine, cap, divisibility
+  - Added filtering to remove empty fields from API responses for cleaner data
+  - Fixed DRC20 label from "Available" to "Transferable" as requested
 
 ## User Preferences
 
