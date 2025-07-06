@@ -2012,29 +2012,47 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         unconfirmed_balance: "0.00000000"
       };
       
-      // Define all API endpoints to fetch from
+      // Define all API endpoints to fetch from  
       const apiEndpoints = [
         {
-          name: "doggy.market",
-          url: `https://api.doggy.market/wallet/${address}/balance`,
+          name: "wonky-ord-v2",
+          url: `https://wonky-ord-v2.dogeord.io/address/${address}`,
           parseResponse: async (response: Response) => {
             if (!response.ok) {
               throw new Error(`HTTP ${response.status}`);
             }
-            const data = await response.json();
-            if (data && typeof data.balance !== 'undefined') {
-              const balance = parseFloat(data.balance);
-              if (!isNaN(balance)) {
+            
+            try {
+              const data = await response.json();
+              
+              // Wonky-ord-v2 returns an array with UTXO data
+              if (Array.isArray(data) && data.length > 0 && data[0].outpoint) {
+                const utxoCount = data[0].outpoint.length;
+                
+                // This API doesn't provide balance info, only UTXO counts
                 return {
-                  balance: balance.toFixed(8),
-                  confirmed: balance.toFixed(8),
-                  unconfirmed: "0.00000000", // API doesn't provide unconfirmed
-                  hasInscriptions: data.hasInscriptions || false,
-                  inscriptionCount: data.inscriptionCount || 0,
+                  balance: "0.00000000", // Can't calculate balance without UTXO values
+                  confirmed: "0.00000000",
+                  unconfirmed: "0.00000000",
+                  utxoCount: utxoCount,
+                  hasInscriptions: utxoCount > 0, // Assume UTXOs might have inscriptions
+                  api_source: "wonky-ord-v2-utxo"
                 };
               }
+              
+              // If it's an empty array or no outpoints, assume zero balance
+              return {
+                balance: "0.00000000",
+                confirmed: "0.00000000", 
+                unconfirmed: "0.00000000",
+                utxoCount: 0,
+                hasInscriptions: false,
+                api_source: "wonky-ord-v2-empty"
+              };
+            } catch (e) {
+              console.error("Error parsing Wonky-ord-v2 API response:", e);
+              throw new Error(`Failed to parse API response: ${e.message}`);
             }
-            throw new Error("Invalid response format");
           }
         },
         {
