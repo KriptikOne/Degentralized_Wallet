@@ -2260,6 +2260,42 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
                   // Convert from satoshis to DOGE
                   netValue = netValue / 100000000;
                   
+                  // Find counterparty address
+                  let counterpartyAddress = "";
+                  if (netValue >= 0) {
+                    // For received transactions, find the sending address (from inputs)
+                    if (tx.inputs && tx.inputs.length > 0) {
+                      for (const input of tx.inputs) {
+                        if (input.addresses && input.addresses.length > 0) {
+                          // Get the first address from inputs that's not our address
+                          const fromAddr = input.addresses.find((addr: string) => addr !== address);
+                          if (fromAddr) {
+                            counterpartyAddress = fromAddr;
+                            break;
+                          }
+                          // If all input addresses are our address, use the first one as fallback
+                          if (!counterpartyAddress && input.addresses[0]) {
+                            counterpartyAddress = input.addresses[0] === address ? "Self" : input.addresses[0];
+                          }
+                        }
+                      }
+                    }
+                  } else {
+                    // For sent transactions, find the receiving address (from outputs)
+                    if (tx.outputs && tx.outputs.length > 0) {
+                      for (const output of tx.outputs) {
+                        if (output.addresses && output.addresses.length > 0) {
+                          // Get the first address from outputs that's not our address
+                          const toAddr = output.addresses.find((addr: string) => addr !== address);
+                          if (toAddr) {
+                            counterpartyAddress = toAddr;
+                            break;
+                          }
+                        }
+                      }
+                    }
+                  }
+
                   return {
                     txid: tx.hash,
                     time: new Date(tx.received || tx.confirmed).toISOString(),
@@ -2271,7 +2307,8 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
                     fees: (tx.fees || 0) / 100000000,
                     total: (tx.total || 0) / 100000000,
                     size: tx.size || 0,
-                    version: tx.ver || 1
+                    version: tx.ver || 1,
+                    address: counterpartyAddress || "Unknown"
                   };
                 });
               }

@@ -183,20 +183,28 @@ export default function Home({ setShowGuide }: HomeProps) {
                     : displayTransactions;
                   
                   return paginatedTransactions.map((tx, i) => {
-                    // Format the timestamp
-                    const txDate = new Date(tx.time * 1000);
+                    // Format the timestamp - tx.time is already an ISO string
+                    const txDate = new Date(tx.time);
                     const now = new Date();
-                    const diffDays = Math.floor((now.getTime() - txDate.getTime()) / (1000 * 60 * 60 * 24));
+                    const diffMs = now.getTime() - txDate.getTime();
+                    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+                    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+                    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
                     
                     let timeStr = "";
-                    if (diffDays === 0) {
-                      timeStr = "Today";
+                    if (diffMinutes < 1) {
+                      timeStr = "Just now";
+                    } else if (diffMinutes < 60) {
+                      timeStr = `${diffMinutes} min${diffMinutes > 1 ? 's' : ''} ago`;
+                    } else if (diffHours < 24) {
+                      timeStr = `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
                     } else if (diffDays === 1) {
                       timeStr = "Yesterday";
                     } else if (diffDays < 30) {
-                      timeStr = `${diffDays} days ago`;
+                      timeStr = `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
                     } else {
-                      timeStr = `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? 's' : ''} ago`;
+                      const diffMonths = Math.floor(diffDays / 30);
+                      timeStr = `${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`;
                     }
                     
                     // Shortened address or recipient

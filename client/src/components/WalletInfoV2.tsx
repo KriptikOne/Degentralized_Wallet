@@ -429,7 +429,7 @@ export function WalletInfoV2() {
                         <div className="flex flex-col">
                           <span className="font-mono text-xs">{tx.txid.substring(0, 10)}...</span>
                           <span className="text-xs text-muted-foreground">
-                            {new Date(tx.time * 1000).toLocaleDateString()}
+                            {new Date(tx.time).toLocaleDateString()}
                           </span>
                         </div>
                         <div className="text-right">
