@@ -50,7 +50,7 @@ interface TransactionMetadata {
 
 export default function TransactionDetails({ txid, isExpanded, onToggle }: TransactionDetailsProps) {
   const { data: txDetails, isLoading, error } = useQuery({
-    queryKey: ['/api/blockchain/transaction', txid],
+    queryKey: [`/api/blockchain/transaction/${txid}`],
     enabled: isExpanded,
     staleTime: 30000, // Cache for 30 seconds
   });
