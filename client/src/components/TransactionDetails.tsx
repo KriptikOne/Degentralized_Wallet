@@ -131,42 +131,54 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
             <div>
               <h4 className="font-medium text-sm mb-2">Block Information</h4>
               <div className="space-y-1">
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Block Hash:</span>
-                  <div className="flex items-center gap-1">
-                    <span className="font-mono text-xs">{formatAddress(txDetails.metadata.blockHash)}</span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => copyToClipboard(txDetails.metadata.blockHash, 'blockHash')}
-                      className="h-4 w-4 p-0"
-                    >
-                      <Copy className="h-3 w-3" />
-                    </Button>
+                {txDetails.metadata.blockHash && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Block Hash:</span>
+                    <div className="flex items-center gap-1">
+                      <span className="font-mono text-xs">{formatAddress(txDetails.metadata.blockHash)}</span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => copyToClipboard(txDetails.metadata.blockHash, 'blockHash')}
+                        className="h-4 w-4 p-0"
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Block Height:</span>
-                  <span className="font-mono">{txDetails.metadata.blockHeight.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Confirmations:</span>
-                  <Badge variant={txDetails.metadata.confirmations > 0 ? "default" : "secondary"}>
-                    {txDetails.metadata.confirmations}
-                  </Badge>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Time:</span>
-                  <span className="font-mono">{formatDate(txDetails.metadata.time)}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Fees:</span>
-                  <span className="font-mono">{formatValue(txDetails.metadata.fees)} DOGE</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-muted-foreground">Size:</span>
-                  <span className="font-mono">{txDetails.metadata.size} bytes</span>
-                </div>
+                )}
+                {txDetails.metadata.blockHeight && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Block Height:</span>
+                    <span className="font-mono">{txDetails.metadata.blockHeight.toLocaleString()}</span>
+                  </div>
+                )}
+                {txDetails.metadata.confirmations !== undefined && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Confirmations:</span>
+                    <Badge variant={txDetails.metadata.confirmations > 0 ? "default" : "secondary"}>
+                      {txDetails.metadata.confirmations}
+                    </Badge>
+                  </div>
+                )}
+                {txDetails.metadata.time && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Time:</span>
+                    <span className="font-mono">{formatDate(txDetails.metadata.time)}</span>
+                  </div>
+                )}
+                {txDetails.metadata.fees !== undefined && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Fees:</span>
+                    <span className="font-mono">{formatValue(txDetails.metadata.fees)} DOGE</span>
+                  </div>
+                )}
+                {txDetails.metadata.size && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Size:</span>
+                    <span className="font-mono">{txDetails.metadata.size} bytes</span>
+                  </div>
+                )}
               </div>
             </div>
 
