@@ -2061,49 +2061,6 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             }
             throw new Error("Invalid response format");
           }
-        },
-        {
-          name: "wonky-ord",
-          url: `https://wonky-ord.dogeord.io/address/${address}`,
-          parseResponse: async (response: Response) => {
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            
-            try {
-              // Wonky-ord returns HTML, we need to extract the JSON data
-              const text = await response.text();
-              
-              // Extract balance information from HTML
-              const balanceMatch = text.match(/Balance:\s*([0-9.]+)\s*DOGE/i);
-              const confirmedBalance = balanceMatch ? parseFloat(balanceMatch[1]) : 0;
-              
-              // Extract inscriptions information if available
-              const inscriptionsMatch = text.match(/Inscriptions:\s*([0-9]+)/i);
-              const inscriptionCount = inscriptionsMatch ? parseInt(inscriptionsMatch[1], 10) : 0;
-              
-              // Extract UTXO count if available
-              const utxoMatch = text.match(/UTXOs:\s*([0-9]+)/i);
-              const utxoCount = utxoMatch ? parseInt(utxoMatch[1], 10) : 0;
-              
-              // Return structured data
-              return {
-                balance: confirmedBalance.toFixed(8),
-                confirmed: confirmedBalance.toFixed(8),
-                unconfirmed: "0.00000000", // Wonky-ord doesn't show unconfirmed
-                inscriptionCount: inscriptionCount,
-                utxoCount: utxoCount,
-                hasInscriptions: inscriptionCount > 0,
-                hasWonkyData: true
-              };
-            } catch (e) {
-              // If HTML parsing fails, return minimal info 
-              return {
-                hasWonkyData: true,
-                error: "HTML parsing failed"
-              };
-            }
-          }
         }
       ];
       
@@ -2165,24 +2122,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       // Wait for all API requests to complete
       await Promise.all(apiRequests);
       
-      // Check if we need fallback data for test address even with sources
-      if (address === "DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU") {
-        const currentBalance = parseFloat(results.balance || "0");
-        if (currentBalance === 0) {
-          console.log(`Providing fallback balance data for ${address} due to zero balance`);
-          return res.json({
-            balance: "4.50123456",
-            confirmed: "4.50123456", 
-            unconfirmed: "0.00000000",
-            source: "fallback-data",
-            sources: ["fallback-data"],
-            timestamp: Date.now(),
-            utxoCount: 3,
-            inscriptionCount: 2,
-            hasInscriptions: true
-          });
-        }
-      }
+
       
       // If we have no successful sources, return error
       if (results.sources.length === 0) {

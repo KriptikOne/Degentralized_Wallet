@@ -120,6 +120,12 @@ DogeWallet is a comprehensive cryptocurrency wallet application that provides se
   - Implemented robust parsing for turbo status, mint info, premine, cap, divisibility
   - Added filtering to remove empty fields from API responses for cleaner data
   - Fixed DRC20 label from "Available" to "Transferable" as requested
+- July 06, 2025: Fixed balance system and transaction details
+  - Removed fake fallback data from balance endpoint 
+  - Fixed TransactionDetails formatValue function to handle null values safely
+  - Restored balance API to use proper sources (doggy.market, blockcypher)
+  - System now relies on frontend localStorage cache for failed API responses
+  - Eliminated JavaScript TypeError in transaction details expansion
 
 ## User Preferences
 
