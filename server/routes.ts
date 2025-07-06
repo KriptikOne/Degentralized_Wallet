@@ -2214,8 +2214,74 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         transactions: []
       };
       
-      // Define all API endpoints to fetch from
+      // Define all API endpoints to fetch from (ordered by priority - most current first)
       const apiEndpoints = [
+        {
+          name: "blockcypher-detailed",
+          url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/full?limit=100&includeHex=false`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const data = await response.json();
+              
+              if (data && data.txs && Array.isArray(data.txs)) {
+                // Sort by received date (most recent first)
+                const sortedTxs = data.txs.sort((a: any, b: any) => {
+                  const timeA = new Date(a.received || a.confirmed || 0).getTime();
+                  const timeB = new Date(b.received || b.confirmed || 0).getTime();
+                  return timeB - timeA;
+                });
+                
+                return sortedTxs.map((tx: any) => {
+                  // Calculate the net value for this address
+                  let netValue = 0;
+                  
+                  // Add outputs to this address
+                  if (tx.outputs) {
+                    tx.outputs.forEach((output: any) => {
+                      if (output.addresses && output.addresses.includes(address)) {
+                        netValue += output.value;
+                      }
+                    });
+                  }
+                  
+                  // Subtract inputs from this address
+                  if (tx.inputs) {
+                    tx.inputs.forEach((input: any) => {
+                      if (input.addresses && input.addresses.includes(address)) {
+                        netValue -= input.value;
+                      }
+                    });
+                  }
+                  
+                  // Convert from satoshis to DOGE
+                  netValue = netValue / 100000000;
+                  
+                  return {
+                    txid: tx.hash,
+                    time: new Date(tx.received || tx.confirmed).toISOString(),
+                    amount: netValue,
+                    confirmations: tx.confirmations || 0,
+                    type: netValue >= 0 ? 'received' : 'sent',
+                    source: "blockcypher-detailed",
+                    block_height: tx.block_height,
+                    fees: (tx.fees || 0) / 100000000,
+                    total: (tx.total || 0) / 100000000,
+                    size: tx.size || 0,
+                    version: tx.ver || 1
+                  };
+                });
+              }
+              return [];
+            } catch (e) {
+              console.error("blockcypher-detailed API parse error:", e);
+              throw e;
+            }
+          }
+        },
         {
           name: "doggy.market",
           url: `https://api.doggy.market/wallet/${address}/transactions`,
