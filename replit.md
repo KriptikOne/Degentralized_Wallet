@@ -132,6 +132,11 @@ DogeWallet is a comprehensive cryptocurrency wallet application that provides se
   - Total balance: 3.00400000 DOGE, Spendable balance: 3.00000000 DOGE
   - Successfully identified 4 inscription UTXOs and 1 spendable UTXO
   - Balance system now shows real UTXO values instead of 0.00000000 DOGE
+- July 06, 2025: Added DRC-20 filtering for NFT collectibles page
+  - Implemented text inscription filtering to exclude DRC-20 tokens from NFT display
+  - Filters text inscriptions containing `{"p":"drc-20"}` patterns from collectibles section
+  - DRC-20 tokens are treated as tokens rather than visual NFT collectibles
+  - Enhanced pattern matching for various DRC-20 format variations
 
 ## User Preferences
 

@@ -188,8 +188,51 @@ export default function Inscriptions() {
     return [...realWonkyInscriptions, ...dicebearInscriptions];
   };
   
-  // No example inscriptions - only show actual inscriptions
-  const allInscriptions = apiInscriptions;
+  // Function to check if an inscription is a DRC-20 token
+  const isDRC20Inscription = (inscription: Inscription): boolean => {
+    try {
+      // Check if content is a text inscription that starts with DRC-20 pattern
+      const metadata = inscription.metadata;
+      const contentType = metadata?.contentType?.toLowerCase() || '';
+      
+      // Only check text inscriptions
+      if (!contentType.includes('text')) {
+        return false;
+      }
+      
+      // Check if the inscription content/title indicates it's a DRC-20
+      const title = metadata?.title || '';
+      const description = metadata?.description || '';
+      const content = inscription.content || '';
+      
+      // Look for DRC-20 patterns in content
+      const drc20Patterns = [
+        /\{\s*"p"\s*:\s*"drc-?20"/i,  // {"p":"drc-20"} or {"p":"drc20"}
+        /protocol.*drc-?20/i,         // protocol: drc-20
+        /\bdrc-?20\b/i,               // drc-20 or drc20 anywhere
+        /"protocol"\s*:\s*"drc-?20"/i, // "protocol":"drc-20"
+        /Shibescription.*\d+.*drc/i   // Shibescription pattern with DRC
+      ];
+      
+      // Check title, description, and content for DRC-20 patterns
+      const textToCheck = `${title} ${description} ${content}`.toLowerCase();
+      const isDRC20 = drc20Patterns.some(pattern => pattern.test(textToCheck));
+      
+      // Log filtering action for debugging
+      if (isDRC20) {
+        console.log(`Filtering out DRC-20 inscription: ${title} (${inscription.id})`);
+      }
+      
+      return isDRC20;
+      
+    } catch (error) {
+      console.warn('Error checking DRC-20 pattern:', error);
+      return false;
+    }
+  };
+
+  // Filter out DRC-20 inscriptions from collectibles view
+  const allInscriptions = apiInscriptions.filter(inscription => !isDRC20Inscription(inscription));
   
   // Pagination logic
   const totalPages = Math.ceil(allInscriptions.length / itemsPerPage);
