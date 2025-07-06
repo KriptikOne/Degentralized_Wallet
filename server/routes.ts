@@ -2015,8 +2015,8 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       // Define all API endpoints to fetch from  
       const apiEndpoints = [
         {
-          name: "dogechain-info",
-          url: `https://dogechain.info/api/v1/address/balance/${address}`,
+          name: "blockcypher-utxos",
+          url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}?unspentOnly=true&includeScript=true`,
           parseResponse: async (response: Response) => {
             if (!response.ok) {
               throw new Error(`HTTP ${response.status}`);
@@ -2025,48 +2025,119 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             try {
               const data = await response.json();
               
-              // DogeChain.info API returns balance in DOGE directly
-              if (data && typeof data.balance !== 'undefined') {
-                const balance = parseFloat(data.balance) || 0;
+              if (data && data.txrefs) {
+                let totalBalance = 0;
+                let spendableBalance = 0;
+                let inscriptionUtxos = 0;
+                let spendableUtxos = 0;
+                
+                // Analyze each UTXO
+                for (const utxo of data.txrefs) {
+                  const utxoValue = utxo.value / 100000000; // Convert satoshis to DOGE
+                  totalBalance += utxoValue;
+                  
+                  // UTXOs with exactly 0.001 DOGE (100,000 satoshis) are inscriptions/DRC20s/Dunes
+                  if (utxo.value === 100000) {
+                    inscriptionUtxos++;
+                  } else {
+                    spendableBalance += utxoValue;
+                    spendableUtxos++;
+                  }
+                }
                 
                 return {
-                  balance: balance.toFixed(8),
-                  confirmed: balance.toFixed(8),
-                  unconfirmed: "0.00000000", // DogeChain doesn't separate confirmed/unconfirmed
-                  api_source: "dogechain-info"
+                  balance: totalBalance.toFixed(8),
+                  confirmed: totalBalance.toFixed(8),
+                  unconfirmed: "0.00000000",
+                  spendableBalance: spendableBalance.toFixed(8),
+                  inscriptionUtxos: inscriptionUtxos,
+                  spendableUtxos: spendableUtxos,
+                  totalUtxos: data.txrefs.length,
+                  hasInscriptions: inscriptionUtxos > 0,
+                  api_source: "blockcypher-utxos"
                 };
               }
               
-              throw new Error("Invalid response format from DogeChain.info API");
+              // Fallback to regular balance if no UTXOs
+              if (data && typeof data.final_balance !== 'undefined') {
+                const balance = data.final_balance / 100000000;
+                return {
+                  balance: balance.toFixed(8),
+                  confirmed: balance.toFixed(8),
+                  unconfirmed: "0.00000000",
+                  spendableBalance: balance.toFixed(8),
+                  api_source: "blockcypher-balance"
+                };
+              }
+              
+              throw new Error("Invalid response format from BlockCypher UTXO API");
             } catch (e) {
-              console.error("Error parsing DogeChain.info API response:", e);
+              console.error("Error parsing BlockCypher UTXO API response:", e);
               throw new Error(`Failed to parse API response: ${e.message}`);
             }
           }
         },
         {
-          name: "blockcypher",
-          url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/balance`,
+          name: "doggy-market",
+          url: `https://api.doggy.market/wallet/${address}`,
           parseResponse: async (response: Response) => {
             if (!response.ok) {
               throw new Error(`HTTP ${response.status}`);
             }
-            const data = await response.json();
-            if (data && typeof data.final_balance !== 'undefined') {
-              // BlockCypher returns values in satoshis, convert to DOGE
-              const confirmedBalance = data.final_balance / 100000000;
-              const unconfirmedBalance = (data.unconfirmed_balance || 0) / 100000000;
-              const totalBalance = confirmedBalance + unconfirmedBalance;
-              return {
-                balance: totalBalance.toFixed(8),
-                confirmed: confirmedBalance.toFixed(8),
-                unconfirmed: unconfirmedBalance.toFixed(8),
-                txCount: data.n_tx || 0,
-                totalReceived: (data.total_received || 0) / 100000000,
-                totalSent: (data.total_sent || 0) / 100000000,
-              };
+            
+            try {
+              const data = await response.json();
+              
+              // Doggy Market API provides detailed UTXO information
+              if (data && data.utxos && Array.isArray(data.utxos)) {
+                let totalBalance = 0;
+                let spendableBalance = 0;
+                let inscriptionUtxos = 0;
+                let spendableUtxos = 0;
+                
+                // Analyze each UTXO 
+                for (const utxo of data.utxos) {
+                  const utxoValue = parseFloat(utxo.value) || 0; // Value already in DOGE
+                  totalBalance += utxoValue;
+                  
+                  // UTXOs with exactly 0.001 DOGE are inscriptions/DRC20s/Dunes
+                  if (Math.abs(utxoValue - 0.001) < 0.0000001) {
+                    inscriptionUtxos++;
+                  } else {
+                    spendableBalance += utxoValue;
+                    spendableUtxos++;
+                  }
+                }
+                
+                return {
+                  balance: totalBalance.toFixed(8),
+                  confirmed: totalBalance.toFixed(8),
+                  unconfirmed: "0.00000000",
+                  spendableBalance: spendableBalance.toFixed(8),
+                  inscriptionUtxos: inscriptionUtxos,
+                  spendableUtxos: spendableUtxos,
+                  totalUtxos: data.utxos.length,
+                  hasInscriptions: inscriptionUtxos > 0,
+                  api_source: "doggy-market-utxos"
+                };
+              }
+              
+              // Fallback to balance field if available
+              if (data && typeof data.balance !== 'undefined') {
+                const balance = parseFloat(data.balance) || 0;
+                return {
+                  balance: balance.toFixed(8),
+                  confirmed: balance.toFixed(8),
+                  unconfirmed: "0.00000000",
+                  api_source: "doggy-market-balance"
+                };
+              }
+              
+              throw new Error("Invalid response format from Doggy Market API");
+            } catch (e) {
+              console.error("Error parsing Doggy Market API response:", e);
+              throw new Error(`Failed to parse API response: ${e.message}`);
             }
-            throw new Error("Invalid response format");
           }
         }
       ];

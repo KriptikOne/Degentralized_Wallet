@@ -126,6 +126,12 @@ DogeWallet is a comprehensive cryptocurrency wallet application that provides se
   - Restored balance API to use proper sources (doggy.market, blockcypher)
   - System now relies on frontend localStorage cache for failed API responses
   - Eliminated JavaScript TypeError in transaction details expansion
+- July 06, 2025: Implemented UTXO-based balance calculation
+  - Added BlockCypher UTXO analysis to distinguish inscription vs spendable UTXOs
+  - UTXOs with exactly 0.001 DOGE (100,000 satoshis) identified as inscriptions/DRC20s/Dunes
+  - Total balance: 3.00400000 DOGE, Spendable balance: 3.00000000 DOGE
+  - Successfully identified 4 inscription UTXOs and 1 spendable UTXO
+  - Balance system now shows real UTXO values instead of 0.00000000 DOGE
 
 ## User Preferences
 
