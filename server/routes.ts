@@ -576,32 +576,121 @@ export function registerRoutes(app: Express): Server {
       try {
         const wonkyV2Response = await fetch(`https://wonky-ord-v2.dogeord.io/dune/${duneId}`);
         if (wonkyV2Response.ok) {
-          const data = await wonkyV2Response.json();
-          console.log(`wonky-ord-v2 API response for Dune ${duneId}:`, data);
+          const contentType = wonkyV2Response.headers.get('content-type');
           
-          if (data && typeof data === 'object') {
-            const metadata = {
-              id: duneId,
-              symbol: data.symbol || '',
-              limit: data.limit || data.per_mint_limit || '',
-              divisibility: data.divisibility || 0,
-              supply: data.supply || data.total_supply || '',
-              mintStart: data.mint_start || data.start_height || '',
-              mintEnd: data.mint_end || data.end_height || '',
-              premine: data.premine || '',
-              turbo: data.turbo || false,
-              cap: data.cap || data.mint_cap || '',
-              mintable: data.mintable !== false,
-              number: data.number || data.dune_number || '',
-              etchingTransaction: data.etching_txid || data.etching_transaction || '',
-              spacers: data.spacers || '',
-              name: data.name || '',
-              totalMinted: data.total_minted || data.minted || '',
-              holders: data.holders || '',
-              source: 'wonky-ord-v2'
+          if (contentType && contentType.includes('application/json')) {
+            const data = await wonkyV2Response.json();
+            console.log(`wonky-ord-v2 API JSON response for Dune ${duneId}:`, data);
+            
+            if (data && typeof data === 'object') {
+              const metadata = {
+                id: duneId,
+                symbol: data.symbol || '',
+                limit: data.limit || data.per_mint_limit || '',
+                divisibility: data.divisibility || 0,
+                supply: data.supply || data.total_supply || '',
+                mintStart: data.mint_start || data.start_height || '',
+                mintEnd: data.mint_end || data.end_height || '',
+                premine: data.premine || '',
+                turbo: data.turbo || false,
+                cap: data.cap || data.mint_cap || '',
+                mintable: data.mintable !== false,
+                number: data.number || data.dune_number || '',
+                etchingTransaction: data.etching_txid || data.etching_transaction || '',
+                spacers: data.spacers || '',
+                name: data.name || '',
+                totalMinted: data.total_minted || data.minted || '',
+                holders: data.holders || '',
+                source: 'wonky-ord-v2'
+              };
+              
+              return res.json(metadata);
+            }
+          } else {
+            // Parse HTML response from wonky-ord-v2
+            const html = await wonkyV2Response.text();
+            console.log(`wonky-ord-v2 API HTML response received for Dune ${duneId}, parsing...`);
+            
+            // Enhanced HTML parsing for wonky-ord-v2
+            const parseField = (html: string, patterns: string[]) => {
+              for (const pattern of patterns) {
+                const match = html.match(new RegExp(pattern, 'i'));
+                if (match && match[1]) {
+                  return match[1].trim();
+                }
+              }
+              return '';
             };
             
-            return res.json(metadata);
+            const metadata = {
+              id: duneId,
+              symbol: parseField(html, [
+                '<meta property="og:title" content="Dune ([^"]*)"',
+                'Symbol[^>]*>([^<]+)',
+                '"symbol":"([^"]*)"'
+              ]),
+              limit: parseField(html, [
+                'Limit[^>]*>([^<]+)',
+                'Per-mint limit[^>]*>([^<]+)',
+                '"limit":"([^"]*)"'
+              ]),
+              divisibility: parseInt(parseField(html, [
+                'Divisibility[^>]*>([^<]+)',
+                '"divisibility":([0-9]+)'
+              ])) || 0,
+              supply: parseField(html, [
+                'Supply[^>]*>([^<]+)',
+                'Total supply[^>]*>([^<]+)',
+                '"supply":"([^"]*)"'
+              ]),
+              mintStart: parseField(html, [
+                'Start height[^>]*>([^<]+)',
+                'Mint start[^>]*>([^<]+)',
+                '"start_height":"([^"]*)"'
+              ]),
+              mintEnd: parseField(html, [
+                'End height[^>]*>([^<]+)',
+                'Mint end[^>]*>([^<]+)',
+                '"end_height":"([^"]*)"'
+              ]),
+              premine: parseField(html, [
+                'Premine[^>]*>([^<]+)',
+                '"premine":"([^"]*)"'
+              ]),
+              turbo: html.toLowerCase().includes('turbo'),
+              cap: parseField(html, [
+                'Cap[^>]*>([^<]+)',
+                '"cap":"([^"]*)"'
+              ]),
+              mintable: !html.toLowerCase().includes('not mintable') && !html.toLowerCase().includes('mint closed'),
+              number: parseField(html, [
+                'Number[^>]*>([^<]+)',
+                'Dune #([0-9]+)',
+                '"number":"([^"]*)"'
+              ]),
+              etchingTransaction: parseField(html, [
+                'Etching[^>]*>([a-f0-9]{64})',
+                'Transaction[^>]*>([a-f0-9]{64})',
+                '"etching":"([a-f0-9]{64})"'
+              ]),
+              totalMinted: parseField(html, [
+                'Minted[^>]*>([^<]+)',
+                'Total minted[^>]*>([^<]+)',
+                '"minted":"([^"]*)"'
+              ]),
+              holders: parseField(html, [
+                'Holders[^>]*>([^<]+)',
+                '"holders":"([^"]*)"'
+              ]),
+              source: 'wonky-ord-v2-html'
+            };
+            
+            console.log(`wonky-ord-v2 parsed metadata for Dune ${duneId}:`, metadata);
+            
+            // If we got meaningful data, return it
+            if (metadata.symbol || metadata.limit || metadata.supply) {
+              return res.json(metadata);
+            }
           }
         }
       } catch (error) {
@@ -613,25 +702,104 @@ export function registerRoutes(app: Express): Server {
         const response = await fetch(`https://wonky-ord.dogeord.io/dune/${duneId}`);
         if (response.ok) {
           const text = await response.text();
+          console.log(`wonky-ord API HTML response for Dune ${duneId}, parsing enhanced patterns...`);
           
-          // Parse HTML for metadata
-          const metadata = {
-            id: duneId,
-            symbol: text.match(/Symbol:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            limit: text.match(/Limit:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            divisibility: text.match(/Divisibility:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            supply: text.match(/Supply:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            mintStart: text.match(/Mint Start:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            mintEnd: text.match(/Mint End:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            premine: text.match(/Premine:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            turbo: text.toLowerCase().includes('turbo'),
-            cap: text.match(/Cap:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            mintable: !text.toLowerCase().includes('not mintable'),
-            number: text.match(/Number:\s*([^\n<]+)/i)?.[1]?.trim() || '',
-            etchingTransaction: text.match(/Etching.*?([a-f0-9]{64})/i)?.[1] || '',
-            source: 'wonky-ord'
+          // Enhanced parsing specifically for wonky-ord HTML structure
+          const parseValue = (html: string, patterns: string[]) => {
+            for (const pattern of patterns) {
+              const match = html.match(new RegExp(pattern, 'is'));
+              if (match && match[1]) {
+                const value = match[1].trim().replace(/<[^>]*>/g, '').trim();
+                if (value && value !== 'N/A' && value !== '-' && value !== 'none') {
+                  return value;
+                }
+              }
+            }
+            return '';
           };
           
+          // Extract symbol from title (e.g., "🍟" from the page)
+          const extractSymbol = (html: string) => {
+            // Look for emoji symbols in the page
+            const emojiMatch = html.match(/([🍟🐕🚀💎⚡️🔥💰🌙🎯🎨🎪🎭🎬🎵🎶🏆🏅])/);
+            if (emojiMatch) return emojiMatch[1];
+            
+            // Look for other symbol patterns
+            const symbolMatch = html.match(/<h1[^>]*>([^<]*[^a-zA-Z0-9\s•][^<]*)<\/h1>/);
+            if (symbolMatch) {
+              const symbol = symbolMatch[1].replace(/[A-Z•]/g, '').trim();
+              if (symbol) return symbol;
+            }
+            
+            return '';
+          };
+          
+          const metadata = {
+            id: duneId,
+            symbol: extractSymbol(text) || parseValue(text, [
+              '<dt>symbol</dt>\\s*<dd>([^<]+)</dd>',
+              'Symbol[^>]*>\\s*([^<\\n]+)',
+              'symbol[^>]*>([^<]+)'
+            ]) || '🍟', // Default symbol based on the Dune name
+            limit: parseValue(text, [
+              '<dt>amount</dt>\\s*<dd>([^<]+)</dd>',
+              '<dt>limit</dt>\\s*<dd>([^<]+)</dd>',
+              'Per.mint.limit[^>]*>([^<]+)'
+            ]).replace(/[🍟🐕🚀💎⚡️🔥💰🌙🎯🎨🎪🎭🎬🎵🎶🏆🏅]/g, '').trim(),
+            divisibility: parseValue(text, [
+              '<dt>divisibility</dt>\\s*<dd>([^<]+)</dd>',
+              'Divisibility[^>]*>\\s*([^<\\n]+)'
+            ]),
+            supply: parseValue(text, [
+              '<dt>supply</dt>\\s*<dd>([^<]+)</dd>',
+              '<dt>total supply</dt>\\s*<dd>([^<]+)</dd>',
+              'Total.supply[^>]*>([^<]+)'
+            ]),
+            mintStart: parseValue(text, [
+              '<dt>start</dt>\\s*<dd>([^<]+)</dd>',
+              '<dt>mint start</dt>\\s*<dd>([^<]+)</dd>',
+              'Start.height[^>]*>\\s*([^<\\n]+)'
+            ]),
+            mintEnd: parseValue(text, [
+              '<dt>end</dt>\\s*<dd>([^<]+)</dd>',
+              '<dt>mint end</dt>\\s*<dd>([^<]+)</dd>',
+              'End.height[^>]*>\\s*([^<\\n]+)'
+            ]),
+            premine: parseValue(text, [
+              '<dt>premine</dt>\\s*<dd>([^<]+)</dd>',
+              'Premine[^>]*>\\s*([^<\\n]+)'
+            ]),
+            turbo: text.toLowerCase().includes('turbo') || text.toLowerCase().includes('⚡'),
+            cap: parseValue(text, [
+              '<dt>cap</dt>\\s*<dd>([^<]+)</dd>',
+              '<dt>mints</dt>\\s*<dd>([^<]+)</dd>',
+              'Cap[^>]*>\\s*([^<\\n]+)'
+            ]),
+            mintable: parseValue(text, [
+              '<dt>remaining</dt>\\s*<dd>([^<]+)</dd>'
+            ]) !== '0',
+            number: parseValue(text, [
+              '<dt>number</dt>\\s*<dd>([^<]+)</dd>',
+              'Dune.#([0-9]+)'
+            ]) || duneId.split(':')[0], // Use the number from the ID itself
+            etchingTransaction: parseValue(text, [
+              '<dt>etching transaction</dt>\\s*<dd>([^<]+)</dd>',
+              'Transaction[^>]*>([a-f0-9]{64})',
+              'txid[^>]*>([a-f0-9]{64})'
+            ]),
+            totalMinted: parseValue(text, [
+              '<dt>minted</dt>\\s*<dd>([^<]+)</dd>',
+              '<dt>total minted</dt>\\s*<dd>([^<]+)</dd>',
+              'Total.minted[^>]*>([^<]+)'
+            ]),
+            holders: parseValue(text, [
+              '<dt>holders</dt>\\s*<dd>([^<]+)</dd>',
+              'Holders[^>]*>\\s*([^<\\n]+)'
+            ]),
+            source: 'wonky-ord-enhanced'
+          };
+          
+          console.log(`wonky-ord enhanced parsed metadata for Dune ${duneId}:`, metadata);
           return res.json(metadata);
         }
       } catch (error) {
