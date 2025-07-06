@@ -377,6 +377,160 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Get inscriptions for a specific wallet
+  app.get("/api/wallets/:walletId/inscriptions", async (req, res) => {
+    try {
+      const walletId = parseInt(req.params.walletId);
+      if (isNaN(walletId)) {
+        return res.status(400).json({ error: "Invalid wallet ID" });
+      }
+      
+      // Get the wallet from storage to get the address
+      const wallet = await storage.getWallet(walletId);
+      if (!wallet) {
+        return res.status(404).json({ error: "Wallet not found" });
+      }
+      
+      // Use the address from the wallet to fetch inscriptions
+      const address = wallet.address;
+      console.log(`Inscriptions request for wallet ${walletId}, address: ${address}`);
+      
+      // Query multiple APIs for inscriptions data
+      const results: any = {
+        address,
+        walletId,
+        sources: [],
+        errors: [],
+        timestamp: Date.now(),
+        inscriptions: []
+      };
+      
+      // Define API endpoints for fetching inscriptions
+      const apiEndpoints = [
+        {
+          name: "wonky-ord",
+          url: `https://wonky-ord.dogeord.io/address/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const text = await response.text();
+              
+              // Parse HTML for inscriptions data
+              // Look for inscription patterns in the HTML
+              const inscriptionMatches = text.matchAll(/inscription\s+(\w+)/gi);
+              const inscriptions = [];
+              
+              for (const match of inscriptionMatches) {
+                const inscriptionId = match[1];
+                
+                inscriptions.push({
+                  id: inscriptionId,
+                  content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
+                  metadata: {
+                    title: `Inscription ${inscriptionId.substring(0, 8)}...`,
+                    description: "Doginal inscription",
+                    inscriptionId: inscriptionId
+                  },
+                  protocol: "doginals",
+                  source: "wonky-ord"
+                });
+              }
+              
+              return inscriptions;
+            } catch (error) {
+              console.error("Error parsing wonky-ord response:", error);
+              return [];
+            }
+          }
+        },
+        {
+          name: "ordifind",
+          url: `https://api.ordifind.com/inscriptions/address/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const data = await response.json();
+              
+              if (data && data.success && Array.isArray(data.data)) {
+                return data.data.map((inscription: any) => ({
+                  id: inscription.id || inscription.inscriptionId,
+                  content: inscription.content || `https://api.ordifind.com/content/${inscription.id}`,
+                  metadata: {
+                    title: inscription.title || `Inscription ${inscription.id}`,
+                    description: inscription.description || "Doginal inscription",
+                    inscriptionId: inscription.id
+                  },
+                  protocol: "doginals",
+                  source: "ordifind"
+                }));
+              }
+              
+              return [];
+            } catch (error) {
+              console.error("Error parsing ordifind inscriptions response:", error);
+              return [];
+            }
+          }
+        }
+      ];
+      
+      // Make parallel requests to all APIs
+      const apiRequests = apiEndpoints.map(async (endpoint) => {
+        try {
+          console.log(`Attempting ${endpoint.name} API for inscriptions...`);
+          const response = await fetch(endpoint.url);
+          const inscriptions = await endpoint.parseResponse(response);
+          
+          console.log(`${endpoint.name} API returned ${inscriptions.length} inscriptions`);
+          
+          if (inscriptions.length > 0) {
+            results.sources.push(endpoint.name);
+            results[`${endpoint.name}_inscriptions`] = inscriptions;
+            results.inscriptions = [...results.inscriptions, ...inscriptions];
+          }
+          
+          return { success: true, source: endpoint.name, count: inscriptions.length };
+        } catch (error) {
+          console.error(`${endpoint.name} API error:`, error);
+          results.errors.push(`${endpoint.name}: ${(error as Error).message}`);
+          return { success: false, source: endpoint.name, error };
+        }
+      });
+      
+      // Wait for all API requests to complete
+      await Promise.all(apiRequests);
+      
+      // Remove duplicate inscriptions based on id
+      const uniqueInscriptions: Record<string, any> = {};
+      results.inscriptions.forEach((inscription: any) => {
+        const inscriptionId = inscription.id;
+        if (!uniqueInscriptions[inscriptionId]) {
+          uniqueInscriptions[inscriptionId] = inscription;
+        }
+      });
+      
+      // Convert back to array
+      results.inscriptions = Object.values(uniqueInscriptions);
+      
+      // Return results (even if empty)
+      return res.json(results.inscriptions);
+      
+    } catch (error) {
+      console.error("Error in inscriptions endpoint:", error);
+      res.status(500).json({
+        error: "Failed to fetch inscriptions",
+        message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: Date.now()
+      });
+    }
+  });
+
   // Wallet contacts endpoints
   // Get contacts for a specific wallet
   app.get("/api/wallets/:walletId/contacts", async (req, res) => {

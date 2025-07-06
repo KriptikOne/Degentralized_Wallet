@@ -13,6 +13,8 @@ import { useState, useEffect } from "react";
 interface TokenData {
   name: string;
   amount: string;
+  transferable?: string;
+  totalBalance?: string;
   price: string;
   icon?: string;
   ticker: string;
@@ -132,6 +134,8 @@ export default function Tokens() {
             name: token.ticker,
             ticker: token.ticker,
             amount: token.balance || "0",
+            transferable: token.transferable || "0",
+            totalBalance: token.balance || "0",
             price: "N/A", // We don't have price data for DRC-20 tokens yet
             icon: undefined
           }));
@@ -469,8 +473,13 @@ export default function Tokens() {
                       description: (
                         <div className="space-y-1 mt-2">
                           <p className="text-sm font-medium text-black dark:text-amber-400">
-                            Balance: {token.amount}
+                            Total: {token.totalBalance || token.amount}
                           </p>
+                          {token.transferable && (
+                            <p className="text-sm text-black dark:text-amber-300">
+                              Available: {token.transferable}
+                            </p>
+                          )}
                           {metadata && (
                             <>
                               {metadata.name && (
@@ -525,10 +534,15 @@ export default function Tokens() {
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center space-x-2">
+                      <div className="flex flex-col space-y-1">
                         <p className="text-sm text-black dark:text-primary/70">
-                          Balance: {token.amount}
+                          Total: {token.totalBalance || token.amount}
                         </p>
+                        {token.transferable && (
+                          <p className="text-xs text-black dark:text-primary/60">
+                            Available: {token.transferable}
+                          </p>
+                        )}
                         {tokenMetadata[token.ticker]?.maxSupply && (
                           <p className="text-xs text-muted-foreground">
                             Supply: {tokenMetadata[token.ticker].maxSupply}

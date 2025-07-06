@@ -274,16 +274,33 @@ export default function Dunes() {
   const getDunesData = (): EnhancedDune[] => {
     if (!duneBalances?.dunes) return [];
     
-    return duneBalances.dunes.map((dune: { id: string; name?: string; amount: string }) => {
+    return duneBalances.dunes.map((dune: { 
+      id: string; 
+      name?: string; 
+      balance: string | number; 
+      amount?: string | number;
+      symbol?: string;
+      decimals?: number;
+    }) => {
       const metadata = duneMetadata[dune.id];
+      
+      // Use balance from API, fallback to amount, then to metadata
+      const balance = dune.balance || dune.amount || "0";
+      
+      // Use symbol from API response or metadata
+      const symbol = dune.symbol || metadata?.symbol;
+      
       return {
         id: dune.id,
-        name: metadata?.name || dune.name || `Dune ${dune.id}`,
-        symbol: metadata?.symbol,
-        amount: dune.amount,
+        name: dune.name || metadata?.name || `Dune ${dune.id}`,
+        symbol: symbol,
+        amount: balance.toString(),
         price: "N/A", // Could be fetched from external API
         change: undefined,
-        metadata
+        metadata: {
+          ...metadata,
+          decimals: dune.decimals || metadata?.divisibility || "0"
+        }
       };
     });
   };
