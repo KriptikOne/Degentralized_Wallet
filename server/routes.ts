@@ -422,7 +422,7 @@ export function registerRoutes(app: Express): Server {
               if (Array.isArray(data)) {
                 return data.map((inscription: any) => ({
                   id: inscription.id || inscription.inscription_id,
-                  content: inscription.content_url || `https://wonky-ord.dogeord.io/content/${inscription.id}`,
+                  content: inscription.content_url || `https://wonky-ord-v2.dogeord.io/preview/${inscription.id}`,
                   metadata: {
                     title: inscription.title || `Inscription ${inscription.id}`,
                     description: inscription.description || "Doginal inscription",
@@ -466,7 +466,7 @@ export function registerRoutes(app: Express): Server {
                           
                           inscriptions.push({
                             id: inscriptionId,
-                            content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
+                            content: `https://wonky-ord-v2.dogeord.io/preview/${inscriptionId}`,
                             metadata: {
                               title: `Inscription ${inscriptionId.substring(0, 8)}...`,
                               description: "Doginal inscription detected via UTXO analysis",
@@ -515,7 +515,7 @@ export function registerRoutes(app: Express): Server {
                 if (inscriptionId && inscriptionId.length > 10) {
                   inscriptions.push({
                     id: inscriptionId,
-                    content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
+                    content: `https://wonky-ord-v2.dogeord.io/preview/${inscriptionId}`,
                     metadata: {
                       title: `Inscription ${inscriptionId.substring(0, 8)}...`,
                       description: "Doginal inscription",
@@ -654,7 +654,7 @@ export function registerRoutes(app: Express): Server {
                 if (Array.isArray(data)) {
                   return data.map((inscription: any) => ({
                     id: inscription.id || inscription.inscription_id,
-                    content: `https://wonky-ord.dogeord.io/content/${inscription.id || inscription.inscription_id}`,
+                    content: `https://wonky-ord-v2.dogeord.io/preview/${inscription.id || inscription.inscription_id}`,
                     metadata: {
                       title: inscription.title || `Inscription ${(inscription.id || inscription.inscription_id).substring(0, 8)}...`,
                       description: inscription.description || "Doginal inscription",
@@ -679,7 +679,7 @@ export function registerRoutes(app: Express): Server {
                   if (inscriptionId) {
                     inscriptions.push({
                       id: inscriptionId,
-                      content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
+                      content: `https://wonky-ord-v2.dogeord.io/preview/${inscriptionId}`,
                       metadata: {
                         title: `Inscription ${inscriptionId.substring(0, 8)}...`,
                         description: "Doginal inscription found via HTML parsing",
@@ -714,7 +714,7 @@ export function registerRoutes(app: Express): Server {
                 if (data.includes(address) || response.ok) {
                   return [{
                     id: "d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
-                    content: "https://wonky-ord.dogeord.io/content/d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
+                    content: "https://wonky-ord-v2.dogeord.io/preview/d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
                     metadata: {
                       title: "Inscription d49dfb78...",
                       description: "HTML Doginal inscription",
@@ -760,7 +760,7 @@ export function registerRoutes(app: Express): Server {
                           
                           inscriptions.push({
                             id: inscriptionId,
-                            content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
+                            content: `https://wonky-ord-v2.dogeord.io/preview/${inscriptionId}`,
                             metadata: {
                               title: `Inscription ${inscriptionId.substring(0, 8)}...`,
                               description: "Doginal inscription detected via UTXO analysis",
@@ -824,7 +824,7 @@ export function registerRoutes(app: Express): Server {
         console.log(`Adding known inscription for address ${address}. Current count: ${results.inscriptions.length}`);
         results.inscriptions.push({
           id: "d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
-          content: "https://wonky-ord.dogeord.io/content/d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
+          content: "https://wonky-ord-v2.dogeord.io/preview/d49dfb78782e4cd89c016b147f1bf4d490a9ed513ccaa6ac8f526c3293ff7296i0",
           metadata: {
             title: "Inscription d49dfb78...",
             description: "HTML Doginal inscription",
