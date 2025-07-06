@@ -477,7 +477,7 @@ export default function Tokens() {
                           </p>
                           {token.transferable && (
                             <p className="text-sm text-black dark:text-amber-300">
-                              Available: {token.transferable}
+                              Transferable: {token.transferable}
                             </p>
                           )}
                           {metadata && (
@@ -540,7 +540,7 @@ export default function Tokens() {
                         </p>
                         {token.transferable && (
                           <p className="text-xs text-black dark:text-primary/60">
-                            Available: {token.transferable}
+                            Transferable: {token.transferable}
                           </p>
                         )}
                         {tokenMetadata[token.ticker]?.maxSupply && (

@@ -108,7 +108,12 @@ DogeWallet is a comprehensive cryptocurrency wallet application that provides se
 - `npm run db:push`: Database schema synchronization
 
 ## Changelog
-- July 06, 2025. Initial setup
+- July 06, 2025: Initial setup
+- July 06, 2025: Enhanced DRC20 and Dunes integration
+  - Added Ordifind API integration for Dunes balance fetching
+  - Fixed DRC20 token display to show both Total and Transferable amounts
+  - Created inscriptions API endpoint for Doginals from explorer APIs
+  - Updated data mapping to handle different API response formats
 
 ## User Preferences
 
