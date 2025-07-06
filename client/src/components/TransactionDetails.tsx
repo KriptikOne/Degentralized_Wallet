@@ -74,7 +74,10 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
     return address;
   };
 
-  const formatValue = (value: number) => {
+  const formatValue = (value: number | null | undefined) => {
+    if (value === null || value === undefined || isNaN(value)) {
+      return "0.00000000";
+    }
     return value.toFixed(8);
   };
 
