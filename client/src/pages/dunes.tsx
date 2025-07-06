@@ -202,7 +202,7 @@ export default function Dunes() {
     name?: string;
     symbol: string;
     limit: string;
-    cap: string;
+    cap?: string;
     divisibility: string | number;
     creator?: string;
     openMint?: boolean;
@@ -214,9 +214,16 @@ export default function Dunes() {
     mintStart?: string;
     mintEnd?: string;
     premine?: string;
-    mintable?: boolean;
+    preminePercentage?: string;
+    burned?: string;
+    mintable?: boolean | string;
     number?: string;
+    timestamp?: string;
+    etchingBlock?: string;
     etchingTransaction?: string;
+    etching?: string;
+    mints?: string;
+    remaining?: string;
     totalMinted?: string;
     holders?: string;
     source?: string;
@@ -1187,6 +1194,18 @@ export default function Dunes() {
                 {/* Basic Information */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">ID</label>
+                    <p className="text-sm text-black dark:text-white">
+                      {selectedDuneForDetails.id}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Number</label>
+                    <p className="text-sm text-black dark:text-white">
+                      {selectedDuneMetadata?.number || 'Loading...'}
+                    </p>
+                  </div>
+                  <div>
                     <label className="text-sm font-medium text-black dark:text-amber-400">Symbol</label>
                     <p className="text-sm text-black dark:text-white">
                       {selectedDuneMetadata?.symbol || 'Loading...'}
@@ -1205,9 +1224,9 @@ export default function Dunes() {
                     </p>
                   </div>
                   <div>
-                    <label className="text-sm font-medium text-black dark:text-amber-400">Number</label>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Timestamp</label>
                     <p className="text-sm text-black dark:text-white">
-                      {selectedDuneMetadata?.number || 'Loading...'}
+                      {selectedDuneMetadata?.timestamp || 'Loading...'}
                     </p>
                   </div>
                 </div>
@@ -1217,27 +1236,27 @@ export default function Dunes() {
                   <h4 className="text-md font-medium text-black dark:text-amber-400 mb-3">Supply Information</h4>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Total Supply</label>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Supply</label>
                       <p className="text-sm text-black dark:text-white">
                         {selectedDuneMetadata?.supply || 'Loading...'}
                       </p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Total Minted</label>
-                      <p className="text-sm text-black dark:text-white">
-                        {selectedDuneMetadata?.totalMinted || 'Loading...'}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Cap</label>
-                      <p className="text-sm text-black dark:text-white">
-                        {selectedDuneMetadata?.cap || 'Loading...'}
-                      </p>
-                    </div>
-                    <div>
                       <label className="text-sm font-medium text-black dark:text-amber-400">Premine</label>
                       <p className="text-sm text-black dark:text-white">
-                        {selectedDuneMetadata?.premine || 'None'}
+                        {selectedDuneMetadata?.premine || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Premine Percentage</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.preminePercentage || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Burned</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.burned || 'Loading...'}
                       </p>
                     </div>
                   </div>
@@ -1248,39 +1267,51 @@ export default function Dunes() {
                   <h4 className="text-md font-medium text-black dark:text-amber-400 mb-3">Minting Information</h4>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Mint Limit</label>
-                      <p className="text-sm text-black dark:text-white">
-                        {selectedDuneMetadata?.limit || 'Loading...'}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Mintable</label>
-                      <p className="text-sm text-black dark:text-white">
-                        {selectedDuneMetadata?.mintable ? 'Yes' : 'No'}
-                      </p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Mint Start</label>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Start</label>
                       <p className="text-sm text-black dark:text-white">
                         {selectedDuneMetadata?.mintStart || 'Loading...'}
                       </p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Mint End</label>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">End</label>
                       <p className="text-sm text-black dark:text-white">
                         {selectedDuneMetadata?.mintEnd || 'Loading...'}
                       </p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Turbo</label>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Amount</label>
                       <p className="text-sm text-black dark:text-white">
-                        {selectedDuneMetadata?.turbo ? 'Yes' : 'No'}
+                        {selectedDuneMetadata?.limit || 'Loading...'}
                       </p>
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-black dark:text-amber-400">Holders</label>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Mints</label>
                       <p className="text-sm text-black dark:text-white">
-                        {selectedDuneMetadata?.holders || 'Loading...'}
+                        {selectedDuneMetadata?.mints || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Cap</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.cap || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Remaining</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.remaining || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Mintable</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.mintable || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Turbo</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.turbo || 'Loading...'}
                       </p>
                     </div>
                   </div>
@@ -1289,10 +1320,24 @@ export default function Dunes() {
                 {/* Transaction Information */}
                 <div className="border-t border-amber-200 dark:border-amber-800 pt-4">
                   <h4 className="text-md font-medium text-black dark:text-amber-400 mb-3">Transaction Information</h4>
-                  <div>
-                    <label className="text-sm font-medium text-black dark:text-amber-400">Etching Transaction</label>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Etching Block</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.etchingBlock || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Etching Transaction</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.etchingTransaction || 'Loading...'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Etching Hash</label>
                     <p className="text-xs text-black dark:text-white font-mono break-all">
-                      {selectedDuneMetadata?.etchingTransaction || 'Loading...'}
+                      {selectedDuneMetadata?.etching || 'Loading...'}
                     </p>
                   </div>
                 </div>

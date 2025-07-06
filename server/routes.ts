@@ -736,65 +736,81 @@ export function registerRoutes(app: Express): Server {
           
           const metadata = {
             id: duneId,
-            symbol: extractSymbol(text) || parseValue(text, [
-              '<dt>symbol</dt>\\s*<dd>([^<]+)</dd>',
-              'Symbol[^>]*>\\s*([^<\\n]+)',
-              'symbol[^>]*>([^<]+)'
-            ]) || '🍟', // Default symbol based on the Dune name
+            name: parseValue(text, [
+              '<h1>([^<]+)</h1>',
+              '<title>Dune ([^<]+)</title>'
+            ]),
+            symbol: parseValue(text, [
+              '<dt>symbol</dt>\\s*<dd>([^<]+)</dd>'
+            ]) || extractSymbol(text),
             limit: parseValue(text, [
-              '<dt>amount</dt>\\s*<dd>([^<]+)</dd>',
-              '<dt>limit</dt>\\s*<dd>([^<]+)</dd>',
-              'Per.mint.limit[^>]*>([^<]+)'
+              '<dt>amount</dt>\\s*<dd>([^<]+)</dd>'
             ]).replace(/[🍟🐕🚀💎⚡️🔥💰🌙🎯🎨🎪🎭🎬🎵🎶🏆🏅]/g, '').trim(),
             divisibility: parseValue(text, [
-              '<dt>divisibility</dt>\\s*<dd>([^<]+)</dd>',
-              'Divisibility[^>]*>\\s*([^<\\n]+)'
+              '<dt>divisibility</dt>\\s*<dd>([^<]+)</dd>'
             ]),
             supply: parseValue(text, [
-              '<dt>supply</dt>\\s*<dd>([^<]+)</dd>',
-              '<dt>total supply</dt>\\s*<dd>([^<]+)</dd>',
-              'Total.supply[^>]*>([^<]+)'
+              '<dt>supply</dt>\\s*<dd>([^<]+)</dd>'
             ]),
             mintStart: parseValue(text, [
-              '<dt>start</dt>\\s*<dd>([^<]+)</dd>',
-              '<dt>mint start</dt>\\s*<dd>([^<]+)</dd>',
-              'Start.height[^>]*>\\s*([^<\\n]+)'
+              '<dt>start</dt>\\s*<dd>([^<]+)</dd>'
             ]),
             mintEnd: parseValue(text, [
-              '<dt>end</dt>\\s*<dd>([^<]+)</dd>',
-              '<dt>mint end</dt>\\s*<dd>([^<]+)</dd>',
-              'End.height[^>]*>\\s*([^<\\n]+)'
+              '<dt>end</dt>\\s*<dd>([^<]+)</dd>'
             ]),
             premine: parseValue(text, [
-              '<dt>premine</dt>\\s*<dd>([^<]+)</dd>',
-              'Premine[^>]*>\\s*([^<\\n]+)'
+              '<dt>premine</dt>\\s*<dd>([^<]+)</dd>'
             ]),
-            turbo: text.toLowerCase().includes('turbo') || text.toLowerCase().includes('⚡'),
+            preminePercentage: parseValue(text, [
+              '<dt>premine percentage</dt>\\s*<dd>([^<]+)</dd>'
+            ]),
+            burned: parseValue(text, [
+              '<dt>burned</dt>\\s*<dd>([^<]+)</dd>'
+            ]),
+            turbo: parseValue(text, [
+              '<dt>turbo</dt>\\s*<dd>([^<]+)</dd>'
+            ]) === 'true' || parseValue(text, [
+              '<dt>turbo</dt>\\s*<dd>([^<]+)</dd>'
+            ]) === 'false' ? parseValue(text, [
+              '<dt>turbo</dt>\\s*<dd>([^<]+)</dd>'
+            ]) === 'true' : text.toLowerCase().includes('turbo'),
             cap: parseValue(text, [
-              '<dt>cap</dt>\\s*<dd>([^<]+)</dd>',
-              '<dt>mints</dt>\\s*<dd>([^<]+)</dd>',
-              'Cap[^>]*>\\s*([^<\\n]+)'
+              '<dt>cap</dt>\\s*<dd>([^<]+)</dd>'
+            ]),
+            mints: parseValue(text, [
+              '<dt>mints</dt>\\s*<dd>([^<]+)</dd>'
+            ]),
+            remaining: parseValue(text, [
+              '<dt>remaining</dt>\\s*<dd>([^<]+)</dd>'
             ]),
             mintable: parseValue(text, [
+              '<dt>mintable</dt>\\s*<dd>([^<]+)</dd>'
+            ]) || (parseValue(text, [
               '<dt>remaining</dt>\\s*<dd>([^<]+)</dd>'
-            ]) !== '0',
+            ]) !== '0' ? 'true' : 'false'),
             number: parseValue(text, [
-              '<dt>number</dt>\\s*<dd>([^<]+)</dd>',
-              'Dune.#([0-9]+)'
-            ]) || duneId.split(':')[0], // Use the number from the ID itself
+              '<dt>number</dt>\\s*<dd>([^<]+)</dd>'
+            ]) || duneId.split(':')[0],
+            timestamp: parseValue(text, [
+              '<dt>timestamp</dt>\\s*<dd>([^<]+)</dd>'
+            ]),
+            etchingBlock: parseValue(text, [
+              '<dt>etching block</dt>\\s*<dd>([^<]+)</dd>'
+            ]),
             etchingTransaction: parseValue(text, [
-              '<dt>etching transaction</dt>\\s*<dd>([^<]+)</dd>',
-              'Transaction[^>]*>([a-f0-9]{64})',
-              'txid[^>]*>([a-f0-9]{64})'
+              '<dt>etching transaction</dt>\\s*<dd>([^<]+)</dd>'
+            ]) || parseValue(text, [
+              '<dt>etching</dt>\\s*<dd>([a-f0-9]{64})</dd>'
+            ]),
+            etching: parseValue(text, [
+              '<dt>etching</dt>\\s*<dd>([a-f0-9]{64})</dd>'
             ]),
             totalMinted: parseValue(text, [
               '<dt>minted</dt>\\s*<dd>([^<]+)</dd>',
-              '<dt>total minted</dt>\\s*<dd>([^<]+)</dd>',
-              'Total.minted[^>]*>([^<]+)'
+              '<dt>total minted</dt>\\s*<dd>([^<]+)</dd>'
             ]),
             holders: parseValue(text, [
-              '<dt>holders</dt>\\s*<dd>([^<]+)</dd>',
-              'Holders[^>]*>\\s*([^<\\n]+)'
+              '<dt>holders</dt>\\s*<dd>([^<]+)</dd>'
             ]),
             source: 'wonky-ord-enhanced'
           };
