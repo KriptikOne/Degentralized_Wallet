@@ -417,42 +417,154 @@ export default function Inscriptions() {
                             <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
                           </div>
                           
-                          {/* Handle different content types */}
-                          {inscription.metadata?.contentType?.startsWith('text/html') ? (
-                            <iframe
-                              src={inscription.content}
-                              title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                              className="w-full h-full z-10 border-0"
-                              sandbox="allow-scripts allow-same-origin"
-                            />
-                          ) : inscription.metadata?.contentType?.startsWith('text/plain') ? (
-                            <iframe
-                              src={inscription.content}
-                              title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                              className="w-full h-full z-10 border-0 bg-white text-black"
-                            />
-                          ) : inscription.metadata?.contentType?.startsWith('image/') ? (
-                            <img
-                              src={inscription.content}
-                              alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                              className="object-cover w-full h-full z-10"
-                              onLoad={() => {
-                                console.log(`Successfully loaded image: ${inscription.content}`);
-                              }}
-                              onError={(e) => {
-                                console.error(`Failed to load image: ${inscription.content}`);
-                                (e.target as HTMLImageElement).onerror = null;
-                                (e.target as HTMLImageElement).style.display = "none";
-                              }}
-                            />
-                          ) : (
-                            <div className="w-full h-full z-10 flex items-center justify-center bg-amber-900/10 text-amber-700">
-                              <div className="text-center">
-                                <div className="text-sm font-medium">Unknown Content Type</div>
-                                <div className="text-xs opacity-70">{inscription.metadata?.contentType || 'No type'}</div>
+                          {/* Comprehensive content type handling for all file types */}
+                          {(() => {
+                            const contentType = inscription.metadata?.contentType?.toLowerCase() || '';
+                            const contentUrl = inscription.content;
+                            
+                            // HTML content - use iframe with sandbox
+                            if (contentType.startsWith('text/html')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                  className="w-full h-full z-10 border-0"
+                                  sandbox="allow-scripts allow-same-origin"
+                                />
+                              );
+                            }
+                            
+                            // Plain text content - use iframe with white background
+                            if (contentType.startsWith('text/plain') || contentType.startsWith('text/')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                  className="w-full h-full z-10 border-0 bg-white text-black"
+                                />
+                              );
+                            }
+                            
+                            // Image content - support all image formats (png, jpg, jpeg, gif, svg, webp, etc.)
+                            if (contentType.startsWith('image/')) {
+                              return (
+                                <img
+                                  src={contentUrl}
+                                  alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                  className="object-contain w-full h-full z-10"
+                                  onLoad={() => {
+                                    console.log(`Successfully loaded image (${contentType}): ${contentUrl}`);
+                                  }}
+                                  onError={(e) => {
+                                    console.error(`Failed to load image (${contentType}): ${contentUrl}`);
+                                    (e.target as HTMLImageElement).style.display = "none";
+                                  }}
+                                />
+                              );
+                            }
+                            
+                            // Video content - support all video formats (mp4, webm, avi, mov, etc.)
+                            if (contentType.startsWith('video/')) {
+                              return (
+                                <video
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                  className="w-full h-full z-10"
+                                  controls
+                                  preload="metadata"
+                                  onLoadedData={() => {
+                                    console.log(`Successfully loaded video (${contentType}): ${contentUrl}`);
+                                  }}
+                                  onError={(e) => {
+                                    console.error(`Failed to load video (${contentType}): ${contentUrl}`);
+                                  }}
+                                >
+                                  Your browser does not support video playback.
+                                </video>
+                              );
+                            }
+                            
+                            // Audio content - support all audio formats (mp3, wav, ogg, flac, etc.)
+                            if (contentType.startsWith('audio/')) {
+                              return (
+                                <div className="w-full h-full z-10 flex flex-col items-center justify-center bg-amber-900/10">
+                                  <div className="text-amber-700 text-center mb-4">
+                                    <div className="text-sm font-medium">Audio Inscription</div>
+                                    <div className="text-xs opacity-70">{contentType}</div>
+                                  </div>
+                                  <audio
+                                    src={contentUrl}
+                                    className="w-full max-w-xs"
+                                    controls
+                                    preload="metadata"
+                                    onLoadedData={() => {
+                                      console.log(`Successfully loaded audio (${contentType}): ${contentUrl}`);
+                                    }}
+                                    onError={(e) => {
+                                      console.error(`Failed to load audio (${contentType}): ${contentUrl}`);
+                                    }}
+                                  >
+                                    Your browser does not support audio playback.
+                                  </audio>
+                                </div>
+                              );
+                            }
+                            
+                            // PDF documents
+                            if (contentType.includes('pdf')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "PDF Inscription"}
+                                  className="w-full h-full z-10 border-0"
+                                />
+                              );
+                            }
+                            
+                            // JSON data
+                            if (contentType.includes('json') || contentType.includes('javascript')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Data Inscription"}
+                                  className="w-full h-full z-10 border-0 bg-gray-900 text-green-400"
+                                />
+                              );
+                            }
+                            
+                            // CSS stylesheets
+                            if (contentType.includes('css')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "CSS Inscription"}
+                                  className="w-full h-full z-10 border-0 bg-white text-black"
+                                />
+                              );
+                            }
+                            
+                            // Unknown or unsupported content types - show info and try generic display
+                            return (
+                              <div className="w-full h-full z-10 flex flex-col items-center justify-center bg-amber-900/10 text-amber-700">
+                                <div className="text-center mb-4">
+                                  <div className="text-sm font-medium">Unknown Content Type</div>
+                                  <div className="text-xs opacity-70">{contentType || 'No type detected'}</div>
+                                  <div className="text-xs opacity-50 mt-2">Attempting generic display...</div>
+                                </div>
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Unknown Inscription"}
+                                  className="w-full h-32 border border-amber-300/30 rounded"
+                                  onLoad={() => {
+                                    console.log(`Generic display loaded for unknown type (${contentType}): ${contentUrl}`);
+                                  }}
+                                  onError={(e) => {
+                                    console.error(`Failed to load unknown content type (${contentType}): ${contentUrl}`);
+                                  }}
+                                />
                               </div>
-                            </div>
-                          )}
+                            );
+                          })()}
                         </div>
                       </AspectRatio>
                       <div className="p-2">
