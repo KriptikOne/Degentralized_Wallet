@@ -2372,6 +2372,39 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
                 // Convert from satoshis to DOGE
                 netValue = netValue / 100000000;
                 
+                // Find counterparty address
+                let counterpartyAddress = "";
+                if (netValue >= 0) {
+                  // For received transactions, find the sending address (from inputs)
+                  if (tx.inputs && tx.inputs.length > 0) {
+                    for (const input of tx.inputs) {
+                      if (input.addresses && input.addresses.length > 0) {
+                        const fromAddr = input.addresses.find((addr: string) => addr !== address);
+                        if (fromAddr) {
+                          counterpartyAddress = fromAddr;
+                          break;
+                        }
+                        if (!counterpartyAddress && input.addresses[0]) {
+                          counterpartyAddress = input.addresses[0] === address ? "Self" : input.addresses[0];
+                        }
+                      }
+                    }
+                  }
+                } else {
+                  // For sent transactions, find the receiving address (from outputs)
+                  if (tx.outputs && tx.outputs.length > 0) {
+                    for (const output of tx.outputs) {
+                      if (output.addresses && output.addresses.length > 0) {
+                        const toAddr = output.addresses.find((addr: string) => addr !== address);
+                        if (toAddr) {
+                          counterpartyAddress = toAddr;
+                          break;
+                        }
+                      }
+                    }
+                  }
+                }
+                
                 return {
                   txid: tx.hash,
                   time: new Date(tx.received).toISOString(),
@@ -2379,10 +2412,10 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
                   confirmations: tx.confirmations || 0,
                   type: netValue >= 0 ? 'received' : 'sent',
                   source: "blockcypher",
-                  // Include additional metadata that might be useful
                   block_height: tx.block_height,
-                  fees: (tx.fees || 0) / 100000000, // Convert to DOGE
-                  total: (tx.total || 0) / 100000000 // Convert to DOGE
+                  fees: (tx.fees || 0) / 100000000,
+                  total: (tx.total || 0) / 100000000,
+                  address: counterpartyAddress || "Unknown"
                 };
               });
             }
@@ -2501,6 +2534,97 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         error: "Failed to fetch transactions",
         message: error instanceof Error ? error.message : "Unknown error",
         timestamp: Date.now()
+      });
+    }
+  });
+
+  // Get detailed transaction data with wonky-ord integration
+  app.get("/api/blockchain/transaction/:txid", async (req, res) => {
+    try {
+      const { txid } = req.params;
+      
+      console.log(`Detailed transaction request for: ${txid}`);
+      
+      const results: any = {
+        txid,
+        timestamp: Date.now(),
+        sources: [],
+        metadata: null,
+        blockCypherData: null,
+        wonkyOrdData: null,
+        inscriptionData: null
+      };
+
+      // Fetch from BlockCypher for basic transaction data
+      try {
+        const bcResponse = await fetch(`https://api.blockcypher.com/v1/doge/main/txs/${txid}?includeHex=false`);
+        if (bcResponse.ok) {
+          const bcData = await bcResponse.json();
+          results.blockCypherData = bcData;
+          results.sources.push("blockcypher");
+        }
+      } catch (error) {
+        console.error("BlockCypher API error:", error);
+      }
+
+      // Fetch from wonky-ord for enhanced metadata
+      try {
+        const wonkyResponse = await fetch(`https://wonky-ord.dogeord.io/tx/${txid}`);
+        if (wonkyResponse.ok) {
+          const wonkyText = await wonkyResponse.text();
+          results.wonkyOrdData = wonkyText;
+          results.sources.push("wonky-ord");
+          
+          // Parse inscription events and metadata from HTML
+          const inscriptionMatch = wonkyText.match(/Inscription Event[\s\S]*?Event[\s\S]*?(\w+)[\s\S]*?Inscription ID[\s\S]*?([a-f0-9]{64}i\d+)[\s\S]*?to[\s\S]*?([a-zA-Z0-9]{20,40})/i);
+          if (inscriptionMatch) {
+            results.inscriptionData = {
+              event: inscriptionMatch[1],
+              inscriptionId: inscriptionMatch[2],
+              to: inscriptionMatch[3]
+            };
+          }
+        }
+      } catch (error) {
+        console.error("Wonky-ord API error:", error);
+      }
+
+      // Combine and format the data
+      if (results.blockCypherData) {
+        const tx = results.blockCypherData;
+        results.metadata = {
+          txid: tx.hash,
+          blockHash: tx.block_hash,
+          blockHeight: tx.block_height,
+          confirmations: tx.confirmations || 0,
+          time: tx.received || tx.confirmed,
+          fees: (tx.fees || 0) / 100000000,
+          size: tx.size || 0,
+          version: tx.ver || 1,
+          inputs: tx.inputs?.map((input: any) => ({
+            prevTxid: input.prev_hash,
+            vout: input.output_index,
+            value: (input.output_value || 0) / 100000000,
+            addresses: input.addresses || [],
+            scriptType: input.script_type
+          })) || [],
+          outputs: tx.outputs?.map((output: any, index: number) => ({
+            n: index,
+            value: (output.value || 0) / 100000000,
+            scriptPubKey: output.script,
+            addresses: output.addresses || [],
+            scriptType: output.script_type
+          })) || [],
+          inscriptionEvent: results.inscriptionData
+        };
+      }
+
+      return res.json(results);
+    } catch (error) {
+      console.error("Transaction detail error:", error);
+      return res.status(500).json({
+        error: "Failed to fetch transaction details",
+        message: error instanceof Error ? error.message : "Unknown error"
       });
     }
   });

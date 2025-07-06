@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
 import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
+import TransactionDetails from "@/components/TransactionDetails";
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,20 @@ export default function Home({ setShowGuide }: HomeProps) {
   const [refreshing, setRefreshing] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllTransactions, setShowAllTransactions] = useState(false);
+  const [expandedTransactions, setExpandedTransactions] = useState<Set<string>>(new Set());
   const TRANSACTIONS_PER_PAGE = 25;
+
+  const toggleTransactionExpansion = (txid: string) => {
+    setExpandedTransactions(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(txid)) {
+        newSet.delete(txid);
+      } else {
+        newSet.add(txid);
+      }
+      return newSet;
+    });
+  };
   
   // Use the wallet context
   const {
@@ -213,19 +227,26 @@ export default function Home({ setShowGuide }: HomeProps) {
                       "Unknown";
                     
                     return (
-                      <div key={`${tx.txid}-${i}`} className="flex items-center justify-between p-2 sm:p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
-                        <div className="flex flex-col">
-                          <h3 className="font-medium text-sm sm:text-base text-black dark:text-primary overflow-hidden text-ellipsis max-w-[180px]">{userStr}</h3>
-                          <p className="text-xs sm:text-sm text-black/70 dark:text-primary/70">{timeStr}</p>
-                          <p className="text-xs text-black/50 dark:text-primary/50 font-mono">{tx.txid.substring(0, 12)}...</p>
+                      <div key={`${tx.txid}-${i}`} className="p-2 sm:p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+                        <div className="flex items-center justify-between">
+                          <div className="flex flex-col">
+                            <h3 className="font-medium text-sm sm:text-base text-black dark:text-primary overflow-hidden text-ellipsis max-w-[180px]">{userStr}</h3>
+                            <p className="text-xs sm:text-sm text-black/70 dark:text-primary/70">{timeStr}</p>
+                            <p className="text-xs text-black/50 dark:text-primary/50 font-mono">{tx.txid.substring(0, 12)}...</p>
+                          </div>
+                          <div className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
+                            tx.type === 'received' 
+                              ? 'text-green-500 bg-green-500/10' 
+                              : 'text-red-500 bg-red-500/10'
+                          }`}>
+                            {tx.type === 'received' ? '+' : '-'}{Math.abs(tx.amount).toFixed(4)} DOGE
+                          </div>
                         </div>
-                        <div className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
-                          tx.type === 'received' 
-                            ? 'text-green-500 bg-green-500/10' 
-                            : 'text-red-500 bg-red-500/10'
-                        }`}>
-                          {tx.type === 'received' ? '+' : '-'}{Math.abs(tx.amount).toFixed(4)} DOGE
-                        </div>
+                        <TransactionDetails
+                          txid={tx.txid}
+                          isExpanded={expandedTransactions.has(tx.txid)}
+                          onToggle={() => toggleTransactionExpansion(tx.txid)}
+                        />
                       </div>
                     );
                   });
