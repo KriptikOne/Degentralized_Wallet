@@ -150,3 +150,36 @@ export async function getDrc20Tokens(address: string): Promise<any> {
     return { tokens: [], error: error instanceof Error ? error.message : 'Unknown error' }; 
   }
 }
+
+/**
+ * Get Dunes tokens for a Dogecoin address
+ * @param address The Dogecoin address
+ * @returns Array of Dunes tokens and their balances
+ */
+export async function getDunesTokens(address: string): Promise<any> {
+  try {
+    console.log(`EXPLORER API: Getting Dunes tokens for ${address}`);
+    // Use our backend proxy to fetch Dunes token data
+    const data = await fetchExplorerApi(`/api/blockchain/address/${address}/dunes`);
+    
+    if (data && data.dunes) {
+      console.log(`EXPLORER API: Retrieved ${data.dunes.length} Dunes tokens for ${address} (from ${data.sources.join(', ')})`);
+      return {
+        dunes: data.dunes,
+        sources: data.sources || [],
+        timestamp: data.timestamp
+      };
+    }
+    
+    // If we get a valid response but no dunes, return empty array
+    if (data && data.dunes === undefined) {
+      console.log(`EXPLORER API: No Dunes tokens found for ${address}`);
+      return { dunes: [], sources: [], timestamp: Date.now() };
+    }
+    
+    throw new Error('Invalid response format from backend');
+  } catch (error) {
+    console.error('EXPLORER API: Dunes tokens fetch failed:', error);
+    return { dunes: [], error: error instanceof Error ? error.message : 'Unknown error' }; 
+  }
+}

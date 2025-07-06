@@ -1,7 +1,7 @@
 import { SNAP_ID } from "./snap-constants";
 import { DEV_FEE_CONFIG } from "./developer-fee-config";
 import { markDisconnection } from "../utils/connection-utils";
-import { getAddressBalance, getAddressTransactions, getDrc20Tokens } from "./doge-explorer-api";
+import { getAddressBalance, getAddressTransactions, getDrc20Tokens, getDunesTokens } from "./doge-explorer-api";
 
 /**
  * Helper to check if an error is a Method Not Found error
@@ -1198,6 +1198,59 @@ export class SnapService {
     }
   }
 
+  /**
+   * Get Dunes tokens via explorer API fallback
+   * @param address The address to fetch dunes for
+   * @returns Dunes data or error
+   */
+  private async getDunesViaExplorer(address: string): Promise<any> {
+    try {
+      console.log(`DUNES EXPLORER: Fetching Dunes for address ${address} via explorer API`);
+      const dunesData = await getDunesTokens(address);
+      
+      if (dunesData && dunesData.dunes) {
+        console.log(`DUNES EXPLORER: Successfully fetched ${dunesData.dunes.length} Dunes via explorer`);
+        
+        // Cache the successful result
+        this.cache.duneBalances = {
+          value: dunesData.dunes,
+          timestamp: Date.now()
+        };
+        
+        // Also store in localStorage as backup
+        try {
+          localStorage.setItem("doge_cached_dunes", JSON.stringify(dunesData.dunes));
+          localStorage.setItem("doge_cached_dunes_timestamp", Date.now().toString());
+        } catch (storageErr) {
+          console.warn("DUNES STORAGE: Failed to cache Dunes in localStorage:", storageErr);
+        }
+        
+        return dunesData;
+      }
+      
+      // Return empty result if no dunes data
+      return { dunes: [], source: "explorer_empty" };
+    } catch (error) {
+      console.error("DUNES EXPLORER: Error fetching Dunes via explorer:", error);
+      
+      // Check for cached dunes as last resort
+      const cachedDunesJson = localStorage.getItem("doge_cached_dunes");
+      if (cachedDunesJson) {
+        try {
+          const cachedDunes = JSON.parse(cachedDunesJson);
+          if (Array.isArray(cachedDunes)) {
+            console.log("DUNES EXPLORER: Using emergency cached Dunes from localStorage");
+            return { dunes: cachedDunes, source: "emergency_cache" };
+          }
+        } catch (e) {
+          console.error("DUNES EXPLORER: Error parsing cached Dunes:", e);
+        }
+      }
+      
+      return { dunes: [], error: error instanceof Error ? error.message : "Unknown error" };
+    }
+  }
+
   private async refreshBalanceInBackground(addressIndex: number = 0): Promise<void> {
     // Don't await this - it runs in the background
     setTimeout(async () => {
@@ -1502,21 +1555,144 @@ export class SnapService {
    * Get Dune token balances for the connected account
    * @returns The Dune token balances or an empty array if not available
    */
-  async getDuneBalancesForAccount(): Promise<any[]> {
-    // Since we don't have a direct method to get Dune balances in the current snap version,
-    // we're returning an empty array for now
-    try {
-      const address = this.getCachedAddress();
-      if (!address) {
-        throw new Error("No address available");
+  async getDuneBalancesForAccount(): Promise<any> {
+    console.log("DUNES RETRIEVAL: Starting Dunes fetch sequence");
+    
+    // Check connection first
+    const { ethereum } = window;
+    if (!ethereum) {
+      console.log("DUNES ERROR: No ethereum provider");
+      return { dunes: [] };
+    }
+
+    // If not connected to snap, use last known address or return empty
+    if (!this.connected) {
+      console.log("DUNES CONNECTION STATUS: Not connected to MetaMask, using cached address");
+      
+      // If we have a cached address, use it with fallback methods
+      const cachedAddress = this.cache.address?.value || localStorage.getItem("doge_cached_address");
+      if (cachedAddress) {
+        return this.getDunesViaExplorer(cachedAddress);
       }
       
-      // For now, return an empty array since this functionality depends on specific Dune API access
-      console.warn("Dune balances not implemented in current version");
-      return [];
+      console.log("DUNES ERROR: No cached address available for fallback");
+      return { dunes: [] };
+    }
+    
+    // Log detailed connection status to help debug
+    try {
+      const accounts = await ethereum.request({ method: "eth_accounts" });
+      console.log(`DUNES CONNECTION STATUS: Connected to Ethereum account: ${accounts[0] || 'none'}`);
+      
+      const snaps = await ethereum.request({ method: "wallet_getSnaps" });
+      console.log("DUNES SNAP STATUS: Installed snaps:", snaps);
+      console.log(`DUNES SNAP INSTALLED: ${SNAP_ID} is ${snaps && SNAP_ID in snaps ? 'installed' : 'not installed'}`);
+    } catch (e) {
+      console.warn("DUNES ERROR: Error checking snap status:", e);
+    }
+    
+    // Check for valid cached address first
+    const currentAddress = this.cache.address?.value || await this.getAddress(0);
+    if (!currentAddress) {
+      console.error("DUNES ERROR: No address available for Dunes fetch");
+      return { dunes: [] };
+    }
+
+    // Check for fresh cache first
+    if (this.cache.duneBalances && 
+        (Date.now() - this.cache.duneBalances.timestamp < this.CACHE_TTL)) {
+      console.log("DUNES FETCH: Using valid cached Dunes");
+      return { 
+        dunes: this.cache.duneBalances.value,
+        cached: true,
+        timestamp: this.cache.duneBalances.timestamp
+      };
+    }
+    
+    // Try direct snap method first
+    try {
+      console.log("DUNES FETCH: Attempting to fetch Dunes directly from MetaMask snap");
+      
+      const snapResult = await ethereum.request({
+        method: "wallet_invokeSnap",
+        params: {
+          snapId: SNAP_ID,
+          request: {
+            method: "doge_getDuneBalances",
+            params: { addressIndex: 0 }
+          }
+        }
+      });
+      
+      if (snapResult && Array.isArray(snapResult)) {
+        console.log("DUNES FETCH: Successfully fetched Dunes from snap");
+        
+        // Cache the successful result
+        this.cache.duneBalances = {
+          value: snapResult,
+          timestamp: Date.now()
+        };
+        
+        // Also store in localStorage as backup
+        try {
+          localStorage.setItem("doge_cached_dunes", JSON.stringify(snapResult));
+          localStorage.setItem("doge_cached_dunes_timestamp", Date.now().toString());
+        } catch (storageErr) {
+          console.warn("DUNES STORAGE: Failed to cache Dunes in localStorage:", storageErr);
+        }
+        
+        return { dunes: snapResult, source: "snap" };
+      }
     } catch (error) {
-      console.error("Failed to get Dune balances:", error);
-      return [];
+      console.log("DUNES SNAP: Snap method not available, falling back to explorer API");
+      console.error("DUNES SNAP ERROR:", error);
+    }
+    
+    // If snap method fails, use explorer API as fallback
+    try {
+      console.log("DUNES EXPLORER: Fetching Dunes via explorer API");
+      const dunesData = await this.getDunesViaExplorer(currentAddress);
+      
+      if (dunesData && dunesData.dunes) {
+        console.log(`DUNES EXPLORER: Successfully fetched ${dunesData.dunes.length} Dunes via explorer`);
+        
+        // Cache the successful result
+        this.cache.duneBalances = {
+          value: dunesData.dunes,
+          timestamp: Date.now()
+        };
+        
+        // Also store in localStorage as backup
+        try {
+          localStorage.setItem("doge_cached_dunes", JSON.stringify(dunesData.dunes));
+          localStorage.setItem("doge_cached_dunes_timestamp", Date.now().toString());
+        } catch (storageErr) {
+          console.warn("DUNES STORAGE: Failed to cache Dunes in localStorage:", storageErr);
+        }
+        
+        return dunesData;
+      }
+      
+      // Return empty result if no dunes data
+      return { dunes: [], source: "explorer_empty" };
+    } catch (error) {
+      console.error("DUNES EXPLORER: Error fetching Dunes via explorer:", error);
+      
+      // Check for cached dunes as last resort
+      const cachedDunesJson = localStorage.getItem("doge_cached_dunes");
+      if (cachedDunesJson) {
+        try {
+          const cachedDunes = JSON.parse(cachedDunesJson);
+          if (Array.isArray(cachedDunes)) {
+            console.log("DUNES EXPLORER: Using emergency cached Dunes from localStorage");
+            return { dunes: cachedDunes, source: "emergency_cache" };
+          }
+        } catch (e) {
+          console.error("DUNES EXPLORER: Error parsing cached Dunes:", e);
+        }
+      }
+      
+      return { dunes: [], error: error instanceof Error ? error.message : "Unknown error" };
     }
   }
 

@@ -1869,6 +1869,199 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     }
   });
 
+  // Get Dunes tokens for a specific address
+  app.get("/api/blockchain/address/:address/dunes", async (req, res) => {
+    try {
+      const { address } = req.params;
+      
+      if (!address || typeof address !== 'string') {
+        return res.status(400).json({ 
+          error: "Invalid address", 
+          message: "Address parameter is required and must be a string" 
+        });
+      }
+      
+      console.log(`Dunes tokens request for address: ${address}`);
+      
+      // Query all APIs in parallel and combine results
+      const results: any = {
+        address,
+        sources: [],
+        errors: [],
+        timestamp: Date.now(),
+        dunes: []
+      };
+      
+      // Define all API endpoints to fetch Dunes from
+      const apiEndpoints = [
+        {
+          name: "ordifind",
+          url: `https://api.ordifind.com/dunes/balance/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            // Check content type to avoid parsing HTML as JSON
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('text/html')) {
+              console.error("Ordifind API returned HTML instead of JSON");
+              throw new Error("API returned HTML instead of JSON");
+            }
+            
+            try {
+              const data = await response.json();
+              console.log("Ordifind Dunes API response:", JSON.stringify(data));
+              
+              // Handle response format: {"code":200,"success":true,"data":[{"name":"FRIES•WIF•HAT","symbol":"🍟","id":"5430745:36","balance":420,"decimals":0}]}
+              if (data && data.success === true && Array.isArray(data.data)) {
+                return data.data.map((dune: any) => ({
+                  id: dune.id,
+                  name: dune.name,
+                  symbol: dune.symbol,
+                  balance: dune.balance || "0",
+                  decimals: dune.decimals || 0,
+                  protocol: "dunes",
+                  source: "ordifind"
+                }));
+              }
+              
+              // Handle alternative response formats
+              if (data && Array.isArray(data)) {
+                return data.map((dune: any) => ({
+                  id: dune.id || dune.name,
+                  name: dune.name,
+                  symbol: dune.symbol,
+                  balance: dune.balance || dune.amount || "0",
+                  decimals: dune.decimals || 0,
+                  protocol: "dunes",
+                  source: "ordifind"
+                }));
+              }
+              
+              return [];
+            } catch (error) {
+              console.error("Error parsing Ordifind Dunes API response:", error);
+              throw new Error(`Failed to parse API response: ${error.message}`);
+            }
+          }
+        },
+        {
+          name: "wonky-ord",
+          url: `https://wonky-ord.dogeord.io/address/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              // Wonky-ord returns HTML, we need to parse Dunes data
+              const text = await response.text();
+              
+              // Extract Dunes data from HTML
+              // Look for patterns like "DUNE RUNETOKEN: balance 1000"
+              const dunesMatches = text.matchAll(/dune\s+([A-Z•]+):\s+balance\s+([0-9]+)/gi);
+              
+              const dunes = [];
+              for (const match of dunesMatches) {
+                const name = match[1];
+                const balance = match[2];
+                
+                dunes.push({
+                  id: name.toLowerCase().replace(/•/g, '-'),
+                  name: name,
+                  symbol: name.split('•')[0] || name, // Use first part as symbol
+                  balance: balance,
+                  decimals: 0,
+                  protocol: "dunes",
+                  source: "wonky-ord"
+                });
+              }
+              
+              return dunes;
+            } catch (error) {
+              console.error("Error parsing wonky-ord response:", error);
+              throw new Error(`Failed to parse HTML response: ${error.message}`);
+            }
+          }
+        }
+      ];
+      
+      // Make parallel requests to all APIs
+      const apiRequests = apiEndpoints.map(async (endpoint) => {
+        try {
+          console.log(`Attempting ${endpoint.name} API for Dunes...`);
+          const response = await fetch(endpoint.url);
+          const dunes = await endpoint.parseResponse(response);
+          
+          console.log(`${endpoint.name} API returned ${dunes.length} Dunes`);
+          
+          if (dunes.length > 0) {
+            // Add to successful sources
+            results.sources.push(endpoint.name);
+            
+            // Store the dunes from this source
+            results[`${endpoint.name}_dunes`] = dunes;
+            
+            // Add to the combined dunes list
+            results.dunes = [...results.dunes, ...dunes];
+          }
+          
+          return { success: true, source: endpoint.name, count: dunes.length };
+        } catch (error) {
+          console.error(`${endpoint.name} API error:`, error);
+          results.errors.push(`${endpoint.name}: ${(error as Error).message}`);
+          return { success: false, source: endpoint.name, error };
+        }
+      });
+      
+      // Wait for all API requests to complete
+      await Promise.all(apiRequests);
+      
+      // Remove duplicate dunes based on id
+      const uniqueDunes: Record<string, any> = {};
+      results.dunes.forEach((dune: any) => {
+        const duneId = dune.id;
+        // If we already have this dune, keep the one with the higher balance
+        if (uniqueDunes[duneId]) {
+          const existingBalance = parseFloat(uniqueDunes[duneId].balance || "0");
+          const newBalance = parseFloat(dune.balance || "0");
+          if (newBalance > existingBalance) {
+            uniqueDunes[duneId] = dune;
+          }
+        } else {
+          uniqueDunes[duneId] = dune;
+        }
+      });
+      
+      // Convert back to array
+      results.dunes = Object.values(uniqueDunes);
+      
+      // If we have no successful sources but have tried all APIs
+      if (results.sources.length === 0) {
+        // Return an empty array rather than an error, with details about the failed APIs
+        return res.json({
+          address,
+          source: "fallback",
+          dunes: [],
+          errors: results.errors,
+          timestamp: Date.now()
+        });
+      }
+      
+      // Return combined results
+      return res.json(results);
+    } 
+    catch (error) {
+      console.error("Error in Dunes endpoint:", error);
+      res.status(500).json({
+        error: "Failed to fetch Dunes",
+        message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: Date.now()
+      });
+    }
+  });
+
   // Get details for a specific transaction
   app.get("/api/blockchain/tx/:txid", async (req, res) => {
     try {
