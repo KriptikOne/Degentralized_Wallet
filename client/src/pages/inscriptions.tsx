@@ -115,8 +115,33 @@ export default function Inscriptions() {
     "4f7823c3abd377bd7bcabcbac42d5a0c8045261666e8442852c3f19fd93bf77ai0"
   ];
   
+  // Get the current wallet address from context
+  const { address: walletAddress } = useWallet();
+  
+  // Create a mock wallet in the database to use for inscriptions API
   const { data: apiInscriptions = [], isLoading } = useQuery<Inscription[]>({
-    queryKey: ["/api/wallets/1/inscriptions"],
+    queryKey: ["/api/inscriptions/address", walletAddress],
+    queryFn: async () => {
+      if (!walletAddress) {
+        return [];
+      }
+      
+      // Use direct API call with address instead of wallet ID
+      try {
+        const response = await fetch(`/api/inscriptions/address/${walletAddress}`);
+        if (!response.ok) {
+          // For now, return empty array if API fails
+          console.log("Inscriptions API returned error, showing empty state");
+          return [];
+        }
+        const data = await response.json();
+        return data.inscriptions || [];
+      } catch (error) {
+        console.error("Failed to fetch inscriptions:", error);
+        return [];
+      }
+    },
+    enabled: !!walletAddress,
   });
 
   // Create real Wonky inscriptions with correct content URLs

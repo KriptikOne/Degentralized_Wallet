@@ -3,6 +3,7 @@ import { createServer, Server } from "http";
 import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
+import { findContent, getDoginalContent } from "./find-content";
 
 export function registerRoutes(app: Express): Server {
   // Create HTTP server
@@ -421,7 +422,7 @@ export function registerRoutes(app: Express): Server {
               if (Array.isArray(data)) {
                 return data.map((inscription: any) => ({
                   id: inscription.id || inscription.inscription_id,
-                  content: inscription.content_url || `https://wonky-ord-v2.dogeord.io/content/${inscription.id}`,
+                  content: inscription.content_url || `https://wonky-ord.dogeord.io/content/${inscription.id}`,
                   metadata: {
                     title: inscription.title || `Inscription ${inscription.id}`,
                     description: inscription.description || "Doginal inscription",
@@ -437,6 +438,58 @@ export function registerRoutes(app: Express): Server {
               return [];
             } catch (error) {
               console.error("Error parsing wonky-ord-v2 response:", error);
+              return [];
+            }
+          }
+        },
+        {
+          name: "blockcypher-utxo",
+          url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/full?limit=200`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const data = await response.json();
+              const inscriptions: any[] = [];
+              
+              // Analyze transactions for inscriptions using UTXO analysis
+              if (data.txs && Array.isArray(data.txs)) {
+                for (const tx of data.txs) {
+                  if (tx.inputs && Array.isArray(tx.inputs)) {
+                    for (const input of tx.inputs) {
+                      try {
+                        // Look for inscription markers in script data
+                        if (input.script && input.script.includes('6f7264')) { // 'ord' in hex
+                          const inscriptionId = `${tx.hash}i0`; // Standard inscription ID format
+                          
+                          inscriptions.push({
+                            id: inscriptionId,
+                            content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
+                            metadata: {
+                              title: `Inscription ${inscriptionId.substring(0, 8)}...`,
+                              description: "Doginal inscription detected via UTXO analysis",
+                              inscriptionId: inscriptionId,
+                              txHash: tx.hash,
+                              blockHeight: tx.block_height
+                            },
+                            protocol: "doginals",
+                            source: "blockcypher-utxo"
+                          });
+                        }
+                      } catch (error) {
+                        // Skip this input if analysis fails
+                        console.debug(`UTXO analysis failed for input in tx ${tx.hash}:`, error);
+                      }
+                    }
+                  }
+                }
+              }
+              
+              return inscriptions;
+            } catch (error) {
+              console.error("Error parsing blockcypher UTXO response:", error);
               return [];
             }
           }
@@ -563,6 +616,208 @@ export function registerRoutes(app: Express): Server {
         message: error instanceof Error ? error.message : "Unknown error",
         timestamp: Date.now()
       });
+    }
+  });
+
+  // API Route for Inscriptions by Address (Direct)
+  app.get("/api/inscriptions/address/:address", async (req, res) => {
+    try {
+      const { address } = req.params;
+      console.log(`Inscriptions request for address: ${address}`);
+      
+      // Query multiple APIs for inscriptions data
+      const results: any = {
+        address,
+        sources: [],
+        errors: [],
+        timestamp: Date.now(),
+        inscriptions: []
+      };
+      
+      // Define API endpoints for fetching inscriptions by address
+      const apiEndpoints = [
+        {
+          name: "wonky-ord-v2",
+          url: `https://wonky-ord-v2.dogeord.io/address/${address}/inscriptions`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const data = await response.json();
+              
+              if (Array.isArray(data)) {
+                return data.map((inscription: any) => ({
+                  id: inscription.id || inscription.inscription_id,
+                  content: inscription.content_url || `https://wonky-ord.dogeord.io/content/${inscription.id}`,
+                  metadata: {
+                    title: inscription.title || `Inscription ${inscription.id}`,
+                    description: inscription.description || "Doginal inscription",
+                    inscriptionId: inscription.id,
+                    contentType: inscription.content_type,
+                    timestamp: inscription.timestamp
+                  },
+                  protocol: "doginals",
+                  source: "wonky-ord-v2"
+                }));
+              }
+              
+              return [];
+            } catch (error) {
+              console.error("Error parsing wonky-ord-v2 response:", error);
+              return [];
+            }
+          }
+        },
+        {
+          name: "blockcypher-utxo",
+          url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/full?limit=50`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const data = await response.json();
+              const inscriptions: any[] = [];
+              
+              // Analyze transactions for inscriptions using UTXO analysis
+              if (data.txs && Array.isArray(data.txs)) {
+                for (const tx of data.txs) {
+                  if (tx.inputs && Array.isArray(tx.inputs)) {
+                    for (const input of tx.inputs) {
+                      try {
+                        // Look for inscription markers in script data
+                        if (input.script && input.script.includes('6f7264')) { // 'ord' in hex
+                          const inscriptionId = `${tx.hash}i0`; // Standard inscription ID format
+                          
+                          inscriptions.push({
+                            id: inscriptionId,
+                            content: `https://wonky-ord.dogeord.io/content/${inscriptionId}`,
+                            metadata: {
+                              title: `Inscription ${inscriptionId.substring(0, 8)}...`,
+                              description: "Doginal inscription detected via UTXO analysis",
+                              inscriptionId: inscriptionId,
+                              txHash: tx.hash,
+                              blockHeight: tx.block_height
+                            },
+                            protocol: "doginals",
+                            source: "blockcypher-utxo"
+                          });
+                        }
+                      } catch (error) {
+                        // Skip this input if analysis fails
+                        console.debug(`UTXO analysis failed for input in tx ${tx.hash}:`, error);
+                      }
+                    }
+                  }
+                }
+              }
+              
+              return inscriptions;
+            } catch (error) {
+              console.error("Error parsing blockcypher UTXO response:", error);
+              return [];
+            }
+          }
+        }
+      ];
+      
+      // Make parallel requests to all APIs
+      const apiRequests = apiEndpoints.map(async (endpoint) => {
+        try {
+          console.log(`Attempting ${endpoint.name} API for inscriptions...`);
+          const response = await fetch(endpoint.url);
+          const inscriptions = await endpoint.parseResponse(response);
+          
+          console.log(`${endpoint.name} API returned ${inscriptions.length} inscriptions`);
+          
+          if (inscriptions.length > 0) {
+            results.sources.push(endpoint.name);
+            results[`${endpoint.name}_inscriptions`] = inscriptions;
+            results.inscriptions = [...results.inscriptions, ...inscriptions];
+          }
+          
+          return { success: true, source: endpoint.name, count: inscriptions.length };
+        } catch (error) {
+          console.error(`${endpoint.name} API error:`, error);
+          results.errors.push({
+            source: endpoint.name,
+            error: error instanceof Error ? error.message : "Unknown error"
+          });
+          return { success: false, source: endpoint.name, error: error };
+        }
+      });
+      
+      // Wait for all API calls to complete
+      await Promise.allSettled(apiRequests);
+      
+      console.log(`Inscription fetch completed for ${address}. Found ${results.inscriptions.length} total inscriptions from ${results.sources.length} sources.`);
+      
+      // Remove duplicates based on inscription ID
+      const uniqueInscriptions = results.inscriptions.filter((inscription: any, index: number, self: any[]) => 
+        index === self.findIndex((t: any) => t.id === inscription.id)
+      );
+      
+      results.inscriptions = uniqueInscriptions;
+      results.count = uniqueInscriptions.length;
+      
+      return res.json(results);
+      
+    } catch (error) {
+      console.error("Error in inscriptions by address endpoint:", error);
+      return res.status(500).json({
+        error: "Failed to fetch inscriptions",
+        message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: Date.now()
+      });
+    }
+  });
+
+  // API Route for Inscription Metadata
+  app.get("/api/inscriptions/:inscriptionId/metadata", async (req, res) => {
+    try {
+      const { inscriptionId } = req.params;
+      console.log(`Fetching metadata for inscription ${inscriptionId}...`);
+
+      // Use wonky-ord-v2 API for inscription metadata
+      const metadataUrl = `https://wonky-ord-v2.dogeord.io/shibescription/${inscriptionId}`;
+      
+      try {
+        const response = await fetch(metadataUrl);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const metadata = await response.json();
+        console.log(`Successfully fetched metadata for inscription ${inscriptionId}`);
+        
+        // Transform the response to ensure consistent structure
+        const cleanedMetadata = {
+          id: inscriptionId,
+          ...metadata,
+          source: 'wonky-ord-v2'
+        };
+
+        return res.json(cleanedMetadata);
+        
+      } catch (error) {
+        console.error(`Error fetching inscription metadata for ${inscriptionId}:`, error);
+        
+        // Return a minimal metadata object if API fails
+        return res.json({
+          id: inscriptionId,
+          title: `Inscription ${inscriptionId.substring(0, 8)}...`,
+          description: "Doginal inscription",
+          error: "Metadata unavailable",
+          source: 'fallback'
+        });
+      }
+      
+    } catch (error) {
+      console.error("Error in inscription metadata endpoint:", error);
+      return res.status(500).json({ error: "Failed to fetch inscription metadata" });
     }
   });
 
