@@ -175,10 +175,10 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
             {/* Inputs */}
             <div>
               <h4 className="font-medium text-sm mb-2">
-                {txDetails.metadata.inputs.length} Input{txDetails.metadata.inputs.length !== 1 ? 's' : ''}
+                {txDetails.metadata.inputs?.length || 0} Input{(txDetails.metadata.inputs?.length || 0) !== 1 ? 's' : ''}
               </h4>
               <div className="space-y-2">
-                {txDetails.metadata.inputs.map((input, index) => (
+                {(txDetails.metadata.inputs || []).map((input, index) => (
                   <div key={index} className="p-2 bg-muted/50 rounded">
                     <div className="flex justify-between items-center mb-1">
                       <span className="font-mono text-xs">{formatAddress(input.prevTxid)}:{input.vout}</span>
@@ -195,10 +195,10 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
                       <span className="text-muted-foreground">Value:</span>
                       <span className="font-mono">{formatValue(input.value)} DOGE</span>
                     </div>
-                    {input.addresses.length > 0 && (
+                    {(input.addresses?.length || 0) > 0 && (
                       <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Address:</span>
-                        <span className="font-mono">{formatAddress(input.addresses[0])}</span>
+                        <span className="font-mono">{formatAddress(input.addresses?.[0] || '')}</span>
                       </div>
                     )}
                     <div className="flex justify-between items-center">
@@ -215,10 +215,10 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
             {/* Outputs */}
             <div>
               <h4 className="font-medium text-sm mb-2">
-                {txDetails.metadata.outputs.length} Output{txDetails.metadata.outputs.length !== 1 ? 's' : ''}
+                {txDetails.metadata.outputs?.length || 0} Output{(txDetails.metadata.outputs?.length || 0) !== 1 ? 's' : ''}
               </h4>
               <div className="space-y-2">
-                {txDetails.metadata.outputs.map((output, index) => (
+                {(txDetails.metadata.outputs || []).map((output, index) => (
                   <div key={index} className="p-2 bg-muted/50 rounded">
                     <div className="flex justify-between items-center mb-1">
                       <span className="font-mono text-xs">{txDetails.metadata.txid}:{output.n}</span>
@@ -235,10 +235,10 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
                       <span className="text-muted-foreground">Value:</span>
                       <span className="font-mono">{formatValue(output.value)} DOGE</span>
                     </div>
-                    {output.addresses.length > 0 && (
+                    {(output.addresses?.length || 0) > 0 && (
                       <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Address:</span>
-                        <span className="font-mono">{formatAddress(output.addresses[0])}</span>
+                        <span className="font-mono">{formatAddress(output.addresses?.[0] || '')}</span>
                       </div>
                     )}
                     <div className="flex justify-between items-center">
