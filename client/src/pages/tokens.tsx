@@ -141,19 +141,8 @@ export default function Tokens() {
         console.error('Failed to fetch DRC-20 tokens:', error);
         return [] as TokenData[];
       }
-    },
-    // Enable auto-loading when the component mounts
-    enabled: true,
-    retry: 3, // Retry up to 3 times if the request fails
-    refetchOnMount: true, // Force refetch on component mount
-    refetchOnWindowFocus: false // Don't refetch when window regains focus
+    }
   });
-  
-  // Force token loading when the component mounts
-  useEffect(() => {
-    // Trigger a token refresh when the component mounts
-    refetchTokens();
-  }, []);
   
   // Fetch token metadata for tokens
   useEffect(() => {

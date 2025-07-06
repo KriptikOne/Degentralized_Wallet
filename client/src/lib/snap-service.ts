@@ -658,7 +658,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "getAddress",
+              method: "doge_getAddress", // Must prefix all methods with doge_
               params: { addressIndex } 
             },
           },
@@ -679,7 +679,36 @@ export class SnapService {
       } catch (docError) {
         console.warn("Documented address method failed:", docError);
         
-        throw new Error("Address retrieval method failed");
+        // Try prefixed version
+        try {
+          console.log("Trying prefixed method 'doge_getAddress'");
+          const address = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: { 
+                method: "doge_getAddress", 
+                params: { addressIndex } 
+              },
+            },
+          });
+          
+          if (typeof address === "string" && address.startsWith("D")) {
+            console.log(`Address retrieved via prefixed method: ${address.substring(0, 8)}...`);
+            this.cache.address = { value: address, timestamp: Date.now() };
+            localStorage.setItem("doge_cached_address", address);
+            localStorage.setItem("doge_metamask_connected", "true");
+            this.connected = true;
+            this.markRequestComplete(requestKey);
+            return address;
+          }
+          
+          console.warn(`Invalid address format received from prefixed method: ${address}`);
+          throw new Error("Invalid address format received from prefixed method");
+        } catch (prefixError) {
+          console.error("Prefixed address method also failed:", prefixError);
+          throw new Error("All address retrieval methods failed");
+        }
       }
     } catch (error) {
       console.error("Failed to get address:", error);
@@ -699,465 +728,474 @@ export class SnapService {
   async getBalance(addressIndex: number = 0): Promise<string> {
     console.log("BALANCE RETRIEVAL: Starting balance fetch sequence");
     
-    // Get address for context
-    const address = this.getCachedAddress() || await this.getAddress(addressIndex);
-    if (!address) {
-      console.error("BALANCE ERROR: No address available for balance fetch");
-      return "0.00";
-    }
-    
-    console.log(`BALANCE FETCH: Using address ${address.substring(0, 10)}... for balance fetch`);
-    
-    // Check cache first
-    if (this.cache.balance) {
-      const now = Date.now();
-      const cacheAge = now - this.cache.balance.timestamp;
-      
-      // Use fresh cache (less than 1 minute)
-      if (cacheAge < 60 * 1000) {
-        console.log(`BALANCE FAST PATH: Using cached balance: ${this.cache.balance.value} DOGE`);
-        return this.cache.balance.value;
-      }
-    }
-    
-    // Step 1: Try MetaMask Snap (priority method)
-    console.log("BALANCE FETCH: Step 1 - Attempting MetaMask DoggyFi snap methods");
-    const snapBalance = await this.getBalanceFromSnap(addressIndex);
-    if (snapBalance) {
-      this.cache.balance = { value: snapBalance, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_balance", snapBalance);
-      localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-      
-      window.dispatchEvent(new CustomEvent("balance_retrieved", {
-        detail: { balance: snapBalance, address }
-      }));
-      
-      return snapBalance;
-    }
-    
-    // Step 2: Try dogeord.io API (primary fallback)
-    console.log("BALANCE FETCH: Step 2 - Attempting dogeord.io API");
-    const dogeordBalance = await this.getBalanceFromDogeord(address);
-    if (dogeordBalance) {
-      this.cache.balance = { value: dogeordBalance, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_balance", dogeordBalance);
-      localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-      
-      window.dispatchEvent(new CustomEvent("balance_retrieved", {
-        detail: { balance: dogeordBalance, address }
-      }));
-      
-      return dogeordBalance;
-    }
-    
-    // Step 3: Try other explorer APIs (extreme fallback)
-    console.log("BALANCE FETCH: Step 3 - Attempting extreme fallback APIs");
-    const fallbackBalance = await this.getBalanceFromFallbackAPIs(address);
-    if (fallbackBalance) {
-      this.cache.balance = { value: fallbackBalance, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_balance", fallbackBalance);
-      localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-      
-      window.dispatchEvent(new CustomEvent("balance_retrieved", {
-        detail: { balance: fallbackBalance, address }
-      }));
-      
-      return fallbackBalance;
-    }
-    
-    // Return cached balance if all live methods fail
-    const cachedBalance = localStorage.getItem("doge_cached_balance");
-    if (cachedBalance) {
-      console.log(`BALANCE FETCH: All methods failed, using cached balance: ${cachedBalance} DOGE`);
-      return cachedBalance;
-    }
-    
-    console.log("BALANCE FETCH: All methods failed, returning zero balance");
-    return "0.00000000";
-  }
-
-  /**
-   * Get balance from MetaMask DoggyFi snap
-   */
-  private async getBalanceFromSnap(addressIndex: number = 0): Promise<string | null> {
+    // Log detailed connection status at the start of the balance fetch
     try {
       const { ethereum } = window;
-      if (!ethereum) return null;
-      
-      // Check if snap is installed
-      const snaps = await ethereum.request({ method: "wallet_getSnaps" });
-      if (!snaps || !(SNAP_ID in snaps)) {
-        console.log("SNAP BALANCE: DoggyFi snap not installed");
-        return null;
-      }
-      
-      console.log("SNAP BALANCE: Calling getBalance");
-      const response = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "getBalance",
-            params: { addressIndex }
-          }
-        }
-      });
-      
-      console.log("SNAP BALANCE: Raw response:", response);
-      
-      // Process response based on DoggyFi snap patterns
-      if (response && typeof response === 'object') {
-        // Check for balance property
-        if ('balance' in response) {
-          const balance = parseFloat(response.balance);
-          if (!isNaN(balance)) {
-            console.log(`SNAP BALANCE: Success! Retrieved balance: ${balance} DOGE`);
-            return balance.toFixed(8);
-          }
-        }
+      if (ethereum) {
+        const accounts = await ethereum.request({ method: "eth_accounts" });
+        console.log(`BALANCE CONNECTION STATUS: Connected to Ethereum account: ${accounts[0] || 'none'}`);
         
-        // Check for confirmed balance
-        if ('confirmed' in response) {
-          const balance = parseFloat(response.confirmed);
-          if (!isNaN(balance)) {
-            console.log(`SNAP BALANCE: Success! Retrieved confirmed balance: ${balance} DOGE`);
-            return balance.toFixed(8);
-          }
+        const snaps = await ethereum.request({ method: "wallet_getSnaps" });
+        console.log("BALANCE SNAP STATUS: Installed snaps:", snaps);
+        console.log(`BALANCE SNAP INSTALLED: ${SNAP_ID} is ${snaps && SNAP_ID in snaps ? 'installed' : 'not installed'}`);
+      }
+    } catch (e) {
+      console.warn("Error checking connection status during balance fetch:", e);
+    }
+    
+    // Check if we're connected via MetaMask
+    const isMetaMaskConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    
+    // Initial retrieval of localStorage cached balance to use throughout the method
+    const cachedBalance = localStorage.getItem("doge_cached_balance");
+    const cachedTimestamp = localStorage.getItem("doge_cached_balance_timestamp");
+    const cachedBalanceAge = cachedTimestamp ? (Date.now() - parseInt(cachedTimestamp)) : Infinity;
+    const ONE_DAY = 24 * 60 * 60 * 1000;
+    const isCachedBalanceValid = cachedBalance && cachedTimestamp && cachedBalanceAge < ONE_DAY;
+    
+    // For active connections, prioritize live data but still use memory cache for very recent fetches
+    if (isMetaMaskConnected) {
+      console.log("BALANCE RETRIEVAL: MetaMask is actively connected, prioritizing live balance fetch");
+      
+      // Only use memory cache if it's VERY fresh (less than 30 seconds old)
+      if (this.cache.balance) {
+        const now = Date.now();
+        if (now - this.cache.balance.timestamp < 30 * 1000) { // 30 seconds
+          console.log(`BALANCE FAST PATH: Using very fresh in-memory cached balance: ${this.cache.balance.value} DOGE`);
+          
+          // Don't start a background refresh for very fresh data
+          window.dispatchEvent(new CustomEvent("balance_retrieved", {
+            detail: { balance: this.cache.balance.value, address: this.getCachedAddress() }
+          }));
+          
+          return this.cache.balance.value;
         }
-      } else if (typeof response === 'string' || typeof response === 'number') {
-        const balance = parseFloat(response.toString());
-        if (!isNaN(balance)) {
-          console.log(`SNAP BALANCE: Success! Retrieved balance: ${balance} DOGE`);
-          return balance.toFixed(8);
+      }
+    } 
+    // For non-connected state, prioritize cache much more heavily
+    else {
+      // Use memory cache first (for disconnected state, use regular cache TTL)
+      if (this.cache.balance) {
+        const now = Date.now();
+        if (now - this.cache.balance.timestamp < this.CACHE_TTL) {
+          console.log(`BALANCE FAST PATH: Using in-memory cached balance: ${this.cache.balance.value} DOGE`);
+          
+          window.dispatchEvent(new CustomEvent("balance_retrieved", {
+            detail: { balance: this.cache.balance.value, address: this.getCachedAddress() }
+          }));
+          
+          return this.cache.balance.value;
         }
       }
       
-      console.warn("SNAP BALANCE: Invalid response format:", response);
-      return null;
-    } catch (error) {
-      console.warn("SNAP BALANCE: Failed:", error);
-      return null;
+      // For disconnected state, use localStorage cache before trying API (which will likely fail)
+      if (isCachedBalanceValid) {
+        console.log(`BALANCE FAST PATH: Using localStorage cached balance: ${cachedBalance} DOGE (age: ${Math.round(cachedBalanceAge/1000/60)} minutes)`);
+        
+        // Update memory cache with localStorage value
+        this.cache.balance = { value: cachedBalance, timestamp: Date.now() };
+        
+        window.dispatchEvent(new CustomEvent("balance_retrieved", {
+          detail: { balance: cachedBalance, address: this.getCachedAddress() }
+        }));
+        
+        return cachedBalance;
+      }
     }
-  }
-
-  /**
-   * Get balance from dogeord.io API (primary fallback)
-   */
-  private async getBalanceFromDogeord(address: string): Promise<string | null> {
+    
+    console.log("BALANCE FETCH: No valid cache found, attempting live fetch from MetaMask snap");
+    
     try {
-      console.log("DOGEORD BALANCE: Fetching from dogeord.io");
-      const url = `https://unspent.dogeord.io/api/v1/address/unspent/${address}`;
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        console.warn("DOGEORD BALANCE: HTTP error:", response.status);
-        return null;
+      const { ethereum } = window;
+      if (!ethereum) {
+        console.error("BALANCE ERROR: MetaMask not installed");
+        return "0.00";
       }
       
-      const data = await response.json();
-      console.log("DOGEORD BALANCE: Raw response:", data);
+      // Get the address we're fetching balance for
+      const address = this.getCachedAddress();
+      if (address) {
+        console.log(`BALANCE FETCH: Using address ${address.substring(0, 10)}... for balance fetch`);
+      } else {
+        console.warn("BALANCE WARNING: No address available for balance context");
+      }
       
-      if (data && data.unspent_outputs && Array.isArray(data.unspent_outputs)) {
-        // Calculate total balance from unspent outputs
-        let totalSatoshis = 0;
-        for (const utxo of data.unspent_outputs) {
-          if (utxo.value && !isNaN(parseFloat(utxo.value))) {
-            totalSatoshis += parseFloat(utxo.value);
+      let attemptCount = 0;
+      const maxAttempts = 2;
+      
+      // Try with different method variations and parameters
+      // The error suggests there's an issue with parameters or method implementation
+      const methodVariations = [
+        { method: "doge_getBalance", params: { addressIndex } },
+        { method: "doge_getBalance", params: { index: addressIndex } },
+        { method: "doge_getBalance", params: addressIndex }, // Try direct number parameter
+        { method: "doge_getBalance", params: {} }, // Try without parameters
+        { method: "getBalance", params: { addressIndex } }, // Try without doge_ prefix
+      ];
+      
+      // Iterate through method variations
+      for (const methodVariation of methodVariations) {
+        if (attemptCount >= maxAttempts) break;
+        attemptCount++;
+        
+        console.log(`BALANCE FETCH: Attempt ${attemptCount} with method "${methodVariation.method}" and params:`, methodVariation.params);
+        
+        try {
+          const balanceResponse = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: methodVariation,
+            },
+          });
+          
+          // Successfully retrieved something - analyze and process the response
+          console.log(`BALANCE FETCH: Raw balance response:`, balanceResponse);
+          
+          if (balanceResponse !== undefined && balanceResponse !== null) {
+            let validBalance = null;
+            
+            // Process different response formats
+            if (typeof balanceResponse === 'string') {
+              const numericBalance = parseFloat(balanceResponse);
+              if (!isNaN(numericBalance)) {
+                validBalance = numericBalance.toFixed(8);
+              }
+            }
+            else if (typeof balanceResponse === 'number') {
+              validBalance = balanceResponse.toFixed(8);
+            }
+            else if (typeof balanceResponse === 'object' && balanceResponse !== null) {
+              if ('balance' in balanceResponse) {
+                const numericBalance = parseFloat(balanceResponse.balance);
+                if (!isNaN(numericBalance)) {
+                  validBalance = numericBalance.toFixed(8);
+                }
+              }
+            }
+            
+            // If we found a valid balance, store and return it
+            if (validBalance !== null) {
+              console.log(`BALANCE FETCH: Success! Retrieved balance: ${validBalance} DOGE`);
+              
+              // Update caches
+              this.cache.balance = { value: validBalance, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_balance", validBalance);
+              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+              
+              // Dispatch event for UI updates
+              window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                detail: { balance: validBalance, address: this.getCachedAddress() }
+              }));
+              
+              return validBalance;
+            }
           }
+          
+          console.warn(`BALANCE FETCH: Attempt ${attemptCount} failed - invalid response format`);
+          
+        } catch (error) {
+          console.warn(`BALANCE FETCH: Attempt ${attemptCount} failed:`, error);
         }
         
-        // Convert satoshis to DOGE (1 DOGE = 100,000,000 satoshis)
-        const balance = (totalSatoshis / 100000000).toFixed(8);
-        console.log(`DOGEORD BALANCE: Success! Calculated balance: ${balance} DOGE`);
-        return balance;
+        // If we get here, the first attempt failed, so wait briefly before trying again
+        if (attemptCount < maxAttempts) {
+          console.log(`BALANCE FETCH: Waiting before retry attempt ${attemptCount + 1}...`);
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
       }
       
-      console.warn("DOGEORD BALANCE: Invalid response format");
-      return null;
-    } catch (error) {
-      console.warn("DOGEORD BALANCE: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get balance from extreme fallback APIs
-   */
-  private async getBalanceFromFallbackAPIs(address: string): Promise<string | null> {
-    const fallbackAPIs = [
-      {
-        name: "ordifind",
-        url: `https://api.ordifind.com/dogecoin/address/${address}/balance`,
-        parser: (data: any) => {
-          if (data && typeof data.balance === 'number') {
-            return (data.balance / 100000000).toFixed(8);
-          }
-          return null;
-        }
-      },
-      {
-        name: "blockcypher",
-        url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/balance`,
-        parser: (data: any) => {
-          if (data && typeof data.balance === 'number') {
-            return (data.balance / 100000000).toFixed(8);
-          }
-          return null;
-        }
-      }
-    ];
-    
-    for (const api of fallbackAPIs) {
+      // If direct method failed after all attempts, try alternative method
+      console.log("BALANCE FETCH: Attempting alternative method: doge_getWalletState");
       try {
-        console.log(`FALLBACK BALANCE: Trying ${api.name}`);
-        const response = await fetch(api.url);
+        const walletState = await ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: { 
+              method: "doge_getWalletState", 
+              params: { addressIndex } 
+            },
+          },
+        });
         
-        if (!response.ok) {
-          console.warn(`FALLBACK BALANCE: ${api.name} HTTP error:`, response.status);
-          continue;
+        console.log("BALANCE FETCH: Wallet state response:", walletState);
+        
+        if (walletState && typeof walletState === 'object') {
+          let validBalance = null;
+          
+          // Check different possible property names
+          if ('balance' in walletState) {
+            const balance = parseFloat(walletState.balance);
+            if (!isNaN(balance)) {
+              validBalance = balance.toFixed(8);
+            }
+          } else if ('totalBalance' in walletState) {
+            const balance = parseFloat(walletState.totalBalance);
+            if (!isNaN(balance)) {
+              validBalance = balance.toFixed(8);
+            }
+          }
+          
+          if (validBalance !== null) {
+            console.log(`BALANCE FETCH: Success with alternative method! Balance: ${validBalance} DOGE`);
+            
+            // Update caches
+            this.cache.balance = { value: validBalance, timestamp: Date.now() };
+            localStorage.setItem("doge_cached_balance", validBalance);
+            localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+            
+            return validBalance;
+          }
         }
-        
-        const data = await response.json();
-        const balance = api.parser(data);
-        
-        if (balance) {
-          console.log(`FALLBACK BALANCE: Success from ${api.name}! Balance: ${balance} DOGE`);
-          return balance;
-        }
-        
-        console.warn(`FALLBACK BALANCE: ${api.name} invalid format:`, data);
-      } catch (error) {
-        console.warn(`FALLBACK BALANCE: ${api.name} failed:`, error);
+      } catch (alternativeError) {
+        console.warn("BALANCE FETCH: Alternative method failed:", alternativeError);
       }
+      
+      // All direct snap methods failed - now try our backend proxy API
+      console.log("BALANCE FETCH: All snap methods failed, trying blockchain explorer API via backend proxy");
+      
+      // Get the current address - we need this for the explorer API
+      const currentAddress = this.getCachedAddress();
+      if (currentAddress) {
+        try {
+          console.log(`BALANCE FETCH: Attempting explorer API for address ${currentAddress}`);
+          
+          // Use the getAddressBalance function from our doge-explorer-api.ts module
+          const explorerBalance = await getAddressBalance(currentAddress);
+          
+          if (explorerBalance) {
+            console.log(`BALANCE FETCH: Success from explorer API! Balance: ${explorerBalance} DOGE`);
+            
+            // Update caches with the explorer balance
+            this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
+            localStorage.setItem("doge_cached_balance", explorerBalance);
+            localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+            
+            // Dispatch event for UI updates
+            window.dispatchEvent(new CustomEvent("balance_retrieved", {
+              detail: { balance: explorerBalance, address: currentAddress }
+            }));
+            
+            return explorerBalance;
+          }
+        } catch (explorerError) {
+          console.error("BALANCE FETCH: Explorer API failed:", explorerError);
+        }
+      } else {
+        console.log("BALANCE FETCH: Cannot use explorer API without an address");
+      }
+      
+      // If we get here, both snap methods and explorer API failed
+      console.log("BALANCE FETCH: All balance fetch methods (snap and explorer API) failed");
+      
+      // Set a zero balance as last resort
+      const zeroBalance = "0.00000000";
+      
+      // Update caches with zero balance
+      this.cache.balance = { value: zeroBalance, timestamp: Date.now() };
+      localStorage.setItem("doge_cached_balance", zeroBalance);
+      localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+      
+      // Dispatch event for UI updates if we have an address
+      if (currentAddress) {
+        window.dispatchEvent(new CustomEvent("balance_retrieved", {
+          detail: { balance: zeroBalance, address: currentAddress }
+        }));
+      }
+      
+      // Check one more time for cached balance in case a race condition updated it
+      const finalCachedBalance = localStorage.getItem("doge_cached_balance");
+      if (finalCachedBalance) {
+        console.log(`BALANCE FETCH: Using last-resort cached balance: ${finalCachedBalance} DOGE`);
+        return finalCachedBalance;
+      }
+      
+      // No cached balance, use fallback
+      console.log("BALANCE FETCH: No cached balance available, using fallback 0.00");
+      return "0.00";
+      
+    } catch (error) {
+      console.error("BALANCE ERROR: Unexpected error in getBalance method:", error);
+      
+      // Final check for cached balance
+      const emergencyCachedBalance = localStorage.getItem("doge_cached_balance");
+      if (emergencyCachedBalance) {
+        console.log(`BALANCE ERROR: Using emergency cached balance: ${emergencyCachedBalance} DOGE`);
+        return emergencyCachedBalance;
+      }
+      
+      return "0.00";
     }
-    
-    return null;
   }
   
   /**
    * Fetch DRC-20 token balances from a Dogecoin address
-   * Priority: MetaMask snap -> dogeord.io -> ordifind/blockcypher/wonky (extreme fallback)
+   * Tries both the MetaMask snap method and fallback explorer APIs
    * @param addressIndex The address index (default 0)
    * @returns Object containing token data
    */
   async getDrc20Balance(addressIndex: number = 0): Promise<any> {
     console.log("DRC20 RETRIEVAL: Starting DRC-20 tokens fetch sequence");
     
-    // Get address for context
-    const address = this.getCachedAddress() || await this.getAddress(addressIndex);
-    if (!address) {
+    // If not connected to snap, use last known address or return empty
+    if (!this.connected) {
+      console.log("DRC20 CONNECTION STATUS: Not connected to MetaMask, using cached address");
+      
+      // If we have a cached address, use it with fallback methods
+      const cachedAddress = this.cache.address?.value || localStorage.getItem("doge_cached_address");
+      if (cachedAddress) {
+        return this.getDrc20TokensViaExplorer(cachedAddress);
+      }
+      
+      console.log("DRC20 ERROR: No cached address available for fallback");
+      return { tokens: [] };
+    }
+    
+    // Log detailed connection status to help debug
+    try {
+      const { ethereum } = window;
+      if (ethereum) {
+        const accounts = await ethereum.request({ method: "eth_accounts" });
+        console.log(`DRC20 CONNECTION STATUS: Connected to Ethereum account: ${accounts[0] || 'none'}`);
+        
+        const snaps = await ethereum.request({ method: "wallet_getSnaps" });
+        console.log("DRC20 SNAP STATUS: Installed snaps:", snaps);
+        console.log(`DRC20 SNAP INSTALLED: ${SNAP_ID} is ${snaps && SNAP_ID in snaps ? 'installed' : 'not installed'}`);
+      }
+    } catch (e) {
+      console.warn("DRC20 ERROR: Error checking snap status:", e);
+    }
+    
+    // Check for valid cached address first
+    const currentAddress = this.cache.address?.value || await this.getAddress(addressIndex);
+    if (!currentAddress) {
       console.error("DRC20 ERROR: No address available for DRC-20 token fetch");
       return { tokens: [] };
     }
     
-    console.log(`DRC20 FETCH: Using address ${address.substring(0, 10)}... for token fetch`);
-    
-    // Check cache first
-    if (this.cache.drc20Tokens) {
-      const now = Date.now();
-      const cacheAge = now - this.cache.drc20Tokens.timestamp;
-      
-      // Use fresh cache (less than 5 minutes for token data)
-      if (cacheAge < 5 * 60 * 1000) {
-        console.log(`DRC20 FAST PATH: Using cached tokens (${this.cache.drc20Tokens.value.length} tokens)`);
-        return { 
-          tokens: this.cache.drc20Tokens.value,
-          cached: true,
-          timestamp: this.cache.drc20Tokens.timestamp
-        };
-      }
+    // Check for fresh cache first
+    if (this.cache.drc20Tokens && 
+        (Date.now() - this.cache.drc20Tokens.timestamp < this.CACHE_TTL)) {
+      console.log("DRC20 FETCH: Using valid cached DRC-20 tokens");
+      return { 
+        tokens: this.cache.drc20Tokens.value,
+        cached: true,
+        timestamp: this.cache.drc20Tokens.timestamp
+      };
     }
     
-    // Step 1: Try MetaMask Snap (priority method)
-    console.log("DRC20 FETCH: Step 1 - Attempting MetaMask DoggyFi snap methods");
-    const snapTokens = await this.getDrc20TokensFromSnap(addressIndex);
-    if (snapTokens) {
-      this.cache.drc20Tokens = { value: snapTokens, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_drc20", JSON.stringify(snapTokens));
-      return { tokens: snapTokens, source: "snap" };
-    }
-    
-    // Step 2: Try dogeord.io API (primary fallback)
-    console.log("DRC20 FETCH: Step 2 - Attempting dogeord.io API");
-    const dogeordTokens = await this.getDrc20TokensFromDogeord(address);
-    if (dogeordTokens) {
-      this.cache.drc20Tokens = { value: dogeordTokens, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_drc20", JSON.stringify(dogeordTokens));
-      return { tokens: dogeordTokens, source: "dogeord" };
-    }
-    
-    // Step 3: Try other explorer APIs (extreme fallback)
-    console.log("DRC20 FETCH: Step 3 - Attempting extreme fallback APIs");
-    const fallbackTokens = await this.getDrc20TokensFromFallbackAPIs(address);
-    if (fallbackTokens) {
-      this.cache.drc20Tokens = { value: fallbackTokens, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_drc20", JSON.stringify(fallbackTokens));
-      return { tokens: fallbackTokens, source: "fallback" };
-    }
-    
-    // Return cached tokens if all live methods fail
-    const cachedTokensJson = localStorage.getItem("doge_cached_drc20");
-    if (cachedTokensJson) {
-      try {
-        const cachedTokens = JSON.parse(cachedTokensJson);
-        if (Array.isArray(cachedTokens)) {
-          console.log("DRC20 FETCH: All methods failed, using cached tokens");
-          return { tokens: cachedTokens, source: "cache" };
-        }
-      } catch (e) {
-        console.error("DRC20 FETCH: Error parsing cached tokens:", e);
-      }
-    }
-    
-    console.log("DRC20 FETCH: All methods failed, returning empty array");
-    return { tokens: [] };
-  }
-
-  /**
-   * Get DRC-20 tokens from MetaMask DoggyFi snap
-   * Note: This method may not be available in current snap version
-   */
-  private async getDrc20TokensFromSnap(addressIndex: number = 0): Promise<any[] | null> {
+    // Try direct snap method first
     try {
+      console.log("DRC20 FETCH: Attempting to fetch tokens directly from MetaMask snap");
       const { ethereum } = window;
-      if (!ethereum) return null;
-      
-      // Check if snap is installed
-      const snaps = await ethereum.request({ method: "wallet_getSnaps" });
-      if (!snaps || !(SNAP_ID in snaps)) {
-        console.log("SNAP DRC20: DoggyFi snap not installed");
-        return null;
-      }
-      
-      // Try different possible method names for DRC-20 tokens
-      const possibleMethods = [
-        "getDrc20Tokens",
-        "getDRC20Tokens", 
-        "getTokens",
-        "getDrc20Balance",
-        "getDRC20Balance"
+
+      // Try various parameter formats for the snap method
+      const methodsToTry = [
+        { method: "doge_getDrc20Tokens", params: { addressIndex } },
+        { method: "doge_getDrc20Tokens", params: { index: addressIndex } },
+        { method: "doge_getDrc20TokensByAddress", params: { address: currentAddress } },
+        { method: "doge_getDrc20Balances", params: { addressIndex } },
       ];
       
-      for (const method of possibleMethods) {
+      let tokenData = null;
+      
+      for (const methodConfig of methodsToTry) {
         try {
-          console.log(`SNAP DRC20: Trying method ${method}`);
-          const response = await ethereum.request({
+          console.log(`DRC20 FETCH: Trying method "${methodConfig.method}" with params:`, methodConfig.params);
+          
+          tokenData = await ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
-              request: {
-                method: method,
-                params: { addressIndex }
-              }
-            }
+              request: methodConfig,
+            },
           });
           
-          console.log(`SNAP DRC20: Response from ${method}:`, response);
-          
-          // Process any valid response
-          if (response && (Array.isArray(response) || typeof response === 'object')) {
-            if (Array.isArray(response)) {
-              console.log(`SNAP DRC20: Success with ${method}! Retrieved ${response.length} tokens`);
-              return response;
-            } else if (response.data && Array.isArray(response.data)) {
-              console.log(`SNAP DRC20: Success with ${method}! Retrieved ${response.data.length} tokens`);
-              return response.data;
-            } else if (response.tokens && Array.isArray(response.tokens)) {
-              console.log(`SNAP DRC20: Success with ${method}! Retrieved ${response.tokens.length} tokens`);
-              return response.tokens;
-            }
+          if (tokenData) {
+            console.log(`DRC20 FETCH: Success with method "${methodConfig.method}"!`, tokenData);
+            break;
           }
         } catch (methodError) {
-          console.log(`SNAP DRC20: Method ${method} failed:`, methodError.message);
-          continue;
-        }
-      }
-      
-      console.log("SNAP DRC20: No working DRC-20 methods found in snap");
-      return null;
-    } catch (error) {
-      console.warn("SNAP DRC20: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get DRC-20 tokens from dogeord.io API (primary fallback)
-   */
-  private async getDrc20TokensFromDogeord(address: string): Promise<any[] | null> {
-    try {
-      console.log("DOGEORD DRC20: Fetching from dogeord.io");
-      const url = `https://unspent.dogeord.io/api/v1/address/drc20/${address}`;
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        console.warn("DOGEORD DRC20: HTTP error:", response.status);
-        return null;
-      }
-      
-      const data = await response.json();
-      console.log("DOGEORD DRC20: Raw response:", data);
-      
-      if (data && Array.isArray(data.tokens)) {
-        console.log(`DOGEORD DRC20: Success! Retrieved ${data.tokens.length} tokens`);
-        return data.tokens;
-      } else if (Array.isArray(data)) {
-        console.log(`DOGEORD DRC20: Success! Retrieved ${data.length} tokens`);
-        return data;
-      }
-      
-      console.warn("DOGEORD DRC20: Invalid response format");
-      return null;
-    } catch (error) {
-      console.warn("DOGEORD DRC20: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get DRC-20 tokens from extreme fallback APIs
-   */
-  private async getDrc20TokensFromFallbackAPIs(address: string): Promise<any[] | null> {
-    const fallbackAPIs = [
-      {
-        name: "ordifind",
-        url: `https://api.ordifind.com/dogecoin/address/${address}/drc20`,
-        parser: (data: any) => {
-          if (data && Array.isArray(data.tokens)) {
-            return data.tokens;
-          } else if (Array.isArray(data)) {
-            return data;
+          if (isMethodNotFoundError(methodError)) {
+            console.log(`DRC20 FETCH: Method "${methodConfig.method}" not found, trying next method`);
+          } else {
+            console.warn(`DRC20 FETCH: Error with method "${methodConfig.method}":`, methodError);
           }
-          return null;
         }
       }
-    ];
-    
-    for (const api of fallbackAPIs) {
-      try {
-        console.log(`FALLBACK DRC20: Trying ${api.name}`);
-        const response = await fetch(api.url);
+      
+      // If we got token data from any method, process and return it
+      if (tokenData) {
+        // Cache the results
+        this.cache.drc20Tokens = { value: tokenData, timestamp: Date.now() };
         
-        if (!response.ok) {
-          console.warn(`FALLBACK DRC20: ${api.name} HTTP error:`, response.status);
-          continue;
+        // Store in localStorage as well for persistence
+        try {
+          localStorage.setItem("doge_cached_drc20", JSON.stringify(tokenData));
+        } catch (storageErr) {
+          console.warn("DRC20 STORAGE: Failed to cache tokens in localStorage:", storageErr);
         }
         
-        const data = await response.json();
-        const tokens = api.parser(data);
-        
-        if (tokens && Array.isArray(tokens)) {
-          console.log(`FALLBACK DRC20: Success from ${api.name}! Retrieved ${tokens.length} tokens`);
-          return tokens;
-        }
-        
-        console.warn(`FALLBACK DRC20: ${api.name} invalid format:`, data);
-      } catch (error) {
-        console.warn(`FALLBACK DRC20: ${api.name} failed:`, error);
+        return { tokens: tokenData, source: "snap" };
       }
+      
+      // If we get here, all snap methods failed but didn't throw
+      console.log("DRC20 FETCH: All snap methods failed, trying fallback explorer API");
+    } catch (error) {
+      console.error("DRC20 FETCH: Error retrieving DRC-20 tokens from snap:", error);
     }
     
-    return null;
+    // Fallback to explorer API
+    return this.getDrc20TokensViaExplorer(currentAddress);
+  }
+  
+  /**
+   * Fetch DRC-20 tokens via blockchain explorer API
+   * This is a fallback method when direct snap methods fail
+   * @param address The Dogecoin address to fetch tokens for
+   * @returns Token data from explorer
+   */
+  private async getDrc20TokensViaExplorer(address: string): Promise<any> {
+    try {
+      console.log(`DRC20 EXPLORER: Fetching DRC-20 tokens for address ${address} via explorer API`);
+      const tokenData = await getDrc20Tokens(address);
+      
+      if (tokenData && tokenData.tokens) {
+        // Cache the results
+        this.cache.drc20Tokens = { value: tokenData.tokens, timestamp: Date.now() };
+        
+        // Store in localStorage as well for persistence
+        try {
+          localStorage.setItem("doge_cached_drc20", JSON.stringify(tokenData.tokens));
+        } catch (storageErr) {
+          console.warn("DRC20 STORAGE: Failed to cache tokens in localStorage:", storageErr);
+        }
+        
+        return tokenData;
+      }
+      
+      // Return empty result if no token data
+      return { tokens: [], source: "explorer_empty" };
+    } catch (error) {
+      console.error("DRC20 EXPLORER: Error fetching DRC-20 tokens via explorer:", error);
+      
+      // Check for cached tokens as last resort
+      const cachedTokensJson = localStorage.getItem("doge_cached_drc20");
+      if (cachedTokensJson) {
+        try {
+          const cachedTokens = JSON.parse(cachedTokensJson);
+          if (Array.isArray(cachedTokens)) {
+            console.log("DRC20 EXPLORER: Using emergency cached tokens from localStorage");
+            return { tokens: cachedTokens, source: "emergency_cache" };
+          }
+        } catch (e) {
+          console.error("DRC20 EXPLORER: Error parsing cached tokens:", e);
+        }
+      }
+      
+      return { tokens: [], error: error instanceof Error ? error.message : "Unknown error" };
+    }
   }
 
   private async refreshBalanceInBackground(addressIndex: number = 0): Promise<void> {
@@ -1293,664 +1331,193 @@ export class SnapService {
   }
 
   async getTransactions(addressIndex: number = 0): Promise<any[]> {
+    // Check if we're connected via MetaMask
+    const isMetaMaskConnected = localStorage.getItem('doge_metamask_connected') === 'true';
+    
     console.log("TRANSACTION FETCH: Starting transaction fetch sequence");
     
-    // Get address for context
-    const address = this.getCachedAddress() || await this.getAddress(addressIndex);
-    if (!address) {
-      console.error("TRANSACTION ERROR: No address available for transaction fetch");
-      return [];
-    }
-    
-    console.log(`TRANSACTION FETCH: Using address ${address.substring(0, 10)}... for transaction fetch`);
-    
-    // Check cache first
+    // Use cached transactions if available and not too old
     if (this.cache.transactions) {
       const now = Date.now();
-      const cacheAge = now - this.cache.transactions.timestamp;
-      
-      // Use fresh cache (less than 10 minutes for transaction data)
-      if (cacheAge < 10 * 60 * 1000) {
-        console.log(`TRANSACTION FAST PATH: Using cached transactions (${this.cache.transactions.value.length} transactions)`);
+      if (now - this.cache.transactions.timestamp < this.CACHE_TTL * 3) {
+        console.log(`TRANSACTION FETCH: Using cached transactions (${this.cache.transactions.value.length} items)`);
         return this.cache.transactions.value;
       }
     }
     
-    // Step 1: Try MetaMask Snap (priority method)
-    console.log("TRANSACTION FETCH: Step 1 - Attempting MetaMask DoggyFi snap methods");
-    const snapTransactions = await this.getTransactionsFromSnap(addressIndex);
-    if (snapTransactions) {
-      this.cache.transactions = { value: snapTransactions, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_transactions", JSON.stringify(snapTransactions));
-      return snapTransactions;
-    }
-    
-    // Step 2: Try dogeord.io API (primary fallback)
-    console.log("TRANSACTION FETCH: Step 2 - Attempting dogeord.io API");
-    const dogeordTransactions = await this.getTransactionsFromDogeord(address);
-    if (dogeordTransactions) {
-      this.cache.transactions = { value: dogeordTransactions, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_transactions", JSON.stringify(dogeordTransactions));
-      return dogeordTransactions;
-    }
-    
-    // Step 3: Try other explorer APIs (extreme fallback)
-    console.log("TRANSACTION FETCH: Step 3 - Attempting extreme fallback APIs");
-    const fallbackTransactions = await this.getTransactionsFromFallbackAPIs(address);
-    if (fallbackTransactions) {
-      this.cache.transactions = { value: fallbackTransactions, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_transactions", JSON.stringify(fallbackTransactions));
-      return fallbackTransactions;
-    }
-    
-    // Return cached transactions if all live methods fail
-    const cachedTransactionsJson = localStorage.getItem("doge_cached_transactions");
-    if (cachedTransactionsJson) {
-      try {
-        const cachedTransactions = JSON.parse(cachedTransactionsJson);
-        if (Array.isArray(cachedTransactions)) {
-          console.log("TRANSACTION FETCH: All methods failed, using cached transactions");
-          return cachedTransactions;
-        }
-      } catch (e) {
-        console.error("TRANSACTION FETCH: Error parsing cached transactions:", e);
+    // Throttle transaction requests as they're more expensive
+    const requestKey = `getTransactions-${addressIndex}`;
+    if (this.shouldThrottle(requestKey)) {
+      console.log("TRANSACTION FETCH: Request throttled, using cached data if available");
+      if (this.cache.transactions) {
+        return this.cache.transactions.value;
       }
+      throw new Error("Request throttled");
     }
-    
-    console.log("TRANSACTION FETCH: All methods failed, returning empty array");
-    return [];
-  }
 
-  /**
-   * Get transactions from MetaMask DoggyFi snap
-   */
-  private async getTransactionsFromSnap(addressIndex: number = 0): Promise<any[] | null> {
     try {
       const { ethereum } = window;
-      if (!ethereum) return null;
-      
-      // Check if snap is installed
-      const snaps = await ethereum.request({ method: "wallet_getSnaps" });
-      if (!snaps || !(SNAP_ID in snaps)) {
-        console.log("SNAP TRANSACTIONS: DoggyFi snap not installed");
-        return null;
+      if (!ethereum) {
+        this.markRequestComplete(requestKey);
+        console.error("TRANSACTION FETCH: MetaMask not installed");
+        return [];
       }
       
-      console.log("SNAP TRANSACTIONS: Calling getTransactions");
-      const response = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "getTransactions",
-            params: { addressIndex }
+      // Get the address for context
+      const address = this.getCachedAddress();
+      if (address) {
+        console.log(`TRANSACTION FETCH: Using address ${address.substring(0, 10)}... for transaction fetch`);
+      } else {
+        console.warn("TRANSACTION FETCH: No address available, cannot fetch transactions");
+        this.markRequestComplete(requestKey);
+        return [];
+      }
+      
+      // Only attempt live fetch when actually connected (to avoid unnecessary errors)
+      if (isMetaMaskConnected) {
+        // Even though we know these methods aren't working, let's try them once per session
+        // to see if there have been any updates to the snap implementation
+        const sessionKey = 'doge_transaction_fetch_attempted';
+        if (!localStorage.getItem(sessionKey)) {
+          console.log("TRANSACTION FETCH: First transaction fetch attempt this session, trying methods");
+          localStorage.setItem(sessionKey, 'true');
+          
+          // Try different method variations and parameter combinations
+          const methodVariations = [
+            { method: "doge_getTransactions", params: { addressIndex } },
+            { method: "doge_getTransactions", params: { index: addressIndex } },
+            { method: "doge_getTransactions", params: {} },
+            { method: "getTransactions", params: { addressIndex } },
+            { method: "doge_getHistory", params: { addressIndex } },
+            { method: "doge_getHistory", params: {} },
+            { method: "getHistory", params: { addressIndex } },
+            { method: "doge_getUtxos", params: { addressIndex } },
+            { method: "doge_getUtxos", params: {} },
+            { method: "getUtxos", params: { addressIndex } },
+            // Also try explicit address parameter if we have one
+            ...(address ? [
+              { method: "doge_getTransactions", params: { address } },
+              { method: "doge_getHistory", params: { address } },
+              { method: "doge_getUtxos", params: { address } }
+            ] : [])
+          ];
+          
+          for (const methodVariation of methodVariations) {
+            try {
+              console.log(`TRANSACTION FETCH: Attempting method "${methodVariation.method}" with params:`, methodVariation.params);
+              const response = await ethereum.request({
+                method: "wallet_invokeSnap",
+                params: {
+                  snapId: SNAP_ID,
+                  request: methodVariation,
+                },
+              });
+              
+              console.log(`TRANSACTION FETCH: Got response from ${methodVariation.method}:`, response);
+              
+              // If we get a valid array, use it
+              if (Array.isArray(response)) {
+                console.log(`TRANSACTION FETCH: Success! Retrieved ${response.length} transactions`);
+                this.cache.transactions = {
+                  value: response,
+                  timestamp: Date.now()
+                };
+                
+                // Store successful method name for future use
+                localStorage.setItem('doge_transaction_method', methodVariation.method);
+                
+                this.markRequestComplete(requestKey);
+                return response;
+              }
+              
+            } catch (methodError) {
+              console.warn(`TRANSACTION FETCH: Method ${methodVariation.method} failed:`, methodError);
+            }
           }
+          
+          console.log("TRANSACTION FETCH: All transaction method attempts failed");
+        } else {
+          console.log("TRANSACTION FETCH: Skipping transaction methods - already attempted this session");
         }
-      });
-      
-      console.log("SNAP TRANSACTIONS: Raw response:", response);
-      
-      // Process response based on DoggyFi snap patterns
-      if (response && Array.isArray(response)) {
-        console.log(`SNAP TRANSACTIONS: Success! Retrieved ${response.length} transactions`);
-        return response;
-      } else if (response && typeof response === 'object') {
-        // Check for transactions property
-        if ('transactions' in response && Array.isArray(response.transactions)) {
-          console.log(`SNAP TRANSACTIONS: Success! Retrieved ${response.transactions.length} transactions`);
-          return response.transactions;
-        }
-        
-        // Check for data property
-        if ('data' in response && Array.isArray(response.data)) {
-          console.log(`SNAP TRANSACTIONS: Success! Retrieved ${response.data.length} transactions`);
-          return response.data;
-        }
+      } else {
+        console.log("TRANSACTION FETCH: Not connected to MetaMask, skipping transaction fetch");
       }
       
-      console.warn("SNAP TRANSACTIONS: Invalid response format:", response);
-      return null;
-    } catch (error) {
-      console.warn("SNAP TRANSACTIONS: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get transactions from dogeord.io API (primary fallback)
-   */
-  private async getTransactionsFromDogeord(address: string): Promise<any[] | null> {
-    try {
-      console.log("DOGEORD TRANSACTIONS: Fetching from dogeord.io");
-      const url = `https://unspent.dogeord.io/api/v1/address/transactions/${address}`;
-      const response = await fetch(url);
+      // Try our backend proxy API to get transaction data
+      console.log("TRANSACTION FETCH: MetaMask snap methods failed, trying explorer API via backend proxy");
       
-      if (!response.ok) {
-        console.warn("DOGEORD TRANSACTIONS: HTTP error:", response.status);
-        return null;
-      }
-      
-      const data = await response.json();
-      console.log("DOGEORD TRANSACTIONS: Raw response:", data);
-      
-      if (data && Array.isArray(data.transactions)) {
-        console.log(`DOGEORD TRANSACTIONS: Success! Retrieved ${data.transactions.length} transactions`);
-        return data.transactions;
-      } else if (Array.isArray(data)) {
-        console.log(`DOGEORD TRANSACTIONS: Success! Retrieved ${data.length} transactions`);
-        return data;
-      }
-      
-      console.warn("DOGEORD TRANSACTIONS: Invalid response format");
-      return null;
-    } catch (error) {
-      console.warn("DOGEORD TRANSACTIONS: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get transactions from extreme fallback APIs
-   */
-  private async getTransactionsFromFallbackAPIs(address: string): Promise<any[] | null> {
-    const fallbackAPIs = [
-      {
-        name: "ordifind",
-        url: `https://api.ordifind.com/dogecoin/address/${address}/transactions`,
-        parser: (data: any) => {
-          if (data && Array.isArray(data.transactions)) {
-            return data.transactions;
-          } else if (Array.isArray(data)) {
-            return data;
-          }
-          return null;
-        }
-      },
-      {
-        name: "blockcypher",
-        url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/full?limit=50`,
-        parser: (data: any) => {
-          if (data && Array.isArray(data.txs)) {
-            // Transform BlockCypher format to our standard format
-            return data.txs.map((tx: any) => ({
-              txid: tx.hash,
-              confirmations: tx.confirmations || 0,
-              value: tx.total || 0,
-              time: tx.confirmed ? new Date(tx.confirmed).getTime() / 1000 : Date.now() / 1000,
-              block: tx.block_height || null
-            }));
-          }
-          return null;
-        }
-      }
-    ];
-    
-    for (const api of fallbackAPIs) {
       try {
-        console.log(`FALLBACK TRANSACTIONS: Trying ${api.name}`);
-        const response = await fetch(api.url);
+        // Use the getAddressTransactions function from our explorer API
+        console.log(`TRANSACTION FETCH: Attempting explorer API for address ${address}`);
+        const explorerTransactions = await getAddressTransactions(address);
         
-        if (!response.ok) {
-          console.warn(`FALLBACK TRANSACTIONS: ${api.name} HTTP error:`, response.status);
-          continue;
+        if (explorerTransactions && Array.isArray(explorerTransactions)) {
+          console.log(`TRANSACTION FETCH: Success from explorer API! Retrieved ${explorerTransactions.length} transactions`);
+          
+          // Cache the explorer transactions
+          this.cache.transactions = {
+            value: explorerTransactions,
+            timestamp: Date.now()
+          };
+          
+          this.markRequestComplete(requestKey);
+          return explorerTransactions;
+        } else {
+          console.log("TRANSACTION FETCH: Explorer API returned invalid data format");
         }
-        
-        const data = await response.json();
-        const transactions = api.parser(data);
-        
-        if (transactions && Array.isArray(transactions)) {
-          console.log(`FALLBACK TRANSACTIONS: Success from ${api.name}! Retrieved ${transactions.length} transactions`);
-          return transactions;
-        }
-        
-        console.warn(`FALLBACK TRANSACTIONS: ${api.name} invalid format:`, data);
-      } catch (error) {
-        console.warn(`FALLBACK TRANSACTIONS: ${api.name} failed:`, error);
+      } catch (explorerError) {
+        console.error("TRANSACTION FETCH: Explorer API failed:", explorerError);
       }
-    }
-    
-    return null;
-  }
-
-  /**
-   * Get Doginals/NFT inscriptions for the connected account
-   * Priority: MetaMask snap -> dogeord.io -> ordifind/blockcypher/wonky (extreme fallback)
-   * @returns The inscription/NFT data or an empty array if not available
-   */
-  async getInscriptions(): Promise<any[]> {
-    console.log("INSCRIPTIONS RETRIEVAL: Starting inscriptions fetch sequence");
-    
-    // Get address for context
-    const address = this.getCachedAddress();
-    if (!address) {
-      console.error("INSCRIPTIONS ERROR: No address available for inscriptions fetch");
+      
+      // If we get here, both snap methods and explorer API failed
+      console.log("TRANSACTION FETCH: All methods failed (snap and explorer API), returning empty transactions");
+      console.log("NOTE: Transaction functionality is not working properly");
+      
+      // Create an empty array that UI can display properly
+      const emptyTransactions: any[] = [];
+      
+      // Cache the empty result to avoid repeated failed attempts
+      this.cache.transactions = {
+        value: emptyTransactions,
+        timestamp: Date.now()
+      };
+      
+      this.markRequestComplete(requestKey);
+      return emptyTransactions;
+    } catch (error) {
+      console.error("TRANSACTION FETCH: Unexpected error:", error);
+      this.markRequestComplete(requestKey);
+      
+      // If we have cached transactions, return them as fallback
+      if (this.cache.transactions) {
+        return this.cache.transactions.value;
+      }
+      
+      // If all else fails, return empty array
       return [];
     }
-    
-    console.log(`INSCRIPTIONS FETCH: Using address ${address.substring(0, 10)}... for inscriptions fetch`);
-    
-    // Check cache first (inscriptions are relatively static, so longer cache is OK)
-    if (this.cache.inscriptions) {
-      const now = Date.now();
-      const cacheAge = now - this.cache.inscriptions.timestamp;
-      
-      // Use fresh cache (less than 15 minutes for inscription data)
-      if (cacheAge < 15 * 60 * 1000) {
-        console.log(`INSCRIPTIONS FAST PATH: Using cached inscriptions (${this.cache.inscriptions.value.length} inscriptions)`);
-        return this.cache.inscriptions.value;
-      }
-    }
-    
-    // Step 1: Try MetaMask Snap (priority method)
-    console.log("INSCRIPTIONS FETCH: Step 1 - Attempting MetaMask DoggyFi snap methods");
-    const snapInscriptions = await this.getInscriptionsFromSnap();
-    if (snapInscriptions) {
-      this.cache.inscriptions = { value: snapInscriptions, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_inscriptions", JSON.stringify(snapInscriptions));
-      return snapInscriptions;
-    }
-    
-    // Step 2: Try dogeord.io API (primary fallback)
-    console.log("INSCRIPTIONS FETCH: Step 2 - Attempting dogeord.io API");
-    const dogeordInscriptions = await this.getInscriptionsFromDogeord(address);
-    if (dogeordInscriptions) {
-      this.cache.inscriptions = { value: dogeordInscriptions, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_inscriptions", JSON.stringify(dogeordInscriptions));
-      return dogeordInscriptions;
-    }
-    
-    // Step 3: Try other explorer APIs (extreme fallback)
-    console.log("INSCRIPTIONS FETCH: Step 3 - Attempting extreme fallback APIs");
-    const fallbackInscriptions = await this.getInscriptionsFromFallbackAPIs(address);
-    if (fallbackInscriptions) {
-      this.cache.inscriptions = { value: fallbackInscriptions, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_inscriptions", JSON.stringify(fallbackInscriptions));
-      return fallbackInscriptions;
-    }
-    
-    // Return cached inscriptions if all live methods fail
-    const cachedInscriptionsJson = localStorage.getItem("doge_cached_inscriptions");
-    if (cachedInscriptionsJson) {
-      try {
-        const cachedInscriptions = JSON.parse(cachedInscriptionsJson);
-        if (Array.isArray(cachedInscriptions)) {
-          console.log("INSCRIPTIONS FETCH: All methods failed, using cached inscriptions");
-          return cachedInscriptions;
-        }
-      } catch (e) {
-        console.error("INSCRIPTIONS FETCH: Error parsing cached inscriptions:", e);
-      }
-    }
-    
-    console.log("INSCRIPTIONS FETCH: All methods failed, returning empty array");
-    return [];
-  }
-
-  /**
-   * Get inscriptions from MetaMask DoggyFi snap
-   */
-  private async getInscriptionsFromSnap(): Promise<any[] | null> {
-    try {
-      const { ethereum } = window;
-      if (!ethereum) return null;
-      
-      // Check if snap is installed
-      const snaps = await ethereum.request({ method: "wallet_getSnaps" });
-      if (!snaps || !(SNAP_ID in snaps)) {
-        console.log("SNAP INSCRIPTIONS: DoggyFi snap not installed");
-        return null;
-      }
-      
-      console.log("SNAP INSCRIPTIONS: Calling getInscriptions");
-      const response = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "getInscriptions",
-            params: { addressIndex: 0 }
-          }
-        }
-      });
-      
-      console.log("SNAP INSCRIPTIONS: Raw response:", response);
-      
-      // Process response based on DoggyFi snap patterns
-      if (response && Array.isArray(response)) {
-        console.log(`SNAP INSCRIPTIONS: Success! Retrieved ${response.length} inscriptions`);
-        return response;
-      } else if (response && typeof response === 'object') {
-        // Check for inscriptions property
-        if ('inscriptions' in response && Array.isArray(response.inscriptions)) {
-          console.log(`SNAP INSCRIPTIONS: Success! Retrieved ${response.inscriptions.length} inscriptions`);
-          return response.inscriptions;
-        }
-        
-        // Check for data property
-        if ('data' in response && Array.isArray(response.data)) {
-          console.log(`SNAP INSCRIPTIONS: Success! Retrieved ${response.data.length} inscriptions`);
-          return response.data;
-        }
-      }
-      
-      console.warn("SNAP INSCRIPTIONS: Invalid response format:", response);
-      return null;
-    } catch (error) {
-      console.warn("SNAP INSCRIPTIONS: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get inscriptions from dogeord.io API (primary fallback)
-   */
-  private async getInscriptionsFromDogeord(address: string): Promise<any[] | null> {
-    try {
-      console.log("DOGEORD INSCRIPTIONS: Fetching from dogeord.io");
-      const url = `https://unspent.dogeord.io/api/v1/address/inscriptions/${address}`;
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        console.warn("DOGEORD INSCRIPTIONS: HTTP error:", response.status);
-        return null;
-      }
-      
-      const data = await response.json();
-      console.log("DOGEORD INSCRIPTIONS: Raw response:", data);
-      
-      if (data && Array.isArray(data.inscriptions)) {
-        console.log(`DOGEORD INSCRIPTIONS: Success! Retrieved ${data.inscriptions.length} inscriptions`);
-        return data.inscriptions;
-      } else if (Array.isArray(data)) {
-        console.log(`DOGEORD INSCRIPTIONS: Success! Retrieved ${data.length} inscriptions`);
-        return data;
-      }
-      
-      console.warn("DOGEORD INSCRIPTIONS: Invalid response format");
-      return null;
-    } catch (error) {
-      console.warn("DOGEORD INSCRIPTIONS: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get inscriptions from extreme fallback APIs
-   */
-  private async getInscriptionsFromFallbackAPIs(address: string): Promise<any[] | null> {
-    const fallbackAPIs = [
-      {
-        name: "ordifind",
-        url: `https://api.ordifind.com/dogecoin/address/${address}/inscriptions`,
-        parser: (data: any) => {
-          if (data && Array.isArray(data.inscriptions)) {
-            return data.inscriptions;
-          } else if (Array.isArray(data)) {
-            return data;
-          }
-          return null;
-        }
-      }
-    ];
-    
-    for (const api of fallbackAPIs) {
-      try {
-        console.log(`FALLBACK INSCRIPTIONS: Trying ${api.name}`);
-        const response = await fetch(api.url);
-        
-        if (!response.ok) {
-          console.warn(`FALLBACK INSCRIPTIONS: ${api.name} HTTP error:`, response.status);
-          continue;
-        }
-        
-        const data = await response.json();
-        const inscriptions = api.parser(data);
-        
-        if (inscriptions && Array.isArray(inscriptions)) {
-          console.log(`FALLBACK INSCRIPTIONS: Success from ${api.name}! Retrieved ${inscriptions.length} inscriptions`);
-          return inscriptions;
-        }
-        
-        console.warn(`FALLBACK INSCRIPTIONS: ${api.name} invalid format:`, data);
-      } catch (error) {
-        console.warn(`FALLBACK INSCRIPTIONS: ${api.name} failed:`, error);
-      }
-    }
-    
-    return null;
   }
 
   /**
    * Get Dune token balances for the connected account
-   * Priority: MetaMask snap -> dogeord.io -> ordifind/blockcypher/wonky (extreme fallback)
    * @returns The Dune token balances or an empty array if not available
    */
   async getDuneBalancesForAccount(): Promise<any[]> {
-    console.log("DUNES RETRIEVAL: Starting Dunes tokens fetch sequence");
-    
-    // Get address for context
-    const address = this.getCachedAddress();
-    if (!address) {
-      console.error("DUNES ERROR: No address available for Dunes fetch");
+    // Since we don't have a direct method to get Dune balances in the current snap version,
+    // we're returning an empty array for now
+    try {
+      const address = this.getCachedAddress();
+      if (!address) {
+        throw new Error("No address available");
+      }
+      
+      // For now, return an empty array since this functionality depends on specific Dune API access
+      console.warn("Dune balances not implemented in current version");
+      return [];
+    } catch (error) {
+      console.error("Failed to get Dune balances:", error);
       return [];
     }
-    
-    console.log(`DUNES FETCH: Using address ${address.substring(0, 10)}... for Dunes fetch`);
-    
-    // Check cache first
-    if (this.cache.duneBalances) {
-      const now = Date.now();
-      const cacheAge = now - this.cache.duneBalances.timestamp;
-      
-      // Use fresh cache (less than 5 minutes for dune data)
-      if (cacheAge < 5 * 60 * 1000) {
-        console.log(`DUNES FAST PATH: Using cached dunes (${Object.keys(this.cache.duneBalances.value).length} dunes)`);
-        return this.convertDuneObjectToArray(this.cache.duneBalances.value);
-      }
-    }
-    
-    // Step 1: Try MetaMask Snap (priority method)
-    console.log("DUNES FETCH: Step 1 - Attempting MetaMask DoggyFi snap methods");
-    const snapDunes = await this.getDunesFromSnap();
-    if (snapDunes) {
-      this.cache.duneBalances = { value: snapDunes, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_dunes", JSON.stringify(snapDunes));
-      return this.convertDuneObjectToArray(snapDunes);
-    }
-    
-    // Step 2: Try dogeord.io API (primary fallback)
-    console.log("DUNES FETCH: Step 2 - Attempting dogeord.io API");
-    const dogeordDunes = await this.getDunesFromDogeord(address);
-    if (dogeordDunes) {
-      this.cache.duneBalances = { value: dogeordDunes, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_dunes", JSON.stringify(dogeordDunes));
-      return this.convertDuneObjectToArray(dogeordDunes);
-    }
-    
-    // Step 3: Try other explorer APIs (extreme fallback)
-    console.log("DUNES FETCH: Step 3 - Attempting extreme fallback APIs");
-    const fallbackDunes = await this.getDunesFromFallbackAPIs(address);
-    if (fallbackDunes) {
-      this.cache.duneBalances = { value: fallbackDunes, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_dunes", JSON.stringify(fallbackDunes));
-      return this.convertDuneObjectToArray(fallbackDunes);
-    }
-    
-    // Return cached dunes if all live methods fail
-    const cachedDunesJson = localStorage.getItem("doge_cached_dunes");
-    if (cachedDunesJson) {
-      try {
-        const cachedDunes = JSON.parse(cachedDunesJson);
-        console.log("DUNES FETCH: All methods failed, using cached dunes");
-        return this.convertDuneObjectToArray(cachedDunes);
-      } catch (e) {
-        console.error("DUNES FETCH: Error parsing cached dunes:", e);
-      }
-    }
-    
-    console.log("DUNES FETCH: All methods failed, returning empty array");
-    return [];
-  }
-
-  /**
-   * Get Dunes from MetaMask DoggyFi snap
-   * Note: This method may not be available in current snap version
-   */
-  private async getDunesFromSnap(): Promise<any | null> {
-    try {
-      const { ethereum } = window;
-      if (!ethereum) return null;
-      
-      // Check if snap is installed
-      const snaps = await ethereum.request({ method: "wallet_getSnaps" });
-      if (!snaps || !(SNAP_ID in snaps)) {
-        console.log("SNAP DUNES: DoggyFi snap not installed");
-        return null;
-      }
-      
-      // Try different possible method names for Dunes
-      const possibleMethods = [
-        "getDuneBalances",
-        "getDUNEBalances",
-        "getDunes",
-        "getDUNES",
-        "getRuneBalances"
-      ];
-      
-      for (const method of possibleMethods) {
-        try {
-          console.log(`SNAP DUNES: Trying method ${method}`);
-          const response = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: {
-                method: method,
-                params: { addressIndex: 0 }
-              }
-            }
-          });
-          
-          console.log(`SNAP DUNES: Response from ${method}:`, response);
-          
-          // Process any valid response
-          if (response && typeof response === 'object' && Object.keys(response).length > 0) {
-            if ('data' in response && typeof response.data === 'object') {
-              console.log(`SNAP DUNES: Success with ${method}! Retrieved ${Object.keys(response.data).length} dunes`);
-              return response.data;
-            } else {
-              console.log(`SNAP DUNES: Success with ${method}! Retrieved ${Object.keys(response).length} dunes`);
-              return response;
-            }
-          }
-        } catch (methodError) {
-          console.log(`SNAP DUNES: Method ${method} failed:`, methodError.message);
-          continue;
-        }
-      }
-      
-      console.log("SNAP DUNES: No working Dunes methods found in snap");
-      return null;
-    } catch (error) {
-      console.warn("SNAP DUNES: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get Dunes from dogeord.io API (primary fallback)
-   */
-  private async getDunesFromDogeord(address: string): Promise<any | null> {
-    try {
-      console.log("DOGEORD DUNES: Fetching from dogeord.io");
-      const url = `https://unspent.dogeord.io/api/v1/address/dunes/${address}`;
-      const response = await fetch(url);
-      
-      if (!response.ok) {
-        console.warn("DOGEORD DUNES: HTTP error:", response.status);
-        return null;
-      }
-      
-      const data = await response.json();
-      console.log("DOGEORD DUNES: Raw response:", data);
-      
-      if (data && typeof data === 'object') {
-        if ('data' in data) {
-          console.log(`DOGEORD DUNES: Success! Retrieved ${Object.keys(data.data).length} dunes`);
-          return data.data;
-        } else if (Object.keys(data).length > 0) {
-          console.log(`DOGEORD DUNES: Success! Retrieved ${Object.keys(data).length} dunes`);
-          return data;
-        }
-      }
-      
-      console.warn("DOGEORD DUNES: Invalid response format");
-      return null;
-    } catch (error) {
-      console.warn("DOGEORD DUNES: Failed:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get Dunes from extreme fallback APIs
-   */
-  private async getDunesFromFallbackAPIs(address: string): Promise<any | null> {
-    const fallbackAPIs = [
-      {
-        name: "ordifind",
-        url: `https://api.ordifind.com/dogecoin/address/${address}/dunes`,
-        parser: (data: any) => {
-          if (data && typeof data === 'object') {
-            if ('data' in data) {
-              return data.data;
-            } else if (Object.keys(data).length > 0) {
-              return data;
-            }
-          }
-          return null;
-        }
-      }
-    ];
-    
-    for (const api of fallbackAPIs) {
-      try {
-        console.log(`FALLBACK DUNES: Trying ${api.name}`);
-        const response = await fetch(api.url);
-        
-        if (!response.ok) {
-          console.warn(`FALLBACK DUNES: ${api.name} HTTP error:`, response.status);
-          continue;
-        }
-        
-        const data = await response.json();
-        const dunes = api.parser(data);
-        
-        if (dunes && typeof dunes === 'object' && Object.keys(dunes).length > 0) {
-          console.log(`FALLBACK DUNES: Success from ${api.name}! Retrieved ${Object.keys(dunes).length} dunes`);
-          return dunes;
-        }
-        
-        console.warn(`FALLBACK DUNES: ${api.name} invalid format:`, data);
-      } catch (error) {
-        console.warn(`FALLBACK DUNES: ${api.name} failed:`, error);
-      }
-    }
-    
-    return null;
-  }
-
-  /**
-   * Convert Dune object format to array format for UI consumption
-   */
-  private convertDuneObjectToArray(duneData: any): any[] {
-    if (!duneData || typeof duneData !== 'object') return [];
-    
-    return Object.entries(duneData).map(([duneName, amount]) => ({
-      name: duneName,
-      amount: amount,
-      displayName: duneName.replace(/([A-Z])/g, ' $1').trim() // Add spaces before capital letters
-    }));
   }
 
   /**

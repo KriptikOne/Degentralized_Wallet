@@ -24,19 +24,7 @@ async function fetchExplorerApi(endpoint: string): Promise<any> {
       throw new Error(`API request failed with status ${response.status}`);
     }
     
-    // Check the content type to catch HTML responses
-    const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('text/html')) {
-      console.error(`EXPLORER API: Received HTML instead of JSON from ${url}`);
-      throw new Error('API returned HTML instead of JSON');
-    }
-    
-    try {
-      return await response.json();
-    } catch (e) {
-      console.error(`EXPLORER API: Failed to parse JSON from ${url}:`, e);
-      throw new Error(`Failed to parse API response as JSON: ${e.message}`);
-    }
+    return await response.json();
   } catch (error) {
     console.error(`EXPLORER API: Fetch failed:`, error);
     throw error;

@@ -127,43 +127,7 @@ function App() {
   // First check if user is logged in
   useEffect(() => {
     try {
-      // Check if user is logged in
       const loggedInStatus = localStorage.getItem("doge_logged_in") === "true";
-      
-      // Check if we have cached wallet data
-      const hasCachedWalletData = !!localStorage.getItem("doge_cached_address");
-      
-      // Check if we have any saved wallets
-      const hasWallets = secureStorage.getWallets().length > 0;
-      
-      // If we're not logged in but have cached wallet data or saved wallets,
-      // we should auto-login when security settings are disabled
-      if (!loggedInStatus && (hasCachedWalletData || hasWallets)) {
-        // Check security settings to see if we can auto-login
-        const securitySettings = localStorage.getItem("doge_security_settings");
-        
-        // Default to not requiring auth on startup if no settings exist
-        let requiresAuthOnStartup = false;
-        
-        if (securitySettings) {
-          const parsedSettings = JSON.parse(securitySettings);
-          requiresAuthOnStartup = 
-            (parsedSettings.passwordProtection || 
-             parsedSettings.pinProtection || 
-             parsedSettings.requireOnStartup === true);
-        }
-        
-        // If no auth is required on startup, auto-login the user
-        if (!requiresAuthOnStartup) {
-          console.log("Auto-login: Security disabled and wallet data exists, automatically logging in");
-          localStorage.setItem("doge_logged_in", "true");
-          localStorage.setItem("doge_security_unlocked", "true");
-          setIsLoggedIn(true);
-          return;
-        }
-      }
-      
-      // Normal case - use the stored login status
       setIsLoggedIn(loggedInStatus);
     } catch (error) {
       console.error("Error checking login status:", error);
