@@ -658,7 +658,7 @@ export class SnapService {
           params: {
             snapId: SNAP_ID,
             request: { 
-              method: "doge_getAddress", // Must prefix all methods with doge_
+              method: "getAddress",
               params: { addressIndex } 
             },
           },
@@ -679,36 +679,7 @@ export class SnapService {
       } catch (docError) {
         console.warn("Documented address method failed:", docError);
         
-        // Try prefixed version
-        try {
-          console.log("Trying prefixed method 'doge_getAddress'");
-          const address = await ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: { 
-                method: "doge_getAddress", 
-                params: { addressIndex } 
-              },
-            },
-          });
-          
-          if (typeof address === "string" && address.startsWith("D")) {
-            console.log(`Address retrieved via prefixed method: ${address.substring(0, 8)}...`);
-            this.cache.address = { value: address, timestamp: Date.now() };
-            localStorage.setItem("doge_cached_address", address);
-            localStorage.setItem("doge_metamask_connected", "true");
-            this.connected = true;
-            this.markRequestComplete(requestKey);
-            return address;
-          }
-          
-          console.warn(`Invalid address format received from prefixed method: ${address}`);
-          throw new Error("Invalid address format received from prefixed method");
-        } catch (prefixError) {
-          console.error("Prefixed address method also failed:", prefixError);
-          throw new Error("All address retrieval methods failed");
-        }
+        throw new Error("Address retrieval method failed");
       }
     } catch (error) {
       console.error("Failed to get address:", error);
@@ -820,13 +791,13 @@ export class SnapService {
         return null;
       }
       
-      console.log("SNAP BALANCE: Calling doge_getBalance");
+      console.log("SNAP BALANCE: Calling getBalance");
       const response = await ethereum.request({
         method: "wallet_invokeSnap",
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_getBalance",
+            method: "getBalance",
             params: { addressIndex }
           }
         }
@@ -1044,6 +1015,7 @@ export class SnapService {
 
   /**
    * Get DRC-20 tokens from MetaMask DoggyFi snap
+   * Note: This method may not be available in current snap version
    */
   private async getDrc20TokensFromSnap(addressIndex: number = 0): Promise<any[] | null> {
     try {
@@ -1057,55 +1029,51 @@ export class SnapService {
         return null;
       }
       
-      console.log("SNAP DRC20: Calling doge_getDrc20Tokens");
-      const response = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "doge_getDrc20Tokens",
-            params: { addressIndex }
-          }
-        }
-      });
+      // Try different possible method names for DRC-20 tokens
+      const possibleMethods = [
+        "getDrc20Tokens",
+        "getDRC20Tokens", 
+        "getTokens",
+        "getDrc20Balance",
+        "getDRC20Balance"
+      ];
       
-      console.log("SNAP DRC20: Raw response:", response);
-      
-      // Process response based on DoggyFi snap patterns
-      if (response && typeof response === 'object') {
-        // Check for data property (common pattern)
-        if ('data' in response && typeof response.data === 'object') {
-          // Convert object format to array format
-          const tokens = [];
-          for (const [ticker, tokenInfo] of Object.entries(response.data)) {
-            if (typeof tokenInfo === 'object' && tokenInfo !== null) {
-              tokens.push({
-                ticker,
-                ...tokenInfo
-              });
+      for (const method of possibleMethods) {
+        try {
+          console.log(`SNAP DRC20: Trying method ${method}`);
+          const response = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: method,
+                params: { addressIndex }
+              }
+            }
+          });
+          
+          console.log(`SNAP DRC20: Response from ${method}:`, response);
+          
+          // Process any valid response
+          if (response && (Array.isArray(response) || typeof response === 'object')) {
+            if (Array.isArray(response)) {
+              console.log(`SNAP DRC20: Success with ${method}! Retrieved ${response.length} tokens`);
+              return response;
+            } else if (response.data && Array.isArray(response.data)) {
+              console.log(`SNAP DRC20: Success with ${method}! Retrieved ${response.data.length} tokens`);
+              return response.data;
+            } else if (response.tokens && Array.isArray(response.tokens)) {
+              console.log(`SNAP DRC20: Success with ${method}! Retrieved ${response.tokens.length} tokens`);
+              return response.tokens;
             }
           }
-          
-          if (tokens.length > 0) {
-            console.log(`SNAP DRC20: Success! Retrieved ${tokens.length} tokens`);
-            return tokens;
-          }
-        }
-        
-        // Check if response is directly an array
-        if (Array.isArray(response)) {
-          console.log(`SNAP DRC20: Success! Retrieved ${response.length} tokens`);
-          return response;
-        }
-        
-        // Check for tokens property
-        if ('tokens' in response && Array.isArray(response.tokens)) {
-          console.log(`SNAP DRC20: Success! Retrieved ${response.tokens.length} tokens`);
-          return response.tokens;
+        } catch (methodError) {
+          console.log(`SNAP DRC20: Method ${method} failed:`, methodError.message);
+          continue;
         }
       }
       
-      console.warn("SNAP DRC20: Invalid response format:", response);
+      console.log("SNAP DRC20: No working DRC-20 methods found in snap");
       return null;
     } catch (error) {
       console.warn("SNAP DRC20: Failed:", error);
@@ -1408,13 +1376,13 @@ export class SnapService {
         return null;
       }
       
-      console.log("SNAP TRANSACTIONS: Calling doge_getTransactions");
+      console.log("SNAP TRANSACTIONS: Calling getTransactions");
       const response = await ethereum.request({
         method: "wallet_invokeSnap",
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_getTransactions",
+            method: "getTransactions",
             params: { addressIndex }
           }
         }
@@ -1633,13 +1601,13 @@ export class SnapService {
         return null;
       }
       
-      console.log("SNAP INSCRIPTIONS: Calling doge_getInscriptions");
+      console.log("SNAP INSCRIPTIONS: Calling getInscriptions");
       const response = await ethereum.request({
         method: "wallet_invokeSnap",
         params: {
           snapId: SNAP_ID,
           request: {
-            method: "doge_getInscriptions",
+            method: "getInscriptions",
             params: { addressIndex: 0 }
           }
         }
@@ -1826,6 +1794,7 @@ export class SnapService {
 
   /**
    * Get Dunes from MetaMask DoggyFi snap
+   * Note: This method may not be available in current snap version
    */
   private async getDunesFromSnap(): Promise<any | null> {
     try {
@@ -1839,36 +1808,48 @@ export class SnapService {
         return null;
       }
       
-      console.log("SNAP DUNES: Calling doge_getDuneBalances");
-      const response = await ethereum.request({
-        method: "wallet_invokeSnap",
-        params: {
-          snapId: SNAP_ID,
-          request: {
-            method: "doge_getDuneBalances",
-            params: { addressIndex: 0 }
+      // Try different possible method names for Dunes
+      const possibleMethods = [
+        "getDuneBalances",
+        "getDUNEBalances",
+        "getDunes",
+        "getDUNES",
+        "getRuneBalances"
+      ];
+      
+      for (const method of possibleMethods) {
+        try {
+          console.log(`SNAP DUNES: Trying method ${method}`);
+          const response = await ethereum.request({
+            method: "wallet_invokeSnap",
+            params: {
+              snapId: SNAP_ID,
+              request: {
+                method: method,
+                params: { addressIndex: 0 }
+              }
+            }
+          });
+          
+          console.log(`SNAP DUNES: Response from ${method}:`, response);
+          
+          // Process any valid response
+          if (response && typeof response === 'object' && Object.keys(response).length > 0) {
+            if ('data' in response && typeof response.data === 'object') {
+              console.log(`SNAP DUNES: Success with ${method}! Retrieved ${Object.keys(response.data).length} dunes`);
+              return response.data;
+            } else {
+              console.log(`SNAP DUNES: Success with ${method}! Retrieved ${Object.keys(response).length} dunes`);
+              return response;
+            }
           }
-        }
-      });
-      
-      console.log("SNAP DUNES: Raw response:", response);
-      
-      // Process response based on DoggyFi snap patterns
-      if (response && typeof response === 'object') {
-        // Check for data property (common pattern)
-        if ('data' in response && typeof response.data === 'object') {
-          console.log(`SNAP DUNES: Success! Retrieved ${Object.keys(response.data).length} dunes`);
-          return response.data;
-        }
-        
-        // Check if response is directly an object with dune data
-        if (Object.keys(response).length > 0) {
-          console.log(`SNAP DUNES: Success! Retrieved ${Object.keys(response).length} dunes`);
-          return response;
+        } catch (methodError) {
+          console.log(`SNAP DUNES: Method ${method} failed:`, methodError.message);
+          continue;
         }
       }
       
-      console.warn("SNAP DUNES: Invalid response format:", response);
+      console.log("SNAP DUNES: No working Dunes methods found in snap");
       return null;
     } catch (error) {
       console.warn("SNAP DUNES: Failed:", error);
