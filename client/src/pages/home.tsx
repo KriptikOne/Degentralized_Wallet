@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
+import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,9 @@ export default function Home({ setShowGuide }: HomeProps) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showAllTransactions, setShowAllTransactions] = useState(false);
+  const TRANSACTIONS_PER_PAGE = 25;
   
   // Use the wallet context
   const {
@@ -139,57 +142,126 @@ export default function Home({ setShowGuide }: HomeProps) {
 
         <div className="space-y-2 bg-[#F5DEB3]/50 dark:bg-black p-3 sm:p-4 rounded-lg">
           <div className="flex items-center justify-between">
-            <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400 doge-glow-text">Transactions</h2>
-            {isTransactionsLoading && <RefreshCw className="h-4 w-4 animate-spin doge-glow-strong" />}
+            <h2 className="text-base sm:text-lg font-medium text-black dark:text-amber-400 doge-glow-text">
+              Transactions {transactions && transactions.length > 0 && `(${transactions.length})`}
+            </h2>
+            <div className="flex items-center gap-2">
+              {!showAllTransactions && transactions && transactions.length > 3 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setShowAllTransactions(true)}
+                  className="text-xs text-black/70 dark:text-primary/70 hover:text-black dark:hover:text-primary"
+                >
+                  Show All
+                </Button>
+              )}
+              {showAllTransactions && (
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => {
+                    setShowAllTransactions(false);
+                    setCurrentPage(1);
+                  }}
+                  className="text-xs text-black/70 dark:text-primary/70 hover:text-black dark:hover:text-primary"
+                >
+                  Show Less
+                </Button>
+              )}
+              {isTransactionsLoading && <RefreshCw className="h-4 w-4 animate-spin doge-glow-strong" />}
+            </div>
           </div>
-          <div className="space-y-3 sm:space-y-4">
-            {transactions && transactions.length > 0 ? (
-              transactions.slice(0, 3).map((tx, i) => {
-                // Format the timestamp
-                const txDate = new Date(tx.time * 1000);
-                const now = new Date();
-                const diffDays = Math.floor((now.getTime() - txDate.getTime()) / (1000 * 60 * 60 * 24));
-                
-                let timeStr = "";
-                if (diffDays === 0) {
-                  timeStr = "Today";
-                } else if (diffDays === 1) {
-                  timeStr = "Yesterday";
-                } else if (diffDays < 30) {
-                  timeStr = `${diffDays} days ago`;
-                } else {
-                  timeStr = `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? 's' : ''} ago`;
-                }
-                
-                // Shortened address or recipient
-                const userStr = tx.address ? 
-                  (tx.address.length > 12 ? `${tx.address.slice(0, 6)}...${tx.address.slice(-4)}` : tx.address) : 
-                  "Unknown";
-                
-                return (
-                  <div key={i} className="flex items-center justify-between p-2 sm:p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
-                    <div className="flex flex-col">
-                      <h3 className="font-medium text-sm sm:text-base text-black dark:text-primary overflow-hidden text-ellipsis max-w-[180px]">{userStr}</h3>
-                      <p className="text-xs sm:text-sm text-black/70 dark:text-primary/70">{timeStr}</p>
-                    </div>
-                    <div className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
-                      tx.type === 'received' 
-                        ? 'text-green-500 bg-green-500/10' 
-                        : 'text-red-500 bg-red-500/10'
-                    }`}>
-                      {tx.type === 'received' ? '+' : '-'}{tx.amount}
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="text-center p-4 text-black/60 dark:text-white/60 italic">
-                {isTransactionsLoading 
-                  ? "Loading transactions..." 
-                  : "No transactions found"}
+          
+          {transactions && transactions.length > 0 ? (
+            <>
+              <div className="space-y-3 sm:space-y-4 max-h-[600px] overflow-y-auto">
+                {(() => {
+                  const displayTransactions = showAllTransactions ? transactions : transactions.slice(0, 3);
+                  const paginatedTransactions = showAllTransactions 
+                    ? displayTransactions.slice((currentPage - 1) * TRANSACTIONS_PER_PAGE, currentPage * TRANSACTIONS_PER_PAGE)
+                    : displayTransactions;
+                  
+                  return paginatedTransactions.map((tx, i) => {
+                    // Format the timestamp
+                    const txDate = new Date(tx.time * 1000);
+                    const now = new Date();
+                    const diffDays = Math.floor((now.getTime() - txDate.getTime()) / (1000 * 60 * 60 * 24));
+                    
+                    let timeStr = "";
+                    if (diffDays === 0) {
+                      timeStr = "Today";
+                    } else if (diffDays === 1) {
+                      timeStr = "Yesterday";
+                    } else if (diffDays < 30) {
+                      timeStr = `${diffDays} days ago`;
+                    } else {
+                      timeStr = `${Math.floor(diffDays / 30)} month${Math.floor(diffDays / 30) > 1 ? 's' : ''} ago`;
+                    }
+                    
+                    // Shortened address or recipient
+                    const userStr = tx.address ? 
+                      (tx.address.length > 12 ? `${tx.address.slice(0, 6)}...${tx.address.slice(-4)}` : tx.address) : 
+                      "Unknown";
+                    
+                    return (
+                      <div key={`${tx.txid}-${i}`} className="flex items-center justify-between p-2 sm:p-3 rounded-lg bg-[#F5DEB3]/30 dark:bg-black/80 border border-[#E6C388]/30 dark:border-primary/20">
+                        <div className="flex flex-col">
+                          <h3 className="font-medium text-sm sm:text-base text-black dark:text-primary overflow-hidden text-ellipsis max-w-[180px]">{userStr}</h3>
+                          <p className="text-xs sm:text-sm text-black/70 dark:text-primary/70">{timeStr}</p>
+                          <p className="text-xs text-black/50 dark:text-primary/50 font-mono">{tx.txid.substring(0, 12)}...</p>
+                        </div>
+                        <div className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
+                          tx.type === 'received' 
+                            ? 'text-green-500 bg-green-500/10' 
+                            : 'text-red-500 bg-red-500/10'
+                        }`}>
+                          {tx.type === 'received' ? '+' : '-'}{Math.abs(tx.amount).toFixed(4)} DOGE
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
-            )}
-          </div>
+              
+              {/* Pagination Controls */}
+              {showAllTransactions && Math.ceil(transactions.length / TRANSACTIONS_PER_PAGE) > 1 && (
+                <div className="flex items-center justify-between mt-4 p-2 bg-[#F5DEB3]/30 dark:bg-black/60 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                      disabled={currentPage === 1}
+                      className="text-xs"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      Previous
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCurrentPage(prev => Math.min(Math.ceil(transactions.length / TRANSACTIONS_PER_PAGE), prev + 1))}
+                      disabled={currentPage === Math.ceil(transactions.length / TRANSACTIONS_PER_PAGE)}
+                      className="text-xs"
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <div className="text-xs text-black/70 dark:text-primary/70">
+                    Page {currentPage} of {Math.ceil(transactions.length / TRANSACTIONS_PER_PAGE)}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="text-center p-4 text-black/60 dark:text-white/60 italic">
+              {isTransactionsLoading 
+                ? "Loading transactions..." 
+                : "No transactions found"}
+            </div>
+          )}
         </div>
       </div>
 

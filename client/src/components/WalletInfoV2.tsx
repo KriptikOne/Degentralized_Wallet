@@ -420,8 +420,8 @@ export function WalletInfoV2() {
                     <Skeleton className="h-12 w-full" />
                   </div>
                 ) : transactions.length > 0 ? (
-                  <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-                    {transactions.slice(0, 5).map((tx) => (
+                  <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+                    {transactions.map((tx) => (
                       <div
                         key={tx.txid}
                         className="p-2 border rounded-md flex justify-between items-center text-sm"
@@ -444,14 +444,10 @@ export function WalletInfoV2() {
                         </div>
                       </div>
                     ))}
-                    {transactions.length > 5 && (
-                      <Button 
-                        variant="ghost" 
-                        className="w-full text-xs" 
-                        onClick={() => navigate("/transactions")}
-                      >
-                        View all {transactions.length} transactions
-                      </Button>
+                    {transactions.length > 10 && (
+                      <div className="text-center text-xs text-muted-foreground mt-2">
+                        Showing all {transactions.length} transactions
+                      </div>
                     )}
                   </div>
                 ) : (
