@@ -2015,8 +2015,8 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       // Define all API endpoints to fetch from  
       const apiEndpoints = [
         {
-          name: "wonky-ord-v2",
-          url: `https://wonky-ord-v2.dogeord.io/address/${address}`,
+          name: "dogechain-info",
+          url: `https://dogechain.info/api/v1/address/balance/${address}`,
           parseResponse: async (response: Response) => {
             if (!response.ok) {
               throw new Error(`HTTP ${response.status}`);
@@ -2025,32 +2025,21 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             try {
               const data = await response.json();
               
-              // Wonky-ord-v2 returns an array with UTXO data
-              if (Array.isArray(data) && data.length > 0 && data[0].outpoint) {
-                const utxoCount = data[0].outpoint.length;
+              // DogeChain.info API returns balance in DOGE directly
+              if (data && typeof data.balance !== 'undefined') {
+                const balance = parseFloat(data.balance) || 0;
                 
-                // This API doesn't provide balance info, only UTXO counts
                 return {
-                  balance: "0.00000000", // Can't calculate balance without UTXO values
-                  confirmed: "0.00000000",
-                  unconfirmed: "0.00000000",
-                  utxoCount: utxoCount,
-                  hasInscriptions: utxoCount > 0, // Assume UTXOs might have inscriptions
-                  api_source: "wonky-ord-v2-utxo"
+                  balance: balance.toFixed(8),
+                  confirmed: balance.toFixed(8),
+                  unconfirmed: "0.00000000", // DogeChain doesn't separate confirmed/unconfirmed
+                  api_source: "dogechain-info"
                 };
               }
               
-              // If it's an empty array or no outpoints, assume zero balance
-              return {
-                balance: "0.00000000",
-                confirmed: "0.00000000", 
-                unconfirmed: "0.00000000",
-                utxoCount: 0,
-                hasInscriptions: false,
-                api_source: "wonky-ord-v2-empty"
-              };
+              throw new Error("Invalid response format from DogeChain.info API");
             } catch (e) {
-              console.error("Error parsing Wonky-ord-v2 API response:", e);
+              console.error("Error parsing DogeChain.info API response:", e);
               throw new Error(`Failed to parse API response: ${e.message}`);
             }
           }
