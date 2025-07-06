@@ -409,84 +409,6 @@ export function registerRoutes(app: Express): Server {
       // Define API endpoints for fetching inscriptions
       const apiEndpoints = [
         {
-          name: "wonky-ord-v2-utxos",
-          url: `https://wonky-ord-v2.dogeord.io/address/${address}`,
-          parseResponse: async (response: Response) => {
-            if (!response.ok) {
-              console.error(`wonky-ord-v2 UTXO API error: HTTP ${response.status}`);
-              throw new Error(`HTTP ${response.status}`);
-            }
-            
-            try {
-              const data = await response.json();
-              console.log("wonky-ord-v2 UTXO data:", JSON.stringify(data));
-              
-              const inscriptions: any[] = [];
-              
-              if (Array.isArray(data) && data.length > 0 && data[0]?.outpoint) {
-                const outpoints = data[0].outpoint;
-                console.log(`Processing ${outpoints.length} outpoints for inscriptions...`);
-                
-                // For each UTXO, check if it contains an inscription
-                for (let i = 0; i < outpoints.length; i++) {
-                  const outpoint = outpoints[i];
-                  console.log(`Processing outpoint ${i + 1}/${outpoints.length}: ${outpoint}`);
-                  
-                  try {
-                    const [txid, vout] = outpoint.split(':');
-                    const inscriptionId = `${txid}i${vout}`;
-                    
-                    // Try to fetch inscription metadata
-                    const metadataUrl = `https://wonky-ord-v2.dogeord.io/shibescription/${inscriptionId}`;
-                    console.log(`Checking inscription metadata: ${metadataUrl}`);
-                    const metadataResponse = await fetch(metadataUrl);
-                    
-                    if (metadataResponse.ok) {
-                      console.log(`Found inscription: ${inscriptionId}`);
-                      const metadata = await metadataResponse.text();
-                      
-                      // Extract content type from metadata
-                      let contentType = "unknown";
-                      if (metadata.includes("text/html")) contentType = "text/html";
-                      else if (metadata.includes("text/plain")) contentType = "text/plain";
-                      else if (metadata.includes("image/")) contentType = "image";
-                      
-                      inscriptions.push({
-                        id: inscriptionId,
-                        content: `https://wonky-ord-v2.dogeord.io/preview/${inscriptionId}`,
-                        metadata: {
-                          title: `Inscription ${txid.substring(0, 8)}...`,
-                          description: "Doginal inscription",
-                          inscriptionId: inscriptionId,
-                          contentType: contentType,
-                          timestamp: new Date().toISOString(),
-                          address: address,
-                          outputValue: "100000",
-                          location: outpoint
-                        },
-                        protocol: "doginals",
-                        source: "wonky-ord-v2-utxos"
-                      });
-                    } else {
-                      console.log(`No inscription metadata for ${inscriptionId} (HTTP ${metadataResponse.status})`);
-                    }
-                  } catch (error) {
-                    console.error(`Error processing outpoint ${outpoint}:`, error);
-                  }
-                }
-              } else {
-                console.log("No outpoints found in UTXO data or data structure is unexpected");
-              }
-              
-              console.log(`wonky-ord-v2 UTXO detection found ${inscriptions.length} inscriptions`);
-              return inscriptions;
-            } catch (error) {
-              console.error("wonky-ord-v2 UTXO parsing error:", error);
-              return [];
-            }
-          }
-        },
-        {
           name: "blockcypher-utxo",
           url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}/full?limit=200`,
           parseResponse: async (response: Response) => {
@@ -685,62 +607,97 @@ export function registerRoutes(app: Express): Server {
           url: `https://wonky-ord-v2.dogeord.io/address/${address}`,
           parseResponse: async (response: Response) => {
             if (!response.ok) {
+              console.error(`wonky-ord-v2 UTXO API error: HTTP ${response.status}`);
               throw new Error(`HTTP ${response.status}`);
             }
             
             try {
-              // Try JSON first, fall back to HTML parsing
-              const contentType = response.headers.get('content-type') || '';
+              const data = await response.json();
+              console.log("wonky-ord-v2 UTXO data:", JSON.stringify(data));
               
-              if (contentType.includes('application/json')) {
-                const data = await response.json();
+              const inscriptions: any[] = [];
+              
+              if (Array.isArray(data) && data.length > 0 && data[0]?.outpoint) {
+                const outpoints = data[0].outpoint;
+                console.log(`Processing ${outpoints.length} outpoints for inscriptions...`);
                 
-                if (Array.isArray(data)) {
-                  return data.map((inscription: any) => ({
-                    id: inscription.id || inscription.inscription_id,
-                    content: `https://wonky-ord-v2.dogeord.io/preview/${inscription.id || inscription.inscription_id}`,
-                    metadata: {
-                      title: inscription.title || `Inscription ${(inscription.id || inscription.inscription_id).substring(0, 8)}...`,
-                      description: inscription.description || "Doginal inscription",
-                      inscriptionId: inscription.id || inscription.inscription_id,
-                      contentType: inscription.content_type,
-                      timestamp: inscription.timestamp
-                    },
-                    protocol: "doginals",
-                    source: "wonky-ord-v2"
-                  }));
-                }
-              } else {
-                // Parse HTML response for inscription links
-                const html = await response.text();
-                const inscriptions: any[] = [];
-                
-                // Look for inscription patterns in HTML
-                const inscriptionMatches = html.matchAll(/\/shibescription\/([a-f0-9]{64}i[0-9]+)/gi);
-                
-                for (const match of inscriptionMatches) {
-                  const inscriptionId = match[1];
-                  if (inscriptionId) {
-                    inscriptions.push({
-                      id: inscriptionId,
-                      content: `https://wonky-ord-v2.dogeord.io/preview/${inscriptionId}`,
-                      metadata: {
-                        title: `Inscription ${inscriptionId.substring(0, 8)}...`,
-                        description: "Doginal inscription found via HTML parsing",
-                        inscriptionId: inscriptionId
-                      },
-                      protocol: "doginals",
-                      source: "wonky-ord-v2-html"
-                    });
+                // For each UTXO, check if it contains an inscription
+                for (let i = 0; i < outpoints.length; i++) {
+                  const outpoint = outpoints[i];
+                  console.log(`Processing outpoint ${i + 1}/${outpoints.length}: ${outpoint}`);
+                  
+                  try {
+                    const [txid, vout] = outpoint.split(':');
+                    
+                    // Check for inscription by querying the output endpoint first
+                    const outputUrl = `https://wonky-ord-v2.dogeord.io/output/${outpoint}`;
+                    console.log(`Checking output for inscriptions: ${outputUrl}`);
+                    const outputResponse = await fetch(outputUrl);
+                    
+                    if (outputResponse.ok) {
+                      const outputHtml = await outputResponse.text();
+                      
+                      // Look for inscription ID in the output page
+                      const inscriptionMatch = outputHtml.match(/\/shibescription\/([a-f0-9]{64}i[0-9]+)/i);
+                      
+                      if (inscriptionMatch) {
+                        const inscriptionId = inscriptionMatch[1];
+                        console.log(`Found inscription ${inscriptionId} at output ${outpoint}`);
+                    
+                        // Fetch inscription metadata
+                        const metadataUrl = `https://wonky-ord-v2.dogeord.io/shibescription/${inscriptionId}`;
+                        console.log(`Fetching inscription metadata: ${metadataUrl}`);
+                        const metadataResponse = await fetch(metadataUrl);
+                        
+                        if (metadataResponse.ok) {
+                          const metadata = await metadataResponse.text();
+                          
+                          // Extract content type from metadata
+                          let contentType = "unknown";
+                          if (metadata.includes("text/html")) contentType = "text/html";
+                          else if (metadata.includes("text/plain")) contentType = "text/plain"; 
+                          else if (metadata.includes("image/")) contentType = "image";
+                          
+                          // Extract additional metadata from HTML
+                          const titleMatch = metadata.match(/<title>([^<]+)<\/title>/i);
+                          const timestampMatch = metadata.match(/<time>([^<]+)<\/time>/i);
+                          const outputValueMatch = metadata.match(/<dt>output value<\/dt>\s*<dd>([^<]+)<\/dd>/i);
+                          
+                          inscriptions.push({
+                            id: inscriptionId,
+                            content: `https://wonky-ord-v2.dogeord.io/preview/${inscriptionId}`,
+                            metadata: {
+                              title: titleMatch ? titleMatch[1] : `Inscription ${inscriptionId.substring(0, 8)}...`,
+                              description: "Doginal inscription",
+                              inscriptionId: inscriptionId,
+                              contentType: contentType,
+                              timestamp: timestampMatch ? timestampMatch[1] : new Date().toISOString(),
+                              address: address,
+                              outputValue: outputValueMatch ? outputValueMatch[1] : "100000",
+                              location: outpoint
+                            },
+                            protocol: "doginals",
+                            source: "wonky-ord-v2-utxos"
+                          });
+                        }
+                      } else {
+                        console.log(`No inscription found at output ${outpoint}`);
+                      }
+                    } else {
+                      console.log(`Failed to fetch output ${outpoint} (HTTP ${outputResponse.status})`);
+                    }
+                  } catch (error) {
+                    console.error(`Error processing outpoint ${outpoint}:`, error);
                   }
                 }
-                
-                return inscriptions;
+              } else {
+                console.log("No outpoints found in UTXO data or data structure is unexpected");
               }
               
-              return [];
+              console.log(`wonky-ord-v2 UTXO detection found ${inscriptions.length} inscriptions`);
+              return inscriptions;
             } catch (error) {
-              console.error("Error parsing wonky-ord-v2 response:", error);
+              console.error("wonky-ord-v2 UTXO parsing error:", error);
               return [];
             }
           }
