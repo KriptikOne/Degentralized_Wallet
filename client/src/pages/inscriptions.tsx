@@ -417,13 +417,19 @@ export default function Inscriptions() {
                             <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
                           </div>
                           
-                          {/* Handle both image and HTML content */}
+                          {/* Handle different content types */}
                           {inscription.metadata?.contentType === 'text/html' ? (
                             <iframe
                               src={inscription.content}
                               title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
                               className="w-full h-full z-10 border-0"
                               sandbox="allow-scripts allow-same-origin"
+                            />
+                          ) : inscription.metadata?.contentType === 'text/plain' ? (
+                            <iframe
+                              src={inscription.content}
+                              title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                              className="w-full h-full z-10 border-0 bg-white text-black"
                             />
                           ) : (
                             <img
