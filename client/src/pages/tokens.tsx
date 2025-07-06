@@ -1080,7 +1080,7 @@ export default function Tokens() {
                   Unable to fetch detailed information for this token
                 </p>
               </div>
-            ) : tokenDetailsData?.metadata ? (
+            ) : tokenDetailsData ? (
               <div className="space-y-4">
                 {/* Current Token Data from Wallet */}
                 <div className="bg-[#F8EED8] dark:bg-[#483000] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
@@ -1110,93 +1110,73 @@ export default function Tokens() {
                   })()}
                 </div>
 
-                {/* Token Overview from Ordifind */}
+                {/* Token Information */}
                 <div className="bg-[#F8EED8] dark:bg-[#483000] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
                   <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-3">
-                    DRC-20 Overview
+                    DRC-20 Token Information
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {tokenDetailsData.metadata.inscription && (
+                  
+                  {/* Show metadata if available, otherwise show basic info */}
+                  {tokenDetailsData.metadata ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Inscription</p>
-                        <p className="font-mono text-xs text-amber-900 dark:text-amber-200 break-all">
-                          {tokenDetailsData.metadata.inscription}
-                        </p>
-                      </div>
-                    )}
-                    {tokenDetailsData.metadata.totalSupply && (
-                      <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Total Supply</p>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Ticker Symbol</p>
                         <p className="font-medium text-amber-900 dark:text-amber-200">
-                          {parseInt(tokenDetailsData.metadata.totalSupply).toLocaleString()}
+                          {selectedTokenForDetails.toUpperCase()}
                         </p>
                       </div>
-                    )}
-                    {tokenDetailsData.metadata.minted && (
+                      
+                      {/* Display any available metadata fields */}
+                      {Object.entries(tokenDetailsData.metadata).map(([key, value]) => {
+                        if (value && value !== null && key !== 'ticker') {
+                          const displayKey = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                          return (
+                            <div key={key}>
+                              <p className="text-sm text-amber-700 dark:text-amber-400">{displayKey}</p>
+                              <p className="font-medium text-amber-900 dark:text-amber-200 break-all">
+                                {typeof value === 'string' && value.length > 30 ? 
+                                  <span className="font-mono text-xs">{value}</span> : 
+                                  value
+                                }
+                              </p>
+                            </div>
+                          );
+                        }
+                        return null;
+                      })}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
                       <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Minted</p>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Ticker Symbol</p>
                         <p className="font-medium text-amber-900 dark:text-amber-200">
-                          {parseInt(tokenDetailsData.metadata.minted).toLocaleString()}
+                          {selectedTokenForDetails.toUpperCase()}
                         </p>
                       </div>
-                    )}
-                    {tokenDetailsData.metadata.limit && (
+                      
                       <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Limit</p>
-                        <p className="font-medium text-amber-900 dark:text-amber-200">
-                          {parseInt(tokenDetailsData.metadata.limit).toLocaleString()}
-                        </p>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Protocol</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">DRC-20</p>
                       </div>
-                    )}
-                    {tokenDetailsData.metadata.mintLeft && (
+                      
                       <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Mint Left</p>
-                        <p className="font-medium text-amber-900 dark:text-amber-200">
-                          {parseInt(tokenDetailsData.metadata.mintLeft).toLocaleString()}
-                        </p>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Status</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">Active Token</p>
                       </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Data Source Info */}
+                <div className="bg-amber-50 dark:bg-amber-900/20 p-3 rounded border border-amber-200 dark:border-amber-800">
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Token data retrieved from: {tokenDetailsData.source || 'Multiple sources'}
+                    {tokenDetailsData.timestamp && (
+                      <span className="ml-2">
+                        • Updated: {new Date(tokenDetailsData.timestamp).toLocaleTimeString()}
+                      </span>
                     )}
-                    {tokenDetailsData.metadata.deployer && (
-                      <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Deployer</p>
-                        <p className="font-mono text-xs text-amber-900 dark:text-amber-200 break-all">
-                          {tokenDetailsData.metadata.deployer}
-                        </p>
-                      </div>
-                    )}
-                    {tokenDetailsData.metadata.deployedTime && (
-                      <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Deployed Time</p>
-                        <p className="font-medium text-amber-900 dark:text-amber-200">
-                          {tokenDetailsData.metadata.deployedTime}
-                        </p>
-                      </div>
-                    )}
-                    {tokenDetailsData.metadata.deployedBlock && (
-                      <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Deployed Block</p>
-                        <p className="font-medium text-amber-900 dark:text-amber-200">
-                          {parseInt(tokenDetailsData.metadata.deployedBlock).toLocaleString()}
-                        </p>
-                      </div>
-                    )}
-                    {tokenDetailsData.metadata.completedBlock && (
-                      <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Completed Block</p>
-                        <p className="font-medium text-amber-900 dark:text-amber-200">
-                          {parseInt(tokenDetailsData.metadata.completedBlock).toLocaleString()}
-                        </p>
-                      </div>
-                    )}
-                    {tokenDetailsData.metadata.holderCount && (
-                      <div>
-                        <p className="text-sm text-amber-700 dark:text-amber-400">Holder Count</p>
-                        <p className="font-medium text-amber-900 dark:text-amber-200">
-                          {parseInt(tokenDetailsData.metadata.holderCount).toLocaleString()}
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  </p>
                 </div>
 
                 {/* External Link */}

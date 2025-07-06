@@ -25,18 +25,27 @@ function parseOrdifindTokenPage(html: string, ticker: string): any {
 
     // Helper function to extract value after a label
     const extractValue = (label: string): string | null => {
-      // More specific patterns for Ordifind page structure
+      // Enhanced patterns for current Ordifind page structure
       const patterns = [
+        // Modern React app pattern: data attributes and JSON
+        new RegExp(`"${label.toLowerCase()}"\\s*:\\s*"?([^",}]+)"?`, 'i'),
+        new RegExp(`${label}['"]*\\s*:\\s*['"]*([^'",}\\s]+)`, 'i'),
         // Pattern: <label>Label:</label><span>Value</span>
         new RegExp(`<[^>]*>${label}:?</[^>]*>\\s*<[^>]*>([^<]+)</[^>]*>`, 'i'),
-        // Pattern: "Label: Value" in text
+        // Pattern: "Label: Value" in text content
         new RegExp(`${label}:?\\s*([0-9,]+(?:\\.[0-9]+)?)`, 'i'),
         // Pattern: Label followed by value in div structure
         new RegExp(`>${label}:?</[^>]*>\\s*<[^>]*>([^<]+)`, 'i'),
         // Pattern: Direct text "Label: Value"
         new RegExp(`${label}:?\\s*([A-Za-z0-9,\\.\\s]+)(?=\\s*(?:<|$))`, 'i'),
         // Pattern: Value in next element after label
-        new RegExp(`${label}[^>]*>\\s*([^<]+)`, 'i')
+        new RegExp(`${label}[^>]*>\\s*([^<]+)`, 'i'),
+        // Pattern: JSON-like structure in script tags
+        new RegExp(`${label}["']?\\s*:\\s*["']?([^"',}\\s]+)`, 'i'),
+        // Pattern: Table row structure
+        new RegExp(`<td[^>]*>${label}[^<]*</td>\\s*<td[^>]*>([^<]+)</td>`, 'i'),
+        // Pattern: React component props pattern
+        new RegExp(`${label}={["']([^"']+)["']}`, 'i')
       ];
 
       for (const pattern of patterns) {
