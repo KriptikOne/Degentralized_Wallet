@@ -5,6 +5,104 @@ import fs from "fs";
 import { storage } from "./storage";
 import { findContent, getDoginalContent } from "./find-content";
 
+// Function to parse Ordifind token page HTML and extract metadata
+function parseOrdifindTokenPage(html: string, ticker: string): any {
+  try {
+    // Extract key-value pairs from the HTML
+    const metadata: any = {
+      ticker: ticker,
+      inscription: null,
+      totalSupply: null,
+      minted: null,
+      limit: null,
+      mintLeft: null,
+      deployer: null,
+      deployedTime: null,
+      deployedBlock: null,
+      completedBlock: null,
+      holderCount: null
+    };
+
+    // Helper function to extract value after a label
+    const extractValue = (label: string): string | null => {
+      // More specific patterns for Ordifind page structure
+      const patterns = [
+        // Pattern: <label>Label:</label><span>Value</span>
+        new RegExp(`<[^>]*>${label}:?</[^>]*>\\s*<[^>]*>([^<]+)</[^>]*>`, 'i'),
+        // Pattern: "Label: Value" in text
+        new RegExp(`${label}:?\\s*([0-9,]+(?:\\.[0-9]+)?)`, 'i'),
+        // Pattern: Label followed by value in div structure
+        new RegExp(`>${label}:?</[^>]*>\\s*<[^>]*>([^<]+)`, 'i'),
+        // Pattern: Direct text "Label: Value"
+        new RegExp(`${label}:?\\s*([A-Za-z0-9,\\.\\s]+)(?=\\s*(?:<|$))`, 'i'),
+        // Pattern: Value in next element after label
+        new RegExp(`${label}[^>]*>\\s*([^<]+)`, 'i')
+      ];
+
+      for (const pattern of patterns) {
+        const match = html.match(pattern);
+        if (match && match[1]) {
+          return match[1].trim();
+        }
+      }
+      return null;
+    };
+
+    // Extract inscription ID
+    const inscriptionMatch = html.match(/inscription[:\s]*[<>/\w\s"']*([a-f0-9]{64}i[0-9]+)/i);
+    if (inscriptionMatch) {
+      metadata.inscription = inscriptionMatch[1];
+    }
+
+    // Extract total supply
+    metadata.totalSupply = extractValue('Total Supply') || extractValue('supply');
+
+    // Extract minted amount
+    metadata.minted = extractValue('Minted') || extractValue('minted');
+
+    // Extract limit
+    metadata.limit = extractValue('Limit') || extractValue('limit');
+
+    // Extract mint left
+    metadata.mintLeft = extractValue('Mint Left') || extractValue('left');
+
+    // Extract deployer address
+    const deployerMatch = html.match(/deployer[:\s]*[<>/\w\s"']*(D[A-Za-z0-9]{25,34})/i);
+    if (deployerMatch) {
+      metadata.deployer = deployerMatch[1];
+    }
+
+    // Extract deployed time
+    const timeMatch = html.match(/deployed time[:\s]*[<>/\w\s"']*([0-9]{4}-[0-9]{2}-[0-9]{2}[^<]*)/i);
+    if (timeMatch) {
+      metadata.deployedTime = timeMatch[1].trim();
+    }
+
+    // Extract deployed block
+    metadata.deployedBlock = extractValue('Deployed Block') || extractValue('block');
+
+    // Extract completed block
+    metadata.completedBlock = extractValue('Completed Block') || extractValue('completed');
+
+    // Extract holder count
+    metadata.holderCount = extractValue('Holder Count') || extractValue('holders');
+
+    // Clean up numeric values (remove commas)
+    for (const key in metadata) {
+      if (metadata[key] && typeof metadata[key] === 'string') {
+        metadata[key] = metadata[key].replace(/,/g, '');
+      }
+    }
+
+    console.log(`Parsed metadata for ${ticker}:`, metadata);
+    return metadata;
+
+  } catch (error) {
+    console.error('Error parsing Ordifind token page:', error);
+    return null;
+  }
+}
+
 export function registerRoutes(app: Express): Server {
   // Create HTTP server
   const server = createServer(app);
@@ -3182,6 +3280,72 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       console.error("Error in DRC-20 tokens endpoint:", error);
       res.status(500).json({
         error: "Failed to fetch DRC-20 tokens",
+        message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: Date.now()
+      });
+    }
+  });
+
+  // Get detailed DRC-20 token metadata from Ordifind
+  app.get("/api/drc20/token/:ticker", async (req, res) => {
+    try {
+      const { ticker } = req.params;
+      
+      if (!ticker || typeof ticker !== 'string') {
+        return res.status(400).json({ 
+          error: "Invalid ticker", 
+          message: "Ticker parameter is required and must be a string" 
+        });
+      }
+
+      console.log(`Fetching DRC-20 token metadata for: ${ticker}`);
+      
+      // Clean up the ticker (remove special characters, make lowercase)
+      const cleanTicker = ticker.toLowerCase().replace(/[^a-z0-9]/g, '');
+      
+      const ordifindUrl = `https://ordifind.com/token/${cleanTicker}`;
+      console.log(`Fetching from Ordifind: ${ordifindUrl}`);
+      
+      try {
+        const response = await fetch(ordifindUrl);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const html = await response.text();
+        
+        // Parse the HTML to extract token metadata
+        const metadata = parseOrdifindTokenPage(html, ticker);
+        
+        if (!metadata) {
+          return res.status(404).json({
+            error: "Token not found",
+            message: `No metadata found for token ${ticker}`,
+            ticker: ticker
+          });
+        }
+        
+        return res.json({
+          ticker: ticker,
+          metadata: metadata,
+          source: "ordifind",
+          timestamp: Date.now()
+        });
+        
+      } catch (fetchError) {
+        console.error(`Error fetching token metadata from Ordifind:`, fetchError);
+        return res.status(500).json({
+          error: "Failed to fetch token metadata",
+          message: `Unable to retrieve data from Ordifind: ${fetchError.message}`,
+          ticker: ticker
+        });
+      }
+      
+    } catch (error) {
+      console.error("Error in DRC-20 token metadata endpoint:", error);
+      res.status(500).json({
+        error: "Failed to fetch DRC-20 token metadata",
         message: error instanceof Error ? error.message : "Unknown error",
         timestamp: Date.now()
       });

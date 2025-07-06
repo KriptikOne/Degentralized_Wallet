@@ -67,6 +67,12 @@ export default function Tokens() {
   // Help Dialog State
   const [showHelp, setShowHelp] = useState(false);
   
+  // Token Details Dialog State
+  const [tokenDetailsOpen, setTokenDetailsOpen] = useState(false);
+  const [selectedTokenForDetails, setSelectedTokenForDetails] = useState<string>("");
+  const [tokenDetailsData, setTokenDetailsData] = useState<any>(null);
+  const [loadingTokenDetails, setLoadingTokenDetails] = useState(false);
+  
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const tokensPerPage = 25; // 25 tokens per page
@@ -203,6 +209,28 @@ export default function Tokens() {
       }
     } catch (error) {
       console.error(`Failed to fetch metadata for token ${ticker}:`, error);
+    }
+  };
+
+  // Function to fetch comprehensive token details from Ordifind
+  const fetchTokenDetails = async (ticker: string) => {
+    setLoadingTokenDetails(true);
+    setTokenDetailsData(null);
+    try {
+      const response = await fetch(`/api/drc20/token/${ticker}`);
+      if (response.ok) {
+        const data = await response.json();
+        setTokenDetailsData(data);
+        console.log(`Detailed token data for ${ticker}:`, data);
+      } else {
+        console.error(`Failed to fetch token details: ${response.status}`);
+        setTokenDetailsData({ error: 'Failed to fetch token details' });
+      }
+    } catch (error) {
+      console.error(`Error fetching token details for ${ticker}:`, error);
+      setTokenDetailsData({ error: 'Network error' });
+    } finally {
+      setLoadingTokenDetails(false);
     }
   };
 
@@ -461,64 +489,10 @@ export default function Tokens() {
                   key={token.ticker} 
                   className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20 hover:border-primary/50 dark:hover:border-primary/40 cursor-pointer"
                   onClick={() => {
-                    // Load metadata on click if not already loaded
-                    if (!tokenMetadata[token.ticker]) {
-                      fetchAdditionalTokenMetadata(token.ticker);
-                    }
-                    
-                    // Show token details in a toast
-                    const metadata = tokenMetadata[token.ticker];
-                    toast({
-                      title: token.ticker.toUpperCase(),
-                      description: (
-                        <div className="space-y-1 mt-2">
-                          <p className="text-sm font-medium text-black dark:text-amber-400">
-                            Total: {token.totalBalance || token.amount}
-                          </p>
-                          {token.transferable && (
-                            <p className="text-sm text-black dark:text-amber-300">
-                              Transferable: {token.transferable}
-                            </p>
-                          )}
-                          {metadata && (
-                            <>
-                              {metadata.name && (
-                                <p className="text-sm text-black dark:text-amber-300">
-                                  Name: {metadata.name}
-                                </p>
-                              )}
-                              <p className="text-sm text-black dark:text-amber-300">
-                                Max Supply: {metadata?.maxSupply || "Unknown"}
-                              </p>
-                              <p className="text-sm text-black dark:text-amber-300">
-                                Limit: {metadata?.limit || "Unknown"}
-                              </p>
-                              {metadata.description && (
-                                <p className="text-sm text-black dark:text-amber-300">
-                                  Description: {metadata.description}
-                                </p>
-                              )}
-                              {metadata.mintCount !== undefined && (
-                                <p className="text-sm text-black dark:text-amber-300">
-                                  Mint Count: {metadata.mintCount}
-                                </p>
-                              )}
-                              {metadata.deployTimestamp && (
-                                <p className="text-sm text-black dark:text-amber-300">
-                                  Created: {new Date(metadata.deployTimestamp).toLocaleDateString()}
-                                </p>
-                              )}
-                            </>
-                          )}
-                          {!metadata && (
-                            <p className="text-sm text-amber-600 dark:text-amber-500">
-                              Fetching token details...
-                            </p>
-                          )}
-                        </div>
-                      ),
-                      duration: 8000,
-                    });
+                    // Open detailed token view dialog
+                    setSelectedTokenForDetails(token.ticker);
+                    setTokenDetailsOpen(true);
+                    fetchTokenDetails(token.ticker);
                   }}
                 >
                   <div className="flex items-center gap-3">
@@ -1072,6 +1046,184 @@ export default function Tokens() {
               ) : (
                 "Send DRC-20 Tokens"
               )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Token Details Dialog */}
+      <Dialog open={tokenDetailsOpen} onOpenChange={setTokenDetailsOpen}>
+        <DialogContent className="bg-[#F5DEB3] dark:bg-[#322000] max-h-[90vh] overflow-y-auto max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="dark:text-primary text-xl font-bold flex items-center gap-2">
+              <SiDogecoin className="w-6 h-6 text-primary" />
+              {selectedTokenForDetails.toUpperCase()} Token Details
+            </DialogTitle>
+            <DialogDescription className="dark:text-primary/70">
+              Comprehensive token information from Ordifind explorer
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 p-2">
+            {loadingTokenDetails ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                <span className="ml-2 text-primary">Loading token details...</span>
+              </div>
+            ) : tokenDetailsData?.error ? (
+              <div className="text-center py-8">
+                <X className="w-12 h-12 text-red-500 mx-auto mb-2" />
+                <p className="text-red-600 dark:text-red-400">
+                  {tokenDetailsData.error}
+                </p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Unable to fetch detailed information for this token
+                </p>
+              </div>
+            ) : tokenDetailsData?.metadata ? (
+              <div className="space-y-4">
+                {/* Current Token Data from Wallet */}
+                <div className="bg-[#F8EED8] dark:bg-[#483000] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
+                  <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-3">
+                    Your Holdings
+                  </h3>
+                  {(() => {
+                    const token = tokensToDisplay.find(t => t.ticker === selectedTokenForDetails);
+                    return token ? (
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-amber-700 dark:text-amber-400">Total Amount</p>
+                          <p className="font-medium text-amber-900 dark:text-amber-200">
+                            {token.totalBalance || token.amount}
+                          </p>
+                        </div>
+                        {token.transferable && (
+                          <div>
+                            <p className="text-sm text-amber-700 dark:text-amber-400">Transferable</p>
+                            <p className="font-medium text-amber-900 dark:text-amber-200">
+                              {token.transferable}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : null;
+                  })()}
+                </div>
+
+                {/* Token Overview from Ordifind */}
+                <div className="bg-[#F8EED8] dark:bg-[#483000] p-4 rounded-lg border border-amber-200 dark:border-amber-700">
+                  <h3 className="text-amber-800 dark:text-amber-200 font-bold text-lg mb-3">
+                    DRC-20 Overview
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {tokenDetailsData.metadata.inscription && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Inscription</p>
+                        <p className="font-mono text-xs text-amber-900 dark:text-amber-200 break-all">
+                          {tokenDetailsData.metadata.inscription}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.totalSupply && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Total Supply</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">
+                          {parseInt(tokenDetailsData.metadata.totalSupply).toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.minted && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Minted</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">
+                          {parseInt(tokenDetailsData.metadata.minted).toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.limit && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Limit</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">
+                          {parseInt(tokenDetailsData.metadata.limit).toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.mintLeft && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Mint Left</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">
+                          {parseInt(tokenDetailsData.metadata.mintLeft).toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.deployer && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Deployer</p>
+                        <p className="font-mono text-xs text-amber-900 dark:text-amber-200 break-all">
+                          {tokenDetailsData.metadata.deployer}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.deployedTime && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Deployed Time</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">
+                          {tokenDetailsData.metadata.deployedTime}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.deployedBlock && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Deployed Block</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">
+                          {parseInt(tokenDetailsData.metadata.deployedBlock).toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.completedBlock && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Completed Block</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">
+                          {parseInt(tokenDetailsData.metadata.completedBlock).toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                    {tokenDetailsData.metadata.holderCount && (
+                      <div>
+                        <p className="text-sm text-amber-700 dark:text-amber-400">Holder Count</p>
+                        <p className="font-medium text-amber-900 dark:text-amber-200">
+                          {parseInt(tokenDetailsData.metadata.holderCount).toLocaleString()}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* External Link */}
+                <div className="text-center">
+                  <Button
+                    variant="outline"
+                    className="border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F8EED8] dark:hover:bg-[#483000] doge-button-glow"
+                    onClick={() => {
+                      window.open(`https://ordifind.com/token/${selectedTokenForDetails.toLowerCase()}`, '_blank');
+                    }}
+                  >
+                    View on Ordifind Explorer
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">No detailed information available</p>
+              </div>
+            )}
+
+            <Button
+              onClick={() => setTokenDetailsOpen(false)}
+              variant="outline"
+              className="w-full border-amber-500 text-amber-600 dark:border-amber-600 dark:text-amber-400 hover:bg-[#F8EED8] dark:hover:bg-[#483000] doge-button-glow"
+            >
+              Close
             </Button>
           </div>
         </DialogContent>
