@@ -718,6 +718,25 @@ export function registerRoutes(app: Express): Server {
             return '';
           };
           
+          // Extract only specific values using precise, non-greedy matching
+          const extractSpecificValue = (html: string, dtName: string) => {
+            // Split HTML by dt elements and find the one we want
+            const dtPattern = new RegExp(`<dt>${dtName}</dt>\\s*<dd[^>]*>([^<]*(?:<[^>]*>[^<]*)*?)</dd>`, 'i');
+            const match = html.match(dtPattern);
+            if (match && match[1]) {
+              const content = match[1].trim();
+              // If it contains HTML tags, extract the text content
+              if (content.includes('<')) {
+                const textMatch = content.match(/>([^<]+)</);
+                return textMatch ? textMatch[1].trim() : content.replace(/<[^>]*>/g, '').trim();
+              }
+              return content;
+            }
+            return '';
+          };
+          
+
+          
           // Extract symbol from title (e.g., "🍟" from the page)
           const extractSymbol = (html: string) => {
             // Look for emoji symbols in the page
@@ -769,11 +788,7 @@ export function registerRoutes(app: Express): Server {
             ]),
             turbo: parseValue(text, [
               '<dt>turbo</dt>\\s*<dd>([^<]+)</dd>'
-            ]) === 'true' || parseValue(text, [
-              '<dt>turbo</dt>\\s*<dd>([^<]+)</dd>'
-            ]) === 'false' ? parseValue(text, [
-              '<dt>turbo</dt>\\s*<dd>([^<]+)</dd>'
-            ]) === 'true' : text.toLowerCase().includes('turbo'),
+            ]) || (text.toLowerCase().includes('turbo') ? 'true' : 'false'),
             cap: parseValue(text, [
               '<dt>cap</dt>\\s*<dd>([^<]+)</dd>'
             ]),
@@ -791,11 +806,11 @@ export function registerRoutes(app: Express): Server {
             number: parseValue(text, [
               '<dt>number</dt>\\s*<dd>([^<]+)</dd>'
             ]) || duneId.split(':')[0],
-            timestamp: parseValue(text, [
-              '<dt>timestamp</dt>\\s*<dd>([^<]+)</dd>'
+            timestamp: extractSpecificValue(text, 'timestamp') || parseValue(text, [
+              '<time>([^<]+)</time>'
             ]),
-            etchingBlock: parseValue(text, [
-              '<dt>etching block</dt>\\s*<dd>([^<]+)</dd>'
+            etchingBlock: extractSpecificValue(text, 'etching block') || parseValue(text, [
+              'href=/block/([^>]+)'
             ]),
             etchingTransaction: parseValue(text, [
               '<dt>etching transaction</dt>\\s*<dd>([^<]+)</dd>'
@@ -803,7 +818,9 @@ export function registerRoutes(app: Express): Server {
               '<dt>etching</dt>\\s*<dd>([a-f0-9]{64})</dd>'
             ]),
             etching: parseValue(text, [
-              '<dt>etching</dt>\\s*<dd>([a-f0-9]{64})</dd>'
+              'href=/tx/([a-f0-9]{64})',
+              '<dt>etching</dt>\\s*<dd><a[^>]*>([a-f0-9]{64})</a></dd>',
+              '([a-f0-9]{64})'
             ]),
             totalMinted: parseValue(text, [
               '<dt>minted</dt>\\s*<dd>([^<]+)</dd>',
