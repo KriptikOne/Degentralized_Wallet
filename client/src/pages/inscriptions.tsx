@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { type Inscription } from "@shared/schema";
 import { Card, CardContent } from "@/components/ui/card";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
+
 import { Home, Send, CircleHelp, Loader2, Upload, FileUp, RefreshCw, ShoppingCart, History } from "lucide-react";
 import { cn, isMagicNumber, formatPNL } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -410,8 +410,7 @@ export default function Inscriptions() {
                 {paginatedInscriptions.map((inscription: Inscription) => (
                   <Card key={inscription.id} className="overflow-hidden">
                     <CardContent className="p-0">
-                      <AspectRatio ratio={1}>
-                        <div className="relative w-full h-full bg-amber-900/20 flex items-center justify-center overflow-hidden">
+                      <div className="relative bg-amber-900/20 flex items-center justify-center overflow-hidden" style={{ width: '500px', height: '500px' }}>
                           {/* Simplified loading/display approach */}
                           <div className="absolute inset-0 bg-gradient-to-br from-amber-800/30 to-amber-950/30 flex items-center justify-center">
                             <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
@@ -428,7 +427,8 @@ export default function Inscriptions() {
                                 <iframe
                                   src={contentUrl}
                                   title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                                  className="w-full h-full z-10 border-0"
+                                  className="z-10 border-0"
+                                  style={{ width: '500px', height: '500px' }}
                                   sandbox="allow-scripts allow-same-origin"
                                 />
                               );
@@ -440,7 +440,8 @@ export default function Inscriptions() {
                                 <iframe
                                   src={contentUrl}
                                   title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                                  className="w-full h-full z-10 border-0 bg-white text-black"
+                                  className="z-10 border-0 bg-white text-black"
+                                  style={{ width: '500px', height: '500px' }}
                                 />
                               );
                             }
@@ -451,7 +452,8 @@ export default function Inscriptions() {
                                 <img
                                   src={contentUrl}
                                   alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                                  className="object-contain w-full h-full z-10"
+                                  className="object-contain z-10"
+                                  style={{ width: '500px', height: '500px' }}
                                   onLoad={() => {
                                     console.log(`Successfully loaded image (${contentType}): ${contentUrl}`);
                                   }}
@@ -469,7 +471,8 @@ export default function Inscriptions() {
                                 <video
                                   src={contentUrl}
                                   title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                                  className="w-full h-full z-10"
+                                  className="z-10"
+                                  style={{ width: '500px', height: '500px' }}
                                   controls
                                   preload="metadata"
                                   onLoadedData={() => {
@@ -487,7 +490,7 @@ export default function Inscriptions() {
                             // Audio content - support all audio formats (mp3, wav, ogg, flac, etc.)
                             if (contentType.startsWith('audio/')) {
                               return (
-                                <div className="w-full h-full z-10 flex flex-col items-center justify-center bg-amber-900/10">
+                                <div className="z-10 flex flex-col items-center justify-center bg-amber-900/10" style={{ width: '500px', height: '500px' }}>
                                   <div className="text-amber-700 text-center mb-4">
                                     <div className="text-sm font-medium">Audio Inscription</div>
                                     <div className="text-xs opacity-70">{contentType}</div>
@@ -516,7 +519,8 @@ export default function Inscriptions() {
                                 <iframe
                                   src={contentUrl}
                                   title={(inscription.metadata as InscriptionMetadata)?.title || "PDF Inscription"}
-                                  className="w-full h-full z-10 border-0"
+                                  className="z-10 border-0"
+                                  style={{ width: '500px', height: '500px' }}
                                 />
                               );
                             }
@@ -527,7 +531,8 @@ export default function Inscriptions() {
                                 <iframe
                                   src={contentUrl}
                                   title={(inscription.metadata as InscriptionMetadata)?.title || "Data Inscription"}
-                                  className="w-full h-full z-10 border-0 bg-gray-900 text-green-400"
+                                  className="z-10 border-0 bg-gray-900 text-green-400"
+                                  style={{ width: '500px', height: '500px' }}
                                 />
                               );
                             }
@@ -538,14 +543,15 @@ export default function Inscriptions() {
                                 <iframe
                                   src={contentUrl}
                                   title={(inscription.metadata as InscriptionMetadata)?.title || "CSS Inscription"}
-                                  className="w-full h-full z-10 border-0 bg-white text-black"
+                                  className="z-10 border-0 bg-white text-black"
+                                  style={{ width: '500px', height: '500px' }}
                                 />
                               );
                             }
                             
                             // Unknown or unsupported content types - show info and try generic display
                             return (
-                              <div className="w-full h-full z-10 flex flex-col items-center justify-center bg-amber-900/10 text-amber-700">
+                              <div className="z-10 flex flex-col items-center justify-center bg-amber-900/10 text-amber-700" style={{ width: '500px', height: '500px' }}>
                                 <div className="text-center mb-4">
                                   <div className="text-sm font-medium">Unknown Content Type</div>
                                   <div className="text-xs opacity-70">{contentType || 'No type detected'}</div>
@@ -554,7 +560,8 @@ export default function Inscriptions() {
                                 <iframe
                                   src={contentUrl}
                                   title={(inscription.metadata as InscriptionMetadata)?.title || "Unknown Inscription"}
-                                  className="w-full h-32 border border-amber-300/30 rounded"
+                                  className="border border-amber-300/30 rounded"
+                                  style={{ width: '450px', height: '200px' }}
                                   onLoad={() => {
                                     console.log(`Generic display loaded for unknown type (${contentType}): ${contentUrl}`);
                                   }}
@@ -566,7 +573,6 @@ export default function Inscriptions() {
                             );
                           })()}
                         </div>
-                      </AspectRatio>
                       <div className="p-2">
                         <h3 className="text-sm font-medium truncate stable-gold-glow">
                           {(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
