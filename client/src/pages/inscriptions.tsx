@@ -189,9 +189,9 @@ export default function Inscriptions() {
   };
   
   // Function to check if an inscription is a DRC-20 token
-  const isDRC20Inscription = (inscription: Inscription): boolean => {
+  const isDRC20Inscription = async (inscription: Inscription): Promise<boolean> => {
     try {
-      // Check if content is a text inscription that starts with DRC-20 pattern
+      // Check if content is a text inscription
       const metadata = inscription.metadata;
       const contentType = metadata?.contentType?.toLowerCase() || '';
       
@@ -200,27 +200,44 @@ export default function Inscriptions() {
         return false;
       }
       
-      // Check if the inscription content/title indicates it's a DRC-20
+      // Get the title and description for initial check
       const title = metadata?.title || '';
       const description = metadata?.description || '';
-      const content = inscription.content || '';
       
-      // Look for DRC-20 patterns in content
-      const drc20Patterns = [
-        /\{\s*"p"\s*:\s*"drc-?20"/i,  // {"p":"drc-20"} or {"p":"drc20"}
-        /protocol.*drc-?20/i,         // protocol: drc-20
-        /\bdrc-?20\b/i,               // drc-20 or drc20 anywhere
-        /"protocol"\s*:\s*"drc-?20"/i, // "protocol":"drc-20"
-        /Shibescription.*\d+.*drc/i   // Shibescription pattern with DRC
+      // Quick check using title patterns first (most efficient)
+      if (/shibescription.*\d+/i.test(title)) {
+        try {
+          // Fetch the actual content to check for DRC-20 JSON
+          const contentUrl = inscription.content;
+          if (contentUrl) {
+            const response = await fetch(contentUrl);
+            if (response.ok) {
+              const content = await response.text();
+              
+              // Check if content contains DRC-20 JSON pattern
+              const drc20ContentPattern = /\{\s*"p"\s*:\s*"drc-?20"/i;
+              if (drc20ContentPattern.test(content)) {
+                console.log(`Filtering out DRC-20 inscription: ${title} (${inscription.id}) - Content: ${content.substring(0, 100)}`);
+                return true;
+              }
+            }
+          }
+        } catch (fetchError) {
+          console.warn('Error fetching inscription content for DRC-20 check:', fetchError);
+        }
+      }
+      
+      // Fallback to checking title/description patterns
+      const textToCheck = `${title} ${description}`.toLowerCase();
+      const basicDRC20Patterns = [
+        /\bdrc-?20\b/i,               // drc-20 or drc20 anywhere in title/description
+        /"protocol"\s*:\s*"drc-?20"/i // "protocol":"drc-20"
       ];
       
-      // Check title, description, and content for DRC-20 patterns
-      const textToCheck = `${title} ${description} ${content}`.toLowerCase();
-      const isDRC20 = drc20Patterns.some(pattern => pattern.test(textToCheck));
+      const isDRC20 = basicDRC20Patterns.some(pattern => pattern.test(textToCheck));
       
-      // Log filtering action for debugging
       if (isDRC20) {
-        console.log(`Filtering out DRC-20 inscription: ${title} (${inscription.id})`);
+        console.log(`Filtering out DRC-20 inscription (pattern match): ${title} (${inscription.id})`);
       }
       
       return isDRC20;
@@ -231,8 +248,31 @@ export default function Inscriptions() {
     }
   };
 
-  // Filter out DRC-20 inscriptions from collectibles view
-  const allInscriptions = apiInscriptions.filter(inscription => !isDRC20Inscription(inscription));
+  // Create filtered inscriptions with async filtering
+  const [filteredInscriptions, setFilteredInscriptions] = useState<Inscription[]>([]);
+  
+  useEffect(() => {
+    const filterInscriptions = async () => {
+      if (!apiInscriptions || apiInscriptions.length === 0) {
+        setFilteredInscriptions([]);
+        return;
+      }
+      
+      const filtered = [];
+      for (const inscription of apiInscriptions) {
+        const isBlocked = await isDRC20Inscription(inscription);
+        if (!isBlocked) {
+          filtered.push(inscription);
+        }
+      }
+      setFilteredInscriptions(filtered);
+    };
+    
+    filterInscriptions();
+  }, [apiInscriptions]);
+
+  // Use the filtered inscriptions that have async DRC-20 filtering applied
+  const allInscriptions = filteredInscriptions;
   
   // Pagination logic
   const totalPages = Math.ceil(allInscriptions.length / itemsPerPage);
