@@ -61,24 +61,34 @@ export default function NavHeader() {
   // CRITICAL FIX: Add special handler for displaying yellow indicator properly
   // This ensures the cached (yellow) indicator always shows correctly
   useEffect(() => {
-    // Check for cached state with useEffect to ensure it runs after render
-    const isDirectlyConnected = isConnected || 
-                              isConnectedFromMetaMask || 
-                              localStorage.getItem('doge_metamask_connected') === 'true';
+    // Before making a decision, check if we're truly connected to MetaMask right now
+    const hasActiveProvider = window.ethereum?.isConnected && window.ethereum?.isConnected();
     
-    const isUsingCached = localStorage.getItem('doge_using_cached_address') === 'true';
+    // Check if we have a snap or not
+    const hasInstalledSnap = localStorage.getItem('doge_has_snap_installed') === 'true';
+    
+    // Check for cached state with useEffect to ensure it runs after render
+    const isDirectlyConnected = (isConnected || isConnectedFromMetaMask) && 
+                               hasActiveProvider &&
+                               hasInstalledSnap;
+    
+    const hasCachedAddress = localStorage.getItem('doge_cached_address') !== null;
+    const isUsingCached = hasCachedAddress && localStorage.getItem('doge_using_cached_address') === 'true';
     
     // Determine which indicator state to show
     if (isDirectlyConnected) {
-      console.log('Green indicator check - activating connected (green) state');
+      console.log('Green indicator check - activating connected (green) state with active provider');
       updateWalletIndicator('connected');
     }
-    else if (!isDirectlyConnected && isUsingCached) {
-      console.log('Yellow indicator check - activating cached (yellow) state');
+    else if (hasCachedAddress) {
+      console.log('Yellow indicator check - activating cached (yellow) state, using saved data');
       updateWalletIndicator('cached');
+      
+      // Also mark as using cached data since we're showing the yellow indicator
+      localStorage.setItem('doge_using_cached_address', 'true');
     } 
     else {
-      console.log('No indicator check - no wallet connected');
+      console.log('No indicator check - no wallet connected or cached');
       updateWalletIndicator('disconnected');
     }
     

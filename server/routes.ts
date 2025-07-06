@@ -1665,37 +1665,65 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             if (!response.ok) {
               throw new Error(`HTTP ${response.status}`);
             }
-            const data = await response.json();
             
-            if (data && Array.isArray(data.balances)) {
-              return data.balances.map((token: any) => ({
-                ticker: token.tick,
-                balance: token.available || "0",
-                transferable: token.transferable || "0",
-                protocol: "drc-20",
-                source: "ordifind"
-              }));
+            // Check content type to avoid parsing HTML as JSON
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('text/html')) {
+              console.error("Ordifind API returned HTML instead of JSON");
+              throw new Error("API returned HTML instead of JSON");
             }
-            // Handle case where data format is different
-            if (data && typeof data === 'object') {
-              const tokens = [];
-              // Try to extract token data from different possible formats
-              for (const key in data) {
-                if (typeof data[key] === 'object' && data[key] !== null) {
-                  tokens.push({
-                    ticker: key,
-                    balance: data[key].available || data[key].balance || "0",
-                    transferable: data[key].transferable || "0",
-                    protocol: "drc-20",
-                    source: "ordifind"
-                  });
+            
+            try {
+              const data = await response.json();
+              console.log("Ordifind API response:", JSON.stringify(data));
+              
+              // Updated to handle new response format: {"code":2000,"success":true,"data":[{"tick":"dogx","amount":2,"Transferable":0,"total":2}]}
+              if (data && data.success === true && Array.isArray(data.data)) {
+                return data.data.map((token: any) => ({
+                  ticker: token.tick,
+                  balance: token.amount || token.total || "0",
+                  transferable: token.Transferable || token.transferable || "0",
+                  protocol: "drc-20",
+                  source: "ordifind"
+                }));
+              }
+              
+              // Keep old format handling for backward compatibility
+              if (data && Array.isArray(data.balances)) {
+                return data.balances.map((token: any) => ({
+                  ticker: token.tick,
+                  balance: token.available || "0",
+                  transferable: token.transferable || "0",
+                  protocol: "drc-20",
+                  source: "ordifind"
+                }));
+              }
+              
+              // Handle case where data format is different
+              if (data && typeof data === 'object') {
+                const tokens = [];
+                // Try to extract token data from different possible formats
+                for (const key in data) {
+                  if (typeof data[key] === 'object' && data[key] !== null) {
+                    tokens.push({
+                      ticker: key,
+                      balance: data[key].available || data[key].balance || "0",
+                      transferable: data[key].transferable || "0",
+                      protocol: "drc-20",
+                      source: "ordifind"
+                    });
+                  }
+                }
+                if (tokens.length > 0) {
+                  return tokens;
                 }
               }
-              if (tokens.length > 0) {
-                return tokens;
-              }
+              
+              return [];
+            } catch (error) {
+              console.error("Error parsing Ordifind API response:", error);
+              throw new Error(`Failed to parse API response: ${error.message}`);
             }
-            return [];
           }
         },
         {
