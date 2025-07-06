@@ -652,11 +652,17 @@ export function registerRoutes(app: Express): Server {
                         if (metadataResponse.ok) {
                           const metadata = await metadataResponse.text();
                           
-                          // Extract content type from metadata
+                          // Extract content type from metadata HTML
                           let contentType = "unknown";
-                          if (metadata.includes("text/html")) contentType = "text/html";
-                          else if (metadata.includes("text/plain")) contentType = "text/plain"; 
-                          else if (metadata.includes("image/")) contentType = "image";
+                          const contentTypeMatch = metadata.match(/<dt>content type<\/dt>\s*<dd>([^<]+)<\/dd>/i);
+                          if (contentTypeMatch) {
+                            contentType = contentTypeMatch[1];
+                          } else {
+                            // Fallback to simple detection
+                            if (metadata.includes("text/html")) contentType = "text/html";
+                            else if (metadata.includes("text/plain")) contentType = "text/plain"; 
+                            else if (metadata.includes("image/")) contentType = "image/unknown";
+                          }
                           
                           // Extract additional metadata from HTML
                           const titleMatch = metadata.match(/<title>([^<]+)<\/title>/i);

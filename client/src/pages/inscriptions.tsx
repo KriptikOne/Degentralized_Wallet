@@ -418,29 +418,40 @@ export default function Inscriptions() {
                           </div>
                           
                           {/* Handle different content types */}
-                          {inscription.metadata?.contentType === 'text/html' ? (
+                          {inscription.metadata?.contentType?.startsWith('text/html') ? (
                             <iframe
                               src={inscription.content}
                               title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
                               className="w-full h-full z-10 border-0"
                               sandbox="allow-scripts allow-same-origin"
                             />
-                          ) : inscription.metadata?.contentType === 'text/plain' ? (
+                          ) : inscription.metadata?.contentType?.startsWith('text/plain') ? (
                             <iframe
                               src={inscription.content}
                               title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
                               className="w-full h-full z-10 border-0 bg-white text-black"
                             />
-                          ) : (
+                          ) : inscription.metadata?.contentType?.startsWith('image/') ? (
                             <img
                               src={inscription.content}
                               alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
                               className="object-cover w-full h-full z-10"
+                              onLoad={() => {
+                                console.log(`Successfully loaded image: ${inscription.content}`);
+                              }}
                               onError={(e) => {
+                                console.error(`Failed to load image: ${inscription.content}`);
                                 (e.target as HTMLImageElement).onerror = null;
                                 (e.target as HTMLImageElement).style.display = "none";
                               }}
                             />
+                          ) : (
+                            <div className="w-full h-full z-10 flex items-center justify-center bg-amber-900/10 text-amber-700">
+                              <div className="text-center">
+                                <div className="text-sm font-medium">Unknown Content Type</div>
+                                <div className="text-xs opacity-70">{inscription.metadata?.contentType || 'No type'}</div>
+                              </div>
+                            </div>
                           )}
                         </div>
                       </AspectRatio>
