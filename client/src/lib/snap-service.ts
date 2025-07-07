@@ -961,8 +961,13 @@ export class SnapService {
         try {
           console.log(`BALANCE FETCH: Attempting explorer API for address ${currentAddress}`);
           
-          // Use the getAddressBalance function from our doge-explorer-api.ts module
-          const explorerBalance = await getAddressBalance(currentAddress);
+          // Use the backend balance API that we know works
+          const response = await fetch(`/api/blockchain/address/${currentAddress}/balance`);
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const data = await response.json();
+          const explorerBalance = data.balance;
           
           if (explorerBalance) {
             console.log(`BALANCE FETCH: Success from explorer API! Balance: ${explorerBalance} DOGE`);

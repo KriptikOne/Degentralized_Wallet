@@ -1,0 +1,107 @@
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+BALANCE CONNECTION STATUS: Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+DRC20 CONNECTION STATUS: Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+BALANCE SNAP STATUS: Installed snaps: 
+Object {npm:@doggyfi-official/kobosu: {…}}
+BALANCE SNAP INSTALLED: npm:@doggyfi-official/kobosu is installed
+BALANCE RETRIEVAL: MetaMask is actively connected, prioritizing live balance fetch
+BALANCE FETCH: No valid cache found, attempting live fetch from MetaMask snap
+BALANCE FETCH: Using address DG2YpkgqrY... for balance fetch
+BALANCE FETCH: Attempt 1 with method "doge_getBalance" and params: 
+Object {addressIndex: 0}
+DRC20 SNAP STATUS: Installed snaps: 
+Object {npm:@doggyfi-official/kobosu: {…}}
+DRC20 SNAP INSTALLED: npm:@doggyfi-official/kobosu is installed
+DRC20 FETCH: Attempting to fetch tokens directly from MetaMask snap
+DRC20 FETCH: Trying method "doge_getDrc20Tokens" with params: 
+Object {addressIndex: 0}
+BALANCE FETCH: Attempt 1 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at s…"}
+BALANCE FETCH: Waiting before retry attempt 2...
+DRC20 FETCH: Method "doge_getDrc20Tokens" not found, trying next method
+DRC20 FETCH: Trying method "doge_getDrc20Tokens" with params: 
+Object {index: 0}
+BALANCE FETCH: Attempt 2 with method "doge_getBalance" and params: 
+Object {index: 0}
+BALANCE FETCH: Attempt 2 failed: 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+BALANCE FETCH: Attempting alternative method: doge_getWalletState
+BALANCE FETCH: Alternative method failed: 
+Object {code: -32603, message: "Snap execution service returned no RPC handler for running snap "npm:@doggyfi-official/kobosu".", stack: "Error: Snap execution service returned no RPC handler for running snap…"}
+BALANCE FETCH: All snap methods failed, trying blockchain explorer API via backend proxy
+BALANCE FETCH: Attempting explorer API for address DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+EXPLORER API: Getting balance for DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+EXPLORER API: Fetching data via backend proxy: /api/blockchain/address/DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU/balance
+DRC20 FETCH: Method "doge_getDrc20Tokens" not found, trying next method
+DRC20 FETCH: Trying method "doge_getDrc20TokensByAddress" with params: 
+Object {address: "DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU"}
+EXPLORER API: Fetch failed: 
+Error {}
+
+EXPLORER API: Balance fetch failed: 
+Error {}
+
+BALANCE FETCH: Explorer API failed: 
+Error {}
+
+BALANCE FETCH: All balance fetch methods (snap and explorer API) failed
+Balance retrieved: 0.00000000 DOGE
+Wallet balance updated event detected
+New balance received: 0.00000000
+Saving/updating cached wallet with latest balance data
+Updating cached wallet DG2Ypkgq... with new balance: 0.00000000
+Dispatched wallet dropdown refresh event with new balance
+BALANCE FETCH: Using last-resort cached balance: 0.00000000 DOGE
+Successfully updated main wallet indicator to green (connected)
+DRC20 FETCH: Method "doge_getDrc20TokensByAddress" not found, trying next method
+DRC20 FETCH: Trying method "doge_getDrc20Balances" with params: 
+Object {addressIndex: 0}
+DRC20 FETCH: Method "doge_getDrc20Balances" not found, trying next method
+DRC20 FETCH: All snap methods failed, trying fallback explorer API
+DRC20 EXPLORER: Fetching DRC-20 tokens for address DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU via explorer API
+EXPLORER API: Getting DRC-20 tokens for DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+EXPLORER API: Fetching data via backend proxy: /api/blockchain/address/DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU/drc20
+Fee rate updated: 0.0152 DOGE/kB (source: coingecko-api-market)
+EXPLORER API: Retrieved 1 DRC-20 tokens for DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU (from ordifind)
+DRC-20 Balance data: 
+Object {tokens: Array(1), sources: Array(1), timestamp: 1751849988259}
+Fetching metadata for token dogx...
+Failed to fetch metadata for token dogx: 
+TypeError {}
+
+Detailed token data for dogx: 
+Object {ticker: "dogx", metadata: {…}, source: "ordifind", timestamp: 1751850017443}
+KEEP ALIVE: Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+KEEP ALIVE: Installed snaps: 
+Object {npm:@doggyfi-official/kobosu: {…}}
+KEEP ALIVE: npm:@doggyfi-official/kobosu is installed
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+DUNES RETRIEVAL: Starting Dunes fetch sequence
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+DUNES CONNECTION STATUS: Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+DUNES SNAP STATUS: Installed snaps: 
+Object {npm:@doggyfi-official/kobosu: {…}}
+DUNES SNAP INSTALLED: npm:@doggyfi-official/kobosu is installed
+DUNES FETCH: Using valid cached Dunes
+Fetching metadata for Dune 5430745:36...
+Failed to fetch metadata for Dune 5430745:36: 
+TypeError {}
+
+Fetching metadata for Dune 5430745:36...
+Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+Dune metadata fetched: 
+Object {id: "5430745:36", name: "FRIES•WIF•HAT", symbol: "🍟", limit: "100", divisibility: "0", …}
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+DRC20 RETRIEVAL: Starting DRC-20 tokens fetch sequence

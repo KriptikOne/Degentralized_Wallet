@@ -250,12 +250,20 @@ export default function Inscriptions() {
 
   // Create filtered inscriptions with async filtering
   const [filteredInscriptions, setFilteredInscriptions] = useState<Inscription[]>([]);
+  const [lastProcessedInscriptions, setLastProcessedInscriptions] = useState<string>('');
   
   useEffect(() => {
     const filterInscriptions = async () => {
       if (!apiInscriptions || apiInscriptions.length === 0) {
         setFilteredInscriptions([]);
+        setLastProcessedInscriptions('');
         return;
+      }
+      
+      // Create a stable hash to detect real changes
+      const currentHash = JSON.stringify(apiInscriptions.map(i => i.id));
+      if (currentHash === lastProcessedInscriptions) {
+        return; // No changes, skip processing
       }
       
       const filtered = [];
@@ -266,10 +274,11 @@ export default function Inscriptions() {
         }
       }
       setFilteredInscriptions(filtered);
+      setLastProcessedInscriptions(currentHash);
     };
     
     filterInscriptions();
-  }, [apiInscriptions]);
+  }, [apiInscriptions, lastProcessedInscriptions]);
 
   // Use the filtered inscriptions that have async DRC-20 filtering applied
   const allInscriptions = filteredInscriptions;
