@@ -126,6 +126,20 @@ export default function Inscriptions() {
   // Use wallet context inscriptions data directly (already cached)
   const apiInscriptions = cachedInscriptions || [];
   const isLoading = inscriptionsLoading;
+  
+  // Add debugging and refresh on mount
+  useEffect(() => {
+    console.log("Inscriptions page mounted");
+    console.log("Wallet address:", walletAddress);
+    console.log("Cached inscriptions:", cachedInscriptions);
+    console.log("Inscriptions loading:", inscriptionsLoading);
+    
+    // If we have an address but no inscriptions, refresh
+    if (walletAddress && (!cachedInscriptions || cachedInscriptions.length === 0) && !inscriptionsLoading) {
+      console.log("No cached inscriptions found, refreshing...");
+      refreshInscriptions(false); // Don't show toast on initial load
+    }
+  }, [walletAddress, cachedInscriptions, inscriptionsLoading, refreshInscriptions]);
 
   // Create real Wonky inscriptions with correct content URLs
   const createWonkyInscriptions = (): Inscription[] => {
@@ -237,7 +251,11 @@ export default function Inscriptions() {
   
   useEffect(() => {
     const filterInscriptions = async () => {
+      console.log("Filtering inscriptions...");
+      console.log("API inscriptions:", apiInscriptions);
+      
       if (!apiInscriptions || apiInscriptions.length === 0) {
+        console.log("No API inscriptions to filter");
         setFilteredInscriptions([]);
         setLastProcessedInscriptions('');
         return;
@@ -245,17 +263,28 @@ export default function Inscriptions() {
       
       // Create a stable hash to detect real changes
       const currentHash = JSON.stringify(apiInscriptions.map(i => i.id));
+      console.log("Current hash:", currentHash);
+      console.log("Last processed hash:", lastProcessedInscriptions);
+      console.log("Filtered inscriptions count:", filteredInscriptions.length);
+      
       if (currentHash === lastProcessedInscriptions) {
+        console.log("No changes in inscriptions, skipping processing");
         return; // No changes, skip processing
       }
       
+      console.log(`Starting filtering of ${apiInscriptions.length} inscriptions`);
       const filtered = [];
       for (const inscription of apiInscriptions) {
+        console.log(`Checking inscription: ${inscription.id}`);
         const isBlocked = await isDRC20Inscription(inscription);
         if (!isBlocked) {
+          console.log(`Adding inscription to filtered list: ${inscription.id}`);
           filtered.push(inscription);
+        } else {
+          console.log(`Filtering out DRC-20 inscription: ${inscription.id}`);
         }
       }
+      console.log(`Filtered result: ${filtered.length} inscriptions`);
       setFilteredInscriptions(filtered);
       setLastProcessedInscriptions(currentHash);
     };
@@ -266,12 +295,20 @@ export default function Inscriptions() {
   // Use the filtered inscriptions that have async DRC-20 filtering applied
   const allInscriptions = filteredInscriptions;
   
+  // Add debugging for render state
+  console.log("Render state:");
+  console.log("All inscriptions count:", allInscriptions.length);
+  console.log("All inscriptions:", allInscriptions);
+  
   // Pagination logic
   const totalPages = Math.ceil(allInscriptions.length / itemsPerPage);
   const paginatedInscriptions = allInscriptions.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
+  
+  console.log("Paginated inscriptions count:", paginatedInscriptions.length);
+  console.log("Paginated inscriptions:", paginatedInscriptions);
   
   // Calculate USD value from wallet balance and exchange rate
   const balanceValue = parseFloat(balance || "0");
