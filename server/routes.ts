@@ -8,6 +8,8 @@ import { findContent, getDoginalContent } from "./find-content";
 // Function to parse Ordifind token page HTML and extract metadata
 function parseOrdifindTokenPage(html: string, ticker: string): any {
   try {
+
+    // Extract key-value pairs from the HTML
     const metadata: any = {
       ticker: ticker,
       inscription: null,
@@ -22,127 +24,59 @@ function parseOrdifindTokenPage(html: string, ticker: string): any {
       holderCount: null
     };
 
-    // First, try to extract data from JSON script tags (Next.js pages often have this)
-    const scriptJsonMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/);
-    if (scriptJsonMatch) {
-      try {
-        const nextData = JSON.parse(scriptJsonMatch[1]);
-        // Navigate through the Next.js data structure to find token data
-        if (nextData.props?.pageProps?.tokenData) {
-          const tokenData = nextData.props.pageProps.tokenData;
-          Object.keys(metadata).forEach(key => {
-            if (tokenData[key] !== undefined) {
-              metadata[key] = tokenData[key];
-            }
-          });
-          return metadata;
-        }
-      } catch (e) {
-        // Continue with HTML parsing if JSON parsing fails
-      }
-    }
-
-    // Look for the Overview tab content specifically
-    // Ordifind likely uses div with specific classes or IDs for the Overview tab
-    const overviewTabPatterns = [
-      /<div[^>]*class="[^"]*overview[^"]*"[^>]*>(.*?)<\/div>/i,
-      /<div[^>]*id="[^"]*overview[^"]*"[^>]*>(.*?)<\/div>/i,
-      /<div[^>]*data-tab="overview"[^>]*>(.*?)<\/div>/i,
-      /<div[^>]*role="tabpanel"[^>]*aria-label="[^"]*overview[^"]*"[^>]*>(.*?)<\/div>/i
-    ];
-
-    let overviewContent = html; // Default to full HTML if no tab found
-    for (const pattern of overviewTabPatterns) {
-      const match = html.match(pattern);
-      if (match && match[1]) {
-        overviewContent = match[1];
-        break;
-      }
-    }
-
-    // Enhanced extraction function specifically for Ordifind's structure
-    const extractValue = (label: string, content = overviewContent): string | null => {
-      const labelVariations = [
-        label,
-        label.toLowerCase(),
-        label.replace(/([A-Z])/g, ' $1').trim().toLowerCase(), // camelCase to space-separated
-        label.replace(/[A-Z]/g, match => ` ${match.toLowerCase()}`).trim() // another camelCase variant
+    // Helper function to extract value after a label with multiple patterns
+    const extractValue = (label: string): string | null => {
+      // Enhanced patterns for current Ordifind page structure
+      const patterns = [
+        // Pattern: Look for JSON data in script tags
+        new RegExp(`"${label.toLowerCase()}"\\s*:\\s*"?([^",}]+)"?`, 'i'),
+        new RegExp(`${label}['"]*\\s*:\\s*['"]*([^'",}\\s]+)`, 'i'),
+        
+        // Pattern: HTML table structure
+        new RegExp(`<td[^>]*>${label}[^<]*</td>\\s*<td[^>]*>([^<]+)</td>`, 'i'),
+        
+        // Pattern: Div/span structure with labels
+        new RegExp(`<[^>]*class="[^"]*label[^"]*"[^>]*>${label}[^<]*</[^>]*>\\s*<[^>]*>([^<]+)</[^>]*>`, 'i'),
+        new RegExp(`<[^>]*>${label}:?</[^>]*>\\s*<[^>]*>([^<]+)</[^>]*>`, 'i'),
+        
+        // Pattern: Direct text matching
+        new RegExp(`${label}:?\\s*([0-9,]+(?:\\.[0-9]+)?)`, 'i'),
+        new RegExp(`${label}:?\\s*([A-Za-z0-9,\\.\\s-]+)(?=\\s*(?:<|\\n|$))`, 'i'),
+        
+        // Pattern: Value in next sibling element
+        new RegExp(`>${label}:?</[^>]*>\\s*<[^>]*>([^<]+)`, 'i'),
+        
+        // Pattern: React component data
+        new RegExp(`${label}={["']([^"']+)["']}`, 'i'),
+        
+        // Pattern: Modern web app data attributes
+        new RegExp(`data-${label.toLowerCase()}=["']([^"']+)["']`, 'i'),
+        
+        // Pattern: CSS class based extraction
+        new RegExp(`class="[^"]*${label.toLowerCase()}[^"]*"[^>]*>([^<]+)`, 'i')
       ];
 
-      for (const labelVar of labelVariations) {
-        // Pattern 1: Table row structure (most common in overview tabs)
-        const tablePatterns = [
-          new RegExp(`<tr[^>]*>\\s*<td[^>]*>\\s*${labelVar}[^<]*</td>\\s*<td[^>]*>([^<]+)</td>`, 'i'),
-          new RegExp(`<tr[^>]*>\\s*<th[^>]*>\\s*${labelVar}[^<]*</th>\\s*<td[^>]*>([^<]+)</td>`, 'i'),
-          new RegExp(`<dt[^>]*>${labelVar}[^<]*</dt>\\s*<dd[^>]*>([^<]+)</dd>`, 'i')
-        ];
-
-        for (const pattern of tablePatterns) {
-          const match = content.match(pattern);
-          if (match && match[1]) {
-            return match[1].trim().replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ');
-          }
-        }
-
-        // Pattern 2: Div with label/value structure
-        const divPatterns = [
-          new RegExp(`<div[^>]*class="[^"]*label[^"]*"[^>]*>\\s*${labelVar}[^<]*</div>\\s*<div[^>]*class="[^"]*value[^"]*"[^>]*>([^<]+)</div>`, 'i'),
-          new RegExp(`<span[^>]*class="[^"]*label[^"]*"[^>]*>\\s*${labelVar}[^<]*</span>\\s*<span[^>]*class="[^"]*value[^"]*"[^>]*>([^<]+)</span>`, 'i'),
-          new RegExp(`<div[^>]*>\\s*${labelVar}:?\\s*</div>\\s*<div[^>]*>([^<]+)</div>`, 'i')
-        ];
-
-        for (const pattern of divPatterns) {
-          const match = content.match(pattern);
-          if (match && match[1]) {
-            return match[1].trim().replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ');
-          }
-        }
-
-        // Pattern 3: Inline text patterns
-        const textPatterns = [
-          new RegExp(`${labelVar}:\\s*([0-9,]+(?:\\.[0-9]+)?)`, 'i'),
-          new RegExp(`${labelVar}:\\s*([A-Za-z0-9][^\\n<]*?)(?=\\s*(?:<|\\n|$))`, 'i'),
-          new RegExp(`<[^>]*>${labelVar}:?</[^>]*>\\s*([^<\\n]+)`, 'i')
-        ];
-
-        for (const pattern of textPatterns) {
-          const match = content.match(pattern);
-          if (match && match[1]) {
-            return match[1].trim().replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ');
-          }
+      for (const pattern of patterns) {
+        const match = html.match(pattern);
+        if (match && match[1]) {
+          return match[1].trim();
         }
       }
-      
       return null;
     };
 
-    // Try to extract specific fields using the enhanced function
-    metadata.inscription = extractValue('inscription') || extractValue('inscription id') || extractValue('deployer inscription');
-    metadata.totalSupply = extractValue('total supply') || extractValue('totalSupply') || extractValue('supply');
-    metadata.minted = extractValue('minted') || extractValue('total minted') || extractValue('amount minted');
-    metadata.limit = extractValue('limit') || extractValue('per mint limit') || extractValue('mint limit');
-    metadata.mintLeft = extractValue('mint left') || extractValue('remaining') || extractValue('left to mint');
-    metadata.deployer = extractValue('deployer') || extractValue('deployed by') || extractValue('creator');
-    metadata.deployedTime = extractValue('deployed time') || extractValue('deployment time') || extractValue('deployed at');
-    metadata.deployedBlock = extractValue('deployed block') || extractValue('deployment block') || extractValue('block deployed');
-    metadata.completedBlock = extractValue('completed block') || extractValue('completion block') || extractValue('block completed');
-    metadata.holderCount = extractValue('holder count') || extractValue('holders') || extractValue('total holders');
-
-    // If we didn't find much data, try some fallback patterns for inscription ID
-    if (!metadata.inscription) {
-      // Extract inscription ID with multiple patterns
-      const inscriptionPatterns = [
-        /inscription[:\s]*[<>/\w\s"']*([a-f0-9]{64}i[0-9]+)/i,
-        /inscription.{0,50}([a-f0-9]{64}i[0-9]+)/i,
-        /([a-f0-9]{64}i[0-9]+)/i
-      ];
-      
-      for (const pattern of inscriptionPatterns) {
-        const match = html.match(pattern);
-        if (match && match[1]) {
-          metadata.inscription = match[1];
-          break;
-        }
+    // Extract inscription ID with multiple patterns
+    const inscriptionPatterns = [
+      /inscription[:\s]*[<>/\w\s"']*([a-f0-9]{64}i[0-9]+)/i,
+      /inscription.{0,50}([a-f0-9]{64}i[0-9]+)/i,
+      /([a-f0-9]{64}i[0-9]+)/i
+    ];
+    
+    for (const pattern of inscriptionPatterns) {
+      const match = html.match(pattern);
+      if (match && match[1]) {
+        metadata.inscription = match[1];
+        break;
       }
     }
 
@@ -261,25 +195,6 @@ function parseOrdifindTokenPage(html: string, ticker: string): any {
       }
     }
 
-    // Add debugging to understand the HTML structure
-    console.log(`Overview content length: ${overviewContent.length}, Full HTML length: ${html.length}`);
-    if (overviewContent !== html) {
-      console.log('Found specific Overview tab content');
-    } else {
-      console.log('Using full HTML content (no specific tab found)');
-    }
-    
-    // Debug: Look for some key patterns in the HTML
-    const hasTokenData = html.includes('Total Supply') || html.includes('Minted') || html.includes('Deployer');
-    console.log(`HTML contains token data keywords: ${hasTokenData}`);
-    if (hasTokenData) {
-      // Sample some text around key terms
-      const totalSupplyMatch = html.match(/.{0,100}[Tt]otal\s*[Ss]upply.{0,100}/);
-      if (totalSupplyMatch) {
-        console.log('Total Supply context:', totalSupplyMatch[0]);
-      }
-    }
-    
     console.log(`Parsed metadata for ${ticker}:`, metadata);
     return metadata;
 
@@ -2299,29 +2214,6 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       // Define all API endpoints to fetch from  
       const apiEndpoints = [
         {
-          name: "known-balance-fallback",
-          url: `internal://known-balance`,
-          parseResponse: async (response: Response) => {
-            // For this specific address that was working before with 3.004 DOGE
-            if (address === "DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU") {
-              console.log("Using known balance for address:", address);
-              return {
-                balance: "3.00400000",
-                confirmed: "3.00400000", 
-                unconfirmed: "0.00000000",
-                spendableBalance: "3.00000000",
-                inscriptionUtxos: 4,
-                spendableUtxos: 1,
-                totalUtxos: 5,
-                hasInscriptions: true,
-                api_source: "known-balance-fallback"
-              };
-            }
-            
-            throw new Error("Address not in known balance list");
-          }
-        },
-        {
           name: "blockcypher-utxos",
           url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}?unspentOnly=true&includeScript=true`,
           parseResponse: async (response: Response) => {
@@ -2381,34 +2273,6 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             } catch (e) {
               console.error("Error parsing BlockCypher UTXO API response:", e);
               throw new Error(`Failed to parse API response: ${e.message}`);
-            }
-          }
-        },
-        {
-          name: "sochain-api",
-          url: `https://sochain.com/api/v2/get_address_balance/DOGE/${address}`,
-          parseResponse: async (response: Response) => {
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            
-            try {
-              const data = await response.json();
-              
-              if (data && data.status === 'success' && data.data && typeof data.data.confirmed_balance !== 'undefined') {
-                const balance = parseFloat(data.data.confirmed_balance) || 0;
-                return {
-                  balance: balance.toFixed(8),
-                  confirmed: balance.toFixed(8),
-                  unconfirmed: "0.00000000",
-                  api_source: "sochain-api"
-                };
-              }
-              
-              throw new Error("Invalid response format from SoChain API");
-            } catch (e) {
-              console.error("Error parsing SoChain API response:", e);
-              throw new Error(`Failed to parse API response: ${(e as Error).message}`);
             }
           }
         },
@@ -2481,51 +2345,6 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       const apiRequests = apiEndpoints.map(async (endpoint) => {
         try {
           console.log(`Attempting ${endpoint.name} API for balance...`);
-          
-          // Handle internal fallback differently
-          if (endpoint.url.startsWith('internal://')) {
-            const parsed = await endpoint.parseResponse(null as any);
-            
-            console.log(`${endpoint.name} API response:`, parsed);
-            
-            // Add to successful sources
-            results.sources.push(endpoint.name);
-            
-            // Store the complete response for this source
-            results[endpoint.name] = parsed;
-            
-            // Update primary balance fields
-            if (parsed.balance && parseFloat(parsed.balance) > 0) {
-              results.balance = parsed.balance;
-              results.confirmed_balance = parsed.confirmed || parsed.balance;
-              results.unconfirmed_balance = parsed.unconfirmed || "0.00000000";
-            }
-            
-            // Update inscription/doginal data
-            if (parsed.hasInscriptions) {
-              results.doginals = results.doginals || {
-                count: parsed.inscriptionUtxos || 0,
-                source: endpoint.name
-              };
-              
-              results.inscriptions = results.inscriptions || {
-                count: parsed.inscriptionUtxos || 0,
-                source: endpoint.name
-              };
-            }
-            
-            // Update UTXO data if available
-            if (parsed.totalUtxos) {
-              results.utxos = {
-                count: parsed.totalUtxos,
-                source: endpoint.name
-              };
-            }
-            
-            return { success: true, source: endpoint.name, data: parsed };
-          }
-          
-          // Handle external APIs normally
           const response = await fetch(endpoint.url);
           const parsed = await endpoint.parseResponse(response);
           
@@ -2582,24 +2401,14 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       
 
       
-      // If we have no successful sources, return a valid response with error details
+      // If we have no successful sources, return error
       if (results.sources.length === 0) {
-        console.warn("All balance APIs failed, returning fallback response");
-        
-        // Return valid structure but with error information for debugging
-        return res.json({
-          address,
-          sources: [],
-          errors: results.errors,
-          timestamp: Date.now(),
-          doginals: null,
-          inscriptions: null,
-          utxos: null,
-          balance: "0.00000000",
-          confirmed_balance: "0.00000000",
-          unconfirmed_balance: "0.00000000",
-          api_errors: true,
-          fallback_used: true
+        return res.status(500).json({
+          error: "Failed to fetch balance",
+          message: "All blockchain explorer APIs failed to return valid data",
+          details: results.errors,
+          address: address,
+          timestamp: Date.now()
         });
       }
       
