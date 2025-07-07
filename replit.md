@@ -145,6 +145,11 @@ DogeWallet is a comprehensive cryptocurrency wallet application that provides se
   - Implemented timeout protection (10 seconds) to prevent hanging requests
   - Enhanced balance system to work with connected Ethereum account context instead of passing Dogecoin addresses
   - System now prioritizes MetaMask Snap, falls back to working BlockCypher API when snap unavailable
+- July 07, 2025: Emergency revert of problematic function signature changes
+  - Reverted DRC20 method calls that were causing application crashes
+  - Snap service methods currently use stub implementations that throw errors
+  - Application restored to stable working state with real balance display
+  - All wallet functionality operational except DRC20 operations (snap limitations)
 
 ## User Preferences
 

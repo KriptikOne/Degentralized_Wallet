@@ -351,7 +351,12 @@ export default function Tokens() {
   const handleDeploy = async () => {
     try {
       setLoading(true);
-      const [commitTxId, revealTxId] = await snapService.deployDRC20();
+      const [commitTxId, revealTxId] = await snapService.deployDRC20(
+        deployData.ticker,
+        parseInt(deployData.maxSupply),
+        deployData.lim ? parseInt(deployData.lim) : undefined,
+        8 // Default to 8 decimals
+      );
 
       toast({
         title: "Success",
@@ -376,7 +381,10 @@ export default function Tokens() {
   const handleMint = async () => {
     try {
       setLoading(true);
-      const [commitTxId, revealTxId] = await snapService.mintDRC20();
+      const [commitTxId, revealTxId] = await snapService.mintDRC20(
+        mintData.ticker,
+        mintData.amount
+      );
 
       toast({
         title: "Success",
@@ -401,7 +409,12 @@ export default function Tokens() {
   const handleSend = async () => {
     try {
       setLoading(true);
-      const txId = await snapService.sendDRC20();
+      const txId = await snapService.sendDRC20(
+        sendData.ticker,
+        sendData.amount,
+        sendData.toAddress,
+        sendData.utxo
+      );
 
       toast({
         title: "Success",
@@ -1210,14 +1223,14 @@ export default function Tokens() {
                               <p className="font-medium text-amber-900 dark:text-amber-200 break-all">
                                 {typeof value === 'string' && value.length > 30 ? 
                                   <span className="font-mono text-xs">{value}</span> : 
-                                  String(value)
+                                  value
                                 }
                               </p>
                             </div>
                           );
                         }
                         return null;
-                      }).filter(Boolean)}
+                      })}
                     </div>
                   ) : (
                     <div className="space-y-3">
