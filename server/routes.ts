@@ -8,7 +8,6 @@ import { findContent, getDoginalContent } from "./find-content";
 // Function to parse Ordifind token page HTML and extract metadata
 function parseOrdifindTokenPage(html: string, ticker: string): any {
   try {
-    // Extract key-value pairs from the HTML
     const metadata: any = {
       ticker: ticker,
       inscription: null,
@@ -23,86 +22,264 @@ function parseOrdifindTokenPage(html: string, ticker: string): any {
       holderCount: null
     };
 
-    // Helper function to extract value after a label
-    const extractValue = (label: string): string | null => {
-      // Enhanced patterns for current Ordifind page structure
-      const patterns = [
-        // Modern React app pattern: data attributes and JSON
-        new RegExp(`"${label.toLowerCase()}"\\s*:\\s*"?([^",}]+)"?`, 'i'),
-        new RegExp(`${label}['"]*\\s*:\\s*['"]*([^'",}\\s]+)`, 'i'),
-        // Pattern: <label>Label:</label><span>Value</span>
-        new RegExp(`<[^>]*>${label}:?</[^>]*>\\s*<[^>]*>([^<]+)</[^>]*>`, 'i'),
-        // Pattern: "Label: Value" in text content
-        new RegExp(`${label}:?\\s*([0-9,]+(?:\\.[0-9]+)?)`, 'i'),
-        // Pattern: Label followed by value in div structure
-        new RegExp(`>${label}:?</[^>]*>\\s*<[^>]*>([^<]+)`, 'i'),
-        // Pattern: Direct text "Label: Value"
-        new RegExp(`${label}:?\\s*([A-Za-z0-9,\\.\\s]+)(?=\\s*(?:<|$))`, 'i'),
-        // Pattern: Value in next element after label
-        new RegExp(`${label}[^>]*>\\s*([^<]+)`, 'i'),
-        // Pattern: JSON-like structure in script tags
-        new RegExp(`${label}["']?\\s*:\\s*["']?([^"',}\\s]+)`, 'i'),
-        // Pattern: Table row structure
-        new RegExp(`<td[^>]*>${label}[^<]*</td>\\s*<td[^>]*>([^<]+)</td>`, 'i'),
-        // Pattern: React component props pattern
-        new RegExp(`${label}={["']([^"']+)["']}`, 'i')
+    // First, try to extract data from JSON script tags (Next.js pages often have this)
+    const scriptJsonMatch = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/);
+    if (scriptJsonMatch) {
+      try {
+        const nextData = JSON.parse(scriptJsonMatch[1]);
+        // Navigate through the Next.js data structure to find token data
+        if (nextData.props?.pageProps?.tokenData) {
+          const tokenData = nextData.props.pageProps.tokenData;
+          Object.keys(metadata).forEach(key => {
+            if (tokenData[key] !== undefined) {
+              metadata[key] = tokenData[key];
+            }
+          });
+          return metadata;
+        }
+      } catch (e) {
+        // Continue with HTML parsing if JSON parsing fails
+      }
+    }
+
+    // Look for the Overview tab content specifically
+    // Ordifind likely uses div with specific classes or IDs for the Overview tab
+    const overviewTabPatterns = [
+      /<div[^>]*class="[^"]*overview[^"]*"[^>]*>(.*?)<\/div>/i,
+      /<div[^>]*id="[^"]*overview[^"]*"[^>]*>(.*?)<\/div>/i,
+      /<div[^>]*data-tab="overview"[^>]*>(.*?)<\/div>/i,
+      /<div[^>]*role="tabpanel"[^>]*aria-label="[^"]*overview[^"]*"[^>]*>(.*?)<\/div>/i
+    ];
+
+    let overviewContent = html; // Default to full HTML if no tab found
+    for (const pattern of overviewTabPatterns) {
+      const match = html.match(pattern);
+      if (match && match[1]) {
+        overviewContent = match[1];
+        break;
+      }
+    }
+
+    // Enhanced extraction function specifically for Ordifind's structure
+    const extractValue = (label: string, content = overviewContent): string | null => {
+      const labelVariations = [
+        label,
+        label.toLowerCase(),
+        label.replace(/([A-Z])/g, ' $1').trim().toLowerCase(), // camelCase to space-separated
+        label.replace(/[A-Z]/g, match => ` ${match.toLowerCase()}`).trim() // another camelCase variant
       ];
 
-      for (const pattern of patterns) {
-        const match = html.match(pattern);
-        if (match && match[1]) {
-          return match[1].trim();
+      for (const labelVar of labelVariations) {
+        // Pattern 1: Table row structure (most common in overview tabs)
+        const tablePatterns = [
+          new RegExp(`<tr[^>]*>\\s*<td[^>]*>\\s*${labelVar}[^<]*</td>\\s*<td[^>]*>([^<]+)</td>`, 'i'),
+          new RegExp(`<tr[^>]*>\\s*<th[^>]*>\\s*${labelVar}[^<]*</th>\\s*<td[^>]*>([^<]+)</td>`, 'i'),
+          new RegExp(`<dt[^>]*>${labelVar}[^<]*</dt>\\s*<dd[^>]*>([^<]+)</dd>`, 'i')
+        ];
+
+        for (const pattern of tablePatterns) {
+          const match = content.match(pattern);
+          if (match && match[1]) {
+            return match[1].trim().replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ');
+          }
+        }
+
+        // Pattern 2: Div with label/value structure
+        const divPatterns = [
+          new RegExp(`<div[^>]*class="[^"]*label[^"]*"[^>]*>\\s*${labelVar}[^<]*</div>\\s*<div[^>]*class="[^"]*value[^"]*"[^>]*>([^<]+)</div>`, 'i'),
+          new RegExp(`<span[^>]*class="[^"]*label[^"]*"[^>]*>\\s*${labelVar}[^<]*</span>\\s*<span[^>]*class="[^"]*value[^"]*"[^>]*>([^<]+)</span>`, 'i'),
+          new RegExp(`<div[^>]*>\\s*${labelVar}:?\\s*</div>\\s*<div[^>]*>([^<]+)</div>`, 'i')
+        ];
+
+        for (const pattern of divPatterns) {
+          const match = content.match(pattern);
+          if (match && match[1]) {
+            return match[1].trim().replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ');
+          }
+        }
+
+        // Pattern 3: Inline text patterns
+        const textPatterns = [
+          new RegExp(`${labelVar}:\\s*([0-9,]+(?:\\.[0-9]+)?)`, 'i'),
+          new RegExp(`${labelVar}:\\s*([A-Za-z0-9][^\\n<]*?)(?=\\s*(?:<|\\n|$))`, 'i'),
+          new RegExp(`<[^>]*>${labelVar}:?</[^>]*>\\s*([^<\\n]+)`, 'i')
+        ];
+
+        for (const pattern of textPatterns) {
+          const match = content.match(pattern);
+          if (match && match[1]) {
+            return match[1].trim().replace(/[\n\r\t]/g, ' ').replace(/\s+/g, ' ');
+          }
         }
       }
+      
       return null;
     };
 
-    // Extract inscription ID
-    const inscriptionMatch = html.match(/inscription[:\s]*[<>/\w\s"']*([a-f0-9]{64}i[0-9]+)/i);
-    if (inscriptionMatch) {
-      metadata.inscription = inscriptionMatch[1];
-    }
+    // Try to extract specific fields using the enhanced function
+    metadata.inscription = extractValue('inscription') || extractValue('inscription id') || extractValue('deployer inscription');
+    metadata.totalSupply = extractValue('total supply') || extractValue('totalSupply') || extractValue('supply');
+    metadata.minted = extractValue('minted') || extractValue('total minted') || extractValue('amount minted');
+    metadata.limit = extractValue('limit') || extractValue('per mint limit') || extractValue('mint limit');
+    metadata.mintLeft = extractValue('mint left') || extractValue('remaining') || extractValue('left to mint');
+    metadata.deployer = extractValue('deployer') || extractValue('deployed by') || extractValue('creator');
+    metadata.deployedTime = extractValue('deployed time') || extractValue('deployment time') || extractValue('deployed at');
+    metadata.deployedBlock = extractValue('deployed block') || extractValue('deployment block') || extractValue('block deployed');
+    metadata.completedBlock = extractValue('completed block') || extractValue('completion block') || extractValue('block completed');
+    metadata.holderCount = extractValue('holder count') || extractValue('holders') || extractValue('total holders');
 
-    // Extract total supply
-    metadata.totalSupply = extractValue('Total Supply') || extractValue('supply');
-
-    // Extract minted amount
-    metadata.minted = extractValue('Minted') || extractValue('minted');
-
-    // Extract limit
-    metadata.limit = extractValue('Limit') || extractValue('limit');
-
-    // Extract mint left
-    metadata.mintLeft = extractValue('Mint Left') || extractValue('left');
-
-    // Extract deployer address
-    const deployerMatch = html.match(/deployer[:\s]*[<>/\w\s"']*(D[A-Za-z0-9]{25,34})/i);
-    if (deployerMatch) {
-      metadata.deployer = deployerMatch[1];
-    }
-
-    // Extract deployed time
-    const timeMatch = html.match(/deployed time[:\s]*[<>/\w\s"']*([0-9]{4}-[0-9]{2}-[0-9]{2}[^<]*)/i);
-    if (timeMatch) {
-      metadata.deployedTime = timeMatch[1].trim();
-    }
-
-    // Extract deployed block
-    metadata.deployedBlock = extractValue('Deployed Block') || extractValue('block');
-
-    // Extract completed block
-    metadata.completedBlock = extractValue('Completed Block') || extractValue('completed');
-
-    // Extract holder count
-    metadata.holderCount = extractValue('Holder Count') || extractValue('holders');
-
-    // Clean up numeric values (remove commas)
-    for (const key in metadata) {
-      if (metadata[key] && typeof metadata[key] === 'string') {
-        metadata[key] = metadata[key].replace(/,/g, '');
+    // If we didn't find much data, try some fallback patterns for inscription ID
+    if (!metadata.inscription) {
+      // Extract inscription ID with multiple patterns
+      const inscriptionPatterns = [
+        /inscription[:\s]*[<>/\w\s"']*([a-f0-9]{64}i[0-9]+)/i,
+        /inscription.{0,50}([a-f0-9]{64}i[0-9]+)/i,
+        /([a-f0-9]{64}i[0-9]+)/i
+      ];
+      
+      for (const pattern of inscriptionPatterns) {
+        const match = html.match(pattern);
+        if (match && match[1]) {
+          metadata.inscription = match[1];
+          break;
+        }
       }
     }
 
+    // Extract total supply with number formatting
+    let totalSupply = extractValue('Total Supply') || extractValue('supply') || extractValue('total');
+    if (totalSupply) {
+      totalSupply = totalSupply.replace(/,/g, '');
+      metadata.totalSupply = totalSupply;
+    }
+
+    // Extract minted amount
+    let minted = extractValue('Minted') || extractValue('minted');
+    if (minted) {
+      minted = minted.replace(/,/g, '');
+      metadata.minted = minted;
+    }
+
+    // Extract limit
+    let limit = extractValue('Limit') || extractValue('limit');
+    if (limit) {
+      limit = limit.replace(/,/g, '');
+      metadata.limit = limit;
+    }
+
+    // Extract mint left
+    let mintLeft = extractValue('Mint Left') || extractValue('left') || extractValue('remaining');
+    if (mintLeft) {
+      mintLeft = mintLeft.replace(/,/g, '');
+      metadata.mintLeft = mintLeft;
+    }
+
+    // Extract deployer address with multiple patterns
+    const deployerPatterns = [
+      /deployer[:\s]*[<>/\w\s"']*(D[A-Za-z0-9]{25,34})/i,
+      /deployed.{0,50}(D[A-Za-z0-9]{25,34})/i,
+      /creator[:\s]*[<>/\w\s"']*(D[A-Za-z0-9]{25,34})/i
+    ];
+    
+    for (const pattern of deployerPatterns) {
+      const match = html.match(pattern);
+      if (match && match[1]) {
+        metadata.deployer = match[1];
+        break;
+      }
+    }
+
+    // Extract deployed time with multiple patterns
+    const timePatterns = [
+      /deployed time[:\s]*[<>/\w\s"']*([0-9]{4}-[0-9]{2}-[0-9]{2}[^<]*)/i,
+      /deployed.{0,50}([0-9]{4}-[0-9]{2}-[0-9]{2}[^<]*)/i,
+      /created[:\s]*[<>/\w\s"']*([0-9]{4}-[0-9]{2}-[0-9]{2}[^<]*)/i,
+      /timestamp[:\s]*[<>/\w\s"']*([0-9]{4}-[0-9]{2}-[0-9]{2}[^<]*)/i
+    ];
+    
+    for (const pattern of timePatterns) {
+      const match = html.match(pattern);
+      if (match && match[1]) {
+        metadata.deployedTime = match[1].trim();
+        break;
+      }
+    }
+
+    // Extract deployed block
+    let deployedBlock = extractValue('Deployed Block') || extractValue('block') || extractValue('deploy block');
+    if (deployedBlock) {
+      deployedBlock = deployedBlock.replace(/,/g, '');
+      metadata.deployedBlock = deployedBlock;
+    }
+
+    // Extract completed block
+    let completedBlock = extractValue('Completed Block') || extractValue('completed') || extractValue('completion block');
+    if (completedBlock) {
+      completedBlock = completedBlock.replace(/,/g, '');
+      metadata.completedBlock = completedBlock;
+    }
+
+    // Extract holder count with multiple patterns
+    let holderCount = extractValue('Holder Count') || extractValue('holders') || extractValue('holder') || extractValue('addresses');
+    if (holderCount) {
+      holderCount = holderCount.replace(/,/g, '');
+      metadata.holderCount = holderCount;
+    }
+
+    // Try to extract data from JSON-LD or script tags
+    const jsonLdMatch = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/i);
+    if (jsonLdMatch) {
+      try {
+        const jsonData = JSON.parse(jsonLdMatch[1]);
+        // Extract relevant data from JSON-LD
+        if (jsonData.totalSupply) metadata.totalSupply = jsonData.totalSupply;
+        if (jsonData.minted) metadata.minted = jsonData.minted;
+        if (jsonData.limit) metadata.limit = jsonData.limit;
+        if (jsonData.deployer) metadata.deployer = jsonData.deployer;
+        if (jsonData.holderCount) metadata.holderCount = jsonData.holderCount;
+      } catch (e) {
+        // JSON parsing failed, continue with HTML parsing
+      }
+    }
+
+    // Try to extract from window.__INITIAL_STATE__ or similar
+    const initialStateMatch = html.match(/window\.__INITIAL_STATE__\s*=\s*({.*?});/);
+    if (initialStateMatch) {
+      try {
+        const stateData = JSON.parse(initialStateMatch[1]);
+        // Extract token data from initial state
+        if (stateData.token) {
+          const tokenData = stateData.token;
+          if (tokenData.totalSupply) metadata.totalSupply = tokenData.totalSupply;
+          if (tokenData.minted) metadata.minted = tokenData.minted;
+          if (tokenData.limit) metadata.limit = tokenData.limit;
+          if (tokenData.deployer) metadata.deployer = tokenData.deployer;
+          if (tokenData.holderCount) metadata.holderCount = tokenData.holderCount;
+        }
+      } catch (e) {
+        // State parsing failed, continue
+      }
+    }
+
+    // Add debugging to understand the HTML structure
+    console.log(`Overview content length: ${overviewContent.length}, Full HTML length: ${html.length}`);
+    if (overviewContent !== html) {
+      console.log('Found specific Overview tab content');
+    } else {
+      console.log('Using full HTML content (no specific tab found)');
+    }
+    
+    // Debug: Look for some key patterns in the HTML
+    const hasTokenData = html.includes('Total Supply') || html.includes('Minted') || html.includes('Deployer');
+    console.log(`HTML contains token data keywords: ${hasTokenData}`);
+    if (hasTokenData) {
+      // Sample some text around key terms
+      const totalSupplyMatch = html.match(/.{0,100}[Tt]otal\s*[Ss]upply.{0,100}/);
+      if (totalSupplyMatch) {
+        console.log('Total Supply context:', totalSupplyMatch[0]);
+      }
+    }
+    
     console.log(`Parsed metadata for ${ticker}:`, metadata);
     return metadata;
 
@@ -3335,9 +3512,14 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
           });
         }
         
+        // Filter out null values from metadata to provide cleaner response
+        const cleanMetadata = Object.fromEntries(
+          Object.entries(metadata).filter(([key, value]) => value !== null && value !== undefined)
+        );
+        
         return res.json({
           ticker: ticker,
-          metadata: metadata,
+          metadata: cleanMetadata,
           source: "ordifind",
           timestamp: Date.now()
         });
