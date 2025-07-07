@@ -823,14 +823,10 @@ export class SnapService {
       let attemptCount = 0;
       const maxAttempts = 2;
       
-      // Try with different method variations and parameters
-      // The error suggests there's an issue with parameters or method implementation
+      // Try with correct parameter format based on DoggyFi documentation
       const methodVariations = [
         { method: "doge_getBalance", params: { addressIndex } },
-        { method: "doge_getBalance", params: { index: addressIndex } },
-        { method: "doge_getBalance", params: addressIndex }, // Try direct number parameter
-        { method: "doge_getBalance", params: {} }, // Try without parameters
-        { method: "getBalance", params: { addressIndex } }, // Try without doge_ prefix
+        { method: "doge_getBalance", params: { addressIndex: 0 } }, // Try with explicit index 0
       ];
       
       // Iterate through method variations
@@ -905,52 +901,7 @@ export class SnapService {
         }
       }
       
-      // If direct method failed after all attempts, try alternative method
-      console.log("BALANCE FETCH: Attempting alternative method: doge_getWalletState");
-      try {
-        const walletState = await ethereum.request({
-          method: "wallet_invokeSnap",
-          params: {
-            snapId: SNAP_ID,
-            request: { 
-              method: "doge_getWalletState", 
-              params: { addressIndex } 
-            },
-          },
-        });
-        
-        console.log("BALANCE FETCH: Wallet state response:", walletState);
-        
-        if (walletState && typeof walletState === 'object') {
-          let validBalance = null;
-          
-          // Check different possible property names
-          if ('balance' in walletState) {
-            const balance = parseFloat(walletState.balance);
-            if (!isNaN(balance)) {
-              validBalance = balance.toFixed(8);
-            }
-          } else if ('totalBalance' in walletState) {
-            const balance = parseFloat(walletState.totalBalance);
-            if (!isNaN(balance)) {
-              validBalance = balance.toFixed(8);
-            }
-          }
-          
-          if (validBalance !== null) {
-            console.log(`BALANCE FETCH: Success with alternative method! Balance: ${validBalance} DOGE`);
-            
-            // Update caches
-            this.cache.balance = { value: validBalance, timestamp: Date.now() };
-            localStorage.setItem("doge_cached_balance", validBalance);
-            localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-            
-            return validBalance;
-          }
-        }
-      } catch (alternativeError) {
-        console.warn("BALANCE FETCH: Alternative method failed:", alternativeError);
-      }
+      // Skip alternative method as it's not documented in DoggyFi snap
       
       // All direct snap methods failed - now try our backend proxy API
       console.log("BALANCE FETCH: All snap methods failed, trying blockchain explorer API via backend proxy");

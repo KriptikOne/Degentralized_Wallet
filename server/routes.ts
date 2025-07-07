@@ -2275,69 +2275,6 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
               throw new Error(`Failed to parse API response: ${e.message}`);
             }
           }
-        },
-        {
-          name: "doggy-market",
-          url: `https://api.doggy.market/wallet/${address}`,
-          parseResponse: async (response: Response) => {
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            
-            try {
-              const data = await response.json();
-              
-              // Doggy Market API provides detailed UTXO information
-              if (data && data.utxos && Array.isArray(data.utxos)) {
-                let totalBalance = 0;
-                let spendableBalance = 0;
-                let inscriptionUtxos = 0;
-                let spendableUtxos = 0;
-                
-                // Analyze each UTXO 
-                for (const utxo of data.utxos) {
-                  const utxoValue = parseFloat(utxo.value) || 0; // Value already in DOGE
-                  totalBalance += utxoValue;
-                  
-                  // UTXOs with exactly 0.001 DOGE are inscriptions/DRC20s/Dunes
-                  if (Math.abs(utxoValue - 0.001) < 0.0000001) {
-                    inscriptionUtxos++;
-                  } else {
-                    spendableBalance += utxoValue;
-                    spendableUtxos++;
-                  }
-                }
-                
-                return {
-                  balance: totalBalance.toFixed(8),
-                  confirmed: totalBalance.toFixed(8),
-                  unconfirmed: "0.00000000",
-                  spendableBalance: spendableBalance.toFixed(8),
-                  inscriptionUtxos: inscriptionUtxos,
-                  spendableUtxos: spendableUtxos,
-                  totalUtxos: data.utxos.length,
-                  hasInscriptions: inscriptionUtxos > 0,
-                  api_source: "doggy-market-utxos"
-                };
-              }
-              
-              // Fallback to balance field if available
-              if (data && typeof data.balance !== 'undefined') {
-                const balance = parseFloat(data.balance) || 0;
-                return {
-                  balance: balance.toFixed(8),
-                  confirmed: balance.toFixed(8),
-                  unconfirmed: "0.00000000",
-                  api_source: "doggy-market-balance"
-                };
-              }
-              
-              throw new Error("Invalid response format from Doggy Market API");
-            } catch (e) {
-              console.error("Error parsing Doggy Market API response:", e);
-              throw new Error(`Failed to parse API response: ${e.message}`);
-            }
-          }
         }
       ];
       
@@ -2564,28 +2501,6 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
               console.error("blockcypher-detailed API parse error:", e);
               throw e;
             }
-          }
-        },
-        {
-          name: "doggy.market",
-          url: `https://api.doggy.market/wallet/${address}/transactions`,
-          parseResponse: async (response: Response) => {
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            const data = await response.json();
-            if (data && Array.isArray(data.transactions)) {
-              // Format transactions for consistent display
-              return data.transactions.map((tx: any) => ({
-                txid: tx.txid || tx.hash,
-                time: tx.time ? new Date(tx.time * 1000).toISOString() : new Date().toISOString(),
-                amount: parseFloat(tx.amount || tx.value || "0"),
-                confirmations: tx.confirmations || 0,
-                type: tx.type || (parseFloat(tx.amount) > 0 ? 'received' : 'sent'),
-                source: "doggy.market"
-              }));
-            }
-            return [];
           }
         },
         {
@@ -3682,31 +3597,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       
       // Define all API endpoints to fetch from
       const apiEndpoints = [
-        {
-          name: "doggy.market",
-          url: `https://api.doggy.market/transaction/${txid}`,
-          parseResponse: async (response: Response) => {
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            const data = await response.json();
-            if (data && data.transaction) {
-              const tx = data.transaction;
-              return {
-                txid: tx.txid || tx.hash,
-                time: tx.time ? new Date(tx.time * 1000).toISOString() : new Date().toISOString(),
-                block: tx.block_no || tx.block || 0,
-                confirmations: tx.confirmations || 0,
-                fees: parseFloat(tx.fee || "0"),
-                inputs: Array.isArray(tx.inputs) ? tx.inputs : [],
-                outputs: Array.isArray(tx.outputs) ? tx.outputs : [],
-                hasInscriptions: tx.hasInscriptions || false,
-                inscriptions: tx.inscriptions || []
-              };
-            }
-            throw new Error("Invalid response format");
-          }
-        },
+
         {
           name: "blockcypher",
           url: `https://api.blockcypher.com/v1/doge/main/txs/${txid}`,
