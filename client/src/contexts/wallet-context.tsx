@@ -11,13 +11,16 @@ interface WalletContextType {
   hasWalletData: boolean;
   drc20Tokens: any[];
   duneTokens: any[];
+  inscriptions: any[];
   transactions: any[];
   isDrc20Loading: boolean;
   isDunesLoading: boolean;
+  isInscriptionsLoading: boolean;
   isTransactionsLoading: boolean;
   refreshWalletData: (showToast?: boolean) => Promise<void>;
   refreshDRC20Tokens: (showToast?: boolean) => Promise<void>;
   refreshDuneTokens: (showToast?: boolean) => Promise<void>;
+  refreshInscriptions: (showToast?: boolean) => Promise<void>;
   refreshTransactions: (showToast?: boolean) => Promise<void>;
 }
 
@@ -44,9 +47,11 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [drc20Tokens, setDrc20Tokens] = useState<any[]>([]);
   const [duneTokens, setDuneTokens] = useState<any[]>([]);
+  const [inscriptions, setInscriptions] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [isDrc20Loading, setIsDrc20Loading] = useState<boolean>(false);
   const [isDunesLoading, setIsDunesLoading] = useState<boolean>(false);
+  const [isInscriptionsLoading, setIsInscriptionsLoading] = useState<boolean>(false);
   const [isTransactionsLoading, setIsTransactionsLoading] = useState<boolean>(false);
   
   // Sync state for tracking wallet synchronization
@@ -230,6 +235,94 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         console.log('Starting enhanced balance fetch with extreme retry strategy...');
         snapService.getBalance().catch(error => {
           console.error('Balance fetch process error:', error);
+        });
+
+        // GLOBAL DATA PRE-LOADING: Fetch all wallet data simultaneously
+        console.log('Starting comprehensive data pre-loading...');
+        
+        // Pre-load DRC20 tokens using the existing working method
+        const fetchDRC20Data = async () => {
+          try {
+            console.log('PRE-LOAD: Fetching DRC20 tokens...');
+            const result = await snapService.getCachedDrc20Tokens();
+            if (result && Array.isArray(result)) {
+              setDrc20Tokens(result);
+              localStorage.setItem('doge_cached_drc20', JSON.stringify(result));
+              console.log(`PRE-LOAD: Cached ${result.length} DRC20 tokens`);
+            } else if (result && result.tokens && Array.isArray(result.tokens)) {
+              setDrc20Tokens(result.tokens);
+              localStorage.setItem('doge_cached_drc20', JSON.stringify(result.tokens));
+              console.log(`PRE-LOAD: Cached ${result.tokens.length} DRC20 tokens`);
+            }
+          } catch (error) {
+            console.error('PRE-LOAD: DRC20 fetch failed:', error);
+          }
+        };
+
+        // Pre-load Dunes data using backend API
+        const fetchDunesData = async () => {
+          try {
+            console.log('PRE-LOAD: Fetching Dunes tokens...');
+            const response = await fetch(`/api/blockchain/address/${cachedAddress || address}/dunes`);
+            if (response.ok) {
+              const dunesResult = await response.json();
+              if (dunesResult && dunesResult.dunes) {
+                setDuneTokens(dunesResult.dunes);
+                localStorage.setItem('doge_cached_dunes', JSON.stringify(dunesResult.dunes));
+                console.log(`PRE-LOAD: Cached ${dunesResult.dunes.length} Dunes tokens`);
+              }
+            }
+          } catch (error) {
+            console.error('PRE-LOAD: Dunes fetch failed:', error);
+          }
+        };
+
+        // Pre-load inscriptions data using backend API
+        const fetchInscriptionsData = async () => {
+          try {
+            console.log('PRE-LOAD: Fetching inscriptions...');
+            const response = await fetch(`/api/blockchain/address/${cachedAddress || address}/inscriptions`);
+            if (response.ok) {
+              const inscriptionsResult = await response.json();
+              if (inscriptionsResult && inscriptionsResult.inscriptions) {
+                setInscriptions(inscriptionsResult.inscriptions);
+                localStorage.setItem('doge_cached_inscriptions', JSON.stringify(inscriptionsResult.inscriptions));
+                console.log(`PRE-LOAD: Cached ${inscriptionsResult.inscriptions.length} inscriptions`);
+              }
+            }
+          } catch (error) {
+            console.error('PRE-LOAD: Inscriptions fetch failed:', error);
+          }
+        };
+
+        // Pre-load transactions using backend API
+        const fetchTransactionsData = async () => {
+          try {
+            console.log('PRE-LOAD: Fetching transactions...');
+            const response = await fetch(`/api/blockchain/address/${cachedAddress || address}/transactions`);
+            if (response.ok) {
+              const transactionsResult = await response.json();
+              if (transactionsResult && Array.isArray(transactionsResult)) {
+                setTransactions(transactionsResult);
+                localStorage.setItem('doge_cached_transactions', JSON.stringify(transactionsResult));
+                console.log(`PRE-LOAD: Cached ${transactionsResult.length} transactions`);
+              }
+            }
+          } catch (error) {
+            console.error('PRE-LOAD: Transactions fetch failed:', error);
+          }
+        };
+
+        // Execute all data fetching operations in parallel
+        Promise.all([
+          fetchDRC20Data(),
+          fetchDunesData(), 
+          fetchInscriptionsData(),
+          fetchTransactionsData()
+        ]).then(() => {
+          console.log('PRE-LOAD: All wallet data pre-loading completed');
+        }).catch((error) => {
+          console.error('PRE-LOAD: Error during comprehensive data fetch:', error);
         });
         
         // Return cleanup function (for future use when we convert this to a proper hook/effect)
@@ -501,6 +594,41 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [toast]);
 
+  // Refresh inscriptions function
+  const refreshInscriptions = useCallback(async function(showToast = true) {
+    try {
+      setIsInscriptionsLoading(true);
+      console.log("Refreshing inscriptions...");
+      
+      const response = await fetch(`/api/blockchain/address/${address}/inscriptions`);
+      if (response.ok) {
+        const result = await response.json();
+        if (result && result.inscriptions) {
+          setInscriptions(result.inscriptions);
+          localStorage.setItem('doge_cached_inscriptions', JSON.stringify(result.inscriptions));
+          
+          if (showToast) {
+            toast({
+              title: "Inscriptions Updated",
+              description: `Found ${result.inscriptions.length} inscription${result.inscriptions.length !== 1 ? 's' : ''}`,
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Error refreshing inscriptions:", error);
+      if (showToast) {
+        toast({
+          title: "Error",
+          description: "Failed to refresh inscriptions",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsInscriptionsLoading(false);
+    }
+  }, [address, toast]);
+
   // Initialize with cached data
   useEffect(() => {
     const loadCachedData = () => {
@@ -720,7 +848,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       window.removeEventListener('drc20_tokens_retrieved', handleDrc20TokensRetrieved as EventListener);
       clearInterval(interval);
     };
-  }, [refreshWalletData, refreshDRC20Tokens, refreshDuneTokens, refreshTransactions]);
+  }, [refreshWalletData, refreshDRC20Tokens, refreshDuneTokens, refreshInscriptions, refreshTransactions]);
 
   return (
     <WalletContext.Provider
@@ -733,13 +861,16 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         hasWalletData: !!address,
         drc20Tokens,
         duneTokens,
+        inscriptions,
         transactions,
         isDrc20Loading,
         isDunesLoading,
+        isInscriptionsLoading,
         isTransactionsLoading,
         refreshWalletData,
         refreshDRC20Tokens,
         refreshDuneTokens,
+        refreshInscriptions,
         refreshTransactions
       }}
     >
