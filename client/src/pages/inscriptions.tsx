@@ -49,6 +49,15 @@ export default function Inscriptions() {
   const [, navigate] = useLocation();
   const [activeView, setActiveView] = useState<View>("collectibles");
   const [isBlinking, setIsBlinking] = useState(false);
+  const [inscribeDialogOpen, setInscribeDialogOpen] = useState(false);
+  const [inscribeData, setInscribeData] = useState({ 
+    text: "", 
+    image: null as File | null,
+    useCustomFee: false,
+    feeRate: "0.0117",
+    files: [] as File[],
+    recipientAddress: ""
+  });
   const { toast } = useToast();
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -64,7 +73,6 @@ export default function Inscriptions() {
   
   // Dialog states
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
-  const [inscribeDialogOpen, setInscribeDialogOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isRateLoading, setIsRateLoading] = useState(false);
   const [recommendedFeeRate, setRecommendedFeeRate] = useState(0.042);
@@ -75,13 +83,7 @@ export default function Inscriptions() {
     inscription: "",
     feeRate: "0.042"
   });
-  
-  const [inscribeData, setInscribeData] = useState({
-    recipientAddress: "DPhp7F8sxn6TH4f6EisX6iL8rn9ZVSVgAa",
-    files: null as FileList | null,
-    feeRate: "0.042",
-    useCustomFee: false
-  });
+
   
   // Example inscription IDs from Wonky - we'll use repeats but give them unique IDs
   const exampleInscriptionIds = [
@@ -115,34 +117,41 @@ export default function Inscriptions() {
     "4f7823c3abd377bd7bcabcbac42d5a0c8045261666e8442852c3f19fd93bf77ai0"
   ];
   
-  // Get the current wallet address from context
-  const { address: walletAddress } = useWallet();
+  // Get the current wallet data from context
+  const { 
+    address: walletAddress, 
+    inscriptions: apiInscriptions = [], 
+    isInscriptionsLoading: isLoading,
+    refreshInscriptions
+  } = useWallet();
+
+  // Calculate some mock PNL data for display
+  const currentPrice = dogePrice;
+  const portfolioPnl = { amount: 0, percentage: 0 }; // Placeholder for now
+
+  // No need for separate API calls - use cached data from wallet context
+  const cachedInscriptions = apiInscriptions || [];
   
-  // Create a mock wallet in the database to use for inscriptions API
-  const { data: apiInscriptions = [], isLoading } = useQuery<Inscription[]>({
-    queryKey: ["/api/inscriptions/address", walletAddress],
-    queryFn: async () => {
-      if (!walletAddress) {
-        return [];
-      }
-      
-      // Use direct API call with address instead of wallet ID
-      try {
-        const response = await fetch(`/api/inscriptions/address/${walletAddress}`);
-        if (!response.ok) {
-          // For now, return empty array if API fails
-          console.log("Inscriptions API returned error, showing empty state");
-          return [];
-        }
-        const data = await response.json();
-        return data.inscriptions || [];
-      } catch (error) {
-        console.error("Failed to fetch inscriptions:", error);
-        return [];
-      }
-    },
-    enabled: !!walletAddress,
-  });
+  // In case we need to refresh the inscriptions
+  const refreshData = async () => {
+    if (refreshInscriptions) {
+      await refreshInscriptions();
+    }
+  };
+
+  // Handle empty walletAddress scenario
+  if (!walletAddress) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-center">
+          <p className="text-muted-foreground">Wallet not connected</p>
+        </div>
+      </div>
+    );
+  }
+  
+  // Remove the old API call logic - we use cached data now
+  // All data is now pre-loaded from wallet context on connection
 
   // Create real Wonky inscriptions with correct content URLs
   const createWonkyInscriptions = (): Inscription[] => {
@@ -192,8 +201,8 @@ export default function Inscriptions() {
   const isDRC20Inscription = async (inscription: Inscription): Promise<boolean> => {
     try {
       // Check if content is a text inscription
-      const metadata = inscription.metadata;
-      const contentType = metadata?.contentType?.toLowerCase() || '';
+      const metadata = inscription.metadata || {};
+      const contentType = (metadata as any)?.contentType?.toLowerCase() || '';
       
       // Only check text inscriptions
       if (!contentType.includes('text')) {
@@ -201,8 +210,8 @@ export default function Inscriptions() {
       }
       
       // Get the title and description for initial check
-      const title = metadata?.title || '';
-      const description = metadata?.description || '';
+      const title = (metadata as any)?.title || '';
+      const description = (metadata as any)?.description || '';
       
       // Quick check using title patterns first (most efficient)
       if (/shibescription.*\d+/i.test(title)) {
@@ -295,10 +304,10 @@ export default function Inscriptions() {
   const walletValueUSD = balanceValue * dogePrice;
   
   // This calculated value will replace the hardcoded price
-  const price = walletValueUSD || 0;
+  const walletPrice = walletValueUSD || 0;
   
   // For demo purposes we'll keep the PNL static
-  const pnl = 39.76;
+  const staticPnl = 39.76;
 
   // Listen for settings changes
   useEffect(() => {
@@ -373,7 +382,7 @@ export default function Inscriptions() {
   }, [refreshFeeRate]);
 
   useEffect(() => {
-    if (isMagicNumber(price)) {
+    if (isMagicNumber(walletPrice)) {
       // Trigger confetti
       confetti({
         particleCount: 100,
@@ -398,7 +407,7 @@ export default function Inscriptions() {
         clearTimeout(blinkTimeout);
       };
     }
-  }, [price]);
+  }, [walletPrice]);
 
   // Check for loading states from all sources
   if (isLoading || walletLoading || isExchangeRateLoading) {
@@ -409,7 +418,7 @@ export default function Inscriptions() {
     );
   }
 
-  const formattedPNL = formatPNL(pnl);
+  const formattedPNL = formatPNL(staticPnl);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -511,7 +520,7 @@ export default function Inscriptions() {
                           
                           {/* Comprehensive content type handling for all file types */}
                           {(() => {
-                            const contentType = inscription.metadata?.contentType?.toLowerCase() || '';
+                            const contentType = (inscription.metadata as any)?.contentType?.toLowerCase() || '';
                             const contentUrl = inscription.content;
                             
                             // HTML content - use iframe with sandbox
@@ -939,7 +948,7 @@ export default function Inscriptions() {
                   type="file" 
                   multiple 
                   className="hidden" 
-                  onChange={(e) => setInscribeData({...inscribeData, files: e.target.files})}
+                  onChange={(e) => setInscribeData({...inscribeData, files: Array.from(e.target.files || [])})}
                 />
               </label>
             </div>
