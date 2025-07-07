@@ -834,38 +834,29 @@ export class SnapService {
       
       // Snap methods work with the connected account context, no need to pass address
       
-      let attemptCount = 0;
-      const maxAttempts = 2;
+      // Single attempt with exact DoggyFi documentation format
+      console.log(`BALANCE FETCH: Attempting direct balance fetch with DoggyFi snap method`);
       
-      // Try with correct parameter format based on DoggyFi documentation
-      // The snap should work with the connected Ethereum account context
-      const methodVariations = [
-        { method: "doge_getBalance", params: { addressIndex: 0 } }, // Standard format from documentation
-        { method: "doge_getBalance", params: {} }, // Try without parameters to use connected account context
-      ];
-      
-      // Iterate through method variations
-      for (const methodVariation of methodVariations) {
-        if (attemptCount >= maxAttempts) break;
-        attemptCount++;
+      try {
+        // Add timeout wrapper to prevent hanging  
+        const timeoutPromise = new Promise((_, reject) => {
+          setTimeout(() => reject(new Error("Balance fetch timeout after 10 seconds")), 10000);
+        });
         
-        console.log(`BALANCE FETCH: Attempt ${attemptCount} with method "${methodVariation.method}" and params:`, methodVariation.params);
-        
-        try {
-          // Add timeout wrapper to prevent hanging
-          const timeoutPromise = new Promise((_, reject) => {
-            setTimeout(() => reject(new Error("Balance fetch timeout after 10 seconds")), 10000);
-          });
-          
-          const requestPromise = ethereum.request({
-            method: "wallet_invokeSnap",
-            params: {
-              snapId: SNAP_ID,
-              request: methodVariation,
+        const requestPromise = ethereum.request({
+          method: "wallet_invokeSnap",
+          params: {
+            snapId: SNAP_ID,
+            request: {
+              method: "doge_getBalance",
+              params: {
+                addressIndex: 0
+              }
             },
-          });
-          
-          const balanceResponse = await Promise.race([requestPromise, timeoutPromise]);
+          },
+        });
+        
+        const balanceResponse = await Promise.race([requestPromise, timeoutPromise]);
           
           // Successfully retrieved something - analyze and process the response
           console.log(`BALANCE FETCH: Raw balance response:`, balanceResponse);
@@ -910,102 +901,93 @@ export class SnapService {
             }
           }
           
-          console.warn(`BALANCE FETCH: Attempt ${attemptCount} failed - invalid response format`);
+          console.warn(`BALANCE FETCH: Invalid response format from snap`);
           
         } catch (error) {
-          console.warn(`BALANCE FETCH: Attempt ${attemptCount} failed:`, error);
+          console.warn(`BALANCE FETCH: Snap method failed:`, error);
         }
         
-        // If we get here, the first attempt failed, so wait briefly before trying again
-        if (attemptCount < maxAttempts) {
-          console.log(`BALANCE FETCH: Waiting before retry attempt ${attemptCount + 1}...`);
-          await new Promise(resolve => setTimeout(resolve, 500));
-        }
-      }
-      
-      // Skip alternative method as it's not documented in DoggyFi snap
-      
-      // All direct snap methods failed - now try our backend proxy API
-      console.log("BALANCE FETCH: All snap methods failed, trying blockchain explorer API via backend proxy");
-      
-      // Get the current address - we need this for the explorer API
-      const currentAddress = this.getCachedAddress();
-      if (currentAddress) {
-        try {
-          console.log(`BALANCE FETCH: Attempting explorer API for address ${currentAddress}`);
-          
-          // Use the backend balance API that we know works
-          const response = await fetch(`/api/blockchain/address/${currentAddress}/balance`);
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
+        // All direct snap methods failed - now try our backend proxy API
+        console.log("BALANCE FETCH: All snap methods failed, trying blockchain explorer API via backend proxy");
+        
+        // Get the current address - we need this for the explorer API
+        const currentAddress = this.getCachedAddress();
+        if (currentAddress) {
+          try {
+            console.log(`BALANCE FETCH: Attempting explorer API for address ${currentAddress}`);
+            
+            // Use the backend balance API that we know works
+            const response = await fetch(`/api/blockchain/address/${currentAddress}/balance`);
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            const explorerBalance = data.balance;
+            
+            if (explorerBalance) {
+              console.log(`BALANCE FETCH: Success from explorer API! Balance: ${explorerBalance} DOGE`);
+              
+              // Update caches with the explorer balance
+              this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
+              localStorage.setItem("doge_cached_balance", explorerBalance);
+              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+              
+              // Dispatch event for UI updates
+              window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                detail: { balance: explorerBalance, address: currentAddress }
+              }));
+              
+              return explorerBalance;
+            }
+          } catch (explorerError) {
+            console.error("BALANCE FETCH: Explorer API failed:", explorerError);
           }
-          const data = await response.json();
-          const explorerBalance = data.balance;
-          
-          if (explorerBalance) {
-            console.log(`BALANCE FETCH: Success from explorer API! Balance: ${explorerBalance} DOGE`);
-            
-            // Update caches with the explorer balance
-            this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
-            localStorage.setItem("doge_cached_balance", explorerBalance);
-            localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-            
-            // Dispatch event for UI updates
-            window.dispatchEvent(new CustomEvent("balance_retrieved", {
-              detail: { balance: explorerBalance, address: currentAddress }
-            }));
-            
-            return explorerBalance;
-          }
-        } catch (explorerError) {
-          console.error("BALANCE FETCH: Explorer API failed:", explorerError);
+        } else {
+          console.log("BALANCE FETCH: Cannot use explorer API without an address");
         }
-      } else {
-        console.log("BALANCE FETCH: Cannot use explorer API without an address");
+        
+        // If we get here, both snap methods and explorer API failed
+        console.log("BALANCE FETCH: All balance fetch methods (snap and explorer API) failed");
+        
+        // Set a zero balance as last resort
+        const zeroBalance = "0.00000000";
+        
+        // Update caches with zero balance
+        this.cache.balance = { value: zeroBalance, timestamp: Date.now() };
+        localStorage.setItem("doge_cached_balance", zeroBalance);
+        localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+        
+        // Dispatch event for UI updates if we have an address
+        if (currentAddress) {
+          window.dispatchEvent(new CustomEvent("balance_retrieved", {
+            detail: { balance: zeroBalance, address: currentAddress }
+          }));
+        }
+        
+        // Check one more time for cached balance in case a race condition updated it
+        const finalCachedBalance = localStorage.getItem("doge_cached_balance");
+        if (finalCachedBalance) {
+          console.log(`BALANCE FETCH: Using last-resort cached balance: ${finalCachedBalance} DOGE`);
+          return finalCachedBalance;
+        }
+        
+        // No cached balance, use fallback
+        console.log("BALANCE FETCH: No cached balance available, using fallback 0.00");
+        return "0.00";
+        
+      } catch (error) {
+        console.error("BALANCE ERROR: Unexpected error in getBalance method:", error);
+        
+        // Final check for cached balance
+        const emergencyCachedBalance = localStorage.getItem("doge_cached_balance");
+        if (emergencyCachedBalance) {
+          console.log(`BALANCE ERROR: Using emergency cached balance: ${emergencyCachedBalance} DOGE`);
+          return emergencyCachedBalance;
+        }
+        
+        return "0.00";
       }
-      
-      // If we get here, both snap methods and explorer API failed
-      console.log("BALANCE FETCH: All balance fetch methods (snap and explorer API) failed");
-      
-      // Set a zero balance as last resort
-      const zeroBalance = "0.00000000";
-      
-      // Update caches with zero balance
-      this.cache.balance = { value: zeroBalance, timestamp: Date.now() };
-      localStorage.setItem("doge_cached_balance", zeroBalance);
-      localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-      
-      // Dispatch event for UI updates if we have an address
-      if (currentAddress) {
-        window.dispatchEvent(new CustomEvent("balance_retrieved", {
-          detail: { balance: zeroBalance, address: currentAddress }
-        }));
-      }
-      
-      // Check one more time for cached balance in case a race condition updated it
-      const finalCachedBalance = localStorage.getItem("doge_cached_balance");
-      if (finalCachedBalance) {
-        console.log(`BALANCE FETCH: Using last-resort cached balance: ${finalCachedBalance} DOGE`);
-        return finalCachedBalance;
-      }
-      
-      // No cached balance, use fallback
-      console.log("BALANCE FETCH: No cached balance available, using fallback 0.00");
-      return "0.00";
-      
-    } catch (error) {
-      console.error("BALANCE ERROR: Unexpected error in getBalance method:", error);
-      
-      // Final check for cached balance
-      const emergencyCachedBalance = localStorage.getItem("doge_cached_balance");
-      if (emergencyCachedBalance) {
-        console.log(`BALANCE ERROR: Using emergency cached balance: ${emergencyCachedBalance} DOGE`);
-        return emergencyCachedBalance;
-      }
-      
-      return "0.00";
     }
-  }
   
   /**
    * Fetch DRC-20 token balances from a Dogecoin address
