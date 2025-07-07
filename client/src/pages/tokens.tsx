@@ -103,17 +103,8 @@ export default function Tokens() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Use wallet context for all data
-  const { 
-    balance, 
-    isLoading: walletLoading, 
-    drc20Tokens: walletDrc20Tokens, 
-    duneTokens: walletDuneTokens,
-    refreshDRC20Tokens,
-    refreshDuneTokens,
-    isDrc20Loading,
-    isDunesLoading
-  } = useWallet();
+  // Use wallet context for balance
+  const { balance, isLoading: walletLoading } = useWallet();
   
   // Use exchange rate service with update function
   const { rate: dogePrice, isLoading: isExchangeRateLoading, update: updateExchangeRate } = useExchangeRate();
@@ -121,20 +112,58 @@ export default function Tokens() {
   // Token metadata state
   const [tokenMetadata, setTokenMetadata] = useState<Record<string, TokenMetadata>>({});
   
-  // Transform wallet context DRC20 tokens to our TokenData format
-  const drc20Tokens: TokenData[] = walletDrc20Tokens.map((token: any) => ({
-    name: token.ticker,
-    ticker: token.ticker,
-    amount: token.balance || "0",
-    transferable: token.transferable || "0",
-    totalBalance: token.balance || "0",
-    price: "N/A", // We don't have price data for DRC-20 tokens yet
-    icon: undefined
-  }));
+  // Get DOGE balance
+  const { data: balances, isLoading, refetch } = useQuery({
+    queryKey: ['doge-balance'],
+    queryFn: async () => {
+      try {
+        return await snapService.getBalance(0);
+      } catch (error) {
+        console.error('Failed to fetch DOGE balance:', error);
+        return null;
+      }
+    }
+  });
   
-  // Use loading states from wallet context
-  const isLoading = walletLoading;
-  const isLoadingTokens = isDrc20Loading;
+  // Get list of DRC-20 tokens
+  const { data: drc20Tokens, isLoading: isLoadingTokens, refetch: refetchTokens } = useQuery<TokenData[]>({
+    queryKey: ['drc20-tokens'],
+    queryFn: async () => {
+      try {
+        // Use the new getDrc20Balance method
+        const result = await snapService.getDrc20Balance(0);
+        console.log("DRC-20 Balance data:", result);
+        
+        if (result && result.tokens && Array.isArray(result.tokens)) {
+          // Transform the data into our TokenData format
+          return result.tokens.map((token: any) => ({
+            name: token.ticker,
+            ticker: token.ticker,
+            amount: token.balance || "0",
+            transferable: token.transferable || "0",
+            totalBalance: token.balance || "0",
+            price: "N/A", // We don't have price data for DRC-20 tokens yet
+            icon: undefined
+          }));
+        }
+        return [] as TokenData[];
+      } catch (error) {
+        console.error('Failed to fetch DRC-20 tokens:', error);
+        return [] as TokenData[];
+      }
+    },
+    // Enable auto-loading when the component mounts
+    enabled: true,
+    retry: 3, // Retry up to 3 times if the request fails
+    refetchOnMount: true, // Force refetch on component mount
+    refetchOnWindowFocus: false // Don't refetch when window regains focus
+  });
+  
+  // Force token loading when the component mounts
+  useEffect(() => {
+    // Trigger a token refresh when the component mounts
+    refetchTokens();
+  }, []);
   
   // Fetch token metadata for tokens
   useEffect(() => {
@@ -213,8 +242,8 @@ export default function Tokens() {
       await updateExchangeRate();
       // Then update token data
       await Promise.all([
-        refreshDRC20Tokens(),
-        refreshDuneTokens()
+        refetch(), 
+        refetchTokens()
       ]);
       toast({
         title: "Updated",
@@ -249,7 +278,7 @@ export default function Tokens() {
       setCreateTokenOpen(false);
       
       // Refresh token list after deployment
-      await Promise.all([refreshDRC20Tokens(), refreshDuneTokens()]);
+      await Promise.all([refetch(), refetchTokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -277,7 +306,7 @@ export default function Tokens() {
       setCreateTokenOpen(false);
       
       // Refresh token list after minting
-      await Promise.all([refreshDRC20Tokens(), refreshDuneTokens()]);
+      await Promise.all([refetch(), refetchTokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -307,7 +336,7 @@ export default function Tokens() {
       setSendOpen(false);
       
       // Refresh token list after sending
-      await Promise.all([refreshDRC20Tokens(), refreshDuneTokens()]);
+      await Promise.all([refetch(), refetchTokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -380,10 +409,10 @@ export default function Tokens() {
           </div>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold text-primary">
-              Ð{isLoading ? "0.000" : parseFloat(balance || "0").toFixed(3)}
+              Ð{isLoading ? "0.000" : parseFloat(balances || "0").toFixed(3)}
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
-              ${(parseFloat(balance || "0") * dogePrice).toFixed(2)} USD
+              ${(parseFloat(balances || "0") * dogePrice).toFixed(2)} USD
             </p>
           </div>
         </div>
