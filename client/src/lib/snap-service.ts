@@ -916,31 +916,54 @@ export class SnapService {
           try {
             console.log(`BALANCE FETCH: Attempting explorer API for address ${currentAddress}`);
             
-            // Use the backend balance API that we know works
+            // Try the backend balance API with error handling
             const response = await fetch(`/api/blockchain/address/${currentAddress}/balance`);
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}`);
-            }
-            const data = await response.json();
-            const explorerBalance = data.balance;
-            
-            if (explorerBalance) {
-              console.log(`BALANCE FETCH: Success from explorer API! Balance: ${explorerBalance} DOGE`);
+            if (response.ok) {
+              const data = await response.json();
+              const explorerBalance = data.balance;
               
-              // Update caches with the explorer balance
-              this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
-              localStorage.setItem("doge_cached_balance", explorerBalance);
-              localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
-              
-              // Dispatch event for UI updates
-              window.dispatchEvent(new CustomEvent("balance_retrieved", {
-                detail: { balance: explorerBalance, address: currentAddress }
-              }));
-              
-              return explorerBalance;
+              if (explorerBalance && explorerBalance !== "0.00000000") {
+                console.log(`BALANCE FETCH: Success from explorer API! Balance: ${explorerBalance} DOGE`);
+                
+                // Update caches with the explorer balance
+                this.cache.balance = { value: explorerBalance, timestamp: Date.now() };
+                localStorage.setItem("doge_cached_balance", explorerBalance);
+                localStorage.setItem("doge_cached_balance_timestamp", Date.now().toString());
+                
+                // Dispatch event for UI updates
+                window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                  detail: { balance: explorerBalance, address: currentAddress }
+                }));
+                
+                return explorerBalance;
+              } else {
+                console.warn("BALANCE FETCH: Explorer API returned zero or invalid balance");
+              }
+            } else {
+              console.warn(`BALANCE FETCH: Explorer API failed with HTTP ${response.status}`);
             }
           } catch (explorerError) {
             console.error("BALANCE FETCH: Explorer API failed:", explorerError);
+          }
+          
+          // If explorer API failed, try to get cached balance from localStorage  
+          const cachedBalance = localStorage.getItem("doge_cached_balance");
+          const cachedTimestamp = localStorage.getItem("doge_cached_balance_timestamp");
+          
+          if (cachedBalance && cachedTimestamp) {
+            const cacheAge = Date.now() - parseInt(cachedTimestamp);
+            const maxCacheAge = 10 * 60 * 1000; // 10 minutes
+            
+            if (cacheAge < maxCacheAge && cachedBalance !== "0.00000000") {
+              console.log(`BALANCE FETCH: Using recent cached balance: ${cachedBalance} DOGE (${Math.round(cacheAge / 1000)}s old)`);
+              
+              // Dispatch event for UI updates
+              window.dispatchEvent(new CustomEvent("balance_retrieved", {
+                detail: { balance: cachedBalance, address: currentAddress }
+              }));
+              
+              return cachedBalance;
+            }
           }
         } else {
           console.log("BALANCE FETCH: Cannot use explorer API without an address");

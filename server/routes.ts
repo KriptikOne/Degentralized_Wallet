@@ -2214,6 +2214,41 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       // Define all API endpoints to fetch from  
       const apiEndpoints = [
         {
+          name: "sochain",
+          url: `https://sochain.com/api/v2/get_address_balance/DOGE/${address}`,
+          parseResponse: async (response: Response) => {
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            
+            try {
+              const data = await response.json();
+              
+              if (!data || data.status !== 'success' || !data.data) {
+                throw new Error(data?.error || "Invalid response");
+              }
+              
+              const balance = parseFloat(data.data.confirmed_balance || "0");
+              const unconfirmed = parseFloat(data.data.unconfirmed_balance || "0");
+              
+              return {
+                balance: balance.toFixed(8),
+                confirmed: balance.toFixed(8),
+                unconfirmed: unconfirmed.toFixed(8),
+                spendableBalance: balance.toFixed(8),
+                inscriptionUtxos: 0,
+                spendableUtxos: balance > 0 ? 1 : 0,
+                totalUtxos: balance > 0 ? 1 : 0,
+                hasInscriptions: false,
+                api_source: "sochain"
+              };
+            } catch (e) {
+              console.error("Error parsing SoChain API response:", e);
+              throw new Error(`Failed to parse API response: ${e}`);
+            }
+          }
+        },
+        {
           name: "blockcypher-utxos",
           url: `https://api.blockcypher.com/v1/doge/main/addrs/${address}?unspentOnly=true&includeScript=true`,
           parseResponse: async (response: Response) => {
