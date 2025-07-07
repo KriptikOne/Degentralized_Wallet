@@ -812,21 +812,36 @@ export class SnapService {
         return "0.00";
       }
       
-      // Get the address we're fetching balance for
-      const address = this.getCachedAddress();
-      if (address) {
-        console.log(`BALANCE FETCH: Using address ${address.substring(0, 10)}... for balance fetch`);
-      } else {
-        console.warn("BALANCE WARNING: No address available for balance context");
+      // Check if snap is installed and enabled before attempting balance fetch
+      try {
+        const snaps = await ethereum.request({ method: "wallet_getSnaps" });
+        if (!snaps || !(SNAP_ID in snaps)) {
+          console.warn("BALANCE WARNING: DoggyFi snap not installed, falling back to backend API");
+          throw new Error("Snap not installed");
+        }
+        
+        const snapInfo = snaps[SNAP_ID];
+        if (!snapInfo.enabled) {
+          console.warn("BALANCE WARNING: DoggyFi snap disabled, falling back to backend API");
+          throw new Error("Snap disabled");
+        }
+        
+        console.log("BALANCE SNAP STATUS: DoggyFi snap is installed and enabled, proceeding with balance fetch");
+      } catch (snapCheckError) {
+        console.warn("BALANCE SNAP CHECK: Failed to verify snap status:", snapCheckError);
+        throw snapCheckError;
       }
+      
+      // Snap methods work with the connected account context, no need to pass address
       
       let attemptCount = 0;
       const maxAttempts = 2;
       
       // Try with correct parameter format based on DoggyFi documentation
+      // The snap should work with the connected Ethereum account context
       const methodVariations = [
-        { method: "doge_getBalance", params: { addressIndex } },
-        { method: "doge_getBalance", params: { addressIndex: 0 } }, // Try with explicit index 0
+        { method: "doge_getBalance", params: { addressIndex: 0 } }, // Standard format from documentation
+        { method: "doge_getBalance", params: {} }, // Try without parameters to use connected account context
       ];
       
       // Iterate through method variations
@@ -837,13 +852,20 @@ export class SnapService {
         console.log(`BALANCE FETCH: Attempt ${attemptCount} with method "${methodVariation.method}" and params:`, methodVariation.params);
         
         try {
-          const balanceResponse = await ethereum.request({
+          // Add timeout wrapper to prevent hanging
+          const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error("Balance fetch timeout after 10 seconds")), 10000);
+          });
+          
+          const requestPromise = ethereum.request({
             method: "wallet_invokeSnap",
             params: {
               snapId: SNAP_ID,
               request: methodVariation,
             },
           });
+          
+          const balanceResponse = await Promise.race([requestPromise, timeoutPromise]);
           
           // Successfully retrieved something - analyze and process the response
           console.log(`BALANCE FETCH: Raw balance response:`, balanceResponse);

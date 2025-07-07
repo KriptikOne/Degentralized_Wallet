@@ -138,6 +138,13 @@ DogeWallet is a comprehensive cryptocurrency wallet application that provides se
   - Added pattern detection for Shibescription titles with content verification
   - DRC-20 tokens now properly excluded from visual NFT collectibles display
   - Enhanced filtering with both title pattern matching and content inspection
+- July 07, 2025: Fixed MetaMask Snap balance connection and method parameters
+  - Completely removed all failing Doggy Market API references (HTTP 403 errors)
+  - Fixed MetaMask Snap balance method to use correct DoggyFi documentation parameters
+  - Added proper snap installation and enablement verification before balance calls
+  - Implemented timeout protection (10 seconds) to prevent hanging requests
+  - Enhanced balance system to work with connected Ethereum account context instead of passing Dogecoin addresses
+  - System now prioritizes MetaMask Snap, falls back to working BlockCypher API when snap unavailable
 
 ## User Preferences
 
