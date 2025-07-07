@@ -103,8 +103,18 @@ export default function Tokens() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Use wallet context for balance
-  const { balance, isLoading: walletLoading } = useWallet();
+  // Use wallet context for all data including cached tokens
+  const { 
+    balance, 
+    isLoading: walletLoading,
+    drc20Tokens: contextDrc20Tokens,
+    duneTokens: contextDuneTokens,
+    isDrc20Loading,
+    isDunesLoading,
+    refreshDRC20Tokens,
+    refreshDuneTokens,
+    address
+  } = useWallet();
   
   // Use exchange rate service with update function
   const { rate: dogePrice, isLoading: isExchangeRateLoading, update: updateExchangeRate } = useExchangeRate();
@@ -112,58 +122,135 @@ export default function Tokens() {
   // Token metadata state
   const [tokenMetadata, setTokenMetadata] = useState<Record<string, TokenMetadata>>({});
   
-  // Get DOGE balance
-  const { data: balances, isLoading, refetch } = useQuery({
-    queryKey: ['doge-balance'],
+  // Transform DRC20 tokens from wallet context to TokenData format
+  const drc20Tokens: TokenData[] = contextDrc20Tokens.map((token: any) => ({
+    name: token.tick || token.ticker || token.name,
+    ticker: token.tick || token.ticker,
+    amount: token.amount?.toString() || token.balance?.toString() || "0",
+    transferable: token.Transferable?.toString() || token.transferable?.toString() || "0",
+    totalBalance: token.total?.toString() || token.amount?.toString() || token.balance?.toString() || "0",
+    price: "N/A",
+    icon: undefined
+  }));
+
+  // Get Dunes tokens from backend API with caching
+  const { data: duneTokensData, isLoading: isDuneTokensLoading, refetch: refetchDuneTokens } = useQuery({
+    queryKey: ['dune-tokens', address],
     queryFn: async () => {
+      if (!address) return [];
+      
       try {
-        return await snapService.getBalance(0);
-      } catch (error) {
-        console.error('Failed to fetch DOGE balance:', error);
-        return null;
-      }
-    }
-  });
-  
-  // Get list of DRC-20 tokens
-  const { data: drc20Tokens, isLoading: isLoadingTokens, refetch: refetchTokens } = useQuery<TokenData[]>({
-    queryKey: ['drc20-tokens'],
-    queryFn: async () => {
-      try {
-        // Use the new getDrc20Balance method
-        const result = await snapService.getDrc20Balance(0);
-        console.log("DRC-20 Balance data:", result);
+        console.log("Fetching Dunes tokens from backend API...");
+        const response = await fetch(`/api/blockchain/address/${address}/dunes`);
         
-        if (result && result.tokens && Array.isArray(result.tokens)) {
-          // Transform the data into our TokenData format
-          return result.tokens.map((token: any) => ({
-            name: token.ticker,
-            ticker: token.ticker,
-            amount: token.balance || "0",
-            transferable: token.transferable || "0",
-            totalBalance: token.balance || "0",
-            price: "N/A", // We don't have price data for DRC-20 tokens yet
-            icon: undefined
-          }));
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
         }
-        return [] as TokenData[];
+        
+        const data = await response.json();
+        console.log("Dunes API Response:", data);
+        
+        if (data.tokens && Array.isArray(data.tokens)) {
+          // Cache successful response
+          localStorage.setItem('doge_cached_dunes_api', JSON.stringify(data.tokens));
+          localStorage.setItem('doge_cached_dunes_api_timestamp', Date.now().toString());
+          
+          return data.tokens;
+        }
+        
+        return [];
       } catch (error) {
-        console.error('Failed to fetch DRC-20 tokens:', error);
-        return [] as TokenData[];
+        console.error('Failed to fetch Dunes tokens:', error);
+        
+        // Try to load from cache on error
+        const cachedDunes = localStorage.getItem('doge_cached_dunes_api');
+        if (cachedDunes) {
+          try {
+            console.log("Using cached Dunes data due to API error");
+            return JSON.parse(cachedDunes);
+          } catch (parseError) {
+            console.error("Error parsing cached Dunes:", parseError);
+          }
+        }
+        
+        return [];
       }
     },
-    // Enable auto-loading when the component mounts
-    enabled: true,
-    retry: 3, // Retry up to 3 times if the request fails
-    refetchOnMount: true, // Force refetch on component mount
-    refetchOnWindowFocus: false // Don't refetch when window regains focus
+    enabled: !!address,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false
   });
-  
-  // Force token loading when the component mounts
-  useEffect(() => {
-    // Trigger a token refresh when the component mounts
-    refetchTokens();
-  }, []);
+
+  // Get DRC20 tokens from backend API with caching  
+  const { data: backendDrc20Data, isLoading: isBackendDrc20Loading, refetch: refetchBackendDrc20 } = useQuery({
+    queryKey: ['drc20-backend', address],
+    queryFn: async () => {
+      if (!address) return [];
+      
+      try {
+        console.log("Fetching DRC20 tokens from backend API...");
+        const response = await fetch(`/api/blockchain/address/${address}/drc20`);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log("DRC20 API Response:", data);
+        
+        if (data.tokens && Array.isArray(data.tokens)) {
+          // Cache successful response
+          localStorage.setItem('doge_cached_drc20_api', JSON.stringify(data.tokens));
+          localStorage.setItem('doge_cached_drc20_api_timestamp', Date.now().toString());
+          
+          return data.tokens;
+        }
+        
+        return [];
+      } catch (error) {
+        console.error('Failed to fetch DRC20 tokens:', error);
+        
+        // Try to load from cache on error
+        const cachedDrc20 = localStorage.getItem('doge_cached_drc20_api');
+        if (cachedDrc20) {
+          try {
+            console.log("Using cached DRC20 data due to API error");
+            return JSON.parse(cachedDrc20);
+          } catch (parseError) {
+            console.error("Error parsing cached DRC20:", parseError);
+          }
+        }
+        
+        return [];
+      }
+    },
+    enabled: !!address,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false
+  });
+
+  // Combine context DRC20 tokens with backend data
+  const combinedDrc20Tokens = [...drc20Tokens];
+  if (backendDrc20Data && Array.isArray(backendDrc20Data)) {
+    backendDrc20Data.forEach((backendToken: any) => {
+      const exists = combinedDrc20Tokens.find(t => t.ticker === (backendToken.tick || backendToken.ticker));
+      if (!exists) {
+        combinedDrc20Tokens.push({
+          name: backendToken.tick || backendToken.ticker,
+          ticker: backendToken.tick || backendToken.ticker,
+          amount: backendToken.amount?.toString() || "0",
+          transferable: backendToken.Transferable?.toString() || "0",
+          totalBalance: backendToken.total?.toString() || backendToken.amount?.toString() || "0",
+          price: "N/A",
+          icon: undefined
+        });
+      }
+    });
+  }
+
+  // Loading states
+  const isLoadingTokens = isDrc20Loading || isBackendDrc20Loading;
+  const isLoadingDunes = isDunesLoading || isDuneTokensLoading;
   
   // Fetch token metadata for tokens
   useEffect(() => {
@@ -176,7 +263,7 @@ export default function Tokens() {
       for (const token of tokensToFetch) {
         try {
           console.log(`Fetching metadata for token ${token.ticker}...`);
-          const metadata = await snapService.getDrc20InfoObject({ ticker: token.ticker });
+          const metadata = await snapService.getDrc20InfoObject(token.ticker);
           if (metadata) {
             setTokenMetadata(prev => ({
               ...prev,
@@ -199,7 +286,7 @@ export default function Tokens() {
     
     try {
       console.log(`Fetching metadata for token ${ticker}...`);
-      const metadata = await snapService.getDrc20InfoObject({ ticker });
+      const metadata = await snapService.getDrc20InfoObject(ticker);
       if (metadata) {
         setTokenMetadata(prev => ({
           ...prev,
@@ -242,8 +329,8 @@ export default function Tokens() {
       await updateExchangeRate();
       // Then update token data
       await Promise.all([
-        refetch(), 
-        refetchTokens()
+        refreshDRC20Tokens(), 
+        refreshDuneTokens()
       ]);
       toast({
         title: "Updated",
@@ -264,12 +351,7 @@ export default function Tokens() {
   const handleDeploy = async () => {
     try {
       setLoading(true);
-      const [commitTxId, revealTxId] = await snapService.deployDRC20({
-        ticker: deployData.ticker,
-        maxSupply: parseInt(deployData.maxSupply),
-        lim: deployData.lim ? parseInt(deployData.lim) : undefined,
-        decimals: 8 // Default to 8 decimals
-      });
+      const [commitTxId, revealTxId] = await snapService.deployDRC20();
 
       toast({
         title: "Success",
@@ -278,7 +360,7 @@ export default function Tokens() {
       setCreateTokenOpen(false);
       
       // Refresh token list after deployment
-      await Promise.all([refetch(), refetchTokens()]);
+      await Promise.all([refreshDRC20Tokens(), refreshDuneTokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -294,10 +376,7 @@ export default function Tokens() {
   const handleMint = async () => {
     try {
       setLoading(true);
-      const [commitTxId, revealTxId] = await snapService.mintDRC20({
-        ticker: mintData.ticker,
-        amount: mintData.amount
-      });
+      const [commitTxId, revealTxId] = await snapService.mintDRC20();
 
       toast({
         title: "Success",
@@ -306,7 +385,7 @@ export default function Tokens() {
       setCreateTokenOpen(false);
       
       // Refresh token list after minting
-      await Promise.all([refetch(), refetchTokens()]);
+      await Promise.all([refetchDuneTokens(), refetchBackendDrc20(), refreshDRC20Tokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -322,12 +401,7 @@ export default function Tokens() {
   const handleSend = async () => {
     try {
       setLoading(true);
-      const txId = await snapService.sendDRC20({
-        ticker: sendData.ticker,
-        amount: sendData.amount,
-        toAddress: sendData.toAddress,
-        utxo: sendData.utxo
-      });
+      const txId = await snapService.sendDRC20();
 
       toast({
         title: "Success",
@@ -336,7 +410,7 @@ export default function Tokens() {
       setSendOpen(false);
       
       // Refresh token list after sending
-      await Promise.all([refetch(), refetchTokens()]);
+      await Promise.all([refetchDuneTokens(), refetchBackendDrc20(), refreshDRC20Tokens()]);
     } catch (error) {
       toast({
         title: "Error",
@@ -363,7 +437,7 @@ export default function Tokens() {
   // No hardcoded sample tokens - only use API data
   
   // Use the real token data from API with proper typing
-  const tokensToDisplay: TokenData[] = drc20Tokens || [];
+  const tokensToDisplay: TokenData[] = combinedDrc20Tokens || [];
   
   // Calculate pagination
   const totalPages = Math.ceil(tokensToDisplay.length / tokensPerPage);
@@ -409,10 +483,10 @@ export default function Tokens() {
           </div>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold text-primary">
-              Ð{isLoading ? "0.000" : parseFloat(balances || "0").toFixed(3)}
+              Ð{walletLoading ? "0.000" : parseFloat(balance || "0").toFixed(3)}
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground bg-amber-100/20 dark:bg-amber-950/40 text-black dark:text-amber-400 inline-block px-2 py-1 rounded-md">
-              ${(parseFloat(balances || "0") * dogePrice).toFixed(2)} USD
+              ${(parseFloat(balance || "0") * dogePrice).toFixed(2)} USD
             </p>
           </div>
         </div>
@@ -1136,14 +1210,14 @@ export default function Tokens() {
                               <p className="font-medium text-amber-900 dark:text-amber-200 break-all">
                                 {typeof value === 'string' && value.length > 30 ? 
                                   <span className="font-mono text-xs">{value}</span> : 
-                                  value
+                                  String(value)
                                 }
                               </p>
                             </div>
                           );
                         }
                         return null;
-                      })}
+                      }).filter(Boolean)}
                     </div>
                   ) : (
                     <div className="space-y-3">

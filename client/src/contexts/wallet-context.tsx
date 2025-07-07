@@ -12,13 +12,16 @@ interface WalletContextType {
   drc20Tokens: any[];
   duneTokens: any[];
   transactions: any[];
+  inscriptions: any[];
   isDrc20Loading: boolean;
   isDunesLoading: boolean;
   isTransactionsLoading: boolean;
+  isInscriptionsLoading: boolean;
   refreshWalletData: (showToast?: boolean) => Promise<void>;
   refreshDRC20Tokens: (showToast?: boolean) => Promise<void>;
   refreshDuneTokens: (showToast?: boolean) => Promise<void>;
   refreshTransactions: (showToast?: boolean) => Promise<void>;
+  refreshInscriptions: (showToast?: boolean) => Promise<void>;
 }
 
 // Create the context
@@ -45,9 +48,11 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const [drc20Tokens, setDrc20Tokens] = useState<any[]>([]);
   const [duneTokens, setDuneTokens] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [inscriptions, setInscriptions] = useState<any[]>([]);
   const [isDrc20Loading, setIsDrc20Loading] = useState<boolean>(false);
   const [isDunesLoading, setIsDunesLoading] = useState<boolean>(false);
   const [isTransactionsLoading, setIsTransactionsLoading] = useState<boolean>(false);
+  const [isInscriptionsLoading, setIsInscriptionsLoading] = useState<boolean>(false);
   
   // Sync state for tracking wallet synchronization
   const [syncState, setSyncState] = useState({
@@ -501,6 +506,49 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [toast]);
 
+  // Refresh inscriptions data function
+  const refreshInscriptions = useCallback(async (showToast: boolean = true) => {
+    if (!address) {
+      console.log("No address available, skipping inscriptions refresh");
+      return;
+    }
+
+    try {
+      setIsInscriptionsLoading(true);
+      
+      const response = await fetch(`/api/inscriptions/address/${address}`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.inscriptions && Array.isArray(data.inscriptions)) {
+          setInscriptions(data.inscriptions);
+          
+          // Cache the inscriptions data
+          localStorage.setItem('doge_cached_inscriptions', JSON.stringify(data.inscriptions));
+          
+          if (showToast) {
+            toast({
+              title: "Inscriptions Updated",
+              description: `Found ${data.inscriptions.length} inscriptions`,
+            });
+          }
+        } else {
+          setInscriptions([]);
+        }
+      }
+    } catch (error) {
+      console.error("Error refreshing inscriptions:", error);
+      if (showToast) {
+        toast({
+          title: "Error",
+          description: "Failed to refresh inscriptions",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsInscriptionsLoading(false);
+    }
+  }, [address, toast]);
+
   // Initialize with cached data
   useEffect(() => {
     const loadCachedData = () => {
@@ -552,6 +600,16 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
             setTransactions(JSON.parse(cachedTransactions));
           } catch (e) {
             console.error("Error parsing cached transactions:", e);
+          }
+        }
+        
+        // Load cached inscriptions
+        const cachedInscriptions = localStorage.getItem('doge_cached_inscriptions');
+        if (cachedInscriptions) {
+          try {
+            setInscriptions(JSON.parse(cachedInscriptions));
+          } catch (e) {
+            console.error("Error parsing cached inscriptions:", e);
           }
         }
       }
@@ -734,13 +792,16 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         drc20Tokens,
         duneTokens,
         transactions,
+        inscriptions,
         isDrc20Loading,
         isDunesLoading,
         isTransactionsLoading,
+        isInscriptionsLoading,
         refreshWalletData,
         refreshDRC20Tokens,
         refreshDuneTokens,
-        refreshTransactions
+        refreshTransactions,
+        refreshInscriptions
       }}
     >
       {children}

@@ -115,34 +115,17 @@ export default function Inscriptions() {
     "4f7823c3abd377bd7bcabcbac42d5a0c8045261666e8442852c3f19fd93bf77ai0"
   ];
   
-  // Get the current wallet address from context
-  const { address: walletAddress } = useWallet();
+  // Get wallet data and inscriptions from wallet context (includes caching)
+  const { 
+    address: walletAddress, 
+    inscriptions: cachedInscriptions, 
+    refreshInscriptions,
+    isInscriptionsLoading: inscriptionsLoading
+  } = useWallet();
   
-  // Create a mock wallet in the database to use for inscriptions API
-  const { data: apiInscriptions = [], isLoading } = useQuery<Inscription[]>({
-    queryKey: ["/api/inscriptions/address", walletAddress],
-    queryFn: async () => {
-      if (!walletAddress) {
-        return [];
-      }
-      
-      // Use direct API call with address instead of wallet ID
-      try {
-        const response = await fetch(`/api/inscriptions/address/${walletAddress}`);
-        if (!response.ok) {
-          // For now, return empty array if API fails
-          console.log("Inscriptions API returned error, showing empty state");
-          return [];
-        }
-        const data = await response.json();
-        return data.inscriptions || [];
-      } catch (error) {
-        console.error("Failed to fetch inscriptions:", error);
-        return [];
-      }
-    },
-    enabled: !!walletAddress,
-  });
+  // Use wallet context inscriptions data directly (already cached)
+  const apiInscriptions = cachedInscriptions || [];
+  const isLoading = inscriptionsLoading;
 
   // Create real Wonky inscriptions with correct content URLs
   const createWonkyInscriptions = (): Inscription[] => {
@@ -192,8 +175,8 @@ export default function Inscriptions() {
   const isDRC20Inscription = async (inscription: Inscription): Promise<boolean> => {
     try {
       // Check if content is a text inscription
-      const metadata = inscription.metadata;
-      const contentType = metadata?.contentType?.toLowerCase() || '';
+      const metadata = inscription.metadata || {};
+      const contentType = (metadata as any)?.contentType?.toLowerCase() || '';
       
       // Only check text inscriptions
       if (!contentType.includes('text')) {
@@ -201,8 +184,8 @@ export default function Inscriptions() {
       }
       
       // Get the title and description for initial check
-      const title = metadata?.title || '';
-      const description = metadata?.description || '';
+      const title = (metadata as any)?.title || '';
+      const description = (metadata as any)?.description || '';
       
       // Quick check using title patterns first (most efficient)
       if (/shibescription.*\d+/i.test(title)) {
@@ -511,7 +494,7 @@ export default function Inscriptions() {
                           
                           {/* Comprehensive content type handling for all file types */}
                           {(() => {
-                            const contentType = inscription.metadata?.contentType?.toLowerCase() || '';
+                            const contentType = (inscription.metadata as any)?.contentType?.toLowerCase() || '';
                             const contentUrl = inscription.content;
                             
                             // HTML content - use iframe with sandbox
