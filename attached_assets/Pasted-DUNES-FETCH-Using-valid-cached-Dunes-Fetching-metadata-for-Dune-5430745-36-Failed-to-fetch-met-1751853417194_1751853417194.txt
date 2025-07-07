@@ -1,0 +1,19 @@
+DUNES FETCH: Using valid cached Dunes
+Fetching metadata for Dune 5430745:36...
+Failed to fetch metadata for Dune 5430745:36: 
+TypeError {}
+message: "snapService.fetchDuneMetadata is not a function"
+stack: "TypeError: snapService.fetchDuneMetadata is not a function↵ at fetchDuneMetadata (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/src/pages/dunes.tsx:193:46)↵ at https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/src/pages/dunes.tsx:206:5↵ at commitHookEffectListMount (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-SXRIVT2P.js?v=9470b808:16963:34)↵ at commitPassiveMountOnFiber (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-SXRIVT2P.js?v=9470b808:18206:19)↵ at commitPassiveMountEffects_complete (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-SXRIVT2P.js?v=9470b808:18179:17)↵ at commitPassiveMountEffects_begin (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-SXRIVT2P.js?v=9470b808:18169:15)↵ at commitPassiveMountEffects (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-SXRIVT2P.js?v=9470b808:18159:11)↵ at flushPassiveEffectsImpl (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-SXRIVT2P.js?v=9470b808:19543:11)↵ at flushPassiveEffects (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-SXRIVT2P.js?v=9470b808:19500:22)↵ at commitRootImpl (https://01d9f178-c935-48ac-93cd-3c937d18523b-00-38zxert4yohq0.worf.replit.dev:8080/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-SXRIVT2P.js?v=9470b808:19469:13)"
+get stack: ƒ ()
+set stack: ƒ ()
+[[Prototype]]: Object
+
+Exchange rate updated: $0.171256 (source: coingecko-api)
+KEEP ALIVE: Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+KEEP ALIVE: Installed snaps: 
+Object {npm:@doggyfi-official/kobosu: {…}}
+KEEP ALIVE: npm:@doggyfi-official/kobosu is installed
+KEEP ALIVE: Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+KEEP ALIVE: Installed snaps: 
+Object {npm:@doggyfi-official/kobosu: {…}}
+KEEP ALIVE: npm:@doggyfi-official/kobosu is installed

@@ -1657,6 +1657,65 @@ export class SnapService {
   }
 
   /**
+   * Fetch metadata for a specific Dune
+   * @param duneId The Dune ID to fetch metadata for
+   * @returns Dune metadata object
+   */
+  async fetchDuneMetadata(duneId: string): Promise<any> {
+    console.log(`DUNE METADATA: Fetching metadata for Dune ${duneId}`);
+    
+    try {
+      // Use backend API to fetch Dune metadata
+      const response = await fetch(`/api/blockchain/dune/${duneId}/metadata`);
+      if (!response.ok) {
+        console.warn(`DUNE METADATA: API request failed with status ${response.status}`);
+        return null;
+      }
+      
+      const metadata = await response.json();
+      console.log(`DUNE METADATA: Successfully fetched metadata for ${duneId}:`, metadata);
+      return metadata;
+    } catch (error) {
+      console.error(`DUNE METADATA: Error fetching metadata for ${duneId}:`, error);
+      return null;
+    }
+  }
+
+  /**
+   * Get DRC20 info object - placeholder since snap methods are not working
+   * @param ticker DRC20 token ticker
+   * @returns Empty object as snap methods fail
+   */
+  async getDrc20InfoObject(ticker: string): Promise<any> {
+    console.log(`DRC20 INFO: getDrc20InfoObject called for ${ticker}, but snap methods are not functional`);
+    return {};
+  }
+
+  /**
+   * Deploy DRC20 token - placeholder since snap methods are not working
+   */
+  async deployDRC20(): Promise<any> {
+    console.log("DRC20 DEPLOY: deployDRC20 called, but snap methods are not functional");
+    throw new Error("DRC20 deployment functionality is currently unavailable due to snap API issues");
+  }
+
+  /**
+   * Mint DRC20 token - placeholder since snap methods are not working
+   */
+  async mintDRC20(): Promise<any> {
+    console.log("DRC20 MINT: mintDRC20 called, but snap methods are not functional");
+    throw new Error("DRC20 minting functionality is currently unavailable due to snap API issues");
+  }
+
+  /**
+   * Send DRC20 token - placeholder since snap methods are not working
+   */
+  async sendDRC20(): Promise<any> {
+    console.log("DRC20 SEND: sendDRC20 called, but snap methods are not functional");
+    throw new Error("DRC20 sending functionality is currently unavailable due to snap API issues");
+  }
+
+  /**
    * Alias for makeTransaction for compatibility
    */
   async sendTransaction(toAddress: string, amountInSatoshi: number): Promise<string> {

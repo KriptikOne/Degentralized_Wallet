@@ -1,0 +1,41 @@
+- window.logStorageState() - Show current authentication state
+- window.forceVerify(type) - Force verify one or both factors (type can be 'password', 'pin', or 'both')
+- window.fix2FA() - Fix two-factor authentication state
+- window.resetTwoFactorTest() - Reset two-factor test state for fresh testing
+- window.restoreSecuritySettings() - Restore default security settings
+- window.forceUnlock() - Force unlock the wallet (emergency bypass)
+- window.emergencyUnlock() - Emergency escape hatch for stuck authentication
+- window.superOverride() - Super override to forcibly reset all auth state and redirect home
+🔄 Đegentralized starting up - checking server connectivity...
+🔧 Auth bypass tools available in console:
+- window.fix2FA() - Fix two-factor authentication issues
+- window.forceUnlock() - Force unlock the wallet (emergency bypass)
+- window.restoreSecuritySettings() - Restore security settings after bypass
+- window.logStorageState() - Log current authentication storage state
+- window.resetTwoFactorTest() - Reset two-factor test state for fresh testing
+🧪 Test functions available in console:
+- window.setupTwoFactorTest() - Set up two-factor authentication test
+- window.logStorageState() - Show current authentication state
+- window.forceVerify(type) - Force verify one or both factors (type can be 'password', 'pin', or 'both')
+- window.fix2FA() - Fix two-factor authentication state
+- window.restoreSecuritySettings() - Restore default security settings
+- window.emergencyUnlock() - Emergency escape hatch for stuck authentication
+- window.superOverride() - Super override to forcibly reset all auth state
+Auth Debug - isLoggedIn: false
+Auth Debug - isAuthenticated: false
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: null
+Auth Debug - Rendering: Landing Page
+DEBUG: ResetAuthState component - reset button should be visible
+No wallet data, performing initial load
+Found 9 Dogecoin chains from chainid.network
+Loaded 2228 chains from chainid.network
+Fee rate updated: 0.0152 DOGE/kB (source: coingecko-api-market)
+Exchange rate updated: $0.171256 (source: coingecko-api)
+🔄 Initializing authentication fixes...
+🔍 Not in a two-factor authentication test or already unlocked - no auto-fix needed
+🔄 Setting up continuous auth screen monitor
+🔄 Setting up location change detector
+🚑 Emergency escape hatches installed - use window.emergencyUnlock() or window.superOverride()
+🔧 Authentication auto-fixes initialized
+✅ Server connection verified! Ready to use Đegentralized.
