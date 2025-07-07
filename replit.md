@@ -150,6 +150,12 @@ DogeWallet is a comprehensive cryptocurrency wallet application that provides se
   - Snap service methods currently use stub implementations that throw errors
   - Application restored to stable working state with real balance display
   - All wallet functionality operational except DRC20 operations (snap limitations)
+- July 07, 2025: Debug session for inscription filtering system
+  - Confirmed DRC-20 filtering system working correctly (filtering out Shibescription 176899022)
+  - System correctly identifies 2 visual inscriptions (HTML and WebP) from user's wallet
+  - Added comprehensive debug logging to track data flow from API through filtering to UI
+  - Identified potential UI rendering issue with filtered inscriptions display
+  - Session ended with debugging in progress, ready to continue investigation tomorrow
 
 ## User Preferences
 
