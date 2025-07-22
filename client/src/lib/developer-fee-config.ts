@@ -1,0 +1,89 @@
+/**
+ * Developer fee configuration for the DoggyFi wallet
+ * 
+ * This file defines the configuration for optional developer fees
+ * that can be attached to outgoing transactions.
+ */
+
+export interface DevFeeConfig {
+  /**
+   * Whether developer fees are enabled globally
+   */
+  enabled: boolean;
+  
+  /**
+   * Maximum percentage of transaction amount to use for fees
+   */
+  maxPercentage: number;
+  
+  /**
+   * Array of specific fee configurations
+   */
+  fees: DevFee[];
+}
+
+export interface DevFee {
+  /**
+   * Recipient Dogecoin address for the fee
+   */
+  address: string;
+  
+  /**
+   * Fee percentage (0.01 = 1%)
+   */
+  percentage: number;
+  
+  /**
+   * Minimum fee amount in DOGE (can be fractional)
+   */
+  minAmount?: number;
+  
+  /**
+   * Maximum fee amount in DOGE (can be fractional) 
+   */
+  maxAmount?: number;
+  
+  /**
+   * Whether this specific fee is active
+   */
+  active: boolean;
+  
+  /**
+   * Optional description of what this fee supports
+   */
+  description?: string;
+}
+
+/**
+ * Developer fee configuration
+ * This can be adjusted based on application needs
+ */
+export const DEV_FEE_CONFIG: DevFeeConfig = {
+  // Master switch for developer fees
+  enabled: false,
+  
+  // Maximum percentage of transaction that can go to fees (0.02 = 2%)
+  maxPercentage: 0.01,
+  
+  // Individual fee configurations
+  fees: [
+    {
+      // DogeCoin Foundation support address
+      address: "DFundmtrigzA6E25Swr2pRe4Eb79bGP8G1",
+      percentage: 0.005, // 0.5%
+      minAmount: 0.1,    // Minimum 0.1 DOGE
+      maxAmount: 10,     // Maximum 10 DOGE
+      active: false,
+      description: "Supports Dogecoin core development"
+    },
+    {
+      // DoggyFi development support address
+      address: "DJJBrQzKjwQcxP9Q8RMrSh15X6Ut2GnmEZ",
+      percentage: 0.003, // 0.3%
+      minAmount: 0.05,   // Minimum 0.05 DOGE
+      maxAmount: 5,      // Maximum 5 DOGE  
+      active: false,
+      description: "Supports DoggyFi development and hosting"
+    }
+  ]
+};

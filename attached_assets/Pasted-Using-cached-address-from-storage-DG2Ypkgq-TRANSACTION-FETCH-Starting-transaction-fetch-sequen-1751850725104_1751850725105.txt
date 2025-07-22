@@ -1,0 +1,87 @@
+Using cached address from storage: DG2Ypkgq...
+TRANSACTION FETCH: Starting transaction fetch sequence
+TRANSACTION FETCH: Using address DG2YpkgqrY... for transaction fetch
+TRANSACTION FETCH: Skipping transaction methods - already attempted this session
+TRANSACTION FETCH: MetaMask snap methods failed, trying explorer API via backend proxy
+TRANSACTION FETCH: Attempting explorer API for address DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+EXPLORER API: Getting transactions for DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+EXPLORER API: Fetching data via backend proxy: /api/blockchain/address/DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU/transactions
+Using cached balance: 0.00000000
+Starting enhanced balance fetch with extreme retry strategy...
+BALANCE RETRIEVAL: Starting balance fetch sequence
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+BALANCE CONNECTION STATUS: Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+BALANCE SNAP STATUS: Installed snaps: 
+Object {npm:@doggyfi-official/kobosu: {…}}
+BALANCE SNAP INSTALLED: npm:@doggyfi-official/kobosu is installed
+BALANCE RETRIEVAL: MetaMask is actively connected, prioritizing live balance fetch
+BALANCE FETCH: No valid cache found, attempting live fetch from MetaMask snap
+BALANCE FETCH: Using address DG2YpkgqrY... for balance fetch
+BALANCE FETCH: Attempt 1 with method "doge_getBalance" and params: 
+Object {addressIndex: 0}
+EXPLORER API: Retrieved 7 transactions for DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU (from undefined)
+TRANSACTION FETCH: Success from explorer API! Retrieved 7 transactions
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+BALANCE FETCH: Attempt 1 failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+BALANCE FETCH: Waiting before retry attempt 2...
+BALANCE FETCH: Attempt 2 with method "doge_getBalance" and params: 
+Object {index: 0}
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+BALANCE FETCH: Attempt 2 failed: 
+Object {code: -32603, message: "params must be instance of `addressParams`", stack: "Error: params must be instance of `addressParams`↵  at c (eval at <anonymous> (eval at…"}
+BALANCE FETCH: Attempting alternative method: doge_getWalletState
+BALANCE FETCH: Alternative method failed: 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+BALANCE FETCH: All snap methods failed, trying blockchain explorer API via backend proxy
+BALANCE FETCH: Attempting explorer API for address DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+BALANCE FETCH: Success from explorer API! Balance: 3.00400000 DOGE
+Balance retrieved: 3.00400000 DOGE
+Wallet balance updated event detected
+New balance received: 3.00400000
+Saving/updating cached wallet with latest balance data
+Updating cached wallet DG2Ypkgq... with new balance: 3.00400000
+Dispatched wallet dropdown refresh event with new balance
+Successfully updated main wallet indicator to green (connected)
+🧹 Auth screen monitor cleaned up after timeout
+Auto-refreshing wallet data - only address and balance
+Fetching wallet information...
+Using cached address: DG2YpkgqrY...
+Using cached address from storage: DG2Ypkgq...
+Using cached balance: 3.00400000
+Starting enhanced balance fetch with extreme retry strategy...
+BALANCE RETRIEVAL: Starting balance fetch sequence
+BALANCE CONNECTION STATUS: Connected to Ethereum account: none
+BALANCE SNAP STATUS: Installed snaps: 
+Object {npm:@doggyfi-official/kobosu: {…}}
+BALANCE SNAP INSTALLED: npm:@doggyfi-official/kobosu is installed
+BALANCE RETRIEVAL: MetaMask is actively connected, prioritizing live balance fetch
+BALANCE FETCH: No valid cache found, attempting live fetch from MetaMask snap
+BALANCE FETCH: Using address DG2YpkgqrY... for balance fetch
+BALANCE FETCH: Attempt 1 with method "doge_getBalance" and params: 
+Object {addressIndex: 0}

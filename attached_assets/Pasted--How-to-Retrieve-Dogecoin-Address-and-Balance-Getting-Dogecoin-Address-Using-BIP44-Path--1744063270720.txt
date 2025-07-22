@@ -1,0 +1,101 @@
+### How to Retrieve Dogecoin Address and Balance
+
+#### Getting Dogecoin Address Using BIP44 Path
+
+The application retrieves the Dogecoin address using the BIP44 derivation path (`m/44'/3'/0'/0/0`) through the following steps:
+
+1. **Invoke Snap Method for Address Retrieval**: The address is retrieved by invoking the `doge_getAddress` method from the MetaMask Snap.
+2. **Request Parameters**: This method requires an `addressIndex` parameter, which specifies the index of the address to retrieve.
+   
+   ```javascript
+   const address = await ethereum.request({
+     method: 'wallet_invokeSnap',
+     params: {
+       snapId: SNAP_ID,
+       request: {
+         method: 'doge_getAddress',
+         params: { addressIndex: 0 }
+       }
+     }
+   });
+   ```
+
+3. **Result Validation**: The returned address is validated to ensure it starts with 'D', confirming it's a valid Dogecoin address format.
+
+4. **Caching**: The retrieved address is cached for future use to avoid repeated requests and improve reliability.
+
+   ```typescript
+   if (typeof address === 'string' && address.startsWith('D')) {
+     // Cache the address
+     localStorage.setItem('doge_cached_address', address);
+   }
+   ```
+
+#### Retrieving Wallet Balance
+
+The balance retrieval process involves:
+
+1. **Invoke Snap Method for Balance Retrieval**: The balance is retrieved by invoking the `doge_getBalance` method from the MetaMask Snap.
+2. **Request Parameters**: This method also uses the `addressIndex` parameter to specify the index of the address whose balance is to be retrieved.
+
+   ```javascript
+   const balance = await ethereum.request({
+     method: 'wallet_invokeSnap',
+     params: {
+       snapId: SNAP_ID,
+       request: {
+         method: 'doge_getBalance',
+         params: { addressIndex: 0 }
+       }
+     }
+   });
+   ```
+
+3. **Result Validation**: The returned balance is validated and converted to a string format if necessary.
+
+4. **Caching**: The retrieved balance is cached to improve reliability and reduce the number of requests.
+
+   ```typescript
+   if (balance !== null && balance !== undefined) {
+     const balanceStr = typeof balance === 'string' ? balance : String(balance);
+     const numBalance = parseFloat(balanceStr);
+     if (!isNaN(numBalance)) {
+       // Cache the balance
+       localStorage.setItem('doge_cached_balance', balanceStr);
+     }
+   }
+   ```
+
+### Example Code Snippets
+
+#### Retrieve Dogecoin Address
+
+```typescript
+const address = await ethereum.request({
+  method: 'wallet_invokeSnap',
+  params: {
+    snapId: SNAP_ID,
+    request: {
+      method: 'doge_getAddress',
+      params: { addressIndex: 0 }
+    }
+  }
+});
+```
+
+#### Retrieve Wallet Balance
+
+```typescript
+const balance = await ethereum.request({
+  method: 'wallet_invokeSnap',
+  params: {
+    snapId: SNAP_ID,
+    request: {
+      method: 'doge_getBalance',
+      params: { addressIndex: 0 }
+    }
+  }
+});
+```
+
+These code snippets illustrate how the application interacts with the MetaMask Snap to retrieve the Dogecoin address and balance. The methods ensure that the data is fetched reliably and cached for future use.

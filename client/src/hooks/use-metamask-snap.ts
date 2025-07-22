@@ -370,16 +370,95 @@ export function useMetaMaskSnap() {
             notifyMobileConnectionSuccess('Successfully connected to Dogecoin snap!');
             
             // Get additional wallet info after successful connection
+            // Get ALL wallet info after successful connection
             snapService.getAddress()
               .then(address => {
                 if (address) {
                   localStorage.setItem('doge_cached_address', address);
-                  // You could also dispatch another event with the address if needed
+                  console.log(`Successfully retrieved address: ${address}`);
+                  
+                  // Now get the balance
+                  return snapService.getBalance()
+                    .then(balance => {
+                      if (balance) {
+                        console.log(`Retrieved balance: ${balance} DOGE`);
+                        localStorage.setItem('doge_cached_balance', balance);
+                        window.dispatchEvent(new CustomEvent('balance_retrieved', {
+                          detail: { balance, address }
+                        }));
+                      }
+                      
+                      // Finally get transactions
+                      return snapService.getTransactions()
+                        .then(transactions => {
+                          if (transactions && Array.isArray(transactions)) {
+                            console.log(`Retrieved ${transactions.length} transactions`);
+                            localStorage.setItem('doge_cached_transactions', JSON.stringify(transactions));
+                            localStorage.setItem('doge_cached_transactions_timestamp', Date.now().toString());
+                            
+                            // Now fetch DRC-20 tokens
+                            snapService.getDrc20Balance()
+                              .then(tokenData => {
+                                if (tokenData && tokenData.tokens) {
+                                  console.log(`Retrieved ${tokenData.tokens.length} DRC-20 tokens`);
+                                  localStorage.setItem('doge_cached_drc20', JSON.stringify(tokenData.tokens));
+                                  localStorage.setItem('doge_cached_drc20_timestamp', Date.now().toString());
+                                  
+                                  // Dispatch event for UI updates
+                                  window.dispatchEvent(new CustomEvent('drc20_tokens_retrieved', {
+                                    detail: { tokens: tokenData.tokens }
+                                  }));
+                                }
+                                
+                                // Let the UI know we have complete wallet data (with or without tokens)
+                                window.dispatchEvent(new CustomEvent('wallet_data_complete', {
+                                  detail: { address, balance, transactions, tokens: tokenData?.tokens || [] }
+                                }));
+                              })
+                              .catch(err => {
+                                console.warn("Could not get DRC-20 tokens after connection:", err);
+                                
+                                // Still dispatch the complete event even if token fetch fails
+                                window.dispatchEvent(new CustomEvent('wallet_data_complete', {
+                                  detail: { address, balance, transactions, tokens: [] }
+                                }));
+                              });
+                          } else {
+                            // If no transactions, still try to get tokens and then complete
+                            snapService.getDrc20Balance()
+                              .then(tokenData => {
+                                const tokens = tokenData?.tokens || [];
+                                if (tokens.length > 0) {
+                                  console.log(`Retrieved ${tokens.length} DRC-20 tokens`);
+                                  localStorage.setItem('doge_cached_drc20', JSON.stringify(tokens));
+                                  localStorage.setItem('doge_cached_drc20_timestamp', Date.now().toString());
+                                  
+                                  window.dispatchEvent(new CustomEvent('drc20_tokens_retrieved', {
+                                    detail: { tokens }
+                                  }));
+                                }
+                                
+                                // Complete wallet data event
+                                window.dispatchEvent(new CustomEvent('wallet_data_complete', {
+                                  detail: { address, balance, transactions: [], tokens }
+                                }));
+                              })
+                              .catch(err => {
+                                console.warn("Could not get DRC-20 tokens:", err);
+                                window.dispatchEvent(new CustomEvent('wallet_data_complete', {
+                                  detail: { address, balance, transactions: [], tokens: [] }
+                                }));
+                              });
+                          }
+                        })
+                        .catch(err => console.warn("Could not get transactions after connection:", err));
+                    })
+                    .catch(err => console.warn("Could not get balance after connection:", err));
                 }
               })
-              .catch(err => console.warn("Could not get wallet address after connection:", err));
+              .catch((err: unknown) => console.warn("Could not get wallet address after connection:", err));
           })
-          .catch(err => {
+          .catch((err: unknown) => {
             console.warn("Direct snap connection failed, trying regular connectSnap flow:", err);
             
             // Fall back to the regular connectSnap method
@@ -504,17 +583,69 @@ export function useMetaMaskSnap() {
                 // Dispatch success event
                 notifyMobileConnectionSuccess('Successfully connected to Dogecoin snap!');
                 
-                // Get additional wallet info after successful connection
+                // Get ALL wallet info after successful connection
                 snapService.getAddress()
                   .then(address => {
                     if (address) {
                       localStorage.setItem('doge_cached_address', address);
-                      // You could also dispatch another event with the address if needed
+                      console.log(`Successfully retrieved address: ${address}`);
+                      
+                      // Now get the balance
+                      return snapService.getBalance()
+                        .then(balance => {
+                          if (balance) {
+                            console.log(`Retrieved balance: ${balance} DOGE`);
+                            localStorage.setItem('doge_cached_balance', balance);
+                            window.dispatchEvent(new CustomEvent('balance_retrieved', {
+                              detail: { balance, address }
+                            }));
+                          }
+                          
+                          // Finally get transactions
+                          return snapService.getTransactions()
+                            .then(transactions => {
+                              if (transactions && Array.isArray(transactions)) {
+                                console.log(`Retrieved ${transactions.length} transactions`);
+                                localStorage.setItem('doge_cached_transactions', JSON.stringify(transactions));
+                                localStorage.setItem('doge_cached_transactions_timestamp', Date.now().toString());
+                                
+                                // Now fetch DRC-20 tokens
+                                snapService.getDrc20Balance()
+                                  .then(tokenData => {
+                                    if (tokenData && tokenData.tokens) {
+                                      console.log(`Retrieved ${tokenData.tokens.length} DRC-20 tokens`);
+                                      localStorage.setItem('doge_cached_drc20', JSON.stringify(tokenData.tokens));
+                                      localStorage.setItem('doge_cached_drc20_timestamp', Date.now().toString());
+                                      
+                                      // Dispatch event for UI updates
+                                      window.dispatchEvent(new CustomEvent('drc20_tokens_retrieved', {
+                                        detail: { tokens: tokenData.tokens }
+                                      }));
+                                    }
+                                    
+                                    // Let the UI know we have complete wallet data (with or without tokens)
+                                    window.dispatchEvent(new CustomEvent('wallet_data_complete', {
+                                      detail: { address, balance, transactions, tokens: tokenData?.tokens || [] }
+                                    }));
+                                  })
+                                  .catch(err => {
+                                    console.warn("Could not get DRC-20 tokens after connection:", err);
+                                    
+                                    // Still dispatch the complete event even if token fetch fails
+                                    window.dispatchEvent(new CustomEvent('wallet_data_complete', {
+                                      detail: { address, balance, transactions, tokens: [] }
+                                    }));
+                                  });
+                              }
+                            })
+                            .catch(err => console.warn("Could not get transactions after connection:", err));
+                        })
+                        .catch(err => console.warn("Could not get balance after connection:", err));
                     }
                   })
-                  .catch(err => console.warn("Could not get wallet address after connection:", err));
+                  .catch((err: unknown) => console.warn("Could not get wallet address after connection:", err));
               })
-              .catch(err => {
+              .catch((err: unknown) => {
                 console.warn("Direct snap connection after visibility change failed, trying regular connectSnap flow:", err);
                 
                 // Fall back to the regular connectSnap method

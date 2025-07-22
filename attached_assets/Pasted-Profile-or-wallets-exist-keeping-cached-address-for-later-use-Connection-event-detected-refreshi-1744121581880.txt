@@ -1,0 +1,54 @@
+Profile or wallets exist - keeping cached address for later use
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Successfully updated main wallet indicator to yellow (cached)
+Dispatched wallet state update event: cached
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+Exchange rate updated: $0.154152 (source: coingecko-api)
+Fee rate updated: 0.022 DOGE/kB (source: coingecko-api-market)
+Using SIMPLE APPROACH based on DoggyFi documentation
+Step 1: Connecting to standard Ethereum accounts
+Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+Step 2: Installing Dogecoin snap...
+MetaMask connection event detected, refreshing wallet data
+Dogecoin snap connected successfully!
+Step 3: Fetching Dogecoin address using method 'doge_getAddress'
+Dogecoin address retrieved: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+Step 4: Fetching Dogecoin balance using documented method 'getBalance'
+Fetching wallet information...
+Using cached address: DG2YpkgqrY...
+Using cached address: DG2Ypkgq...
+Starting enhanced balance fetch with extreme retry strategy...
+Balance request throttled with no cache, returning 0
+Documented balance method failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Trying prefixed method 'doge_getBalance'
+Prefixed balance method also failed: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Requesting address using documented method 'getAddress'...
+Address retrieved via documented method: DG2Ypkgq...
+Fetching Dune token balances...
+Dune balances not implemented in current version
+Transaction fetch: Starting with multiple method attempts
+Approach 1: Trying 'getUTXOs' method
+UTXO method failed: 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+Approach 2: Using documented 'getTransactions' method
+Standard method failed: 
+Object {code: -32603, message: "t.unspents is not iterable", stack: "TypeError: t.unspents is not iterable↵  at T (eval at <anonymous> (eval at makeEvaluate…"}
+Approach 3: Trying 'doge_getTransactionHistory' method
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true

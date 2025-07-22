@@ -12,16 +12,30 @@ interface WalletContextType {
   drc20Tokens: any[];
   duneTokens: any[];
   transactions: any[];
+  inscriptions: any[];
   isDrc20Loading: boolean;
   isDunesLoading: boolean;
   isTransactionsLoading: boolean;
+  isInscriptionsLoading: boolean;
   refreshWalletData: (showToast?: boolean) => Promise<void>;
   refreshDRC20Tokens: (showToast?: boolean) => Promise<void>;
   refreshDuneTokens: (showToast?: boolean) => Promise<void>;
   refreshTransactions: (showToast?: boolean) => Promise<void>;
+  refreshInscriptions: (showToast?: boolean) => Promise<void>;
 }
 
+// Create the context
 const WalletContext = createContext<WalletContextType | null>(null);
+
+// Define the hook immediately after the context creation for proper Fast Refresh
+// Using regular function declaration to avoid issues with Fast Refresh
+export function useWallet() {
+  const context = useContext(WalletContext);
+  if (!context) {
+    throw new Error('useWallet must be used within a WalletProvider');
+  }
+  return context;
+}
 
 const AUTO_REFRESH_INTERVAL = 300000; // 5 minutes instead of 1 minute to reduce API load
 
@@ -34,9 +48,24 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   const [drc20Tokens, setDrc20Tokens] = useState<any[]>([]);
   const [duneTokens, setDuneTokens] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [inscriptions, setInscriptions] = useState<any[]>([]);
   const [isDrc20Loading, setIsDrc20Loading] = useState<boolean>(false);
   const [isDunesLoading, setIsDunesLoading] = useState<boolean>(false);
   const [isTransactionsLoading, setIsTransactionsLoading] = useState<boolean>(false);
+  const [isInscriptionsLoading, setIsInscriptionsLoading] = useState<boolean>(false);
+  
+  // Sync state for tracking wallet synchronization
+  const [syncState, setSyncState] = useState({
+    isBalanceSyncing: false,
+    balanceSyncAttempts: 0,
+    balanceSyncSuccess: false,
+    balanceErrors: 0,
+    isAddressSyncing: false,
+    isTransactionsSyncing: false,
+    timedOut: false,
+    statusMessage: '',
+    lastError: ''
+  });
   
   const { toast } = useToast();
 
@@ -97,51 +126,121 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         setBalance(cachedBalance);
       }
       
-      // If we're connected, use a more aggressive retry strategy for initial balance fetch
+      // New architecture: Set up event listeners for the enhanced balance fetching process
       if (isExplicitlyConnected) {
-        // Initial balance fetching with multiple retries and shorter delays for first fetch
-        const isInitialFetch = !localStorage.getItem('doge_balance_fetched_once');
-        const maxRetries = isInitialFetch ? 5 : 2; // More aggressive retries for initial fetch
-        const initialDelay = isInitialFetch ? 1000 : 2000; // Shorter delay for initial fetch
         
-        let attempt = 0;
-        let fetchSuccessful = false;
-        
-        while (attempt < maxRetries && !fetchSuccessful) {
-          attempt++;
-          await delay(initialDelay + (attempt > 1 ? (attempt - 1) * 1000 : 0));
-          
-          try {
-            console.log(`Attempting to fetch balance (attempt ${attempt}/${maxRetries})...`);
-            const balance = await snapService.getBalance();
-            if (balance) {
-              setBalance(balance);
-              localStorage.setItem('doge_cached_balance', balance);
-              localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
-              
-              // Mark that we've successfully fetched balance at least once
-              if (isInitialFetch) {
-                localStorage.setItem('doge_balance_fetched_once', 'true');
-                // Also trigger a wallet UI update event
-                window.dispatchEvent(new CustomEvent('wallet_balance_updated', { 
-                  detail: { balance, address }
-                }));
-              }
-              
-              balanceFetched = true;
-              fetchSuccessful = true;
-              console.log(`Balance fetch successful on attempt ${attempt}: ${balance} DOGE`);
+        // Set up sync event listeners to track the enhanced balance fetching process
+        const setupSyncEventListeners = () => {
+          // Handle sync start events
+          const handleSyncStart = (event: any) => {
+            const { type } = event.detail;
+            if (type === 'balance') {
+              console.log('Balance sync started');
+              setSyncState(prev => ({ ...prev, isBalanceSyncing: true }));
             }
-          } catch (error) {
-            console.warn(`Balance fetch attempt ${attempt} failed:`, error);
-            // Brief delay before next retry
-            await delay(500);
-          }
-        }
+          };
+          
+          // Handle sync progress events
+          const handleSyncProgress = (event: any) => {
+            const { type, attempt, message } = event.detail;
+            if (type === 'balance') {
+              console.log(`Balance sync progress: ${message} (attempt ${attempt})`);
+              setSyncState(prev => ({ 
+                ...prev, 
+                balanceSyncAttempts: attempt,
+                statusMessage: message 
+              }));
+            }
+          };
+          
+          // Handle sync error events
+          const handleSyncError = (event: any) => {
+            const { type, attempt, error } = event.detail;
+            if (type === 'balance') {
+              console.warn(`Balance sync error on attempt ${attempt}: ${error}`);
+              setSyncState(prev => ({ 
+                ...prev, 
+                balanceErrors: prev.balanceErrors + 1,
+                lastError: error
+              }));
+            }
+          };
+          
+          // Handle sync timeout events
+          const handleSyncTimeout = (event: any) => {
+            const { type, attempts } = event.detail;
+            if (type === 'balance') {
+              console.warn(`Balance sync timed out after ${attempts} attempts`);
+              setSyncState(prev => ({ 
+                ...prev, 
+                isBalanceSyncing: false,
+                timedOut: true,
+                statusMessage: `Balance update timed out after ${attempts} attempts` 
+              }));
+            }
+          };
+          
+          // Handle successful balance update events
+          const handleBalanceRetrieved = (event: any) => {
+            const { balance, address: walletAddress } = event.detail;
+            if (balance !== undefined) {
+              console.log(`Balance retrieved: ${balance} DOGE`);
+              setBalance(String(balance));
+              localStorage.setItem('doge_cached_balance', String(balance));
+              localStorage.setItem('doge_cached_balance_timestamp', Date.now().toString());
+              localStorage.setItem('doge_balance_fetched_once', 'true');
+              
+              // Mark that this fetch was successful
+              balanceFetched = true;
+              
+              // Update sync state to show success
+              setSyncState(prev => ({ 
+                ...prev, 
+                isBalanceSyncing: false,
+                balanceSyncSuccess: true,
+                statusMessage: `Balance updated: ${balance} DOGE` 
+              }));
+              
+              // Also trigger a wallet UI update event
+              window.dispatchEvent(new CustomEvent('wallet_balance_updated', { 
+                detail: { 
+                  balance, 
+                  address: walletAddress || address 
+                }
+              }));
+            }
+          };
+          
+          // Register all event listeners
+          window.addEventListener('doge-wallet-sync-start', handleSyncStart);
+          window.addEventListener('doge-wallet-sync-progress', handleSyncProgress);
+          window.addEventListener('doge-wallet-sync-error', handleSyncError);
+          window.addEventListener('doge-wallet-sync-timeout', handleSyncTimeout);
+          window.addEventListener('balance_retrieved', handleBalanceRetrieved);
+          
+          // Return cleanup function
+          return () => {
+            window.removeEventListener('doge-wallet-sync-start', handleSyncStart);
+            window.removeEventListener('doge-wallet-sync-progress', handleSyncProgress);
+            window.removeEventListener('doge-wallet-sync-error', handleSyncError);
+            window.removeEventListener('doge-wallet-sync-timeout', handleSyncTimeout);
+            window.removeEventListener('balance_retrieved', handleBalanceRetrieved);
+          };
+        };
         
-        if (!fetchSuccessful) {
-          console.warn(`All ${maxRetries} balance fetch attempts failed, using cached balance`);
-        }
+        // Set up the event listeners
+        const cleanupListeners = setupSyncEventListeners();
+        
+        // Trigger the enhanced balance fetch process (the implementation is in snap-service.ts)
+        console.log('Starting enhanced balance fetch with extreme retry strategy...');
+        snapService.getBalance().catch(error => {
+          console.error('Balance fetch process error:', error);
+        });
+        
+        // Return cleanup function (for future use when we convert this to a proper hook/effect)
+        const cleanup = () => {
+          cleanupListeners();
+        };
       }
       
       // Update last synced timestamp
@@ -181,7 +280,7 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     } finally {
       setIsLoading(false);
     }
-  }, [address, balance, toast]);
+  }, [address, balance, toast, syncState, setSyncState]);
 
   const refreshDRC20Tokens = useCallback(async function(showToast = true) {
     try {
@@ -254,7 +353,8 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         if (response && typeof response === 'object') {
           // Convert response to array format if needed
           const duneArray = Array.isArray(response) ? response : 
-            (response.items ? response.items : Object.values(response));
+            (response && typeof response === 'object' && 'items' in response ? 
+              (response as any).items : Object.values(response as Record<string, any>));
           
           setDuneTokens(duneArray);
           
@@ -406,6 +506,49 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [toast]);
 
+  // Refresh inscriptions data function
+  const refreshInscriptions = useCallback(async (showToast: boolean = true) => {
+    if (!address) {
+      console.log("No address available, skipping inscriptions refresh");
+      return;
+    }
+
+    try {
+      setIsInscriptionsLoading(true);
+      
+      const response = await fetch(`/api/inscriptions/address/${address}`);
+      if (response.ok) {
+        const data = await response.json();
+        if (data && data.inscriptions && Array.isArray(data.inscriptions)) {
+          setInscriptions(data.inscriptions);
+          
+          // Cache the inscriptions data
+          localStorage.setItem('doge_cached_inscriptions', JSON.stringify(data.inscriptions));
+          
+          if (showToast) {
+            toast({
+              title: "Inscriptions Updated",
+              description: `Found ${data.inscriptions.length} inscriptions`,
+            });
+          }
+        } else {
+          setInscriptions([]);
+        }
+      }
+    } catch (error) {
+      console.error("Error refreshing inscriptions:", error);
+      if (showToast) {
+        toast({
+          title: "Error",
+          description: "Failed to refresh inscriptions",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsInscriptionsLoading(false);
+    }
+  }, [address, toast]);
+
   // Initialize with cached data
   useEffect(() => {
     const loadCachedData = () => {
@@ -457,6 +600,16 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
             setTransactions(JSON.parse(cachedTransactions));
           } catch (e) {
             console.error("Error parsing cached transactions:", e);
+          }
+        }
+        
+        // Load cached inscriptions
+        const cachedInscriptions = localStorage.getItem('doge_cached_inscriptions');
+        if (cachedInscriptions) {
+          try {
+            setInscriptions(JSON.parse(cachedInscriptions));
+          } catch (e) {
+            console.error("Error parsing cached inscriptions:", e);
           }
         }
       }
@@ -526,7 +679,65 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
       }, 5000); // Longer initial delay
     };
     
+    // Handle complete wallet data event (when all data is loaded after connection)
+    const handleWalletDataComplete = (event: any) => {
+      const { address, balance, transactions, tokens } = event.detail;
+      console.log("Complete wallet data received from connection:", 
+                 { 
+                   address: address.substring(0, 8) + '...', 
+                   balance, 
+                   transactionCount: transactions?.length || 0,
+                   tokenCount: tokens?.length || 0
+                 });
+      
+      // Update all wallet data at once
+      setAddress(address);
+      setBalance(balance.toString());
+      
+      if (transactions && Array.isArray(transactions)) {
+        setTransactions(transactions);
+      }
+      
+      if (tokens && Array.isArray(tokens)) {
+        setDrc20Tokens(tokens);
+      }
+      
+      setLastSynced(Date.now());
+      localStorage.setItem('doge_last_synced', Date.now().toString());
+      
+      // Also update connection state
+      setIsConnected(true);
+      
+      // Build a more comprehensive description
+      let description = `Successfully connected wallet`;
+      
+      if (transactions && transactions.length > 0) {
+        description += ` with ${transactions.length} transaction${transactions.length !== 1 ? 's' : ''}`;
+      }
+      
+      if (tokens && tokens.length > 0) {
+        description += ` and ${tokens.length} DRC-20 token${tokens.length !== 1 ? 's' : ''}`;
+      }
+      
+      // Show a success toast
+      toast({
+        title: "Wallet Connected",
+        description,
+      });
+    };
+    
+    // Add a handler for DRC-20 token retrieval event
+    const handleDrc20TokensRetrieved = (event: any) => {
+      const { tokens } = event.detail;
+      if (tokens && Array.isArray(tokens)) {
+        console.log(`DRC-20 tokens event received with ${tokens.length} tokens`);
+        setDrc20Tokens(tokens);
+      }
+    };
+    
     window.addEventListener('metamaskConnected', handleConnectionEvent);
+    window.addEventListener('wallet_data_complete', handleWalletDataComplete as EventListener);
+    window.addEventListener('drc20_tokens_retrieved', handleDrc20TokensRetrieved as EventListener);
     
     // Greatly reduced auto-refresh frequency - only every 10 minutes
     const interval = setInterval(() => {
@@ -563,6 +774,8 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
     
     return () => {
       window.removeEventListener('metamaskConnected', handleConnectionEvent);
+      window.removeEventListener('wallet_data_complete', handleWalletDataComplete as EventListener);
+      window.removeEventListener('drc20_tokens_retrieved', handleDrc20TokensRetrieved as EventListener);
       clearInterval(interval);
     };
   }, [refreshWalletData, refreshDRC20Tokens, refreshDuneTokens, refreshTransactions]);
@@ -579,13 +792,16 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
         drc20Tokens,
         duneTokens,
         transactions,
+        inscriptions,
         isDrc20Loading,
         isDunesLoading,
         isTransactionsLoading,
+        isInscriptionsLoading,
         refreshWalletData,
         refreshDRC20Tokens,
         refreshDuneTokens,
-        refreshTransactions
+        refreshTransactions,
+        refreshInscriptions
       }}
     >
       {children}
@@ -593,10 +809,5 @@ export const WalletProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export function useWallet() {
-  const context = useContext(WalletContext);
-  if (!context) {
-    throw new Error('useWallet must be used within a WalletProvider');
-  }
-  return context;
-}
+// The useWallet hook is now defined at the top of the file
+// to avoid circular dependency issues with Fast Refresh

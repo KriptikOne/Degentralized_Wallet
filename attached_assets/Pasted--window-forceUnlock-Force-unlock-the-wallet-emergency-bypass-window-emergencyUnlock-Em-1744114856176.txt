@@ -1,0 +1,110 @@
+- window.forceUnlock() - Force unlock the wallet (emergency bypass)
+- window.emergencyUnlock() - Emergency escape hatch for stuck authentication
+- window.superOverride() - Super override to forcibly reset all auth state and redirect home
+🔄 Đegentralized starting up - checking server connectivity...
+🔧 Auth bypass tools available in console:
+- window.fix2FA() - Fix two-factor authentication issues
+- window.forceUnlock() - Force unlock the wallet (emergency bypass)
+- window.restoreSecuritySettings() - Restore security settings after bypass
+- window.logStorageState() - Log current authentication storage state
+- window.resetTwoFactorTest() - Reset two-factor test state for fresh testing
+🧪 Test functions available in console:
+- window.setupTwoFactorTest() - Set up two-factor authentication test
+- window.logStorageState() - Show current authentication state
+- window.forceVerify(type) - Force verify one or both factors (type can be 'password', 'pin', or 'both')
+- window.fix2FA() - Fix two-factor authentication state
+- window.restoreSecuritySettings() - Restore default security settings
+- window.emergencyUnlock() - Emergency escape hatch for stuck authentication
+- window.superOverride() - Super override to forcibly reset all auth state
+Auth Debug - isLoggedIn: false
+Auth Debug - isAuthenticated: false
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: null
+Auth Debug - Rendering: Landing Page
+DEBUG: ResetAuthState component - reset button should be visible
+No wallet data, performing initial load
+Found 8 Dogecoin chains from chainid.network
+Loaded 2167 chains from chainid.network
+Fee rate updated: 0.0222 DOGE/kB (source: coingecko-api-market)
+Exchange rate updated: $0.155643 (source: coingecko-api)
+Registered global updateWalletIndicator function
+🔄 Initializing authentication fixes...
+🔍 Not in a two-factor authentication test or already unlocked - no auto-fix needed
+🔄 Setting up continuous auth screen monitor
+🔄 Setting up location change detector
+🚑 Emergency escape hatches installed - use window.emergencyUnlock() or window.superOverride()
+🔧 Authentication auto-fixes initialized
+✅ Server connection verified! Ready to use Đegentralized.
+Continuing to disconnected live app version
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Green indicator check - activating connected (green) state
+No valid cached address found or user has no profile/wallet
+Initializing transaction monitoring (first time)
+Notification simulation active: Test mode (120s interval)
+No cursor settings found, using default
+🔄 Setting up auth fixes for logout detection
+Initial exchange rate loaded: $0.155643
+Initial fee rate loaded: 0.0222 DOGE/kB
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+Successfully updated main wallet indicator to green (connected)
+Dispatched wallet state update event: connected
+Fetching wallet information...
+Not connected to MetaMask, skipping wallet data fetch
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Cleaning up transaction monitoring
+Initializing connection checker
+Current connection state: unknown
+Transaction monitoring already initialized, skipping additional initialization
+📍 URL changed, checking if auth fix needed
+Auth Debug - isLoggedIn: true
+Auth Debug - isAuthenticated: true
+Auth Debug - requiresAuth: false
+Auth Debug - hasWallets: true
+Auth Debug - Rendering: Main App
+DEBUG: ResetAuthState component - reset button should be visible
+Transaction monitoring already initialized, skipping additional initialization
+Connection event detected, refreshing address
+No valid cached address found or user has no profile/wallet
+Using SIMPLE APPROACH based on DoggyFi documentation
+Step 1: Connecting to standard Ethereum accounts
+No indicator check - no wallet connected
+Successfully hid main wallet indicator (disconnected)
+Dispatched wallet state update event: disconnected
+Connected to Ethereum account: 0x961cdaadab8502c5a4cb2463c492288e3a3ca1e6
+Step 2: Installing Dogecoin snap...
+MetaMask connection event detected, refreshing wallet data
+Dogecoin snap connected successfully!
+Step 3: Fetching Dogecoin address using doge_getAddress
+Dogecoin address retrieved: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+Step 4: Fetching Dogecoin balance using doge_getBalance
+Fetching wallet information...
+Using cached address: DG2YpkgqrY...
+Using cached address: DG2Ypkgq...
+Starting enhanced balance fetch with extreme retry strategy...
+Trying balance method: "doge_getBalance"
+doge_getBalance failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+Trying balance method: "getBalance"
+Failed to fetch Dogecoin balance: 
+Object {code: -32603, message: "Cannot read properties of undefined (reading 'reduce')", stack: "TypeError: Cannot read properties of undefined (reading 'reduce')↵  at P (eval at <anonymous>…"}
+Dogecoin snap connected successfully!
+Successfully connected to MetaMask
+Connection event detected, refreshing address
+Using cached address for returning user: DG2YpkgqrY1LmdxaekHjc5J8fwo1KtDHQU
+Saving cached address to saved wallets list
+Creating new cached wallet for address DG2Ypkgq...
+✅ Mobile connection success detected

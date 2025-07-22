@@ -1,0 +1,50 @@
+Balance fetch attempt 4 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 6000ms... (attempt 5 coming up)
+Balance fetch attempt 4 timed out, will retry with different strategy
+Balance fetch attempt 4 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 6000ms... (attempt 5 coming up)
+Balance fetch attempt 4 timed out, will retry with different strategy
+Balance fetch attempt 4 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 6000ms... (attempt 5 coming up)
+Aggressive balance fetch attempt 5 starting...
+Balance fetch attempt 5 timed out, will retry with different strategy
+Balance fetch attempt 5 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 7500ms... (attempt 6 coming up)
+Balance fetch attempt 5 timed out, will retry with different strategy
+Balance fetch attempt 5 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 7500ms... (attempt 6 coming up)
+Balance fetch attempt 5 timed out, will retry with different strategy
+Balance fetch attempt 5 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 7500ms... (attempt 6 coming up)
+Failed to get Dunes data on final attempt 
+Object {code: -32603, message: "Method not found.", stack: "Error: Method not found.↵  at a (eval at <anonymous> (eval at makeEvaluate…"}
+
+Requesting transaction history...
+Aggressive balance fetch attempt 6 starting...
+Balance fetch attempt 6 timed out, will retry with different strategy
+Balance fetch attempt 6 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 7500ms... (attempt 7 coming up)
+Balance fetch attempt 6 timed out, will retry with different strategy
+Balance fetch attempt 6 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 7500ms... (attempt 7 coming up)
+Balance fetch attempt 6 timed out, will retry with different strategy
+Balance fetch attempt 6 failed: 
+Object {code: -32603, message: "npm:@doggyfi-official/kobosu failed to respond to the request in time.", stack: "Error: npm:@doggyfi-official/kobosu failed to respond to the request in time.↵  at a…"}
+
+Retrying balance fetch in 7500ms... (attempt 7 coming up)

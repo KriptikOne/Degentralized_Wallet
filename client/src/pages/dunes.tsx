@@ -48,6 +48,8 @@ export default function Dunes() {
   const [refreshing, setRefreshing] = useState(false);
   const [batchMintEnabled, setBatchMintEnabled] = useState(false);
   const [batchMintCount, setBatchMintCount] = useState("10");
+  const [selectedDuneForDetails, setSelectedDuneForDetails] = useState<EnhancedDune | null>(null);
+  const [selectedDuneMetadata, setSelectedDuneMetadata] = useState<DuneMetadata | null>(null);
   
   // Use wallet context for balance
   const { balance, isLoading: walletLoading } = useWallet();
@@ -188,16 +190,146 @@ export default function Dunes() {
     }
   });
   
-  // Define the Dune type for the application
-  interface Dune {
+  // Define the Dune types for the application
+  interface DuneBalance {
+    id: string;
+    amount: string;
+    name?: string;
+  }
+  
+  interface DuneMetadata {
+    id: string;
+    name?: string;
+    symbol: string;
+    limit: string;
+    cap?: string;
+    divisibility: string | number;
+    creator?: string;
+    openMint?: boolean;
+    turbo?: boolean;
+    image?: string;
+    description?: string;
+    createdAt?: string;
+    supply?: string;
+    mintStart?: string;
+    mintEnd?: string;
+    premine?: string;
+    preminePercentage?: string;
+    burned?: string;
+    mintable?: boolean | string;
+    number?: string;
+    timestamp?: string;
+    etchingBlock?: string;
+    etchingTransaction?: string;
+    etching?: string;
+    mints?: string;
+    remaining?: string;
+    totalMinted?: string;
+    holders?: string;
+    source?: string;
+  }
+  
+  interface EnhancedDune {
+    id: string;
     name: string;
+    symbol?: string;
     amount: string;
     price: string;
     change?: string;
+    metadata?: DuneMetadata;
   }
   
+  // State for dune metadata
+  const [duneMetadata, setDuneMetadata] = useState<Record<string, DuneMetadata>>({});
+  
+  // Fetch metadata for dunes
+  useEffect(() => {
+    const fetchDuneMetadata = async () => {
+      if (!duneBalances?.dunes || duneBalances.dunes.length === 0) return;
+      
+      // Limit to first 5 dunes for initial metadata fetch to prevent too many requests
+      const dunesToFetch = duneBalances.dunes.slice(0, 5);
+      
+      for (const dune of dunesToFetch) {
+        try {
+          console.log(`Fetching metadata for Dune ${dune.id}...`);
+          const metadata = await snapService.fetchDuneMetadata({ duneId: dune.id });
+          if (metadata) {
+            setDuneMetadata(prev => ({
+              ...prev,
+              [dune.id]: metadata
+            }));
+            console.log(`Dune Info:`, metadata);
+          }
+        } catch (error) {
+          console.error(`Failed to fetch metadata for Dune ${dune.id}:`, error);
+        }
+      }
+    };
+    
+    fetchDuneMetadata();
+  }, [duneBalances]);
+  
+  // Get additional metadata for a specific dune when selected
+  const fetchAdditionalMetadata = async (duneId: string) => {
+    if (duneMetadata[duneId]) return duneMetadata[duneId]; // Already fetched
+    
+    try {
+      console.log(`Fetching metadata for Dune ${duneId}...`);
+      const response = await fetch(`/api/dunes/${duneId}/metadata`);
+      if (response.ok) {
+        const metadata = await response.json();
+        setDuneMetadata(prev => ({
+          ...prev,
+          [duneId]: metadata
+        }));
+        console.log(`Dune metadata fetched:`, metadata);
+        return metadata;
+      }
+    } catch (error) {
+      console.error(`Failed to fetch metadata for Dune ${duneId}:`, error);
+    }
+    
+    return null;
+  };
+  
+  // Transform dune balances to enhanced dunes with metadata
+  const getDunesData = (): EnhancedDune[] => {
+    if (!duneBalances?.dunes) return [];
+    
+    return duneBalances.dunes.map((dune: { 
+      id: string; 
+      name?: string; 
+      balance: string | number; 
+      amount?: string | number;
+      symbol?: string;
+      decimals?: number;
+    }) => {
+      const metadata = duneMetadata[dune.id];
+      
+      // Use balance from API, fallback to amount, then to metadata
+      const balance = dune.balance || dune.amount || "0";
+      
+      // Use symbol from API response or metadata
+      const symbol = dune.symbol || metadata?.symbol;
+      
+      return {
+        id: dune.id,
+        name: dune.name || metadata?.name || `Dune ${dune.id}`,
+        symbol: symbol,
+        amount: balance.toString(),
+        price: "N/A", // Could be fetched from external API
+        change: undefined,
+        metadata: {
+          ...metadata,
+          decimals: dune.decimals || metadata?.divisibility || "0"
+        }
+      };
+    });
+  };
+  
   // Use real data from the Dune balances API, or empty array if not available
-  const dunesData: Dune[] = duneBalances?.dunes || [];
+  const dunesData: EnhancedDune[] = getDunesData();
   
   // Calculate pagination
   const totalPages = Math.ceil(dunesData.length / dunesPerPage);
@@ -939,21 +1071,65 @@ export default function Dunes() {
 
           <div className="space-y-4 mt-4">
             {currentDunes.length > 0 ? (
-              currentDunes.map((dune: Dune) => (
-                <div key={dune.name} className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20">
+              currentDunes.map((dune: EnhancedDune) => (
+                <div 
+                  key={dune.id} 
+                  className="flex items-center justify-between p-3 rounded-lg bg-[#F5DEB3]/60 dark:bg-black/90 border border-[#E6C388]/30 dark:border-primary/20 hover:border-primary/50 dark:hover:border-primary/40 cursor-pointer"
+                  onClick={async () => {
+                    // Set the selected dune
+                    setSelectedDuneForDetails(dune);
+                    
+                    // Load metadata if not already loaded
+                    let metadata = duneMetadata[dune.id];
+                    if (!metadata) {
+                      metadata = await fetchAdditionalMetadata(dune.id);
+                    }
+                    setSelectedDuneMetadata(metadata);
+                  }}
+                >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center">
-                      <SiDogecoin className="w-5 h-5 text-primary stable-gold-glow" />
+                    <div className="w-10 h-10 rounded-full bg-[#F5DEB3]/70 dark:bg-black/60 flex items-center justify-center border border-amber-400/30">
+                      <SiDogecoin className="w-6 h-6 text-primary stable-gold-glow" />
                     </div>
                     <div>
-                      <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{dune.name}</h3>
-                      <p className="text-sm text-black dark:text-primary/70">{dune.amount}</p>
+                      <div className="flex items-center space-x-1">
+                        <h3 className="font-medium text-black dark:text-primary stable-gold-glow">{dune.name}</h3>
+                        {dune.metadata?.symbol && (
+                          <span className="text-xs font-medium bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 px-1.5 py-0.5 rounded">
+                            {dune.metadata.symbol}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <p className="text-sm text-black dark:text-primary/70">
+                          Amount: {dune.amount}
+                        </p>
+                        {dune.metadata?.openMint && (
+                          <span className="text-xs font-medium bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300 px-1.5 py-0.5 rounded">
+                            Open Mint
+                          </span>
+                        )}
+                        {dune.metadata?.turbo && (
+                          <span className="text-xs font-medium bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 px-1.5 py-0.5 rounded">
+                            Turbo
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-medium text-black dark:text-primary">{dune.price}</p>
-                    <p className="text-sm text-muted-foreground">
-                      ${(parseFloat(dune.price.replace("Đ", "").replace(",", "")) * dogePrice).toFixed(2)}
+                  <div className="text-right flex flex-col items-end">
+                    <div className="flex items-center space-x-1">
+                      <p className="font-medium text-black dark:text-primary">ID: {dune.id.split(':')[0]}</p>
+                      <HelpCircle 
+                        className="h-4 w-4 text-primary/60 cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.open(`https://wonky-ord.dogeord.io/dune/${dune.id}`, '_blank');
+                        }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Click for details
                     </p>
                   </div>
                 </div>
@@ -1000,6 +1176,188 @@ export default function Dunes() {
           </div>
         </div>
       </div>
+
+      {/* Dune Details Dialog */}
+      <Dialog open={selectedDuneForDetails !== null} onOpenChange={() => {
+        setSelectedDuneForDetails(null);
+        setSelectedDuneMetadata(null);
+      }}>
+        <DialogContent className="sm:max-w-2xl max-h-[80vh] overflow-y-auto bg-[#F5DEB3] dark:bg-[#322000]">
+          <DialogHeader>
+            <DialogTitle className="text-amber-600 dark:text-amber-400">
+              Dune Details: {selectedDuneForDetails?.name || selectedDuneForDetails?.id}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-6">
+            {selectedDuneForDetails && (
+              <>
+                {/* Basic Information */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">ID</label>
+                    <p className="text-sm text-black dark:text-white">
+                      {selectedDuneForDetails.id}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Number</label>
+                    <p className="text-sm text-black dark:text-white">
+                      {selectedDuneMetadata?.number || 'Loading...'}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Symbol</label>
+                    <p className="text-sm text-black dark:text-white">
+                      {selectedDuneMetadata?.symbol || 'Loading...'}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Balance</label>
+                    <p className="text-sm text-black dark:text-white">
+                      {selectedDuneForDetails.amount}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Divisibility</label>
+                    <p className="text-sm text-black dark:text-white">
+                      {selectedDuneMetadata?.divisibility ?? 'Loading...'}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Timestamp</label>
+                    <p className="text-sm text-black dark:text-white">
+                      {selectedDuneMetadata?.timestamp || 'Loading...'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Supply Information */}
+                <div className="border-t border-amber-200 dark:border-amber-800 pt-4">
+                  <h4 className="text-md font-medium text-black dark:text-amber-400 mb-3">Supply Information</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Supply</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.supply || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Premine</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.premine || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Premine Percentage</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.preminePercentage || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Burned</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.burned || 'Loading...'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Minting Information */}
+                <div className="border-t border-amber-200 dark:border-amber-800 pt-4">
+                  <h4 className="text-md font-medium text-black dark:text-amber-400 mb-3">Minting Information</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Start</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.mintStart || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">End</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.mintEnd || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Amount</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.limit || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Mints</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.mints || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Cap</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.cap || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Remaining</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.remaining || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Mintable</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.mintable || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Turbo</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.turbo || 'Loading...'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Transaction Information */}
+                <div className="border-t border-amber-200 dark:border-amber-800 pt-4">
+                  <h4 className="text-md font-medium text-black dark:text-amber-400 mb-3">Transaction Information</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Etching Block</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.etchingBlock || 'Loading...'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Etching Transaction</label>
+                      <p className="text-sm text-black dark:text-white">
+                        {selectedDuneMetadata?.etchingTransaction || 'Loading...'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <label className="text-sm font-medium text-black dark:text-amber-400">Etching Hash</label>
+                    <p className="text-xs text-black dark:text-white font-mono break-all">
+                      {selectedDuneMetadata?.etching || 'Loading...'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Source Information */}
+                {selectedDuneMetadata?.source && (
+                  <div className="border-t border-amber-200 dark:border-amber-800 pt-4">
+                    <div>
+                      <label className="text-sm font-medium text-black dark:text-amber-400">Data Source</label>
+                      <p className="text-xs text-black dark:text-white">
+                        {selectedDuneMetadata.source}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

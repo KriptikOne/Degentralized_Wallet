@@ -115,9 +115,31 @@ export default function Inscriptions() {
     "4f7823c3abd377bd7bcabcbac42d5a0c8045261666e8442852c3f19fd93bf77ai0"
   ];
   
-  const { data: apiInscriptions = [], isLoading } = useQuery<Inscription[]>({
-    queryKey: ["/api/wallets/1/inscriptions"],
-  });
+  // Get wallet data and inscriptions from wallet context (includes caching)
+  const { 
+    address: walletAddress, 
+    inscriptions: cachedInscriptions, 
+    refreshInscriptions,
+    isInscriptionsLoading: inscriptionsLoading
+  } = useWallet();
+  
+  // Use wallet context inscriptions data directly (already cached)
+  const apiInscriptions = cachedInscriptions || [];
+  const isLoading = inscriptionsLoading;
+  
+  // Add debugging and refresh on mount
+  useEffect(() => {
+    console.log("Inscriptions page mounted");
+    console.log("Wallet address:", walletAddress);
+    console.log("Cached inscriptions:", cachedInscriptions);
+    console.log("Inscriptions loading:", inscriptionsLoading);
+    
+    // If we have an address but no inscriptions, refresh
+    if (walletAddress && (!cachedInscriptions || cachedInscriptions.length === 0) && !inscriptionsLoading) {
+      console.log("No cached inscriptions found, refreshing...");
+      refreshInscriptions(false); // Don't show toast on initial load
+    }
+  }, [walletAddress, cachedInscriptions, inscriptionsLoading, refreshInscriptions]);
 
   // Create real Wonky inscriptions with correct content URLs
   const createWonkyInscriptions = (): Inscription[] => {
@@ -163,8 +185,120 @@ export default function Inscriptions() {
     return [...realWonkyInscriptions, ...dicebearInscriptions];
   };
   
-  // No example inscriptions - only show actual inscriptions
-  const allInscriptions = apiInscriptions;
+  // Function to check if an inscription is a DRC-20 token
+  const isDRC20Inscription = async (inscription: Inscription): Promise<boolean> => {
+    try {
+      // Check if content is a text inscription
+      const metadata = inscription.metadata || {};
+      const contentType = (metadata as any)?.contentType?.toLowerCase() || '';
+      
+      // Only check text inscriptions
+      if (!contentType.includes('text')) {
+        return false;
+      }
+      
+      // Get the title and description for initial check
+      const title = (metadata as any)?.title || '';
+      const description = (metadata as any)?.description || '';
+      
+      // Quick check using title patterns first (most efficient)
+      if (/shibescription.*\d+/i.test(title)) {
+        try {
+          // Fetch the actual content to check for DRC-20 JSON
+          const contentUrl = inscription.content;
+          if (contentUrl) {
+            const response = await fetch(contentUrl);
+            if (response.ok) {
+              const content = await response.text();
+              
+              // Check if content contains DRC-20 JSON pattern
+              const drc20ContentPattern = /\{\s*"p"\s*:\s*"drc-?20"/i;
+              if (drc20ContentPattern.test(content)) {
+                console.log(`Filtering out DRC-20 inscription: ${title} (${inscription.id}) - Content: ${content.substring(0, 100)}`);
+                return true;
+              }
+            }
+          }
+        } catch (fetchError) {
+          console.warn('Error fetching inscription content for DRC-20 check:', fetchError);
+        }
+      }
+      
+      // Fallback to checking title/description patterns
+      const textToCheck = `${title} ${description}`.toLowerCase();
+      const basicDRC20Patterns = [
+        /\bdrc-?20\b/i,               // drc-20 or drc20 anywhere in title/description
+        /"protocol"\s*:\s*"drc-?20"/i // "protocol":"drc-20"
+      ];
+      
+      const isDRC20 = basicDRC20Patterns.some(pattern => pattern.test(textToCheck));
+      
+      if (isDRC20) {
+        console.log(`Filtering out DRC-20 inscription (pattern match): ${title} (${inscription.id})`);
+      }
+      
+      return isDRC20;
+      
+    } catch (error) {
+      console.warn('Error checking DRC-20 pattern:', error);
+      return false;
+    }
+  };
+
+  // Create filtered inscriptions with async filtering
+  const [filteredInscriptions, setFilteredInscriptions] = useState<Inscription[]>([]);
+  const [lastProcessedInscriptions, setLastProcessedInscriptions] = useState<string>('');
+  
+  useEffect(() => {
+    const filterInscriptions = async () => {
+      console.log("Filtering inscriptions...");
+      console.log("API inscriptions:", apiInscriptions);
+      
+      if (!apiInscriptions || apiInscriptions.length === 0) {
+        console.log("No API inscriptions to filter");
+        setFilteredInscriptions([]);
+        setLastProcessedInscriptions('');
+        return;
+      }
+      
+      // Create a stable hash to detect real changes
+      const currentHash = JSON.stringify(apiInscriptions.map(i => i.id));
+      console.log("Current hash:", currentHash);
+      console.log("Last processed hash:", lastProcessedInscriptions);
+      console.log("Filtered inscriptions count:", filteredInscriptions.length);
+      
+      if (currentHash === lastProcessedInscriptions) {
+        console.log("No changes in inscriptions, skipping processing");
+        return; // No changes, skip processing
+      }
+      
+      console.log(`Starting filtering of ${apiInscriptions.length} inscriptions`);
+      const filtered = [];
+      for (const inscription of apiInscriptions) {
+        console.log(`Checking inscription: ${inscription.id}`);
+        const isBlocked = await isDRC20Inscription(inscription);
+        if (!isBlocked) {
+          console.log(`Adding inscription to filtered list: ${inscription.id}`);
+          filtered.push(inscription);
+        } else {
+          console.log(`Filtering out DRC-20 inscription: ${inscription.id}`);
+        }
+      }
+      console.log(`Filtered result: ${filtered.length} inscriptions`);
+      setFilteredInscriptions(filtered);
+      setLastProcessedInscriptions(currentHash);
+    };
+    
+    filterInscriptions();
+  }, [apiInscriptions, lastProcessedInscriptions]);
+
+  // Use the filtered inscriptions that have async DRC-20 filtering applied
+  const allInscriptions = filteredInscriptions;
+  
+  // Add debugging for render state
+  console.log("Render state:");
+  console.log("All inscriptions count:", allInscriptions.length);
+  console.log("All inscriptions:", allInscriptions);
   
   // Pagination logic
   const totalPages = Math.ceil(allInscriptions.length / itemsPerPage);
@@ -172,6 +306,9 @@ export default function Inscriptions() {
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
+  
+  console.log("Paginated inscriptions count:", paginatedInscriptions.length);
+  console.log("Paginated inscriptions:", paginatedInscriptions);
   
   // Calculate USD value from wallet balance and exchange rate
   const balanceValue = parseFloat(balance || "0");
@@ -392,16 +529,154 @@ export default function Inscriptions() {
                             <div className="text-amber-400 font-wonky text-lg">{(inscription.metadata as InscriptionMetadata)?.title}</div>
                           </div>
                           
-                          {/* The image with simple fallback */}
-                          <img
-                            src={inscription.content}
-                            alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
-                            className="object-cover w-full h-full z-10"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).onerror = null;
-                              (e.target as HTMLImageElement).style.display = "none";
-                            }}
-                          />
+                          {/* Comprehensive content type handling for all file types */}
+                          {(() => {
+                            const contentType = (inscription.metadata as any)?.contentType?.toLowerCase() || '';
+                            const contentUrl = inscription.content;
+                            
+                            // HTML content - use iframe with sandbox
+                            if (contentType.startsWith('text/html')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                  className="w-full h-full z-10 border-0"
+                                  sandbox="allow-scripts allow-same-origin"
+                                />
+                              );
+                            }
+                            
+                            // Plain text content - use iframe with white background
+                            if (contentType.startsWith('text/plain') || contentType.startsWith('text/')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                  className="w-full h-full z-10 border-0 bg-white text-black"
+                                />
+                              );
+                            }
+                            
+                            // Image content - support all image formats (png, jpg, jpeg, gif, svg, webp, etc.)
+                            if (contentType.startsWith('image/')) {
+                              return (
+                                <img
+                                  src={contentUrl}
+                                  alt={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                  className="object-contain w-full h-full z-10"
+                                  onLoad={() => {
+                                    console.log(`Successfully loaded image (${contentType}): ${contentUrl}`);
+                                  }}
+                                  onError={(e) => {
+                                    console.error(`Failed to load image (${contentType}): ${contentUrl}`);
+                                    (e.target as HTMLImageElement).style.display = "none";
+                                  }}
+                                />
+                              );
+                            }
+                            
+                            // Video content - support all video formats (mp4, webm, avi, mov, etc.)
+                            if (contentType.startsWith('video/')) {
+                              return (
+                                <video
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Inscription"}
+                                  className="w-full h-full z-10"
+                                  controls
+                                  preload="metadata"
+                                  onLoadedData={() => {
+                                    console.log(`Successfully loaded video (${contentType}): ${contentUrl}`);
+                                  }}
+                                  onError={(e) => {
+                                    console.error(`Failed to load video (${contentType}): ${contentUrl}`);
+                                  }}
+                                >
+                                  Your browser does not support video playback.
+                                </video>
+                              );
+                            }
+                            
+                            // Audio content - support all audio formats (mp3, wav, ogg, flac, etc.)
+                            if (contentType.startsWith('audio/')) {
+                              return (
+                                <div className="w-full h-full z-10 flex flex-col items-center justify-center bg-amber-900/10">
+                                  <div className="text-amber-700 text-center mb-4">
+                                    <div className="text-sm font-medium">Audio Inscription</div>
+                                    <div className="text-xs opacity-70">{contentType}</div>
+                                  </div>
+                                  <audio
+                                    src={contentUrl}
+                                    className="w-full max-w-xs"
+                                    controls
+                                    preload="metadata"
+                                    onLoadedData={() => {
+                                      console.log(`Successfully loaded audio (${contentType}): ${contentUrl}`);
+                                    }}
+                                    onError={(e) => {
+                                      console.error(`Failed to load audio (${contentType}): ${contentUrl}`);
+                                    }}
+                                  >
+                                    Your browser does not support audio playback.
+                                  </audio>
+                                </div>
+                              );
+                            }
+                            
+                            // PDF documents
+                            if (contentType.includes('pdf')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "PDF Inscription"}
+                                  className="w-full h-full z-10 border-0"
+                                />
+                              );
+                            }
+                            
+                            // JSON data
+                            if (contentType.includes('json') || contentType.includes('javascript')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Data Inscription"}
+                                  className="w-full h-full z-10 border-0 bg-gray-900 text-green-400"
+                                />
+                              );
+                            }
+                            
+                            // CSS stylesheets
+                            if (contentType.includes('css')) {
+                              return (
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "CSS Inscription"}
+                                  className="w-full h-full z-10 border-0 bg-white text-black"
+                                />
+                              );
+                            }
+                            
+                            // Unknown or unsupported content types - show info and try generic display
+                            return (
+                              <div className="w-full h-full z-10 flex flex-col items-center justify-center bg-amber-900/10 text-amber-700">
+                                <div className="text-center mb-4">
+                                  <div className="text-sm font-medium">Unknown Content Type</div>
+                                  <div className="text-xs opacity-70">{contentType || 'No type detected'}</div>
+                                  <div className="text-xs opacity-50 mt-2">Attempting generic display...</div>
+                                </div>
+                                <iframe
+                                  src={contentUrl}
+                                  title={(inscription.metadata as InscriptionMetadata)?.title || "Unknown Inscription"}
+                                  className="w-full h-32 border border-amber-300/30 rounded"
+                                  onLoad={() => {
+                                    console.log(`Generic display loaded for unknown type (${contentType}): ${contentUrl}`);
+                                  }}
+                                  onError={(e) => {
+                                    console.error(`Failed to load unknown content type (${contentType}): ${contentUrl}`);
+                                  }}
+                                />
+                              </div>
+                            );
+                          })()}
                         </div>
                       </AspectRatio>
                       <div className="p-2">

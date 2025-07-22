@@ -17,94 +17,7 @@ import { useMetaMaskSnap } from "@/hooks/use-metamask-snap";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-/**
- * CRITICAL FIX: Utility function to force indicator updates in the DOM
- * This ensures the indicator shows the correct state without requiring a page refresh
- * @param state 'connected', 'cached', or 'disconnected'
- */
-export function updateWalletIndicator(state: 'connected' | 'cached' | 'disconnected' | 'connecting' | 'failed'): void {
-  // Add small delay to ensure DOM is ready
-  setTimeout(() => {
-    // Target main indicator
-    const mainIndicator = document.getElementById('wallet-indicator-main');
-    
-    if (mainIndicator) {
-      // Reset all states first
-      mainIndicator.classList.remove('bg-green-500');
-      mainIndicator.classList.remove('bg-yellow-500');
-      mainIndicator.classList.remove('opacity-0');
-      
-      // Apply appropriate class based on state
-      if (state === 'connected') {
-        mainIndicator.classList.add('bg-green-500');
-        (mainIndicator as HTMLElement).style.display = 'block';
-        console.log('Successfully updated main wallet indicator to green (connected)');
-      } else if (state === 'cached') {
-        mainIndicator.classList.add('bg-yellow-500');
-        (mainIndicator as HTMLElement).style.display = 'block';
-        console.log('Successfully updated main wallet indicator to yellow (cached)');
-      } else if (state === 'connecting') {
-        // For connecting state, use pulsing yellow
-        mainIndicator.classList.add('bg-yellow-500', 'animate-pulse');
-        (mainIndicator as HTMLElement).style.display = 'block';
-        console.log('Successfully updated main wallet indicator to pulsing yellow (connecting)');
-      } else if (state === 'failed') {
-        // For failed state, use red
-        mainIndicator.classList.add('bg-red-500');
-        (mainIndicator as HTMLElement).style.display = 'block';
-        console.log('Successfully updated main wallet indicator to red (failed)');
-      } else {
-        // Default for disconnected state
-        mainIndicator.classList.add('opacity-0');
-        (mainIndicator as HTMLElement).style.display = 'none';
-        console.log('Successfully hid main wallet indicator (disconnected)');
-      }
-    }
-    
-    // Always make the wallet section visible, regardless of connection state
-    const walletSection = document.querySelector('[data-connected-wallet-section]');
-    if (walletSection) {
-      (walletSection as HTMLElement).classList.remove('hidden');
-    }
-    
-    // Update any matching data-wallet-indicator elements
-    const walletIndicators = document.querySelectorAll('[data-wallet-indicator]');
-    walletIndicators.forEach(indicator => {
-      indicator.setAttribute('data-connection-state', state);
-      
-      // If this is a direct indicator element with classes, update them
-      if (indicator.classList.contains('wallet-indicator-dot')) {
-        // Clear all possible states first
-        indicator.classList.remove('bg-green-500');
-        indicator.classList.remove('bg-yellow-500');
-        indicator.classList.remove('bg-red-500');
-        indicator.classList.remove('animate-pulse');
-        
-        // Apply the appropriate state
-        if (state === 'connected') {
-          indicator.classList.add('bg-green-500');
-        } else if (state === 'cached') {
-          indicator.classList.add('bg-yellow-500');
-        } else if (state === 'connecting') {
-          indicator.classList.add('bg-yellow-500', 'animate-pulse');
-        } else if (state === 'failed') {
-          indicator.classList.add('bg-red-500');
-        }
-      }
-    });
-    
-    // Make sure the dropdown menu is refreshed to show the updated content
-    // This is a common issue - the menu needs to be closed and reopened to reflect changes
-    const walletButton = document.querySelector('[data-wallet-button]');
-    if (walletButton) {
-      // Force the dropdown to refresh its content next time it's opened
-      const event = new CustomEvent('doge-wallet-state-updated', { detail: { state } });
-      document.dispatchEvent(event);
-      console.log(`Dispatched wallet state update event: ${state}`);
-    }
-  }, 10);
-}
+import { updateWalletIndicator } from "@/utils/wallet-indicator";
 import { Badge } from "@/components/ui/badge";
 import { snapService } from "@/lib/snap-service";
 import { useToast } from "@/hooks/use-toast";
@@ -148,24 +61,34 @@ export default function NavHeader() {
   // CRITICAL FIX: Add special handler for displaying yellow indicator properly
   // This ensures the cached (yellow) indicator always shows correctly
   useEffect(() => {
-    // Check for cached state with useEffect to ensure it runs after render
-    const isDirectlyConnected = isConnected || 
-                              isConnectedFromMetaMask || 
-                              localStorage.getItem('doge_metamask_connected') === 'true';
+    // Before making a decision, check if we're truly connected to MetaMask right now
+    const hasActiveProvider = window.ethereum?.isConnected && window.ethereum?.isConnected();
     
-    const isUsingCached = localStorage.getItem('doge_using_cached_address') === 'true';
+    // Check if we have a snap or not
+    const hasInstalledSnap = localStorage.getItem('doge_has_snap_installed') === 'true';
+    
+    // Check for cached state with useEffect to ensure it runs after render
+    const isDirectlyConnected = (isConnected || isConnectedFromMetaMask) && 
+                               hasActiveProvider &&
+                               hasInstalledSnap;
+    
+    const hasCachedAddress = localStorage.getItem('doge_cached_address') !== null;
+    const isUsingCached = hasCachedAddress && localStorage.getItem('doge_using_cached_address') === 'true';
     
     // Determine which indicator state to show
     if (isDirectlyConnected) {
-      console.log('Green indicator check - activating connected (green) state');
+      console.log('Green indicator check - activating connected (green) state with active provider');
       updateWalletIndicator('connected');
     }
-    else if (!isDirectlyConnected && isUsingCached) {
-      console.log('Yellow indicator check - activating cached (yellow) state');
+    else if (hasCachedAddress) {
+      console.log('Yellow indicator check - activating cached (yellow) state, using saved data');
       updateWalletIndicator('cached');
+      
+      // Also mark as using cached data since we're showing the yellow indicator
+      localStorage.setItem('doge_using_cached_address', 'true');
     } 
     else {
-      console.log('No indicator check - no wallet connected');
+      console.log('No indicator check - no wallet connected or cached');
       updateWalletIndicator('disconnected');
     }
     
@@ -188,6 +111,11 @@ export default function NavHeader() {
             localStorage.setItem('doge_cached_address', address);
             localStorage.setItem('doge_metamask_connected', 'true');
             
+            // Save the wallet to the saved wallets list automatically
+            console.log('Saving connected MetaMask wallet to saved wallets list');
+            secureStorage.saveCachedMetaMaskWallet(address);
+            setWallets(secureStorage.getWallets());
+            
             // Dispatch event for other components to update
             window.dispatchEvent(new CustomEvent('metamask_connection_updated', {
               detail: { connected: true, address }
@@ -200,6 +128,13 @@ export default function NavHeader() {
             if (cachedAddress && cachedAddress.startsWith('D')) {
               console.log('Using cached address as fallback:', cachedAddress);
               setConnectedAddress(cachedAddress);
+              
+              // Make sure the cached wallet is saved in the saved wallets list
+              if (!secureStorage.getWalletByAddress(cachedAddress)) {
+                console.log('Saving cached address to saved wallets list (fallback case)');
+                secureStorage.saveCachedMetaMaskWallet(cachedAddress);
+                setWallets(secureStorage.getWallets());
+              }
             } else {
               setConnectedAddress(null);
             }
@@ -212,6 +147,13 @@ export default function NavHeader() {
           if (cachedAddress && cachedAddress.startsWith('D')) {
             console.log('Using cached address after error:', cachedAddress);
             setConnectedAddress(cachedAddress);
+            
+            // Make sure the cached wallet is saved to appear in saved wallets list
+            if (!secureStorage.getWalletByAddress(cachedAddress)) {
+              console.log('Saving cached address to saved wallets list (after error)');
+              secureStorage.saveCachedMetaMaskWallet(cachedAddress);
+              setWallets(secureStorage.getWallets());
+            }
           } else {
             setConnectedAddress(null);
           }
@@ -228,6 +170,14 @@ export default function NavHeader() {
           
           // Remember we're using cached state
           localStorage.setItem('doge_using_cached_address', 'true');
+          
+          // Make sure the cached wallet is saved in the saved wallets list
+          // this ensures it appears in the saved wallets dropdown section
+          if (!secureStorage.getWalletByAddress(cachedAddress)) {
+            console.log('Saving cached address to saved wallets list');
+            secureStorage.saveCachedMetaMaskWallet(cachedAddress);
+            setWallets(secureStorage.getWallets());
+          }
         } else {
           console.log('No valid cached address found or user has no profile/wallet');
           setConnectedAddress(null);
@@ -253,8 +203,20 @@ export default function NavHeader() {
       console.log('Wallet address updated event detected, updating dropdown immediately');
       if (event.detail && event.detail.address) {
         // Set the connected address directly without a full fetch
-        setConnectedAddress(event.detail.address);
-        console.log('Updated wallet dropdown with address:', event.detail.address);
+        const address = event.detail.address;
+        setConnectedAddress(address);
+        console.log('Updated wallet dropdown with address:', address);
+        
+        // Save wallet to saved wallets list for display in dropdown
+        if (address && address.startsWith('D')) {
+          console.log('Saving/updating wallet in wallet address update event');
+          secureStorage.saveCachedMetaMaskWallet(address);
+          setWallets(secureStorage.getWallets());
+          
+          // Cache the address for future use
+          localStorage.setItem('doge_cached_address', address);
+          localStorage.setItem('doge_metamask_connected', 'true');
+        }
       } else {
         // Fall back to full address fetch if no address provided in event
         fetchConnectedAddress();
@@ -266,6 +228,16 @@ export default function NavHeader() {
       console.log('Wallet balance updated event detected');
       if (event.detail && event.detail.balance) {
         console.log('New balance received:', event.detail.balance);
+        
+        // Save the cached wallet with updated balance to ensure it appears in the saved wallets list
+        const address = localStorage.getItem('doge_cached_address');
+        if (address && address.startsWith('D')) {
+          console.log('Saving/updating cached wallet with latest balance data');
+          secureStorage.saveCachedMetaMaskWallet(address, event.detail.balance);
+          
+          // Update wallets list in state to reflect changes
+          setWallets(secureStorage.getWallets());
+        }
         
         // Ensure wallet indicator is properly updated with connected state
         if (window.updateWalletIndicator && localStorage.getItem('doge_metamask_connected') === 'true') {
