@@ -7,6 +7,26 @@ vite.config.ts.*
 
 # Backup files
 *.bak
+*.backup
 *.orig
 *.tmp
 *~
+
+# Test files (exclude from commits)
+test-*.js
+test-*.html
+*-test.html
+*-bypass.js
+fix-*.html
+
+# Backup directories
+backups/
+test_backups/
+
+# Screenshots (keep only in attached_assets)
+screenshot.png
+Screenshot*.png
+Screenshot*.jpg
+
+# Temporary patches
+*.patch
