@@ -889,7 +889,9 @@ components:
 ## Transaction & UTXO APIs
 - https://api.blockcypher.com/v1/doge/main/txs/{TXID}
 - https://api.blockcypher.com/v1/doge/main/addrs/{ADDRESS}/full
+- https://api.blockcypher.com/v1/doge/main/addrs/{ADDRESS}?unspentOnly=true&includeScript=true
 - https://wonky-ord.dogeord.io/tx/{TXID}
+- **Local API**: /api/blockchain/address/{ADDRESS}/utxos (returns processed UTXO data with statistics)
 
 ## Exchange Rate & Fee APIs
 - CoinGecko Exchange Rate: https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd
