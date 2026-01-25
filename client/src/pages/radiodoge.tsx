@@ -166,8 +166,17 @@ export default function RadioDogeIntegration() {
       return;
     }
 
+    // Generate unique ID with fallback for older browsers
+    const generateId = (): string => {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      // Fallback ID generation
+      return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+    };
+
     const newMessage: RadioDogeMessage = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       type: 'tx',
       timestamp: Date.now(),
       data: JSON.stringify({

@@ -106,7 +106,7 @@ export default function TimelockChecks() {
         return `check-${crypto.randomUUID()}`;
       }
       // Fallback with more entropy
-      return `check-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      return `check-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
     };
 
     const newCheck: TimelockCheck = {
