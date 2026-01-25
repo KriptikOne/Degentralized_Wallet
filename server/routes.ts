@@ -3806,21 +3806,42 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     }
   });
 
+  // UTXO Cache with 30-second TTL
+  const utxoCache = new Map<string, { data: any; timestamp: number }>();
+  const UTXO_CACHE_TTL = 30000; // 30 seconds
+
+  // Helper function to validate Dogecoin address
+  const isValidDogeAddress = (address: string): boolean => {
+    // Dogecoin addresses:
+    // - Start with 'D' for standard addresses
+    // - Start with 'A' or '9' for multisig addresses
+    // - Are typically 34 characters long
+    // - Use Base58 character set (no 0, O, I, l)
+    const base58Regex = /^[D9A][123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz]{33}$/;
+    return base58Regex.test(address);
+  };
+
   // Get UTXOs (Unspent Transaction Outputs) for a Dogecoin address
   app.get("/api/blockchain/address/:address/utxos", async (req, res) => {
     try {
       const { address } = req.params;
       
-      // Validate Dogecoin address format
-      const isValidDogeAddress = /^D[a-zA-Z0-9]{25,40}$/i.test(address);
-      if (!isValidDogeAddress) {
+      // Validate Dogecoin address format with proper Base58 character set
+      if (!isValidDogeAddress(address)) {
         return res.status(400).json({ 
           error: "Invalid Dogecoin address format", 
-          message: "Address must start with D and be a valid Dogecoin address" 
+          message: "Address must be a valid 34-character Dogecoin address starting with D, 9, or A" 
         });
       }
 
       console.log(`UTXO request for address: ${address}`);
+      
+      // Check cache first
+      const cached = utxoCache.get(address);
+      if (cached && Date.now() - cached.timestamp < UTXO_CACHE_TTL) {
+        console.log(`Returning cached UTXO data for ${address}`);
+        return res.json({ ...cached.data, cached: true });
+      }
       
       // Constants
       const INSCRIPTION_AMOUNT_SATOSHIS = 100000; // 0.001 DOGE - standard inscription amount
@@ -3833,21 +3854,33 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         );
         
         if (!response.ok) {
-          throw new Error(`BlockCypher API returned HTTP ${response.status}`);
+          console.error(`BlockCypher API returned HTTP ${response.status} for ${address}`);
+          // Return 503 Service Unavailable for external API failures
+          return res.status(503).json({
+            error: "External API unavailable",
+            message: `BlockCypher API returned status ${response.status}`,
+            timestamp: Date.now()
+          });
         }
         
         const data = await response.json();
         
+        // Prepare response structure
+        const responseData = {
+          address,
+          utxos: [] as any[],
+          total_count: 0,
+          spendable_count: 0,
+          total_value: "0.00000000",
+          spendable_value: "0.00000000",
+          timestamp: Date.now(),
+          source: "blockcypher"
+        };
+        
         if (!data || !data.txrefs) {
-          return res.json({
-            address,
-            utxos: [],
-            total_count: 0,
-            spendable_count: 0,
-            total_value: "0.00000000",
-            spendable_value: "0.00000000",
-            timestamp: Date.now()
-          });
+          // Cache empty result
+          utxoCache.set(address, { data: responseData, timestamp: Date.now() });
+          return res.json(responseData);
         }
         
         // Process UTXOs
@@ -3877,37 +3910,32 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         const spendableUtxos = utxos.filter((u: any) => u.spendable);
         const spendableValue = spendableUtxos.reduce((sum: number, u: any) => sum + u.amount, 0);
         
-        return res.json({
-          address,
-          utxos,
-          total_count: utxos.length,
-          spendable_count: spendableUtxos.length,
-          total_value: totalValue.toFixed(8),
-          spendable_value: spendableValue.toFixed(8),
-          timestamp: Date.now(),
-          source: "blockcypher"
-        });
+        responseData.utxos = utxos;
+        responseData.total_count = utxos.length;
+        responseData.spendable_count = spendableUtxos.length;
+        responseData.total_value = totalValue.toFixed(8);
+        responseData.spendable_value = spendableValue.toFixed(8);
+        
+        // Cache the successful result
+        utxoCache.set(address, { data: responseData, timestamp: Date.now() });
+        
+        return res.json(responseData);
         
       } catch (error) {
         console.error("BlockCypher UTXO API error:", error);
         
-        // Return empty result on API failure
-        return res.json({
-          address,
-          utxos: [],
-          total_count: 0,
-          spendable_count: 0,
-          total_value: "0.00000000",
-          spendable_value: "0.00000000",
-          timestamp: Date.now(),
-          error: error instanceof Error ? error.message : "Unknown error"
+        // Return 503 Service Unavailable for API connection failures
+        return res.status(503).json({
+          error: "External API error",
+          message: error instanceof Error ? error.message : "Failed to connect to blockchain API",
+          timestamp: Date.now()
         });
       }
       
     } catch (error) {
       console.error("Error in UTXO endpoint:", error);
       res.status(500).json({
-        error: "Failed to fetch UTXOs",
+        error: "Internal server error",
         message: error instanceof Error ? error.message : "Unknown error",
         timestamp: Date.now()
       });
