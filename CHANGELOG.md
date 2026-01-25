@@ -144,6 +144,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **UTXO Endpoint**: Enhanced with named constants for inscription detection and dust thresholds
 - **API Response Format**: Improved UTXO endpoint response structure with detailed statistics
 - **Error Handling**: Better error messages and fallback mechanisms for API failures
+- **Address Validation**: Implemented strict Base58 validation with proper character set (excludes 0, O, I, l), validates exact 34-character length, supports D/9/A prefixes for standard and multisig addresses
+- **Request Caching**: Added 30-second TTL cache for UTXO endpoint to prevent API quota exhaustion and improve performance
+- **HTTP Status Codes**: Proper status codes (400 for invalid addresses, 503 for API failures, 500 for server errors) for clearer client-side error handling
 
 #### Frontend Updates
 - **Home Page Navigation**: Added 5th bottom navigation item for UTXOs
@@ -156,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Consistent Fallbacks**: Unified ID generation approach across Timelock Checks and RadioDoge
 - **TypeScript Types**: Improved type safety for Leaflet icon configuration
 - **Named Constants**: Replaced magic numbers with named constants (e.g., `INSCRIPTION_AMOUNT_SATOSHIS`)
+- **Unused Code Removal**: Removed 11 unused imports and 4 unused variables across all Phase 4 components for cleaner code
 
 ### Fixed
 - **Browser Compatibility**: Added fallback for `crypto.randomUUID()` in older browsers and non-HTTPS contexts

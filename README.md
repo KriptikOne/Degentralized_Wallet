@@ -26,6 +26,7 @@ Complete unspent transaction output (UTXO) management with coin control:
 - **Smart Recommendations**: Automated suggestions for consolidation
 - **Export Functionality**: Download UTXO data as JSON
 - **Branch-and-Bound Algorithm**: Optimal UTXO selection for transactions
+- **Backend API**: Enhanced with strict Base58 address validation, 30-second caching, and proper HTTP status codes (400/503/500)
 
 #### 2. Store Finder
 Interactive map showing Dogecoin-accepting merchants:
