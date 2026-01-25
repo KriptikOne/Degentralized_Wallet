@@ -13,7 +13,11 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
 // Fix for default marker icons in Leaflet with webpack/vite
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+// This is a known issue with Leaflet in bundled environments
+const DefaultIcon = L.Icon.Default.prototype as any;
+if (DefaultIcon._getIconUrl) {
+  delete DefaultIcon._getIconUrl;
+}
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',

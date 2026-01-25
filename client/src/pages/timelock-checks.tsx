@@ -100,8 +100,17 @@ export default function TimelockChecks() {
       return;
     }
 
+    // Use crypto.randomUUID() if available, fallback to timestamp-based ID
+    const generateId = (): string => {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return `check-${crypto.randomUUID()}`;
+      }
+      // Fallback with more entropy
+      return `check-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    };
+
     const newCheck: TimelockCheck = {
-      id: `check-${Date.now()}`,
+      id: generateId(),
       amount: parseFloat(amount),
       recipient,
       locktime: calculateLocktime(lockDuration),

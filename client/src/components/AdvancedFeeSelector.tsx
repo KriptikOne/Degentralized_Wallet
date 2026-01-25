@@ -42,9 +42,11 @@ export function AdvancedFeeSelector({
   const [isLoading, setIsLoading] = useState(false);
 
   // Dogecoin fee rate recommendations (satoshis per byte)
+  // Note: These are baseline recommendations and should ideally be fetched from
+  // a fee estimation API or configured based on network conditions
   const feeRates = {
     slow: 0.5,      // ~30+ minutes
-    medium: 1.0,    // ~10-15 minutes
+    medium: 1.0,    // ~10-15 minutes (recommended for most transactions)
     fast: 2.0,      // ~5 minutes
   };
 

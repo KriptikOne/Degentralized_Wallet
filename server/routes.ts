@@ -3822,6 +3822,10 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
 
       console.log(`UTXO request for address: ${address}`);
       
+      // Constants
+      const INSCRIPTION_AMOUNT_SATOSHIS = 100000; // 0.001 DOGE - standard inscription amount
+      const DUST_THRESHOLD_DOGE = 0.001; // Minimum economical amount
+      
       // Query BlockCypher API for UTXOs
       try {
         const response = await fetch(
@@ -3849,8 +3853,8 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         // Process UTXOs
         const utxos = data.txrefs.map((utxo: any) => {
           const amountDoge = utxo.value / 100000000; // Convert satoshis to DOGE
-          const isDust = amountDoge < 0.001; // Dust threshold
-          const isInscription = utxo.value === 100000; // 0.001 DOGE = inscription
+          const isDust = amountDoge < DUST_THRESHOLD_DOGE;
+          const isInscription = utxo.value === INSCRIPTION_AMOUNT_SATOSHIS;
           
           return {
             txid: utxo.tx_hash,
@@ -3859,7 +3863,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             scriptPubKey: utxo.script || "",
             amount: parseFloat(amountDoge.toFixed(8)),
             confirmations: utxo.confirmations || 0,
-            spendable: !isInscription && amountDoge >= 0.001,
+            spendable: !isInscription && amountDoge >= DUST_THRESHOLD_DOGE,
             solvable: true,
             safe: (utxo.confirmations || 0) >= 1,
             isDust: isDust,
