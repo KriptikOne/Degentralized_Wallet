@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Package } from "lucide-react";
+import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ChevronLeft, ChevronRight, Package } from "lucide-react";
 import TransactionDetails from "@/components/TransactionDetails";
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";

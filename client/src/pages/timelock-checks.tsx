@@ -426,7 +426,7 @@ export default function TimelockChecks() {
                           variant="outline"
                           size="sm"
                           onClick={async () => {
-                            const qr = await generateQRCode(check);
+                            await generateQRCode(check);
                             // Could open in a modal or copy to clipboard
                             toast({
                               title: "QR Code",

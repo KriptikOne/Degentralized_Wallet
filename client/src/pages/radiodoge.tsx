@@ -7,8 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { 
   Radio, Antenna, Signal, SignalHigh, SignalLow, SignalMedium, 
-  SignalZero, Power, PowerOff, Send, Download, AlertCircle, 
-  CheckCircle2, Info, Wifi, WifiOff
+  SignalZero, Power, PowerOff, Send, Info, WifiOff
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 
 interface LoRaConfig {
@@ -73,7 +71,6 @@ export default function RadioDogeIntegration() {
   });
   
   const [messages, setMessages] = useState<RadioDogeMessage[]>([]);
-  const [txData, setTxData] = useState('');
   const [txAddress, setTxAddress] = useState('');
   const [txAmount, setTxAmount] = useState('');
 

@@ -4,18 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Database, Download, CheckCircle2, Clock, AlertCircle,
+  Database, Download, CheckCircle2,
   TrendingUp, Server, HardDrive, RefreshCw, Zap, Info
 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 
 interface Checkpoint {
   blockHeight: number;
@@ -68,7 +61,7 @@ const SAMPLE_CHECKPOINTS: Checkpoint[] = [
 export default function CheckpointSync() {
   const { toast } = useToast();
   
-  const [checkpoints, setCheckpoints] = useState<Checkpoint[]>(SAMPLE_CHECKPOINTS);
+  const [checkpoints] = useState<Checkpoint[]>(SAMPLE_CHECKPOINTS);
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<Checkpoint | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     isSyncing: false,

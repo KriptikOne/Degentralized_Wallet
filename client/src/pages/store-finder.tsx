@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { 
   Store, MapPin, Search, Navigation, ExternalLink, 
-  Phone, Globe, Star, Filter 
+  Phone, Globe, Star 
 } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -113,7 +113,7 @@ function MapController({ center }: { center: [number, number] }) {
 
 export default function StoreFinder() {
   const { toast } = useToast();
-  const [stores, setStores] = useState<DogeStore[]>(sampleStores);
+  const [stores] = useState<DogeStore[]>(sampleStores);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [userLocation, setUserLocation] = useState<[number, number]>([37.7749, -122.4194]); // Default: San Francisco
