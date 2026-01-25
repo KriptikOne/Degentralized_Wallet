@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { SiDogecoin } from "react-icons/si";
-import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { Send, Download, Store, QrCode, Bot, Image, Coins, Contact, RefreshCw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Package } from "lucide-react";
 import TransactionDetails from "@/components/TransactionDetails";
 import { type Wallet, type Transaction } from "@shared/schema";
 import { useLocation } from "wouter";
@@ -296,12 +296,13 @@ export default function Home({ setShowGuide }: HomeProps) {
 
       {/* Bottom Navigation Bar */}
       <div className="fixed bottom-0 left-0 right-0 border-t bg-background z-10">
-        <div className="max-w-md mx-auto grid grid-cols-4 gap-1 p-1 sm:p-2">
+        <div className="max-w-md mx-auto grid grid-cols-5 gap-1 p-1 sm:p-2">
           {[
             { icon: Contact, label: "Contacts", onClick: () => navigate("/contacts") },
             { icon: Bot, label: "DogeSeekAI", onClick: () => setShowGuide(true) },
             { icon: Image, label: "NFTs", onClick: () => navigate("/inscriptions") },
-            { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") }
+            { icon: Coins, label: "Tokens", onClick: () => navigate("/tokens") },
+            { icon: Package, label: "UTXOs", onClick: () => navigate("/utxo-manager") }
           ].map(({ icon: Icon, label, onClick }) => (
             <button
               key={label}

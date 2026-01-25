@@ -3806,5 +3806,109 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
     }
   });
 
+  // Get UTXOs (Unspent Transaction Outputs) for a Dogecoin address
+  app.get("/api/blockchain/address/:address/utxos", async (req, res) => {
+    try {
+      const { address } = req.params;
+      
+      // Validate Dogecoin address format
+      const isValidDogeAddress = /^D[a-zA-Z0-9]{25,40}$/i.test(address);
+      if (!isValidDogeAddress) {
+        return res.status(400).json({ 
+          error: "Invalid Dogecoin address format", 
+          message: "Address must start with D and be a valid Dogecoin address" 
+        });
+      }
+
+      console.log(`UTXO request for address: ${address}`);
+      
+      // Query BlockCypher API for UTXOs
+      try {
+        const response = await fetch(
+          `https://api.blockcypher.com/v1/doge/main/addrs/${address}?unspentOnly=true&includeScript=true`
+        );
+        
+        if (!response.ok) {
+          throw new Error(`BlockCypher API returned HTTP ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (!data || !data.txrefs) {
+          return res.json({
+            address,
+            utxos: [],
+            total_count: 0,
+            spendable_count: 0,
+            total_value: "0.00000000",
+            spendable_value: "0.00000000",
+            timestamp: Date.now()
+          });
+        }
+        
+        // Process UTXOs
+        const utxos = data.txrefs.map((utxo: any) => {
+          const amountDoge = utxo.value / 100000000; // Convert satoshis to DOGE
+          const isDust = amountDoge < 0.001; // Dust threshold
+          const isInscription = utxo.value === 100000; // 0.001 DOGE = inscription
+          
+          return {
+            txid: utxo.tx_hash,
+            vout: utxo.tx_output_n,
+            address: address,
+            scriptPubKey: utxo.script || "",
+            amount: parseFloat(amountDoge.toFixed(8)),
+            confirmations: utxo.confirmations || 0,
+            spendable: !isInscription && amountDoge >= 0.001,
+            solvable: true,
+            safe: (utxo.confirmations || 0) >= 1,
+            isDust: isDust,
+            isInscription: isInscription,
+            locked: false // Will be managed by client-side
+          };
+        });
+        
+        // Calculate statistics
+        const totalValue = utxos.reduce((sum: number, u: any) => sum + u.amount, 0);
+        const spendableUtxos = utxos.filter((u: any) => u.spendable);
+        const spendableValue = spendableUtxos.reduce((sum: number, u: any) => sum + u.amount, 0);
+        
+        return res.json({
+          address,
+          utxos,
+          total_count: utxos.length,
+          spendable_count: spendableUtxos.length,
+          total_value: totalValue.toFixed(8),
+          spendable_value: spendableValue.toFixed(8),
+          timestamp: Date.now(),
+          source: "blockcypher"
+        });
+        
+      } catch (error) {
+        console.error("BlockCypher UTXO API error:", error);
+        
+        // Return empty result on API failure
+        return res.json({
+          address,
+          utxos: [],
+          total_count: 0,
+          spendable_count: 0,
+          total_value: "0.00000000",
+          spendable_value: "0.00000000",
+          timestamp: Date.now(),
+          error: error instanceof Error ? error.message : "Unknown error"
+        });
+      }
+      
+    } catch (error) {
+      console.error("Error in UTXO endpoint:", error);
+      res.status(500).json({
+        error: "Failed to fetch UTXOs",
+        message: error instanceof Error ? error.message : "Unknown error",
+        timestamp: Date.now()
+      });
+    }
+  });
+
   return server;
 }
