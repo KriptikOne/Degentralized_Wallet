@@ -1,0 +1,24 @@
+# Files to remove - unnecessary test files, backups, and duplicates
+
+# Root directory cleanup
+./screenshot.png
+./generated-icon.png
+./fix-login.html
+./login-bypass.js
+./test-simplified.js
+./snap-service-fix.patch
+
+# Backup files
+./backups/vite.ts.bak
+./backups/.replit.bak
+./client/src/pages/contacts.tsx.backup
+./client/src/components/nav-header.tsx.backup
+./public/custom-cursors.css.bak
+
+# Public directory test files
+./public/test-2fa-flow.js
+./public/test-pin-auth.js
+
+# Entire backup directories (can be removed)
+./test_backups/
+./backups/
