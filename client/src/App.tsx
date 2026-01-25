@@ -40,6 +40,8 @@ import RateTest from "./pages/rate-test";
 import AuthTest from "./pages/auth-test";
 import ViewProfile from "./pages/view-profile";
 import UTXOManager from "./pages/utxo-manager";
+import StoreFinder from "./pages/store-finder";
+import TimelockChecks from "./pages/timelock-checks";
 import { DogeGuide } from "@/components/DogeGuide";
 import Favicon from "@/components/Favicon";
 
@@ -78,6 +80,8 @@ function Router() {
             <Route path="/tokens" component={Tokens} />
             <Route path="/dunes" component={Dunes} />
             <Route path="/utxo-manager" component={UTXOManager} />
+            <Route path="/store-finder" component={StoreFinder} />
+            <Route path="/timelock-checks" component={TimelockChecks} />
             <Route path="/settings" component={Settings} />
             <Route path="/settings/profile" component={SettingsProfile} />
             <Route path="/signup" component={SignupPage} />

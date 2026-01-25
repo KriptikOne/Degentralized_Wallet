@@ -136,7 +136,7 @@ export default function Home({ setShowGuide }: HomeProps) {
           {[
             { icon: Send, label: "Send", onClick: () => navigate("/send") },
             { icon: Download, label: "Receive", onClick: () => navigate("/receive") },
-            { icon: Store, label: "Shop", onClick: () => navigate("/shop") },
+            { icon: Store, label: "Stores", onClick: () => navigate("/store-finder") },
             { icon: QrCode, label: "Scan", onClick: () => navigate("/scan") },
           ].map(({ icon: Icon, label, onClick }) => (
             <button
