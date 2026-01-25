@@ -43,6 +43,7 @@ import UTXOManager from "./pages/utxo-manager";
 import StoreFinder from "./pages/store-finder";
 import TimelockChecks from "./pages/timelock-checks";
 import RadioDoge from "./pages/radiodoge";
+import CheckpointSync from "./pages/checkpoint-sync";
 import { DogeGuide } from "@/components/DogeGuide";
 import Favicon from "@/components/Favicon";
 
@@ -84,6 +85,7 @@ function Router() {
             <Route path="/store-finder" component={StoreFinder} />
             <Route path="/timelock-checks" component={TimelockChecks} />
             <Route path="/radiodoge" component={RadioDoge} />
+            <Route path="/checkpoint-sync" component={CheckpointSync} />
             <Route path="/settings" component={Settings} />
             <Route path="/settings/profile" component={SettingsProfile} />
             <Route path="/signup" component={SignupPage} />
