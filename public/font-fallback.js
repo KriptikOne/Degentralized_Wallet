@@ -1,5 +1,5 @@
 /**
- * Simple font-fallback script for DogeWallet
+ * Simple font-fallback script for Degentralized Wallet
  * Provides system font fallbacks and preloads commonly used fonts
  */
 (function() {

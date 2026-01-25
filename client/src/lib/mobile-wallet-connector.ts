@@ -140,7 +140,7 @@ export function createSnapDeepLink(snapId: string = 'npm:@doggyfi-official/kobos
  * Opens MetaMask mobile app specifically for snap installation/connection
  * This method uses the dedicated snap protocol/links directly
  * 
- * @param snapId The ID of the snap to connect (defaults to DogeWallet snap ID)
+ * @param snapId The ID of the snap to connect (defaults to Degentralized Wallet snap ID)
  * @param version The version of the snap to use (defaults to 'latest')
  * @returns true if deep linking was attempted
  */
@@ -399,7 +399,7 @@ export function notifyMobileConnectionSuccess(message?: string, walletAddress?: 
  * with MetaMask on mobile devices, by eliminating the need for manual browser
  * navigation in MetaMask.
  * 
- * @param snapId The ID of the snap to connect (defaults to DogeWallet snap ID)
+ * @param snapId The ID of the snap to connect (defaults to Degentralized Wallet snap ID)
  * @returns true if the connection process was initiated
  */
 export function smartMetaMaskConnect(snapId: string = 'npm:@doggyfi-official/kobosu'): boolean {

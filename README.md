@@ -1,8 +1,8 @@
-# DogeWallet - MetaMask Wallet Connection & Developer Fee Implementation
+# Degentralized Wallet - MetaMask Wallet Connection & Developer Fee Implementation
 
 ## Overview
 
-DogeWallet integrates seamlessly with MetaMask to provide both desktop and mobile wallet connections while implementing a sustainable developer fee model for transactions.
+Degentralized Wallet integrates seamlessly with MetaMask to provide both desktop and mobile wallet connections while implementing a sustainable developer fee model for transactions.
 
 ## Features
 

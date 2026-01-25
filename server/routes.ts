@@ -251,7 +251,7 @@ export function registerRoutes(app: Express): Server {
     res.json({
       status: "ok",
       timestamp: new Date().toISOString(),
-      server: "DogeWallet",
+      server: "Degentralized Wallet",
       version: "1.0.0",
       features: {
         drc20: true,
@@ -324,7 +324,7 @@ export function registerRoutes(app: Express): Server {
   // Plain text status endpoint - most compatible across all browsers
   app.get("/api/status.txt", (req, res) => {
     res.setHeader('Content-Type', 'text/plain');
-    res.send(`DogeWallet API Status: OK\nTime: ${new Date().toISOString()}\nServer: Running\nSSL: ${req.secure ? 'Enabled' : 'Disabled'}`);
+    res.send(`Degentralized Wallet API Status: OK\nTime: ${new Date().toISOString()}\nServer: Running\nSSL: ${req.secure ? 'Enabled' : 'Disabled'}`);
   });
 
   // Exchange rate API endpoint
@@ -1421,7 +1421,7 @@ export function registerRoutes(app: Express): Server {
         const cgResponse = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd", {
           headers: {
             'Accept': 'application/json',
-            'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+            'User-Agent': 'Mozilla/5.0 Degentralized Wallet Application'
           },
           signal: controller.signal
         });
@@ -1509,7 +1509,7 @@ export function registerRoutes(app: Express): Server {
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>DogeWallet - Text Mode</title>
+        <title>Degentralized Wallet - Text Mode</title>
         <style>
           body {
             font-family: monospace;
@@ -1553,8 +1553,8 @@ export function registerRoutes(app: Express): Server {
         </style>
       </head>
       <body>
-        <h1>DogeWallet (Text Mode)</h1>
-        <p>This is a simplified text-only version of DogeWallet for compatibility and accessibility.</p>
+        <h1>Degentralized Wallet (Text Mode)</h1>
+        <p>This is a simplified text-only version of Degentralized Wallet for compatibility and accessibility.</p>
         
         <div class="nav">
           <a href="/text/">Home</a>
@@ -1589,7 +1589,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         
         <hr>
         <p>
-          <small>DogeWallet Text Mode | <a href="/">Switch to Full App</a></small><br>
+          <small>Degentralized Wallet Text Mode | <a href="/">Switch to Full App</a></small><br>
           <small>Current time: ${new Date().toLocaleString()}</small>
         </p>
       </body>
@@ -1607,7 +1607,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>DogeWallet - Send (Text Mode)</title>
+        <title>Degentralized Wallet - Send (Text Mode)</title>
         <style>
           body {
             font-family: monospace;
@@ -1703,7 +1703,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         
         <hr>
         <p>
-          <small>DogeWallet Text Mode | <a href="/send">Switch to Full App Send Page</a></small><br>
+          <small>Degentralized Wallet Text Mode | <a href="/send">Switch to Full App Send Page</a></small><br>
           <small>Current time: ${new Date().toLocaleString()}</small>
         </p>
       </body>
@@ -1725,7 +1725,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>DogeWallet - Receive (Text Mode)</title>
+        <title>Degentralized Wallet - Receive (Text Mode)</title>
         <style>
           body {
             font-family: monospace;
@@ -1849,7 +1849,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         
         <hr>
         <p>
-          <small>DogeWallet Text Mode | <a href="/receive">Switch to Full App Receive Page</a></small><br>
+          <small>Degentralized Wallet Text Mode | <a href="/receive">Switch to Full App Receive Page</a></small><br>
           <small>Current time: ${new Date().toLocaleString()}</small>
         </p>
       </body>
@@ -1915,7 +1915,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       return res.json({
         status: "ok",
         timestamp: new Date().toISOString(),
-        server: "DogeWallet",
+        server: "Degentralized Wallet",
         environment: process.env.NODE_ENV,
         userAgent,
         isReplitApp,
@@ -1930,7 +1930,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       <!DOCTYPE html>
       <html>
       <head>
-        <title>DogeWallet Replit Check</title>
+        <title>Degentralized Wallet Replit Check</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
         <meta http-equiv="Pragma" content="no-cache">
@@ -1999,13 +1999,13 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         </style>
       </head>
       <body>
-        <h1>DogeWallet Replit Check</h1>
+        <h1>Degentralized Wallet Replit Check</h1>
         <p class="success">✅ Server is running correctly</p>
         
         <div class="section">
           <h2>Server Information</h2>
           <ul class="data-list">
-            <li><strong>Server:</strong> DogeWallet</li>
+            <li><strong>Server:</strong> Degentralized Wallet</li>
             <li><strong>Environment:</strong> ${process.env.NODE_ENV || 'development'}</li>
             <li><strong>Protocol:</strong> ${req.protocol}</li>
             <li><strong>Secure:</strong> ${req.secure ? 'Yes' : 'No'}</li>
@@ -2109,7 +2109,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
       <!DOCTYPE html>
       <html>
       <head>
-        <title>DogeWallet API Test</title>
+        <title>Degentralized Wallet API Test</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <style>
           body { font-family: sans-serif; margin: 20px; }
@@ -2118,7 +2118,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         </style>
       </head>
       <body>
-        <h1>DogeWallet API Test</h1>
+        <h1>Degentralized Wallet API Test</h1>
         <button onclick="testHealth()">Test Health API</button>
         <button onclick="testSSLCheck()">Test SSL Check API</button>
         <button onclick="testReplitCheck()">Test Replit Check</button>

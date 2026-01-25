@@ -1,5 +1,5 @@
 /**
- * DogeWallet Settings Fix Script
+ * Degentralized Wallet Settings Fix Script
  * 
  * This script helps fix settings for the DogeSeekAI model switching button
  * It enables enhanced mode and configures demo models for testing the interface
@@ -60,18 +60,18 @@ if (savedSettings) {
     
     // Save the updated settings
     localStorage.setItem("doge_settings", JSON.stringify(parsedSettings));
-    console.log("DogeWallet settings updated for AI model switching");
+    console.log("Degentralized Wallet settings updated for AI model switching");
     
   } catch (e) {
     console.error("Error updating settings:", e);
     // If parsing fails, set default settings
     localStorage.setItem("doge_settings", JSON.stringify(defaultSettings));
-    console.log("DogeWallet settings reset to defaults");
+    console.log("Degentralized Wallet settings reset to defaults");
   }
 } else {
   // If no settings exist, create default ones
   localStorage.setItem("doge_settings", JSON.stringify(defaultSettings));
-  console.log("DogeWallet settings initialized with defaults");
+  console.log("Degentralized Wallet settings initialized with defaults");
 }
 
 // Notify the page that settings have changed

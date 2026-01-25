@@ -1,16 +1,16 @@
-// Simple reset utility for DogeWallet
+// Simple reset utility for Degentralized Wallet
 // Run with: node simple-reset.js
 
 import * as fs from 'fs';
 
-console.log('Starting DogeWallet reset utility...');
+console.log('Starting Degentralized Wallet reset utility...');
 
 // Create a reset instructions file
 const resetInstructions = `
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Reset DogeWallet State</title>
+  <title>Reset Degentralized Wallet State</title>
   <style>
     body { 
       font-family: Arial, sans-serif; 
@@ -48,7 +48,7 @@ const resetInstructions = `
   </style>
 </head>
 <body>
-  <h1>DogeWallet - Reset Application State</h1>
+  <h1>Degentralized Wallet - Reset Application State</h1>
   <div class="warning">
     <strong>Warning:</strong> This will clear all wallet data, authentication information, and settings from your browser.
   </div>

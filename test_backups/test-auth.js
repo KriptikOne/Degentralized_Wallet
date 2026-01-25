@@ -1,5 +1,5 @@
 // Simple authentication test script
-console.log("=== DogeWallet Authentication Test ===");
+console.log("=== Degentralized Wallet Authentication Test ===");
 
 // Clear existing auth state
 localStorage.removeItem("doge_password_verified");

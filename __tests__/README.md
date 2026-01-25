@@ -1,4 +1,4 @@
-# DogeWallet Test Suite
+# Degentralized Wallet Test Suite
 
 This directory contains test suites for the Dogecoin Wallet application. These tests validate the core functionality of the wallet, focusing on two key areas:
 

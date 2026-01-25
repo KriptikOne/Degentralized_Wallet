@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Free up ports the app might use
-echo "🚀 Starting DogeWallet Application..."
+echo "🚀 Starting Degentralized Wallet Application..."
 echo "Cleaning up existing processes..."
 
 echo "Freeing port 3001..."

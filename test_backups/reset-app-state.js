@@ -1,5 +1,5 @@
 // Reset application state
-// This script removes all DogeWallet data from localStorage
+// This script removes all Degentralized Wallet data from localStorage
 // Run this to clear the app state and start fresh
 
 function resetAppState() {

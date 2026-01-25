@@ -1,6 +1,6 @@
 {
   "name": "Doge Wallet",
-  "short_name": "DogeWallet",
+  "short_name": "Degentralized Wallet",
   "description": "A cutting-edge Dogecoin wallet application",
   "start_url": "/",
   "display": "standalone",

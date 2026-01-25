@@ -1,8 +1,8 @@
-# DogeWallet - MetaMask Dogecoin Wallet Application
+# Degentralized Wallet - MetaMask Dogecoin Wallet Application
 
 ## Overview
 
-DogeWallet is a comprehensive cryptocurrency wallet application that provides seamless integration with MetaMask for Dogecoin transactions. The application supports desktop and mobile wallet connections, implements a developer fee structure, and offers advanced features including DRC-20 token support, Doginals (NFTs), and Dunes functionality through the DoggyFi MetaMask Snap integration.
+Degentralized Wallet is a comprehensive cryptocurrency wallet application that provides seamless integration with MetaMask for Dogecoin transactions. The application supports desktop and mobile wallet connections, implements a developer fee structure, and offers advanced features including DRC-20 token support, Doginals (NFTs), and Dunes functionality through the DoggyFi MetaMask Snap integration.
 
 ## System Architecture
 

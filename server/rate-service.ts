@@ -43,7 +43,7 @@ export async function fetchExchangeRate(): Promise<number | undefined> {
       const cgResponse = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=dogecoin&vs_currencies=usd", {
         headers: {
           'Accept': 'application/json',
-          'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          'User-Agent': 'Mozilla/5.0 Degentralized Wallet Application'
         },
         signal: controller.signal
       });
@@ -79,7 +79,7 @@ export async function fetchExchangeRate(): Promise<number | undefined> {
       const apiResponse = await fetch("https://sochain.com/api/v2/get_price/DOGE/USD", {
         headers: {
           'Accept': 'application/json',
-          'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          'User-Agent': 'Mozilla/5.0 Degentralized Wallet Application'
         },
         signal: controller.signal
       });
@@ -123,7 +123,7 @@ export async function fetchExchangeRate(): Promise<number | undefined> {
       const binanceResponse = await fetch("https://api.binance.com/api/v3/ticker/price?symbol=DOGEUSDT", {
         headers: {
           'Accept': 'application/json',
-          'User-Agent': 'Mozilla/5.0 DogeWallet Application'
+          'User-Agent': 'Mozilla/5.0 Degentralized Wallet Application'
         },
         signal: controller.signal
       });
