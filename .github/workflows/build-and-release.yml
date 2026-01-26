@@ -180,10 +180,22 @@ jobs:
       - name: Build web assets
         run: npm run build
 
+      - name: Clean Android build artifacts
+        run: |
+          # Clean only the build artifacts, not the entire android folder
+          if [ -d "android/app/build" ]; then
+            rm -rf android/app/build
+            echo "Cleaned Android build artifacts"
+          fi
+          if [ -d "android/build" ]; then
+            rm -rf android/build
+            echo "Cleaned Android Gradle cache"
+          fi
+
       - name: Sync Capacitor
         run: |
-          # Sync Capacitor - copies web assets AND updates native dependencies/plugins
-          npx cap sync android
+          # Copy web assets to Android - using copy instead of full sync to avoid template issues
+          npx cap copy android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
@@ -236,10 +248,22 @@ jobs:
       - name: Build web assets
         run: npm run build
 
+      - name: Clean Android build artifacts
+        run: |
+          # Clean only the build artifacts, not the entire android folder
+          if [ -d "android/app/build" ]; then
+            rm -rf android/app/build
+            echo "Cleaned Android build artifacts"
+          fi
+          if [ -d "android/build" ]; then
+            rm -rf android/build
+            echo "Cleaned Android Gradle cache"
+          fi
+
       - name: Sync Capacitor
         run: |
-          # Sync Capacitor - copies web assets AND updates native dependencies/plugins
-          npx cap sync android
+          # Copy web assets to Android - using copy instead of full sync to avoid template issues
+          npx cap copy android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
