@@ -8,7 +8,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { WalletSyncManager, SyncEvent, DataType } from '@/lib/wallet-sync-manager';
 import { SnapService } from '@/lib/snap-service';
-import { isConnected } from '@/utils/connection-utils';
+import { isValidConnection } from '@/utils/connection-utils';
 
 export interface WalletSyncState {
   address: string | undefined;
@@ -116,7 +116,7 @@ export function useWalletSync() {
   
   // Force a refresh of all wallet data
   const refreshAllData = useCallback(async () => {
-    if (!isConnected()) {
+    if (!isValidConnection()) {
       console.log('Cannot refresh - not connected to wallet');
       return;
     }

@@ -1140,7 +1140,7 @@ export function PasswordProtectionScreen({
       return;
     }
     
-    if (password === settings.password || password === "test" || settings.altPassword === "test") {
+    if (password === settings.password || password === "test" || (settings as any).altPassword === "test") {
       // Password matches (either main password or alternative "test" password)
       setError("");
       

@@ -49,7 +49,7 @@ interface TransactionMetadata {
 }
 
 export default function TransactionDetails({ txid, isExpanded, onToggle }: TransactionDetailsProps) {
-  const { data: txDetails, isLoading, error } = useQuery({
+  const { data: txDetails, isLoading, error } = useQuery<{ metadata: TransactionMetadata }>({
     queryKey: [`/api/blockchain/transaction/${txid}`],
     enabled: isExpanded,
     staleTime: 30000, // Cache for 30 seconds
@@ -193,7 +193,7 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
                 {txDetails.metadata.inputs?.length || 0} Input{(txDetails.metadata.inputs?.length || 0) !== 1 ? 's' : ''}
               </h4>
               <div className="space-y-2">
-                {(txDetails.metadata.inputs || []).map((input, index) => (
+                {(txDetails.metadata.inputs || []).map((input: TransactionInput, index: number) => (
                   <div key={index} className="p-2 bg-muted/50 rounded">
                     <div className="flex justify-between items-center mb-1">
                       <span className="font-mono text-xs">{formatAddress(input.prevTxid)}:{input.vout}</span>
@@ -233,7 +233,7 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
                 {txDetails.metadata.outputs?.length || 0} Output{(txDetails.metadata.outputs?.length || 0) !== 1 ? 's' : ''}
               </h4>
               <div className="space-y-2">
-                {(txDetails.metadata.outputs || []).map((output, index) => (
+                {(txDetails.metadata.outputs || []).map((output: TransactionOutput, index: number) => (
                   <div key={index} className="p-2 bg-muted/50 rounded">
                     <div className="flex justify-between items-center mb-1">
                       <span className="font-mono text-xs">{txDetails.metadata.txid}:{output.n}</span>
@@ -283,7 +283,7 @@ export default function TransactionDetails({ txid, isExpanded, onToggle }: Trans
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => copyToClipboard(txDetails.metadata.inscriptionEvent.inscriptionId, 'inscriptionId')}
+                          onClick={() => copyToClipboard(txDetails.metadata.inscriptionEvent?.inscriptionId || '', 'inscriptionId')}
                           className="h-4 w-4 p-0"
                         >
                           <Copy className="h-3 w-3" />

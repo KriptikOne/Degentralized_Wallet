@@ -469,7 +469,7 @@ export class PeerManager {
    * Disconnect from all peers
    */
   disconnectAll(): void {
-    for (const [peerId, peer] of this.peers) {
+    for (const [peerId, peer] of Array.from(this.peers)) {
       peer.disconnect();
     }
     this.peers.clear();

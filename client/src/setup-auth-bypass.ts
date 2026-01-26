@@ -5,16 +5,16 @@
 // Make the functions available globally
 declare global {
   interface Window {
-    fix2FA: () => void;
+    fix2FA: () => boolean;
     forceUnlock: () => void;
-    logStorageState: () => any;
+    logStorageState: () => void;
     resetTwoFactorTest: () => void;
-    restoreSecuritySettings: () => void;
+    restoreSecuritySettings: () => boolean;
   }
 }
 
 // Fix two-factor authentication by setting both verification flags
-export function fix2FA() {
+export function fix2FA(): boolean {
   // Set all authentication flags to true
   localStorage.setItem('doge_password_verified', 'true');
   localStorage.setItem('doge_pin_verified', 'true');
@@ -36,6 +36,7 @@ export function fix2FA() {
     localStorage.setItem('doge_security_settings', JSON.stringify(securitySettings));
   } catch (e) {
     console.error('Error updating security settings:', e);
+    return false;
   }
   
   console.log('✅ Authentication bypass applied: Both password and PIN verified');
@@ -45,6 +46,7 @@ export function fix2FA() {
   
   // Force reload to apply changes
   window.location.reload();
+  return true;
 }
 
 // Force unlock the wallet regardless of verification state
@@ -84,7 +86,7 @@ export function forceUnlock() {
 }
 
 // Utility to log all authentication-related storage state
-export function logStorageState() {
+export function logStorageState(): void {
   // Extract security settings to check protection status
   const securitySettings = JSON.parse(localStorage.getItem('doge_security_settings') || '{}');
   const hasOriginalSettings = !!localStorage.getItem('doge_original_security_settings');
@@ -126,8 +128,6 @@ export function logStorageState() {
       console.log(`❌ ${!state.password_verified ? 'Password' : 'PIN'} not verified yet`);
     }
   }
-  
-  return state;
 }
 
 // Utility to reset test state for fresh testing
@@ -164,7 +164,7 @@ export function resetTwoFactorTest() {
 }
 
 // Function to restore security settings after emergency bypass
-export function restoreSecuritySettings() {
+export function restoreSecuritySettings(): boolean {
   // Check if we have original settings saved
   const originalSettings = localStorage.getItem('doge_original_security_settings');
   
@@ -180,12 +180,15 @@ export function restoreSecuritySettings() {
       
       // Force reload to apply changes
       window.location.reload();
+      return true;
     } catch (e) {
       console.error('Error restoring security settings:', e);
+      return false;
     }
   } else {
     console.warn('⚠️ No original security settings found to restore');
     console.log('👉 You may need to manually reconfigure your security settings');
+    return false;
   }
 }
 

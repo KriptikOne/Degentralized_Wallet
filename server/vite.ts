@@ -27,8 +27,7 @@ export async function setupVite(app: Express, server: Server) {
   const serverOptions = {
     middlewareMode: true,
     hmr: { server },
-    allowedHosts: true,
-  };
+  } as any;
 
   const vite = await createViteServer({
     ...viteConfig,

@@ -7,7 +7,7 @@
  */
 
 import { SnapService } from './snap-service';
-import { isConnected } from '@/utils/connection-utils';
+import { isValidConnection } from '@/utils/connection-utils';
 import { toast } from '@/hooks/use-toast';
 
 // Configure synchronization intervals
@@ -163,7 +163,7 @@ export class WalletSyncManager {
       return;
     }
     
-    if (!isConnected() && !force) {
+    if (!isValidConnection() && !force) {
       console.log('Auto-refresh skipped - not connected');
       return;
     }
@@ -219,7 +219,7 @@ export class WalletSyncManager {
    * Sync only critical data (address and balance)
    */
   public async syncCriticalData(): Promise<void> {
-    if (!isConnected()) {
+    if (!isValidConnection()) {
       console.log('Auto-refreshing critical data skipped - not connected');
       return;
     }
@@ -358,7 +358,7 @@ export class WalletSyncManager {
       this.updateSyncStatus(dataType, true);
       
       console.log('Fetching DRC-20 tokens...');
-      const tokens = await this.snapService.getDrc20Tokens();
+      const tokens = await this.snapService.getDrc20Balance();
       this.updateSyncStatus(dataType, false, Date.now());
       
       console.log('DRC-20 tokens fetch successful:', tokens);
