@@ -130,7 +130,7 @@
     "@vitejs/plugin-react": "^4.3.2",
     "autoprefixer": "^10.4.20",
     "drizzle-kit": "^0.19.1",
-    "esbuild": "^0.25.1",
+    "esbuild": "^0.27.2",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.14",
     "tsx": "^4.19.1",
@@ -139,5 +139,9 @@
   },
   "optionalDependencies": {
     "bufferutil": "^4.0.8"
+  },
+  "overrides": {
+    "tar": "^7.5.6",
+    "esbuild": "^0.27.2"
   }
 }
