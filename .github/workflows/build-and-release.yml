@@ -89,6 +89,12 @@ jobs:
           name: web-app
           path: degentralized-web-v${{ github.event.inputs.version }}.zip
 
+      - name: Upload dist folder for GitHub Pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-app-dist
+          path: dist/
+
   build-chrome-extension:
     name: Build Chrome Extension
     needs: pre-build-checks
@@ -112,6 +118,14 @@ jobs:
         env:
           NODE_ENV: production
 
+      - name: Prepare extension icons
+        run: |
+          # Copy the PNG icon files (Chrome prefers PNG over ICO)
+          # The icon.png is actually a PNG file despite being named .ico
+          cp dist/DogeWallet_icon.png dist/icon-128.png
+          cp dist/DogeWallet_icon.png dist/icon-48.png
+          cp dist/DogeWallet_icon.png dist/icon-16.png
+
       - name: Create manifest.json for Chrome Extension
         run: |
           cat > dist/manifest.json << 'EOF'
@@ -123,9 +137,9 @@ jobs:
             "action": {
               "default_popup": "index.html",
               "default_icon": {
-                "16": "favicon.ico",
-                "48": "favicon.ico",
-                "128": "favicon.ico"
+                "16": "icon-16.png",
+                "48": "icon-48.png",
+                "128": "icon-128.png"
               }
             },
             "permissions": [
@@ -140,9 +154,9 @@ jobs:
               "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
             },
             "icons": {
-              "16": "favicon.ico",
-              "48": "favicon.ico",
-              "128": "favicon.ico"
+              "16": "icon-16.png",
+              "48": "icon-48.png",
+              "128": "icon-128.png"
             }
           }
           EOF
@@ -158,6 +172,15 @@ jobs:
         with:
           name: chrome-extension
           path: degentralized-chrome-extension-v${{ github.event.inputs.version }}.zip
+
+      - name: Deploy extension to extension branch
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: extension
+          force_orphan: true
+          commit_message: 'Deploy extension v${{ github.event.inputs.version }}'
 
   build-android-apk:
     name: Build Android APK (Unsigned)
@@ -194,8 +217,8 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Copy web assets to Android - using copy instead of full sync to avoid template issues
-          npx cap copy android
+          # Sync Capacitor to ensure all dependencies are configured
+          npx cap sync android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
@@ -226,6 +249,15 @@ jobs:
         with:
           name: android-apk-unsigned
           path: degentralized-unsigned-v${{ github.event.inputs.version }}.apk
+
+      - name: Deploy Android assets to android branch
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./android
+          publish_branch: android
+          force_orphan: true
+          commit_message: 'Deploy Android build v${{ github.event.inputs.version }}'
 
   build-android-aab:
     name: Build Android AAB (Signed)
@@ -262,8 +294,8 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Copy web assets to Android - using copy instead of full sync to avoid template issues
-          npx cap copy android
+          # Sync Capacitor to ensure all dependencies are configured
+          npx cap sync android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
@@ -407,26 +439,98 @@ jobs:
         run: |
           npm install --save-dev electron electron-builder
 
+      - name: Prepare Electron icons
+        run: |
+          # Create build-resources directory for electron-builder
+          mkdir -p build-resources
+          
+          # Copy icon to build-resources (electron-builder will use this)
+          cp public/DogeWallet_icon.png build-resources/icon.png
+          
+          # Also copy to dist for window icon
+          cp public/DogeWallet_icon.png dist/icon.png
+
       - name: Create Electron main file
         run: |
           mkdir -p electron
           cat > electron/main.js << 'EOF'
-          const { app, BrowserWindow } = require('electron');
+          const { app, BrowserWindow, Menu } = require('electron');
           const path = require('path');
+          
+          // Set app name
+          app.setName('Degentralized Wallet');
           
           function createWindow() {
             const win = new BrowserWindow({
               width: 1200,
               height: 800,
+              title: 'Đegentralized - Dogecoin Wallet',
               webPreferences: {
                 nodeIntegration: false,
                 contextIsolation: true,
                 preload: path.join(__dirname, 'preload.js')
               },
-              icon: path.join(__dirname, '../dist/favicon.ico')
+              icon: path.join(__dirname, '../dist/icon.png'),
+              backgroundColor: '#F5DEB3',
+              show: false // Don't show until ready
             });
             
+            // Show window when ready to prevent white flash
+            win.once('ready-to-show', () => {
+              win.show();
+            });
+            
+            // Load the app
             win.loadFile(path.join(__dirname, '../dist/index.html'));
+            
+            // Create application menu
+            const template = [
+              {
+                label: 'File',
+                submenu: [
+                  { role: 'quit' }
+                ]
+              },
+              {
+                label: 'Edit',
+                submenu: [
+                  { role: 'undo' },
+                  { role: 'redo' },
+                  { type: 'separator' },
+                  { role: 'cut' },
+                  { role: 'copy' },
+                  { role: 'paste' }
+                ]
+              },
+              {
+                label: 'View',
+                submenu: [
+                  { role: 'reload' },
+                  { role: 'forceReload' },
+                  { type: 'separator' },
+                  { role: 'resetZoom' },
+                  { role: 'zoomIn' },
+                  { role: 'zoomOut' },
+                  { type: 'separator' },
+                  { role: 'togglefullscreen' }
+                ]
+              },
+              {
+                label: 'Help',
+                submenu: [
+                  {
+                    label: 'About',
+                    click: () => {
+                      const { shell } = require('electron');
+                      shell.openExternal('https://github.com/GreatApe42069/Degentralized_Wallet');
+                    }
+                  }
+                ]
+              }
+            ];
+            
+            const menu = Menu.buildFromTemplate(template);
+            Menu.setApplicationMenu(menu);
           }
           
           app.whenReady().then(createWindow);
@@ -448,7 +552,8 @@ jobs:
         run: |
           cat > electron/preload.js << 'EOF'
           window.addEventListener('DOMContentLoaded', () => {
-            console.log('Degentralized Wallet - Electron');
+            console.log('Đegentralized Wallet - Electron Desktop App');
+            console.log('Version: 1.0.0');
           });
           EOF
 
@@ -462,33 +567,125 @@ jobs:
             appId: 'com.degentralized.wallet',
             productName: 'Degentralized Wallet',
             directories: {
-              output: 'build-electron'
+              output: 'build-electron',
+              buildResources: 'build-resources'
             },
-            files: ['dist/**/*', 'electron/**/*'],
-            linux: { target: ['AppImage', 'deb'], category: 'Finance' },
-            win: { target: ['nsis', 'portable'] },
-            mac: { target: ['dmg', 'zip'], category: 'public.app-category.finance' }
+            files: [
+              'dist/**/*',
+              'electron/**/*',
+              '!dist/.vite/**/*'
+            ],
+            linux: {
+              target: ['AppImage', 'deb'],
+              category: 'Finance',
+              icon: 'build-resources/icon.png',
+              description: 'Self-reliant Dogecoin wallet with SPV node',
+              maintainer: 'GreatApe42069',
+              desktop: {
+                Name: 'Degentralized Wallet',
+                Comment: 'Dogecoin Wallet',
+                Categories: 'Finance;Network;'
+              }
+            },
+            win: {
+              target: [
+                {
+                  target: 'nsis',
+                  arch: ['x64', 'ia32']
+                },
+                {
+                  target: 'portable',
+                  arch: ['x64']
+                }
+              ],
+              icon: 'build-resources/icon.png',
+              artifactName: '\${productName}-\${version}-\${arch}.\${ext}'
+            },
+            nsis: {
+              oneClick: false,
+              allowToChangeInstallationDirectory: true,
+              createDesktopShortcut: true,
+              createStartMenuShortcut: true,
+              shortcutName: 'Degentralized Wallet',
+              installerIcon: 'build-resources/icon.png',
+              uninstallerIcon: 'build-resources/icon.png',
+              installerHeaderIcon: 'build-resources/icon.png'
+            },
+            mac: {
+              target: ['dmg', 'zip'],
+              category: 'public.app-category.finance',
+              icon: 'build-resources/icon.png',
+              hardenedRuntime: true,
+              gatekeeperAssess: false
+            },
+            dmg: {
+              title: 'Degentralized Wallet',
+              icon: 'build-resources/icon.png',
+              backgroundColor: '#F5DEB3',
+              window: {
+                width: 600,
+                height: 400
+              },
+              contents: [
+                {
+                  x: 180,
+                  y: 170
+                },
+                {
+                  x: 420,
+                  y: 170,
+                  type: 'link',
+                  path: '/Applications'
+                }
+              ]
+            }
           };
           fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
           "
 
-      - name: Build Electron app
+      - name: Build Electron app (Linux)
         run: |
-          npx electron-builder --linux --dir || echo "Electron build not fully configured - placeholder created"
-          echo "Placeholder: PC App builds (Linux/Windows/Mac)" > degentralized-pc-app-v${{ github.event.inputs.version }}.txt
+          # Build Linux versions (AppImage and deb)
+          npx electron-builder --linux AppImage deb --publish never
+          
+          echo "✅ Linux builds complete"
+          ls -lh build-electron/
+
+      - name: Build Electron app (Windows)
+        run: |
+          # Build Windows installers (NSIS installer and portable)
+          npx electron-builder --win --x64 --ia32 --publish never
+          
+          echo "✅ Windows builds complete"
+          ls -lh build-electron/
+
+      - name: Build Electron app (macOS) - SKIPPED
+        run: |
+          # macOS builds require macOS runner (not available in this workflow)
+          # Users can build locally on macOS with: npx electron-builder --mac
+          echo "⚠️ macOS builds skipped (requires macOS runner)"
+          echo "To build locally on macOS: npx electron-builder --mac"
+
+      - name: List all builds
+        run: |
+          echo "=== All PC App Builds ==="
+          find build-electron -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.exe" -o -name "*.dmg" -o -name "*.zip" \) -exec ls -lh {} \;
 
       - name: Upload PC app artifacts
         uses: actions/upload-artifact@v4
         with:
           name: pc-app
           path: |
-            build-electron/**/*
-            degentralized-pc-app-v${{ github.event.inputs.version }}.txt
+            build-electron/*.AppImage
+            build-electron/*.deb
+            build-electron/*.exe
+            build-electron/*.dmg
+            build-electron/*.zip
           if-no-files-found: warn
 
   deploy-github-pages:
     name: Deploy to GitHub Pages
-    needs: [build-web-app]
+    needs: [pre-build-checks]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -499,22 +696,33 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Download web app artifact
-        uses: actions/download-artifact@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          name: web-app
+          node-version: '20'
+          cache: 'npm'
 
-      - name: Extract web app
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build for GitHub Pages
+        run: npm run build
+        env:
+          NODE_ENV: production
+          GITHUB_PAGES: 'true'
+
+      - name: Add .nojekyll file
         run: |
-          mkdir -p gh-pages
-          unzip degentralized-web-v${{ github.event.inputs.version }}.zip -d gh-pages
+          touch dist/.nojekyll
+          echo "Added .nojekyll to prevent Jekyll processing"
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./gh-pages
+          publish_dir: ./dist
           force_orphan: true
+          commit_message: 'Deploy to GitHub Pages v${{ github.event.inputs.version }}'
 
   create-release:
     name: Create GitHub Release
