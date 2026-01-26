@@ -272,6 +272,7 @@ This project includes comprehensive GitHub Actions workflows:
 ## Documentation
 
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)**: System architecture and design
+- **[BRANCH_STRATEGY.md](./BRANCH_STRATEGY.md)**: Multi-branch workflow and platform separation
 - **[BUILD_AUTOMATION.md](./BUILD_AUTOMATION.md)**: CI/CD workflows and build guide
 - **[SETUP_GUIDE.md](./SETUP_GUIDE.md)**: Installation and configuration
 - **[TESTING_GUIDE.md](./TESTING_GUIDE.md)**: Testing strategies and guides

@@ -2,7 +2,31 @@
 
 ## Overview
 
-This project includes comprehensive GitHub Actions workflows for automated building, testing, and releasing across multiple platforms.
+This project includes comprehensive GitHub Actions workflows for automated building, testing, and releasing across multiple platforms. See [BRANCH_STRATEGY.md](./BRANCH_STRATEGY.md) for detailed information about the multi-branch workflow.
+
+## Branch Strategy
+
+The project uses a **three-branch strategy** for platform separation:
+
+- **`main`**: Web app (GitHub Pages) + Desktop app (Electron)
+- **`android`**: Android APK/AAB builds with Capacitor
+- **`chrome-extension`**: Chrome Web Store extension
+
+**See [BRANCH_STRATEGY.md](./BRANCH_STRATEGY.md) for complete details.**
+
+### Quick Branch Setup
+
+```bash
+# Run the interactive setup script
+./setup-branches.sh
+
+# Or manually create branches
+git checkout -b android main
+git push origin android
+
+git checkout -b chrome-extension main
+git push origin chrome-extension
+```
 
 ## Workflows
 
@@ -46,16 +70,21 @@ Creates multi-platform builds and GitHub release.
 - **Purpose**: PC wallet app and web version
 - **Deployed to**: GitHub Pages
 - **Contains**: Full web application with SPV node
+- **Builds**: Web app, Desktop (Electron)
 
 ### Android Branch
 - **Purpose**: Android APK/AAB builds
-- **Requires**: Capacitor configuration
+- **Requires**: Capacitor configuration (`npx cap add android`)
 - **Output**: APK (unsigned) and AAB (signed for Play Store)
+- **Platform**: Android via Capacitor
 
 ### Chrome-Extension Branch
 - **Purpose**: Chrome Web Store extension
 - **Output**: Packaged extension with manifest.json
 - **Submit to**: Chrome Web Store
+- **Platform**: Browser extension (Chrome/Edge)
+
+**See [BRANCH_STRATEGY.md](./BRANCH_STRATEGY.md) for complete workflow documentation.**
 
 ## Setup Requirements
 

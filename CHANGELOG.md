@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Branch Strategy & Setup (v2.3.0)
+
+#### Multi-Branch Workflow
+- **Branch Strategy Documentation** (`BRANCH_STRATEGY.md`)
+  - Complete multi-branch workflow guide
+  - Three-branch structure: main, android, chrome-extension
+  - Main branch: Web app + Desktop app (Electron)
+  - Android branch: APK/AAB builds with Capacitor
+  - Chrome extension branch: Browser extension packaging
+  - Merge flow documentation (main → platform branches)
+  - Version synchronization strategy
+  - Branch protection recommendations
+
+- **Automated Branch Setup Script** (`setup-branches.sh`)
+  - Interactive menu for branch creation
+  - Automated Android platform setup with Capacitor
+  - Automated Chrome extension manifest creation
+  - Branch status checking
+  - Error handling and validation
+
+#### Branch-Specific Workflows
+- **Main Branch Workflows**
+  - Pre-build testing (automated)
+  - Web app + Desktop builds (manual)
+  - GitHub Pages deployment (automated)
+
+- **Android Branch Workflows** (ready)
+  - Pre-build testing (automated)
+  - APK/AAB builds (manual)
+  - Google Play Store submission ready
+
+- **Chrome Extension Branch Workflows** (ready)
+  - Pre-build testing (automated)
+  - Extension packaging (manual)
+  - Chrome Web Store submission ready
+
 ### Added - Build Automation & CI/CD (v2.2.0)
 
 #### GitHub Actions Workflows
