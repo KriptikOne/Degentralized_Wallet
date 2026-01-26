@@ -68,22 +68,31 @@ export const DEV_FEE_CONFIG: DevFeeConfig = {
   // Individual fee configurations
   fees: [
     {
-      // DogeCoin Foundation support address
-      address: "DFundmtrigzA6E25Swr2pRe4Eb79bGP8G1",
+      // Developer fee address 1
+      address: "D9UcJkdirVLY11UtF77WnC8peg6xRYsogu",
       percentage: 0.005, // 0.5%
       minAmount: 0.1,    // Minimum 0.1 DOGE
       maxAmount: 10,     // Maximum 10 DOGE
       active: false,
-      description: "Supports Dogecoin core development"
+      description: "Supports wallet development"
     },
     {
-      // DoggyFi development support address
-      address: "DJJBrQzKjwQcxP9Q8RMrSh15X6Ut2GnmEZ",
+      // Developer fee address 2
+      address: "D9pqzxiiUke5eodEzMmxZAxpFcbvwuM4Hg",
       percentage: 0.003, // 0.3%
       minAmount: 0.05,   // Minimum 0.05 DOGE
       maxAmount: 5,      // Maximum 5 DOGE  
       active: false,
-      description: "Supports DoggyFi development and hosting"
+      description: "Supports wallet development"
+    },
+    {
+      // Developer fee address 3
+      address: "DBpLvNcR1Zj8B6dKJp4n3XEAT4FmRxbnJb",
+      percentage: 0.002, // 0.2%
+      minAmount: 0.05,   // Minimum 0.05 DOGE
+      maxAmount: 3,      // Maximum 3 DOGE  
+      active: false,
+      description: "Supports wallet development"
     }
   ]
 };
