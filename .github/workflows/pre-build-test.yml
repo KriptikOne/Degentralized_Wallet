@@ -3,9 +3,9 @@ name: Pre-Build Testing
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, android, chrome-extension]
+    branches: [main, Degentralized-android, Degentralized-extension]
   push:
-    branches: [main, android, chrome-extension]
+    branches: [main, Degentralized-android, Degentralized-extension]
 
 jobs:
   lint-and-type-check:

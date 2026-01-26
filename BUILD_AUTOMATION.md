@@ -32,7 +32,7 @@ git push origin chrome-extension
 
 ### 1. Pre-Build Testing (`pre-build-test.yml`)
 
-Runs automatically on push/PR to main, android, or chrome-extension branches.
+Runs automatically on push/PR to main, android, or Degentralized-extension branches.
 
 **Tests Include:**
 - TypeScript type checking

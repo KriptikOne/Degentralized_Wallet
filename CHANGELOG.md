@@ -94,7 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Build verification tests
   - API endpoint testing (DNS seeds, height, headers, checkpoints)
   - SPV component verification
-  - Runs on push/PR to main, android, chrome-extension branches
+  - Runs on push/PR to main, android, Degentralized-extension branches
 
 - **Automated Build and Release Workflow** (`.github/workflows/build-and-release.yml`)
   - Web app build and GitHub Pages deployment
