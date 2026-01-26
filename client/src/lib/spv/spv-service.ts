@@ -379,6 +379,3 @@ class SPVService {
 
 // Export singleton instance
 export const spvService = new SPVService();
-
-// Export types
-export type { SPVNodeStatus, SPVTransactionResult };
