@@ -195,22 +195,19 @@ jobs:
           distribution: 'temurin'
 
       - name: Clean Gradle cache
-        run: |
-          cd android
-          ./gradlew clean
-          cd ..
+        working-directory: android
+        run: ./gradlew clean
 
       - name: Build unsigned APK
+        working-directory: android
         run: |
-          cd android
           ./gradlew assembleDebug --stacktrace --info
-          cd ..
           
           # Find and display the APK
-          find android -name "*.apk" -type f
+          find . -name "*.apk" -type f
           
           # Copy APK to root
-          cp android/app/build/outputs/apk/debug/app-debug.apk degentralized-unsigned-v${{ github.event.inputs.version }}.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../degentralized-unsigned-v${{ github.event.inputs.version }}.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -254,10 +251,8 @@ jobs:
           distribution: 'temurin'
 
       - name: Clean Gradle cache
-        run: |
-          cd android
-          ./gradlew clean
-          cd ..
+        working-directory: android
+        run: ./gradlew clean
 
       - name: Check for signing keys
         id: check_signing
@@ -310,13 +305,12 @@ jobs:
 
       - name: Build signed AAB
         if: steps.check_signing.outputs.has_keystore == 'true'
+        working-directory: android
         run: |
-          cd android
           ./gradlew bundleRelease --stacktrace --info
-          cd ..
           
           # Copy AAB to root
-          cp android/app/build/outputs/bundle/release/*.aab degentralized-signed-v${{ github.event.inputs.version }}.aab
+          cp app/build/outputs/bundle/release/*.aab ../degentralized-signed-v${{ github.event.inputs.version }}.aab
 
       - name: Create placeholder if no keystore
         if: steps.check_signing.outputs.has_keystore == 'false'
