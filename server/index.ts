@@ -3,6 +3,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { configureSSL } from "./ssl-config";
 import { initRateService } from "./rate-service";
+import { P2PProxyServer } from "./p2p-proxy";
 import path from "path";
 import fs from "fs";
 import { nanoid } from "nanoid";
@@ -152,6 +153,17 @@ app.use((req, res, next) => {
   // Initialize the rate service for background rate fetching
   console.log('Initializing rate service for exchange and fee rates...');
   initRateService();
+  
+  // Initialize P2P proxy server for SPV node
+  console.log('Initializing P2P proxy server for SPV node...');
+  const p2pProxy = new P2PProxyServer(8080);
+  try {
+    p2pProxy.start();
+    console.log('✅ P2P proxy server started on port 8080');
+  } catch (error) {
+    console.error('❌ Failed to start P2P proxy:', error);
+    // Continue without P2P proxy - it's optional
+  }
   
   // Start the server with error handling
   try {
