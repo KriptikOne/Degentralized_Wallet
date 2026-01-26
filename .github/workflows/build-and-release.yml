@@ -659,6 +659,13 @@ jobs:
           echo "✅ Windows builds complete"
           ls -lh build-electron/
 
+      - name: Build Electron app (macOS) - SKIPPED
+        run: |
+          # macOS builds require macOS runner (not available in this workflow)
+          # Users can build locally on macOS with: npx electron-builder --mac
+          echo "⚠️ macOS builds skipped (requires macOS runner)"
+          echo "To build locally on macOS: npx electron-builder --mac"
+
       - name: List all builds
         run: |
           echo "=== All PC App Builds ==="
@@ -668,7 +675,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pc-app
-          path: build-electron/*.*
+          path: |
+            build-electron/*.AppImage
+            build-electron/*.deb
+            build-electron/*.exe
+            build-electron/*.dmg
+            build-electron/*.zip
           if-no-files-found: warn
 
   deploy-github-pages:
