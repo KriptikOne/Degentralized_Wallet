@@ -156,12 +156,18 @@ app.use((req, res, next) => {
   
   // Initialize P2P proxy server for SPV node
   console.log('Initializing P2P proxy server for SPV node...');
-  const p2pProxy = new P2PProxyServer(8080);
+  const p2pProxyPort = parseInt(process.env.P2P_PROXY_PORT || '8080', 10);
+  const p2pProxy = new P2PProxyServer(p2pProxyPort);
   try {
     p2pProxy.start();
-    console.log('✅ P2P proxy server started on port 8080');
+    console.log(`✅ P2P proxy server started on port ${p2pProxyPort}`);
   } catch (error) {
-    console.error('❌ Failed to start P2P proxy:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    if (errorMessage.includes('EADDRINUSE')) {
+      console.error(`❌ Port ${p2pProxyPort} is already in use. Set P2P_PROXY_PORT to use a different port.`);
+    } else {
+      console.error(`❌ Failed to start P2P proxy: ${errorMessage}`);
+    }
     // Continue without P2P proxy - it's optional
   }
   

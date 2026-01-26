@@ -195,6 +195,15 @@ class PeerConnection {
    * Handle binary data from peer
    */
   private handlePeerData(data: Uint8Array): void {
+    const MAX_BUFFER_SIZE = 10 * 1024 * 1024; // 10MB limit
+    
+    // Check buffer size limit
+    if (this.messageBuffer.length + data.length > MAX_BUFFER_SIZE) {
+      console.warn('[PeerManager] Buffer size limit exceeded, disconnecting peer');
+      this.disconnect();
+      return;
+    }
+    
     // Append to buffer
     const newBuffer = new Uint8Array(this.messageBuffer.length + data.length);
     newBuffer.set(this.messageBuffer);
@@ -293,6 +302,12 @@ class PeerConnection {
    * Handle ping message
    */
   private handlePing(payload: Uint8Array): void {
+    // Validate payload length
+    if (payload.length < 8) {
+      console.warn('[PeerManager] Invalid ping payload length');
+      return;
+    }
+    
     // Extract nonce and send pong
     const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
     const nonce = view.getBigUint64(0, true);
@@ -375,6 +390,10 @@ class PeerConnection {
    * Request headers from peer
    */
   requestHeaders(startHashes: string[], stopHash?: string): void {
+    if (!Array.isArray(startHashes) || startHashes.length === 0) {
+      throw new Error('startHashes must be a non-empty array');
+    }
+    
     const payload = createGetHeadersMessage(startHashes, stopHash);
     this.sendMessage(MessageType.GETHEADERS, payload);
   }
@@ -469,7 +488,7 @@ export class PeerManager {
    * Disconnect from all peers
    */
   disconnectAll(): void {
-    for (const [peerId, peer] of Array.from(this.peers)) {
+    for (const [, peer] of Array.from(this.peers)) {
       peer.disconnect();
     }
     this.peers.clear();

@@ -403,14 +403,14 @@ export function createGetHeadersMessage(
   for (const hash of startHashes) {
     const hashBytes = hexToBytes(hash);
     const uint8View = new Uint8Array(buffer);
-    uint8View.set(hashBytes.reverse(), offset); // Reverse for little-endian
+    uint8View.set(hashBytes.slice().reverse(), offset); // Reverse for little-endian
     offset += 32;
   }
 
   // Stop hash
   const stopHashBytes = hexToBytes(stopHash);
   const uint8View = new Uint8Array(buffer);
-  uint8View.set(stopHashBytes.reverse(), offset);
+  uint8View.set(stopHashBytes.slice().reverse(), offset);
 
   return new Uint8Array(buffer);
 }
@@ -419,6 +419,10 @@ export function createGetHeadersMessage(
  * Convert hex string to bytes
  */
 function hexToBytes(hex: string): Uint8Array {
+  if (!/^[0-9a-fA-F]*$/.test(hex) || hex.length % 2 !== 0) {
+    throw new Error('Invalid hex string');
+  }
+  
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < bytes.length; i++) {
     bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
