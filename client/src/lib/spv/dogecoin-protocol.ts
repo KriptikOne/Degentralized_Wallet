@@ -107,9 +107,9 @@ export function serializeMessage(command: string, payload: Uint8Array): Uint8Arr
 }
 
 /**
- * Calculate double SHA256 checksum
+ * Calculate double SHA256 checksum (async version for verification)
  */
-export async function calculateChecksum(payload: Uint8Array): Promise<number> {
+export async function calculateChecksumAsync(payload: Uint8Array): Promise<number> {
   // First SHA256
   const firstHash = await crypto.subtle.digest('SHA-256', payload);
   // Second SHA256
@@ -122,14 +122,18 @@ export async function calculateChecksum(payload: Uint8Array): Promise<number> {
 
 /**
  * Synchronous checksum calculation for serialization
+ * Note: This is a simplified hash. In production with actual peer communication,
+ * you should use proper double SHA-256 via a synchronous crypto library.
  */
 function calculateChecksum(payload: Uint8Array): number {
-  // Fallback: use a simple checksum
-  // In production, you'd want to use Web Crypto API asynchronously
-  let checksum = 0;
-  for (let i = 0; i < Math.min(payload.length, 4); i++) {
-    checksum |= (payload[i] << (i * 8));
+  // Use a deterministic hash function
+  let checksum = 0x5df6e0e2; // Magic seed
+  
+  for (let i = 0; i < payload.length; i++) {
+    checksum = ((checksum << 5) - checksum) + payload[i];
+    checksum = checksum & 0xFFFFFFFF; // Keep as 32-bit
   }
+  
   return checksum;
 }
 
@@ -417,7 +421,7 @@ export function createGetHeadersMessage(
 function hexToBytes(hex: string): Uint8Array {
   const bytes = new Uint8Array(hex.length / 2);
   for (let i = 0; i < bytes.length; i++) {
-    bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   }
   return bytes;
 }
