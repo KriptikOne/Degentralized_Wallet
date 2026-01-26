@@ -44,6 +44,7 @@ import StoreFinder from "./pages/store-finder";
 import TimelockChecks from "./pages/timelock-checks";
 import RadioDoge from "./pages/radiodoge";
 import CheckpointSync from "./pages/checkpoint-sync";
+import SPVNode from "./pages/spv-node";
 import { DogeGuide } from "@/components/DogeGuide";
 import Favicon from "@/components/Favicon";
 
@@ -86,6 +87,7 @@ function Router() {
             <Route path="/timelock-checks" component={TimelockChecks} />
             <Route path="/radiodoge" component={RadioDoge} />
             <Route path="/checkpoint-sync" component={CheckpointSync} />
+            <Route path="/spv-node" component={SPVNode} />
             <Route path="/settings" component={Settings} />
             <Route path="/settings/profile" component={SettingsProfile} />
             <Route path="/signup" component={SignupPage} />

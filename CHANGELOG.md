@@ -7,6 +7,158 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Hardware Wallet, Multi-Sig & Performance (v2.4.0)
+
+#### Hardware Wallet Support Structure
+- **Hardware Wallet Manager** (`client/src/lib/hardware-wallet.ts`)
+  - Unified interface for Ledger and Trezor devices
+  - WebUSB support for Ledger (requires `@ledgerhq` packages)
+  - Trezor Connect integration (requires `@trezor/connect-web`)
+  - BIP44 address derivation (m/44'/3'/account'/change/index)
+  - Transaction signing workflow
+  - Device detection and connection management
+  - Event-based device status monitoring
+
+#### Multi-Signature Wallet Support
+- **Multi-Sig Manager** (`client/src/lib/multisig.ts`)
+  - M-of-N multi-signature wallet creation (up to 15 participants)
+  - P2SH address generation (starts with A or 9 for Dogecoin)
+  - Multi-party transaction signing workflow
+  - Signature collection and verification
+  - Transaction broadcasting
+  - LocalStorage persistence
+  - Use cases: Shared wallets, escrow, corporate treasuries
+
+#### Testing Infrastructure
+- **Testing Documentation** (`TESTING_INFRASTRUCTURE.md`)
+  - Comprehensive test plan (unit, integration, E2E, performance)
+  - 40+ test suites documented
+  - Browser compatibility testing strategy
+  - Platform-specific testing (Web, Chrome, Android, Desktop)
+  - Security testing guidelines
+  - Test automation with Jest, Cypress, Playwright
+  - Coverage goals: 75%+ (current: ~35%)
+
+#### Performance Optimizations
+- **Performance Guide** (`PERFORMANCE_OPTIMIZATIONS.md`)
+  - Web Workers implementation plan for crypto operations
+  - WebAssembly roadmap (2-10x performance improvement)
+  - Virtual scrolling for large lists (1000+ items)
+  - Service Worker for offline support
+  - Bundle size optimization (target: <500 KB from 1.9 MB)
+  - Lazy loading strategies
+  - Performance budgets and monitoring
+  - Lighthouse target: 90+/100
+
+### Added - Branch Strategy & Setup (v2.3.0)
+
+#### Multi-Branch Workflow
+- **Branch Strategy Documentation** (`BRANCH_STRATEGY.md`)
+  - Complete multi-branch workflow guide
+  - Three-branch structure: main, android, chrome-extension
+  - Main branch: Web app + Desktop app (Electron)
+  - Android branch: APK/AAB builds with Capacitor
+  - Chrome extension branch: Browser extension packaging
+  - Merge flow documentation (main → platform branches)
+  - Version synchronization strategy
+  - Branch protection recommendations
+
+- **Automated Branch Setup Script** (`setup-branches.sh`)
+  - Interactive menu for branch creation
+  - Automated Android platform setup with Capacitor
+  - Automated Chrome extension manifest creation
+  - Branch status checking
+  - Error handling and validation
+
+#### Branch-Specific Workflows
+- **Main Branch Workflows**
+  - Pre-build testing (automated)
+  - Web app + Desktop builds (manual)
+  - GitHub Pages deployment (automated)
+
+- **Android Branch Workflows** (ready)
+  - Pre-build testing (automated)
+  - APK/AAB builds (manual)
+  - Google Play Store submission ready
+
+- **Chrome Extension Branch Workflows** (ready)
+  - Pre-build testing (automated)
+  - Extension packaging (manual)
+  - Chrome Web Store submission ready
+
+### Added - Build Automation & CI/CD (v2.2.0)
+
+#### GitHub Actions Workflows
+- **Pre-Build Testing Workflow** (`.github/workflows/pre-build-test.yml`)
+  - Automated TypeScript type checking
+  - Build verification tests
+  - API endpoint testing (DNS seeds, height, headers, checkpoints)
+  - SPV component verification
+  - Runs on push/PR to main, android, Degentralized-extension branches
+
+- **Automated Build and Release Workflow** (`.github/workflows/build-and-release.yml`)
+  - Web app build and GitHub Pages deployment
+  - Chrome extension packaging with manifest.json
+  - Android APK build (unsigned, requires Capacitor)
+  - Android AAB build (signed, requires keystore secrets)
+  - PC app build with Electron (cross-platform)
+  - Automated GitHub release creation with version tags
+  - Complete bundle packaging (all builds + source code)
+  - Incremental versioning (Degentralized-v1.0.0, v1.0.1, etc.)
+
+#### Platform Configurations
+- **Capacitor Config** (`capacitor.config.json`)
+  - Android build configuration
+  - App ID: com.degentralized.wallet
+  - Splash screen configuration
+
+- **Build Documentation** (`BUILD_AUTOMATION.md`)
+  - Complete workflow guide
+  - Platform-specific setup instructions
+  - Branch strategy documentation
+  - Release process guide
+  - Troubleshooting section
+
+#### Updated Infrastructure
+- **Enhanced .gitignore**
+  - Build artifacts exclusion
+  - Platform-specific files (android/, ios/, electron/)
+  - Signing keys protection
+  - Capacitor cache exclusion
+
+### Added - SPV Node Implementation (v2.1.0)
+
+#### Full SPV (Simplified Payment Verification) Node
+- **SPV Core Components** (`client/src/lib/spv/`)
+  - DNS seed resolver with fallback peers and 24-hour caching
+  - IndexedDB storage manager for block headers, transactions, and Bloom filters
+  - Merkle tree validator for SPV transaction verification
+  - Bloom filter implementation (BIP37-compliant) for privacy-preserving filtering
+  - Header synchronizer with checkpoint support and batch downloading
+  - Unified SPV service integrating all components
+  
+- **Backend SPV Endpoints**
+  - `/api/blockchain/dns-seeds` - DNS seed resolution for peer discovery
+  - `/api/blockchain/height` - Current network height from explorer APIs
+  - `/api/blockchain/headers` - Batch header download endpoint
+  - `/api/blockchain/checkpoint/:height` - Checkpoint data retrieval
+
+- **SPV Node Dashboard** (`/spv-node`)
+  - Full-featured UI with real-time status monitoring
+  - Four tabs: Sync, Peers, Statistics, About SPV
+  - Checkpoint selection interface with verified checkpoints
+  - Initialize/Start/Stop/Reset controls
+  - Peer connection display and management
+  - Blockchain statistics and storage information
+  - Educational content about SPV technology
+
+#### Technical Features
+- Browser-based SPV node (first-of-its-kind for Dogecoin)
+- IndexedDB storage (~400 MB for full chain vs ~100+ GB for full node)
+- Cryptographically secure Merkle proof verification
+- 80-90% faster sync with checkpoint support
+- Modular, type-safe architecture
+
 ## [2.0.0] - 2026-01-25
 
 ### Added - Phase 4 Feature Implementation

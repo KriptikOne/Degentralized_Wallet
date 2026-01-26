@@ -1,0 +1,17 @@
+{
+  "appId": "com.degentralized.wallet",
+  "appName": "Degentralized Wallet",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2000,
+      "backgroundColor": "#F5DEB3",
+      "showSpinner": true,
+      "spinnerColor": "#FFA500"
+    }
+  }
+}

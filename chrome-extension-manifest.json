@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Degentralized Wallet",
+  "version": "1.0.0",
+  "description": "Decentralized Dogecoin wallet with built-in SPV node, hardware wallet support, and multi-sig capabilities",
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_icon": {
+      "16": "icon.png",
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/*", "*.wasm", "*.png"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

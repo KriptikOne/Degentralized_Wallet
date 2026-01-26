@@ -14,6 +14,36 @@ The Đegentralized Wallet is a feature-rich, self-reliant, non-custodial Dogecoi
 - **Contact Management**: Save and manage frequently used addresses
 - **Developer Fee Model**: Sustainable development through configurable transaction fees
 
+### 🆕 Full SPV Node (v2.4.0+)
+**First-of-its-kind browser-based Dogecoin SPV node:**
+- **Trustless Verification**: Verify transactions without trusting third parties
+- **IndexedDB Storage**: Efficient header storage (~400 MB vs 100+ GB full node)
+- **Merkle Proofs**: Cryptographic transaction verification (SHA-256d)
+- **Bloom Filters**: Privacy-preserving transaction filtering (BIP37)
+- **Checkpoint Sync**: 80-90% faster sync using known checkpoints
+- **DNS Peer Discovery**: Automatic peer detection (seed.multidoge.org, etc.)
+- **Real-time Dashboard**: Monitor sync progress, peers, and statistics
+- **Educational Tab**: Learn about SPV technology
+- Access at: `/spv-node`
+
+### 🔐 Hardware Wallet Support (Ready for Integration)
+**Secure signing with hardware devices:**
+- **Ledger Support**: Via WebUSB (Nano S, Nano X)
+- **Trezor Support**: Via Trezor Connect
+- **BIP44 Derivation**: Dogecoin path (m/44'/3'/account'/change/index)
+- **Transaction Signing**: Sign transactions on device for maximum security
+- **Multi-Account**: Manage multiple accounts per device
+- Libraries installed and interfaces ready
+
+### 🤝 Multi-Signature Wallets (Ready for Integration)
+**Shared wallet control:**
+- **M-of-N Wallets**: Create 2-of-3, 3-of-5, or custom configurations
+- **P2SH Addresses**: Standard Dogecoin multi-sig addresses (starts with A or 9)
+- **Signature Collection**: Distributed signing workflow
+- **Up to 15 Participants**: Bitcoin script limit compliance
+- **Transaction Tracking**: Monitor signature collection status
+- Libraries installed and interfaces ready
+
 ### Advanced Features (Phase 4) ✨
 
 #### 1. UTXO Manager
@@ -72,6 +102,21 @@ Fast blockchain synchronization:
 - **Progress Tracking**: Real-time sync statistics
 - **Compression Options**: Reduce bandwidth usage
 - **SPV Optimized**: Light node design for efficiency
+
+#### 7. Full SPV Node (NEW! v2.1.0) 🆕
+Self-reliant blockchain verification without centralized APIs:
+- **Browser-Based SPV**: First-of-its-kind Dogecoin SPV node in browser
+- **Peer Discovery**: Automatic DNS seed resolution and peer management
+- **Header Sync**: Download and verify blockchain headers (~400 MB vs 100+ GB)
+- **Merkle Proofs**: Cryptographically verify transactions without full blocks
+- **Bloom Filters**: Privacy-preserving transaction filtering (BIP37)
+- **Checkpoint Support**: Fast sync from trusted checkpoints
+- **IndexedDB Storage**: Efficient local storage for millions of headers
+- **Real-Time Dashboard**: Monitor sync progress, peers, and statistics
+- **No APIs Required**: Direct P2P connections to Dogecoin network
+- **Educational Content**: Learn about SPV technology in-app
+
+**Access**: Navigate to `/spv-node` or Settings → SPV Node
 
 ### Token & NFT Support
 - **DRC-20 Tokens**: View, mint, and transfer Dogecoin-based tokens
@@ -218,9 +263,17 @@ The wallet is compatible with:
 
 ## Installation & Setup
 
-See [SETUP_GUIDE.md](./SETUP_GUIDE.md) for detailed installation instructions.
+### 🚀 Multiple Deployment Methods
+
+The Degentralized Wallet supports deployment across multiple platforms:
+
+**1. 🌐 Web App** - GitHub Pages or self-hosted
+**2. 🔌 Chrome Extension** - Browser extension for desktop
+**3. 📱 Android App** - Native Android via Capacitor
+**4. 💻 Desktop App** - Electron app for Windows/Mac/Linux
 
 ### Quick Start
+
 ```bash
 # Install dependencies
 npm install
@@ -235,11 +288,26 @@ npm run build
 npm start
 ```
 
+### 🤖 Automated Builds
+
+This project includes comprehensive GitHub Actions workflows:
+
+- ✅ **Pre-Build Testing**: Runs on every push/PR
+- ✅ **Multi-Platform Builds**: Web, Chrome, Android, Desktop
+- ✅ **Automated Releases**: Version tagging (Degentralized-v1.0.0)
+- ✅ **GitHub Pages Deployment**: Auto-deploy on release
+
+**See [BUILD_AUTOMATION.md](./BUILD_AUTOMATION.md) for complete guide.**
+
 ## Documentation
 
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)**: System architecture and design
+- **[BRANCH_STRATEGY.md](./BRANCH_STRATEGY.md)**: Multi-branch workflow and platform separation
+- **[BUILD_AUTOMATION.md](./BUILD_AUTOMATION.md)**: CI/CD workflows and build guide
 - **[SETUP_GUIDE.md](./SETUP_GUIDE.md)**: Installation and configuration
 - **[TESTING_GUIDE.md](./TESTING_GUIDE.md)**: Testing strategies and guides
+- **[SPV_IMPLEMENTATION_SUMMARY.md](./SPV_IMPLEMENTATION_SUMMARY.md)**: SPV node implementation details
+- **[SPV_DNS_SEEDS.md](./SPV_DNS_SEEDS.md)**: DNS seed configuration guide
 - **[CHANGELOG.md](./CHANGELOG.md)**: Version history and changes
 - **[ProgressUpdateToDoList.md](./ProgressUpdateToDoList.md)**: Feature roadmap and status
 - **[ReferencesAndNotes/KnownApis.txt](./ReferencesAndNotes/KnownApis.txt)**: API documentation

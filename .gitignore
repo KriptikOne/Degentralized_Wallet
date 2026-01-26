@@ -5,6 +5,34 @@ server/public
 vite.config.ts.*
 *.tar.gz
 
+# Build artifacts and platforms
+build-electron/
+android/build/
+android/.gradle/
+android/app/build/
+ios/
+electron/
+*.apk
+*.aab
+*.dmg
+*.exe
+*.deb
+*.rpm
+*.zip
+
+# Keep AndroidManifest.xml but ignore build artifacts
+!android/app/src/main/AndroidManifest.xml
+
+# Capacitor
+.capacitor/
+capacitor.config.ts.bak
+
+# Signing keys (NEVER commit these!)
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
 # Backup files
 *.bak
 *.backup
@@ -30,3 +58,7 @@ Screenshot*.jpg
 
 # Temporary patches
 *.patch
+
+# Test coverage
+coverage/
+.nyc_output/
