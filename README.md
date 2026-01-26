@@ -1,5 +1,13 @@
 # Đegentralized Wallet - Comprehensive Dogecoin Management
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-brightgreen?style=for-the-badge&logo=github)](https://greatape42069.github.io/Degentralized_Wallet/)
+
+## 🌐 Try It Now!
+
+**Live Web App:** [https://greatape42069.github.io/Degentralized_Wallet/](https://greatape42069.github.io/Degentralized_Wallet/)
+
+Test the wallet directly in your browser - no installation required! Connect with MetaMask to manage your Dogecoin, explore the SPV node, and experience all features.
+
 ## Overview
 
 The Đegentralized Wallet is a feature-rich, self-reliant, non-custodial Dogecoin wallet that integrates seamlessly with MetaMask Snap while implementing advanced features for power users. Built with modern web technologies, it provides a complete solution for managing Dogecoin, Doginals (NFTs), DRC-20 tokens, and Dunes tokens.
@@ -276,14 +284,49 @@ The wallet is compatible with:
 
 ## Installation & Setup
 
+### 🌐 Try It Online First!
+
+**No installation needed!** Test the wallet at: **[https://greatape42069.github.io/Degentralized_Wallet/](https://greatape42069.github.io/Degentralized_Wallet/)**
+
+The live demo includes all features and connects directly to the Dogecoin network. Perfect for testing before installing locally!
+
 ### 🚀 Multiple Deployment Methods
 
 The Degentralized Wallet supports deployment across multiple platforms:
 
-**1. 🌐 Web App** - GitHub Pages or self-hosted
+**1. 🌐 Web App** - [GitHub Pages](https://greatape42069.github.io/Degentralized_Wallet/) (live) or self-hosted
 **2. 🔌 Chrome Extension** - Browser extension for desktop
 **3. 📱 Android App** - Native Android via Capacitor
 **4. 💻 Desktop App** - Electron app for Windows/Mac/Linux
+
+### 🔌 Chrome Extension Installation
+
+#### Load in Chrome/Brave/Edge
+
+1. **Build the extension:**
+   ```bash
+   npm install
+   npm run build
+   ```
+
+2. **Open Extensions Page:**
+   - Chrome: Go to `chrome://extensions/`
+   - Brave: Go to `brave://extensions/`
+   - Edge: Go to `edge://extensions/`
+
+3. **Enable Developer Mode:**
+   - Toggle "Developer mode" ON (top-right corner)
+
+4. **Load Extension:**
+   - Click "Load unpacked" button
+   - Navigate to the `dist` folder in the project
+   - Click "Select Folder"
+
+5. **Pin & Open:**
+   - Click the puzzle piece 🧩 icon in browser toolbar
+   - Find "Degentralized Wallet"
+   - Click the pin 📌 icon to pin it
+   - Now click the 🐕 wallet icon to open it!
 
 ### Quick Start
 
