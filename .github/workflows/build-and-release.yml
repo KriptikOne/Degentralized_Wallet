@@ -183,7 +183,7 @@ jobs:
       - name: Sync Capacitor
         run: |
           # Sync web assets to Android platform
-          npx cap sync android
+          npx cap copy android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
@@ -236,7 +236,7 @@ jobs:
       - name: Sync Capacitor
         run: |
           # Sync web assets to Android platform
-          npx cap sync android
+          npx cap copy android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
