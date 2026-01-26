@@ -180,22 +180,13 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Setup Capacitor (if not already configured)
+      - name: Sync Capacitor
         run: |
-          npm install -g @capacitor/cli @capacitor/core @capacitor/android
-          
-          # Initialize Capacitor if needed
-          if [ ! -f "capacitor.config.json" ]; then
-            npx cap init "Degentralized Wallet" "com.degentralized.wallet" --web-dir=dist
-          fi
-          
-          # Add Android platform if needed
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          
-          # Sync web assets
+          # Sync web assets to Android platform
           npx cap sync android
+          
+          # Ensure gradlew is executable
+          chmod +x android/gradlew
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -205,31 +196,21 @@ jobs:
 
       - name: Build unsigned APK
         run: |
-          if [ -d "android" ]; then
-            cd android
-            ./gradlew assembleDebug || ./gradlew assembleRelease
-            cd ..
-            
-            # Find the APK
-            find android -name "*.apk" -type f
-            
-            # Copy to root
-            cp android/app/build/outputs/apk/debug/*.apk degentralized-unsigned-v${{ github.event.inputs.version }}.apk || \
-            cp android/app/build/outputs/apk/release/*.apk degentralized-unsigned-v${{ github.event.inputs.version }}.apk || \
-            echo "APK build not yet configured - placeholder created"
-          else
-            echo "Android platform not fully configured - skipping APK build"
-            echo "Placeholder: Android APK build requires Capacitor configuration" > degentralized-unsigned-v${{ github.event.inputs.version }}.apk.txt
-          fi
+          cd android
+          ./gradlew assembleDebug
+          cd ..
+          
+          # Find and display the APK
+          find android -name "*.apk" -type f
+          
+          # Copy APK to root
+          cp android/app/build/outputs/apk/debug/app-debug.apk degentralized-unsigned-v${{ github.event.inputs.version }}.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-apk-unsigned
-          path: |
-            degentralized-unsigned-v${{ github.event.inputs.version }}.apk
-            degentralized-unsigned-v${{ github.event.inputs.version }}.apk.txt
-          if-no-files-found: warn
+          path: degentralized-unsigned-v${{ github.event.inputs.version }}.apk
 
   build-android-aab:
     name: Build Android AAB (Signed)
@@ -252,22 +233,13 @@ jobs:
       - name: Build web assets
         run: npm run build
 
-      - name: Setup Capacitor
+      - name: Sync Capacitor
         run: |
-          npm install -g @capacitor/cli @capacitor/core @capacitor/android
-          
-          # Initialize Capacitor if needed
-          if [ ! -f "capacitor.config.json" ]; then
-            npx cap init "Degentralized Wallet" "com.degentralized.wallet" --web-dir=dist
-          fi
-          
-          # Add Android platform if needed
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          
-          # Sync web assets
+          # Sync web assets to Android platform
           npx cap sync android
+          
+          # Ensure gradlew is executable
+          chmod +x android/gradlew
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
