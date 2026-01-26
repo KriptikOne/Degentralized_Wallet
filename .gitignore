@@ -7,7 +7,9 @@ vite.config.ts.*
 
 # Build artifacts and platforms
 build-electron/
-android/
+android/build/
+android/.gradle/
+android/app/build/
 ios/
 electron/
 *.apk
@@ -17,6 +19,9 @@ electron/
 *.deb
 *.rpm
 *.zip
+
+# Keep AndroidManifest.xml but ignore build artifacts
+!android/app/src/main/AndroidManifest.xml
 
 # Capacitor
 .capacitor/
