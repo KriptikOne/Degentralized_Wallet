@@ -20,6 +20,9 @@ import {
   type HeaderMessage
 } from './dogecoin-protocol';
 
+// Maximum buffer size to prevent memory exhaustion (10MB)
+const MAX_BUFFER_SIZE = 10 * 1024 * 1024;
+
 /**
  * Peer connection state
  */
@@ -195,8 +198,6 @@ class PeerConnection {
    * Handle binary data from peer
    */
   private handlePeerData(data: Uint8Array): void {
-    const MAX_BUFFER_SIZE = 10 * 1024 * 1024; // 10MB limit
-    
     // Check buffer size limit
     if (this.messageBuffer.length + data.length > MAX_BUFFER_SIZE) {
       console.warn('[PeerManager] Buffer size limit exceeded, disconnecting peer');

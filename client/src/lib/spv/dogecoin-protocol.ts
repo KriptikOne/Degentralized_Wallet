@@ -419,7 +419,7 @@ export function createGetHeadersMessage(
  * Convert hex string to bytes
  */
 function hexToBytes(hex: string): Uint8Array {
-  if (!/^[0-9a-fA-F]*$/.test(hex) || hex.length % 2 !== 0) {
+  if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0) {
     throw new Error('Invalid hex string');
   }
   
