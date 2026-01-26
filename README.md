@@ -299,6 +299,35 @@ The Degentralized Wallet supports deployment across multiple platforms:
 **3. 📱 Android App** - Native Android via Capacitor
 **4. 💻 Desktop App** - Electron app for Windows/Mac/Linux
 
+### 🔌 Chrome Extension Installation
+
+#### Load in Chrome/Brave/Edge
+
+1. **Build the extension:**
+   ```bash
+   npm install
+   npm run build
+   ```
+
+2. **Open Extensions Page:**
+   - Chrome: Go to `chrome://extensions/`
+   - Brave: Go to `brave://extensions/`
+   - Edge: Go to `edge://extensions/`
+
+3. **Enable Developer Mode:**
+   - Toggle "Developer mode" ON (top-right corner)
+
+4. **Load Extension:**
+   - Click "Load unpacked" button
+   - Navigate to the `dist` folder in the project
+   - Click "Select Folder"
+
+5. **Pin & Open:**
+   - Click the puzzle piece 🧩 icon in browser toolbar
+   - Find "Degentralized Wallet"
+   - Click the pin 📌 icon to pin it
+   - Now click the 🐕 wallet icon to open it!
+
 ### Quick Start
 
 ```bash
