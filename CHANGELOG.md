@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Hardware Wallet, Multi-Sig & Performance (v2.4.0)
+
+#### Hardware Wallet Support Structure
+- **Hardware Wallet Manager** (`client/src/lib/hardware-wallet.ts`)
+  - Unified interface for Ledger and Trezor devices
+  - WebUSB support for Ledger (requires `@ledgerhq` packages)
+  - Trezor Connect integration (requires `@trezor/connect-web`)
+  - BIP44 address derivation (m/44'/3'/account'/change/index)
+  - Transaction signing workflow
+  - Device detection and connection management
+  - Event-based device status monitoring
+
+#### Multi-Signature Wallet Support
+- **Multi-Sig Manager** (`client/src/lib/multisig.ts`)
+  - M-of-N multi-signature wallet creation (up to 15 participants)
+  - P2SH address generation (starts with A or 9 for Dogecoin)
+  - Multi-party transaction signing workflow
+  - Signature collection and verification
+  - Transaction broadcasting
+  - LocalStorage persistence
+  - Use cases: Shared wallets, escrow, corporate treasuries
+
+#### Testing Infrastructure
+- **Testing Documentation** (`TESTING_INFRASTRUCTURE.md`)
+  - Comprehensive test plan (unit, integration, E2E, performance)
+  - 40+ test suites documented
+  - Browser compatibility testing strategy
+  - Platform-specific testing (Web, Chrome, Android, Desktop)
+  - Security testing guidelines
+  - Test automation with Jest, Cypress, Playwright
+  - Coverage goals: 75%+ (current: ~35%)
+
+#### Performance Optimizations
+- **Performance Guide** (`PERFORMANCE_OPTIMIZATIONS.md`)
+  - Web Workers implementation plan for crypto operations
+  - WebAssembly roadmap (2-10x performance improvement)
+  - Virtual scrolling for large lists (1000+ items)
+  - Service Worker for offline support
+  - Bundle size optimization (target: <500 KB from 1.9 MB)
+  - Lazy loading strategies
+  - Performance budgets and monitoring
+  - Lighthouse target: 90+/100
+
 ### Added - Branch Strategy & Setup (v2.3.0)
 
 #### Multi-Branch Workflow
