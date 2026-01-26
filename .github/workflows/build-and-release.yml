@@ -194,8 +194,8 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Copy web assets to Android - using copy instead of full sync to avoid template issues
-          npx cap copy android
+          # Sync Capacitor to ensure all dependencies are configured
+          npx cap sync android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
@@ -262,8 +262,8 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Copy web assets to Android - using copy instead of full sync to avoid template issues
-          npx cap copy android
+          # Sync Capacitor to ensure all dependencies are configured
+          npx cap sync android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
