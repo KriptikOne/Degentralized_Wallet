@@ -185,8 +185,8 @@ jobs:
           # Install Capacitor dependencies if not present
           npm install @capacitor/android @capacitor/cli @capacitor/core
           
-          # Sync web assets to Android platform
-          npx cap sync android
+          # Copy web assets to Android platform
+          npx cap copy android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
@@ -241,8 +241,8 @@ jobs:
           # Install Capacitor dependencies if not present
           npm install @capacitor/android @capacitor/cli @capacitor/core
           
-          # Sync web assets to Android platform
-          npx cap sync android
+          # Copy web assets to Android platform
+          npx cap copy android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
