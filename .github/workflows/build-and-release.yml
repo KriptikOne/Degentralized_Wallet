@@ -240,23 +240,145 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Note about signing
-        run: |
-          echo "AAB signing requires keystore secrets to be configured in repository settings"
-          echo "Required secrets:"
-          echo "  - ANDROID_KEYSTORE_BASE64"
-          echo "  - ANDROID_KEYSTORE_PASSWORD"
-          echo "  - ANDROID_KEY_ALIAS"
-          echo "  - ANDROID_KEY_PASSWORD"
-          echo ""
-          echo "For now, creating unsigned AAB as placeholder"
-          echo "Placeholder: Android AAB (requires signing keys)" > degentralized-signed-v${{ github.event.inputs.version }}.aab.txt
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
 
-      - name: Upload AAB placeholder
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Setup Capacitor
+        run: |
+          npm install -g @capacitor/cli @capacitor/core @capacitor/android
+          
+          # Initialize Capacitor if needed
+          if [ ! -f "capacitor.config.json" ]; then
+            npx cap init "Degentralized Wallet" "com.degentralized.wallet" --web-dir=dist
+          fi
+          
+          # Add Android platform if needed
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          
+          # Sync web assets
+          npx cap sync android
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Check for signing keys
+        id: check_signing
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "has_keystore=true" >> $GITHUB_OUTPUT
+            echo "✅ Keystore found - will build signed AAB"
+          else
+            echo "has_keystore=false" >> $GITHUB_OUTPUT
+            echo "⚠️ No keystore found - creating placeholder"
+          fi
+
+      - name: Decode and setup keystore
+        if: steps.check_signing.outputs.has_keystore == 'true'
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/keystore.jks
+          
+          # Create key.properties file for Gradle
+          cat > android/key.properties << EOF
+          storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
+          keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
+          storeFile=keystore.jks
+          EOF
+
+      - name: Update build.gradle for signing
+        if: steps.check_signing.outputs.has_keystore == 'true'
+        run: |
+          # Add signing config to build.gradle
+          if ! grep -q "signingConfigs" android/app/build.gradle; then
+            sed -i '/android {/a\
+            \    def keystorePropertiesFile = rootProject.file("key.properties")\
+            \    def keystoreProperties = new Properties()\
+            \    if (keystorePropertiesFile.exists()) {\
+            \        keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\
+            \    }\
+            \
+            \    signingConfigs {\
+            \        release {\
+            \            keyAlias keystoreProperties["keyAlias"]\
+            \            keyPassword keystoreProperties["keyPassword"]\
+            \            storeFile file(keystoreProperties["storeFile"])\
+            \            storePassword keystoreProperties["storePassword"]\
+            \        }\
+            \    }' android/app/build.gradle
+            
+            sed -i '/buildTypes {/,/release {/s/release {/release {\
+            \            signingConfig signingConfigs.release/' android/app/build.gradle
+          fi
+
+      - name: Build signed AAB
+        if: steps.check_signing.outputs.has_keystore == 'true'
+        run: |
+          cd android
+          ./gradlew bundleRelease
+          cd ..
+          
+          # Copy AAB to root
+          cp android/app/build/outputs/bundle/release/*.aab degentralized-signed-v${{ github.event.inputs.version }}.aab
+
+      - name: Create placeholder if no keystore
+        if: steps.check_signing.outputs.has_keystore == 'false'
+        run: |
+          cat > degentralized-signed-v${{ github.event.inputs.version }}.aab.txt << 'EOF'
+          ⚠️ SIGNED AAB NOT AVAILABLE - KEYSTORE REQUIRED ⚠️
+          
+          To build a signed AAB for Google Play Store deployment, you need to:
+          
+          1. Generate a keystore file:
+             keytool -genkey -v -keystore degentralized-keystore.jks \
+                     -keyalg RSA -keysize 2048 -validity 10000 \
+                     -alias degentralized
+          
+          2. Convert keystore to base64:
+             base64 -w 0 degentralized-keystore.jks > keystore.base64.txt
+          
+          3. Add these secrets to your GitHub repository (Settings > Secrets and variables > Actions):
+             - ANDROID_KEYSTORE_BASE64: Contents of keystore.base64.txt
+             - ANDROID_KEYSTORE_PASSWORD: Password you set when creating the keystore
+             - ANDROID_KEY_ALIAS: "degentralized" (or the alias you used)
+             - ANDROID_KEY_PASSWORD: Password for the key (same as keystore password if not different)
+          
+          4. Re-run the workflow - it will automatically detect the keystore and build a signed AAB
+          
+          IMPORTANT: Keep your keystore file and passwords safe! You'll need the same keystore
+          to publish updates to your app on Google Play Store. If you lose it, you won't be
+          able to update your app.
+          
+          The keystore connects your app to YOUR Google Play Developer account because:
+          - Google Play requires all apps to be signed with a unique keystore
+          - The same keystore must be used for all updates to the same app
+          - Only you have access to your keystore (stored in GitHub Secrets)
+          - This ensures only you can publish updates to your app listing
+          EOF
+          
+          echo "Placeholder: Android AAB (requires signing keys) - see file for instructions" > degentralized-signed-v${{ github.event.inputs.version }}.aab.txt
+
+      - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-aab-signed
-          path: degentralized-signed-v${{ github.event.inputs.version }}.aab.txt
+          path: |
+            degentralized-signed-v${{ github.event.inputs.version }}.aab
+            degentralized-signed-v${{ github.event.inputs.version }}.aab.txt
+          if-no-files-found: warn
 
   build-pc-app:
     name: Build PC App (Electron)

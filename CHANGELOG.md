@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed - Build and Security Issues (2026-01-26)
+
+#### Android APK Build Fix
+- **Fixed Missing index.html for Capacitor Build**
+  - Updated `vite.config.ts` to output to `dist/` instead of `dist/public/`
+  - Ensures `index.html` is present in the correct location for Capacitor Android builds
+  - Resolves unsigned APK build failure in GitHub Actions workflow
+  - Enables testing on Android devices
+
+#### Security Fixes (CodeQL Alerts #96 and #97)
+- **Fixed Console Override Security Vulnerability in Tests**
+  - Removed unsafe console.log and console.error overrides in `testMetaMaskConnection.test.ts`
+  - Replaced with Jest's built-in spy mechanisms (`jest.spyOn`)
+  - Prevents potential security risks from global console manipulation
+  - Tests now properly use `beforeEach/afterEach` hooks to manage spies
+  - All tests passing after refactor
+
+#### Workflow Documentation
+- **Clarified Android AAB Signing Process**
+  - Documented that the current "signed AAB" workflow only creates a placeholder
+  - Added notes about required keystore setup for Google Play Store deployment
+  - Identified required secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+  - No signed AAB is currently generated - placeholder only until keystore is configured
+
 ### Added - Complete SPV P2P Implementation (v2.5.0)
 
 #### SPV Component Tests Fix

@@ -23,8 +23,6 @@ const logMock = {
 const calls = {
   mockEthereumRequest: [] as any[],
   notifySuccess: 0,
-  logCalls: [] as any[],
-  errorCalls: [] as any[],
 };
 
 // Create mock for ethereum provider
@@ -39,25 +37,6 @@ const mockEthereum = {
 
 // Save original values
 const originalEthereum = window.ethereum;
-const originalConsoleLog = console.log;
-const originalConsoleError = console.error;
-
-// Set up mocked environment
-Object.defineProperty(window, 'ethereum', {
-  value: mockEthereum,
-  writable: true,
-});
-
-// Override console methods for testing
-console.log = (...args: any[]) => {
-  calls.logCalls.push(args);
-  return originalConsoleLog(...args);
-};
-
-console.error = (...args: any[]) => {
-  calls.errorCalls.push(args);
-  return originalConsoleError(...args);
-};
 
 // Override the notify function
 mockUtils.notifyMobileConnectionSuccess = () => {
@@ -65,12 +44,29 @@ mockUtils.notifyMobileConnectionSuccess = () => {
 };
 
 describe('MetaMask Connection Tests', () => {
+  let consoleLogSpy: jest.SpyInstance;
+  let consoleErrorSpy: jest.SpyInstance;
+
   beforeEach(() => {
     // Reset call tracking
     calls.mockEthereumRequest = [];
     calls.notifySuccess = 0;
-    calls.logCalls = [];
-    calls.errorCalls = [];
+    
+    // Set up mocked environment
+    Object.defineProperty(window, 'ethereum', {
+      value: mockEthereum,
+      writable: true,
+    });
+    
+    // Use Jest spies instead of overriding console methods
+    consoleLogSpy = jest.spyOn(console, 'log').mockImplementation();
+    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
+  });
+
+  afterEach(() => {
+    // Restore spies after each test
+    consoleLogSpy.mockRestore();
+    consoleErrorSpy.mockRestore();
   });
 
   it('Successfully connects to MetaMask and notifies on success', async () => {
@@ -96,9 +92,9 @@ describe('MetaMask Connection Tests', () => {
     // Verify request was called with correct parameters
     expect(calls.mockEthereumRequest[0]).toEqual({ method: 'eth_requestAccounts' });
     
-    // Verify success message was logged
-    expect(calls.logCalls.length).toBeGreaterThan(0);
-    expect(calls.logCalls[0][0]).toBe('Connected accounts:');
+    // Verify success message was logged using spy
+    expect(consoleLogSpy).toHaveBeenCalled();
+    expect(consoleLogSpy).toHaveBeenCalledWith('Connected accounts:', ['0xTestAccount1', '0xTestAccount2']);
     
     // Verify notification function was called
     expect(calls.notifySuccess).toBe(1);
@@ -130,9 +126,9 @@ describe('MetaMask Connection Tests', () => {
     // Execute the function
     const result = await testMetaMaskConnection();
 
-    // Verify error was logged
-    expect(calls.errorCalls.length).toBeGreaterThan(0);
-    expect(calls.errorCalls[0][0]).toBe('Test failed:');
+    // Verify error was logged using spy
+    expect(consoleErrorSpy).toHaveBeenCalled();
+    expect(consoleErrorSpy).toHaveBeenCalledWith('Test failed:', expect.any(Error));
     
     // Verify no success notification
     expect(calls.notifySuccess).toBe(0);
@@ -171,8 +167,8 @@ describe('MetaMask Connection Tests', () => {
     // Execute the function
     const result = await testMetaMaskConnection();
 
-    // Verify error was logged
-    expect(calls.errorCalls.length).toBeGreaterThan(0);
+    // Verify error was logged using spy
+    expect(consoleErrorSpy).toHaveBeenCalled();
     
     // Verify no success notification
     expect(calls.notifySuccess).toBe(0);
@@ -229,7 +225,5 @@ describe('MetaMask Connection Tests', () => {
   // Restore original values after all tests
   afterAll(() => {
     window.ethereum = originalEthereum;
-    console.log = originalConsoleLog;
-    console.error = originalConsoleError;
   });
 });
