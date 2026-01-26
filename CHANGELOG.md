@@ -24,12 +24,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Tests now properly use `beforeEach/afterEach` hooks to manage spies
   - All tests passing after refactor
 
-#### Workflow Documentation
-- **Clarified Android AAB Signing Process**
-  - Documented that the current "signed AAB" workflow only creates a placeholder
-  - Added notes about required keystore setup for Google Play Store deployment
-  - Identified required secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-  - No signed AAB is currently generated - placeholder only until keystore is configured
+#### Workflow Improvements
+- **Enhanced Android AAB Signing Workflow**
+  - Added conditional logic to detect keystore secrets in GitHub repository
+  - Automatically builds signed AAB when `ANDROID_KEYSTORE_BASE64` secret exists
+  - Creates detailed setup instructions when keystore is missing
+  - Workflow now auto-configures Gradle signing configuration
+  - Explains keystore connection to Google Play Developer account
+  - Supports reusing existing keystores with new key aliases
+
+#### Documentation
+- **Added GitHub Pages Live Demo Link to README**
+  - Prominently displayed live web app link: https://greatape42069.github.io/Degentralized_Wallet/
+  - Added badge at top of README for easy access
+  - Updated Installation & Setup section with "Try It Online First!" section
+  - Enables users to test wallet without installation
 
 ### Added - Complete SPV P2P Implementation (v2.5.0)
 
