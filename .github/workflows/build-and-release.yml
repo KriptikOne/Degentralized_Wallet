@@ -112,6 +112,14 @@ jobs:
         env:
           NODE_ENV: production
 
+      - name: Prepare extension icons
+        run: |
+          # Copy the PNG icon files (Chrome prefers PNG over ICO)
+          # The icon.png is actually a PNG file despite being named .ico
+          cp dist/DogeWallet_icon.png dist/icon-128.png
+          cp dist/DogeWallet_icon.png dist/icon-48.png
+          cp dist/DogeWallet_icon.png dist/icon-16.png
+
       - name: Create manifest.json for Chrome Extension
         run: |
           cat > dist/manifest.json << 'EOF'
@@ -123,9 +131,9 @@ jobs:
             "action": {
               "default_popup": "index.html",
               "default_icon": {
-                "16": "favicon.ico",
-                "48": "favicon.ico",
-                "128": "favicon.ico"
+                "16": "icon-16.png",
+                "48": "icon-48.png",
+                "128": "icon-128.png"
               }
             },
             "permissions": [
@@ -140,9 +148,9 @@ jobs:
               "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
             },
             "icons": {
-              "16": "favicon.ico",
-              "48": "favicon.ico",
-              "128": "favicon.ico"
+              "16": "icon-16.png",
+              "48": "icon-48.png",
+              "128": "icon-128.png"
             }
           }
           EOF
@@ -158,6 +166,15 @@ jobs:
         with:
           name: chrome-extension
           path: degentralized-chrome-extension-v${{ github.event.inputs.version }}.zip
+
+      - name: Deploy extension to extension branch
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: extension
+          force_orphan: true
+          commit_message: 'Deploy extension v${{ github.event.inputs.version }}'
 
   build-android-apk:
     name: Build Android APK (Unsigned)
@@ -226,6 +243,15 @@ jobs:
         with:
           name: android-apk-unsigned
           path: degentralized-unsigned-v${{ github.event.inputs.version }}.apk
+
+      - name: Deploy Android assets to android branch
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./android
+          publish_branch: android
+          force_orphan: true
+          commit_message: 'Deploy Android build v${{ github.event.inputs.version }}'
 
   build-android-aab:
     name: Build Android AAB (Signed)
