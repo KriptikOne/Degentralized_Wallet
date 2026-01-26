@@ -77,7 +77,7 @@ export const DEV_FEE_CONFIG: DevFeeConfig = {
       description: "Support Degentralized App development"
     },
     {
-      // Degentralized Dev support address
+      // Degentralized Dev 2 support address
       address: "D9pqzxiiUke5eodEzMmxZAxpFcbvwuM4Hg",
       percentage: 0.003, // 0.3%
       minAmount: 0.05,   // Minimum 0.05 DOGE
