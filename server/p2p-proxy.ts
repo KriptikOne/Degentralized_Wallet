@@ -234,7 +234,11 @@ export class P2PProxyServer extends EventEmitter {
   private startConnectionMonitor(): void {
     setInterval(() => {
       const now = Date.now();
-      for (const [clientId, connection] of this.connections) {
+      const clientIds = Array.from(this.connections.keys());
+      for (const clientId of clientIds) {
+        const connection = this.connections.get(clientId);
+        if (!connection) continue;
+        
         const inactiveTime = now - connection.lastActivity;
         if (inactiveTime > this.TIMEOUT_MS) {
           console.log(`[P2P Proxy] Closing inactive connection ${clientId}`);
@@ -249,7 +253,8 @@ export class P2PProxyServer extends EventEmitter {
    */
   stop(): void {
     // Close all connections
-    for (const clientId of this.connections.keys()) {
+    const clientIds = Array.from(this.connections.keys());
+    for (const clientId of clientIds) {
       this.closeConnection(clientId);
     }
 

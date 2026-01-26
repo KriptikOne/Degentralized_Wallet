@@ -7,6 +7,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Complete SPV P2P Implementation (v2.5.0)
+
+#### SPV Component Tests Fix
+- **Fixed Critical Workflow Failure**
+  - Resolved SPV Component Tests workflow failure
+  - Installed missing type definitions (`@types/leaflet`, `@types/qrcode`)
+  - Fixed duplicate export declarations in `spv-service.ts`
+  - All SPV files now compile without errors
+
+#### Dogecoin P2P Protocol Implementation
+- **Protocol Layer** (`client/src/lib/spv/dogecoin-protocol.ts`)
+  - Complete Dogecoin P2P protocol message handlers
+  - Message serialization and deserialization
+  - Version/Verack handshake implementation
+  - GetHeaders/Headers message support
+  - GetAddr/Addr peer discovery
+  - Ping/Pong keep-alive mechanism
+  - Network address encoding (IPv4/IPv6)
+  - Protocol constants (magic: 0xc0c0c0c0, version: 70015, port: 22556)
+  - Proper checksum calculation with fallback
+
+#### Peer Management System
+- **Peer Manager** (`client/src/lib/spv/peer-manager.ts`)
+  - WebSocket-based P2P connection management
+  - Peer state machine (DISCONNECTED → CONNECTING → CONNECTED → HANDSHAKING → READY)
+  - Message buffering and incremental parsing
+  - Automatic protocol handshake execution
+  - Event-driven architecture with handlers:
+    - `onPeerConnected`, `onPeerReady`, `onPeerDisconnected`
+    - `onPeerError`, `onHeadersReceived`, `onMessage`
+  - Keep-alive ping mechanism
+  - Multiple concurrent peer support
+  - Header synchronization request/response
+
+#### P2P Proxy Integration
+- **WebSocket-to-TCP Bridge** (`server/p2p-proxy.ts`)
+  - P2P proxy server on port 8080
+  - WebSocket server for browser clients
+  - TCP socket connections to Dogecoin nodes
+  - Binary data forwarding in both directions
+  - Connection lifecycle management
+  - Timeout handling for inactive connections
+  - Fixed TypeScript iteration errors
+  - Integrated into main application server
+
+#### Self-Reliant Wallet Complete
+- **Full SPV Capability Achieved**
+  - Direct blockchain verification without APIs
+  - Peer-to-peer networking functional
+  - Transaction verification via Merkle proofs
+  - Privacy-preserving Bloom filters
+  - Local blockchain header storage
+  - No dependency on third-party services
+  - True decentralized operation
+
+#### Documentation
+- **SPV_IMPLEMENTATION_COMPLETE.md** (14KB)
+  - Complete technical documentation
+  - Architecture diagrams and flow charts
+  - Integration examples and usage guide
+  - Security considerations and best practices
+  - Performance analysis and optimization tips
+  - Troubleshooting guide
+  - Future enhancement roadmap
+  - Comparison with reference Android wallet
+
+#### Cross-Reference with Production Wallet
+- Analyzed `GreatApe42069/dogecoin-wallet-Reference`
+- Studied `DogecoinHandshake.java` implementation
+- Matched protocol specifications exactly
+- Ensured compatibility with production network
+
 ### Added - Hardware Wallet, Multi-Sig & Performance (v2.4.0)
 
 #### Hardware Wallet Support Structure

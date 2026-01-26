@@ -26,7 +26,6 @@ import {
 // Import shared connection utilities
 import {
   setConnectionAttemptTimestamp,
-  getConnectionAttemptTimestamp,
   clearConnectionAttemptState,
   wasRecentConnectionAttempt
 } from '../utils/connection-utils';

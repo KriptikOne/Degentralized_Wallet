@@ -126,11 +126,11 @@ function App() {
   
   // Register the updateWalletIndicator function globally
   useEffect(() => {
-    // Import the function from nav-header and expose it globally
-    import('@/components/nav-header').then(navModule => {
-      if (navModule.updateWalletIndicator) {
+    // Import the function from wallet-indicator and expose it globally
+    import('@/utils/wallet-indicator').then(walletIndicatorModule => {
+      if (walletIndicatorModule.updateWalletIndicator) {
         // Assign it to the window object for global access
-        (window as any).updateWalletIndicator = navModule.updateWalletIndicator;
+        (window as any).updateWalletIndicator = walletIndicatorModule.updateWalletIndicator;
         console.log('Registered global updateWalletIndicator function');
       }
     });

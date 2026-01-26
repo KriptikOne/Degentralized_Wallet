@@ -675,7 +675,7 @@ export function registerRoutes(app: Express): Server {
               const inscriptionMatches = text.matchAll(/inscription[^>]*>([a-f0-9]+)/gi);
               const inscriptions = [];
               
-              for (const match of inscriptionMatches) {
+              for (const match of Array.from(inscriptionMatches)) {
                 const inscriptionId = match[1];
                 
                 if (inscriptionId && inscriptionId.length > 10) {
@@ -1309,7 +1309,7 @@ export function registerRoutes(app: Express): Server {
           const cleanedMetadata = Object.fromEntries(
             Object.entries(metadata).filter(([key, value]) => {
               // Keep fields that have actual content
-              return value !== '' && value !== null && value !== undefined && value !== false;
+              return value !== '' && value !== null && value !== undefined && (typeof value !== 'boolean' || value === true);
             })
           );
           
@@ -1339,6 +1339,7 @@ export function registerRoutes(app: Express): Server {
       });
       
     } catch (error) {
+      const { duneId } = req.params;
       console.error(`Error fetching metadata for Dune ${duneId}:`, error);
       res.status(500).json({ 
         error: "Failed to fetch Dune metadata",
@@ -2272,7 +2273,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
               throw new Error("Invalid response format from BlockCypher UTXO API");
             } catch (e) {
               console.error("Error parsing BlockCypher UTXO API response:", e);
-              throw new Error(`Failed to parse API response: ${e.message}`);
+              throw new Error(`Failed to parse API response: ${(e as Error).message}`);
             }
           }
         }
@@ -2307,20 +2308,20 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
           // Update inscription/doginal data
           if (parsed.hasInscriptions) {
             results.doginals = results.doginals || {
-              count: parsed.inscriptionCount || 0,
+              count: (parsed as any).inscriptionUtxos || 0,
               source: endpoint.name
             };
             
             results.inscriptions = results.inscriptions || {
-              count: parsed.inscriptionCount || 0,
+              count: (parsed as any).inscriptionUtxos || 0,
               source: endpoint.name
             };
           }
           
           // Update UTXO data if available
-          if (parsed.utxoCount) {
+          if ((parsed as any).totalUtxos !== undefined) {
             results.utxos = {
-              count: parsed.utxoCount,
+              count: (parsed as any).totalUtxos,
               source: endpoint.name
             };
           }
@@ -2935,7 +2936,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
 
             // Parse inputs from HTML tables/structure
             const inputMatches = html.matchAll(/input[^>]*>[\s\S]*?([A-Fa-f0-9]{64}):(\d+)[\s\S]*?([0-9.]+)\s*DOGE/gi);
-            for (const match of inputMatches) {
+            for (const match of Array.from(inputMatches)) {
               metadata.inputs.push({
                 prevTxid: match[1],
                 vout: parseInt(match[2]),
@@ -2948,7 +2949,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             // Parse outputs from HTML
             const outputMatches = html.matchAll(/output[^>]*>[\s\S]*?([A-Za-z0-9]{20,40})[\s\S]*?([0-9.]+)\s*DOGE/gi);
             let outputIndex = 0;
-            for (const match of outputMatches) {
+            for (const match of Array.from(outputMatches)) {
               metadata.outputs.push({
                 n: outputIndex++,
                 value: parseFloat(match[2]),
@@ -3176,7 +3177,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
               return [];
             } catch (error) {
               console.error("Error parsing Ordifind API response:", error);
-              throw new Error(`Failed to parse API response: ${error.message}`);
+              throw new Error(`Failed to parse API response: ${(error as Error).message}`);
             }
           }
         },
@@ -3197,7 +3198,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
               const drc20Matches = text.matchAll(/drc-20\s+\$([A-Z0-9]+):\s+balance\s+([0-9]+)/gi);
               
               const tokens = [];
-              for (const match of drc20Matches) {
+              for (const match of Array.from(drc20Matches)) {
                 const ticker = match[1];
                 const balance = match[2];
                 
@@ -3379,7 +3380,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
         console.error(`Error fetching token metadata from Ordifind:`, fetchError);
         return res.status(500).json({
           error: "Failed to fetch token metadata",
-          message: `Unable to retrieve data from Ordifind: ${fetchError.message}`,
+          message: `Unable to retrieve data from Ordifind: ${(fetchError as Error).message}`,
           ticker: ticker
         });
       }
@@ -3467,7 +3468,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
               return [];
             } catch (error) {
               console.error("Error parsing Ordifind Dunes API response:", error);
-              throw new Error(`Failed to parse API response: ${error.message}`);
+              throw new Error(`Failed to parse API response: ${(error as Error).message}`);
             }
           }
         },
@@ -3488,7 +3489,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
               const dunesMatches = text.matchAll(/dune\s+([A-Z•]+):\s+balance\s+([0-9]+)/gi);
               
               const dunes = [];
-              for (const match of dunesMatches) {
+              for (const match of Array.from(dunesMatches)) {
                 const name = match[1];
                 const balance = match[2];
                 
@@ -3506,7 +3507,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
               return dunes;
             } catch (error) {
               console.error("Error parsing wonky-ord response:", error);
-              throw new Error(`Failed to parse HTML response: ${error.message}`);
+              throw new Error(`Failed to parse HTML response: ${(error as Error).message}`);
             }
           }
         }
@@ -3724,24 +3725,24 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
           
           // Update the main response with this source's data
           // If we don't have this field yet or priority order of sources
-          if (!results.time && parsed.time) {
+          if (!results.time && 'time' in parsed && parsed.time) {
             results.time = parsed.time;
           }
           
-          if (parsed.block > results.block) {
+          if ('block' in parsed && typeof parsed.block === 'number' && parsed.block > results.block) {
             results.block = parsed.block;
           }
           
-          if (parsed.confirmations > results.confirmations) {
+          if ('confirmations' in parsed && typeof parsed.confirmations === 'number' && parsed.confirmations > results.confirmations) {
             results.confirmations = parsed.confirmations;
           }
           
-          if (parsed.fees > results.fees) {
+          if ('fees' in parsed && typeof parsed.fees === 'number' && parsed.fees > results.fees) {
             results.fees = parsed.fees;
           }
           
           // Collect inputs and outputs
-          if (Array.isArray(parsed.inputs) && parsed.inputs.length > 0) {
+          if ('inputs' in parsed && Array.isArray(parsed.inputs) && parsed.inputs.length > 0) {
             // Only use this source's inputs if we don't have any yet or these are better
             if (results.inputs.length === 0 || parsed.inputs.length > results.inputs.length) {
               results.inputs = parsed.inputs;
@@ -3749,7 +3750,7 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
             }
           }
           
-          if (Array.isArray(parsed.outputs) && parsed.outputs.length > 0) {
+          if ('outputs' in parsed && Array.isArray(parsed.outputs) && parsed.outputs.length > 0) {
             // Only use this source's outputs if we don't have any yet or these are better
             if (results.outputs.length === 0 || parsed.outputs.length > results.outputs.length) {
               results.outputs = parsed.outputs;
@@ -3758,15 +3759,15 @@ Balance: ${walletData.balance} (${walletData.valueUSD})
           }
           
           // Add inscription data if available
-          if (parsed.isInscription || parsed.inscriptions) {
+          if ('isInscription' in parsed && parsed.isInscription || 'inscriptions' in parsed && parsed.inscriptions) {
             results.isInscription = true;
-            if (parsed.inscriptionId) {
+            if ('inscriptionId' in parsed && parsed.inscriptionId) {
               results.inscriptionId = parsed.inscriptionId;
             }
-            if (parsed.contentType) {
+            if ('contentType' in parsed && parsed.contentType) {
               results.contentType = parsed.contentType;
             }
-            if (parsed.inscriptions) {
+            if ('inscriptions' in parsed && parsed.inscriptions) {
               results.inscriptions = parsed.inscriptions;
             }
           }

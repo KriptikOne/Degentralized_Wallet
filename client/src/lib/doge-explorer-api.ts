@@ -34,8 +34,9 @@ async function fetchExplorerApi(endpoint: string): Promise<any> {
     try {
       return await response.json();
     } catch (e) {
+      const error = e as Error;
       console.error(`EXPLORER API: Failed to parse JSON from ${url}:`, e);
-      throw new Error(`Failed to parse API response as JSON: ${e.message}`);
+      throw new Error(`Failed to parse API response as JSON: ${error.message}`);
     }
   } catch (error) {
     console.error(`EXPLORER API: Fetch failed:`, error);

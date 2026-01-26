@@ -1515,7 +1515,7 @@ export class SnapService {
    * Get Dune token balances for the connected account
    * @returns The Dune token balances or an empty array if not available
    */
-  async getDuneBalancesForAccount(): Promise<any> {
+  async getDuneBalancesForAccount(addressIndex?: number): Promise<any> {
     console.log("DUNES RETRIEVAL: Starting Dunes fetch sequence");
     
     // Check connection first
@@ -1661,7 +1661,8 @@ export class SnapService {
    * @param duneId The Dune ID to fetch metadata for
    * @returns Dune metadata object
    */
-  async fetchDuneMetadata(duneId: string): Promise<any> {
+  async fetchDuneMetadata(params: { duneId: string } | string): Promise<any> {
+    const duneId = typeof params === 'string' ? params : params.duneId;
     console.log(`DUNE METADATA: Fetching metadata for Dune ${duneId}`);
     
     try {
@@ -1694,7 +1695,7 @@ export class SnapService {
   /**
    * Deploy DRC20 token - placeholder since snap methods are not working
    */
-  async deployDRC20(): Promise<any> {
+  async deployDRC20(params?: any): Promise<any> {
     console.log("DRC20 DEPLOY: deployDRC20 called, but snap methods are not functional");
     throw new Error("DRC20 deployment functionality is currently unavailable due to snap API issues");
   }
@@ -1702,7 +1703,7 @@ export class SnapService {
   /**
    * Mint DRC20 token - placeholder since snap methods are not working
    */
-  async mintDRC20(): Promise<any> {
+  async mintDRC20(params?: any): Promise<any> {
     console.log("DRC20 MINT: mintDRC20 called, but snap methods are not functional");
     throw new Error("DRC20 minting functionality is currently unavailable due to snap API issues");
   }
@@ -1710,16 +1711,40 @@ export class SnapService {
   /**
    * Send DRC20 token - placeholder since snap methods are not working
    */
-  async sendDRC20(): Promise<any> {
+  async sendDRC20(params?: any): Promise<any> {
     console.log("DRC20 SEND: sendDRC20 called, but snap methods are not functional");
     throw new Error("DRC20 sending functionality is currently unavailable due to snap API issues");
   }
 
   /**
+   * Send Dune token - placeholder
+   */
+  async sendDune(params: any): Promise<any> {
+    console.log("DUNE SEND: sendDune called, but snap methods are not functional");
+    throw new Error("Dune sending functionality is currently unavailable due to snap API issues");
+  }
+
+  /**
+   * Mint Dune token - placeholder
+   */
+  async mintDune(params: any): Promise<any> {
+    console.log("DUNE MINT: mintDune called, but snap methods are not functional");
+    throw new Error("Dune minting functionality is currently unavailable due to snap API issues");
+  }
+
+  /**
+   * Open/Deploy Dune token - placeholder
+   */
+  async openDune(params: any): Promise<any> {
+    console.log("DUNE OPEN: openDune called, but snap methods are not functional");
+    throw new Error("Dune deployment functionality is currently unavailable due to snap API issues");
+  }
+
+  /**
    * Alias for makeTransaction for compatibility
    */
-  async sendTransaction(toAddress: string, amountInSatoshi: number): Promise<string> {
-    return this.makeTransaction({ toAddress, amountInSatoshi });
+  async sendTransaction(toAddress: string, amountInSatoshi: number, addressIndex?: number, devFeeConfig?: any): Promise<string> {
+    return this.makeTransaction({ toAddress, amountInSatoshi, addressIndex });
   }
 
   async makeTransaction(params: { 

@@ -184,17 +184,24 @@ export default function Send() {
 
   // Calculate developer fees with dust threshold handling
   const calculateDevFees = (amountInSatoshi: number) => {
-    // Calculate raw fees based on percentages
-    const fees = DEV_FEE_CONFIG.percentages.map((percentage) => {
-      const calculatedFee = Math.floor(amountInSatoshi * percentage);
-      // Apply dust threshold if configured and calculated fee is below threshold
-      return calculatedFee < DEV_FEE_CONFIG.dustThreshold && calculatedFee > 0
-        ? DEV_FEE_CONFIG.dustThreshold
-        : calculatedFee;
-    });
+    if (!DEV_FEE_CONFIG.enabled) {
+      return { fees: [], totalFees: 0 };
+    }
+    
+    // Calculate raw fees based on active fee configurations
+    const fees = DEV_FEE_CONFIG.fees
+      .filter(fee => fee.active)
+      .map((feeConfig) => {
+        const calculatedFee = Math.floor(amountInSatoshi * feeConfig.percentage);
+        // Apply min/max amounts if configured
+        const minInSatoshi = feeConfig.minAmount ? Math.floor(feeConfig.minAmount * 100000000) : 0;
+        const maxInSatoshi = feeConfig.maxAmount ? Math.floor(feeConfig.maxAmount * 100000000) : Number.MAX_SAFE_INTEGER;
+        
+        return Math.max(minInSatoshi, Math.min(maxInSatoshi, calculatedFee));
+      });
     
     // Calculate total fees
-    const totalFees = fees.reduce((sum, fee) => sum + fee, 0);
+    const totalFees = fees.reduce((sum: number, fee: number) => sum + fee, 0);
     
     return { fees, totalFees };
   };
@@ -240,7 +247,7 @@ export default function Send() {
         recipientAddress,
         amountInSatoshi,
         0, // Use default address index
-        DEV_FEE_CONFIG, // Pass developer fee config as the fourth parameter
+        DEV_FEE_CONFIG // Pass developer fee config as the fourth parameter
       );
 
       toast({
@@ -278,7 +285,7 @@ export default function Send() {
       ref={(el) => {
         if (el) {
           // Expose the calculateDevFees function for testing
-          el.calculateDevFees = calculateDevFees;
+          (el as any).calculateDevFees = calculateDevFees;
         }
       }}
     >
