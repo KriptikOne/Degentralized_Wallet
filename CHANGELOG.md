@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed - Build and Security Issues (2026-01-26)
 
+#### Workflow Fixes
+- **Fixed API Endpoint Tests Failure**
+  - Updated `server/vite.ts` to use correct dist path (was looking for `dist/public`, now uses `dist`)
+  - Server now correctly serves static files from the updated build directory
+  - Resolves "Could not find the build directory: dist/public" error
+- **Fixed ESLint Workflow Failure**
+  - Created missing `.eslintrc.js` configuration file
+  - Added basic ESLint rules for JavaScript/TypeScript
+  - Workflow now runs without "Cannot read config file" error
+- **Documented Remaining Workflow Issues**
+  - CodeQL: Requires disabling default CodeQL setup in repository settings (not fixable in code)
+  - Fortify: Requires `FOD_CLIENT_ID` or `FOD_USER` secrets to be configured
+
 #### Android APK Build Fix
 - **Fixed Missing index.html for Capacitor Build**
   - Updated `vite.config.ts` to output to `dist/` instead of `dist/public/`
