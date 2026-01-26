@@ -233,9 +233,17 @@ The wallet is compatible with:
 
 ## Installation & Setup
 
-See [SETUP_GUIDE.md](./SETUP_GUIDE.md) for detailed installation instructions.
+### 🚀 Multiple Deployment Methods
+
+The Degentralized Wallet supports deployment across multiple platforms:
+
+**1. 🌐 Web App** - GitHub Pages or self-hosted
+**2. 🔌 Chrome Extension** - Browser extension for desktop
+**3. 📱 Android App** - Native Android via Capacitor
+**4. 💻 Desktop App** - Electron app for Windows/Mac/Linux
 
 ### Quick Start
+
 ```bash
 # Install dependencies
 npm install
@@ -250,11 +258,25 @@ npm run build
 npm start
 ```
 
+### 🤖 Automated Builds
+
+This project includes comprehensive GitHub Actions workflows:
+
+- ✅ **Pre-Build Testing**: Runs on every push/PR
+- ✅ **Multi-Platform Builds**: Web, Chrome, Android, Desktop
+- ✅ **Automated Releases**: Version tagging (Degentralized-v1.0.0)
+- ✅ **GitHub Pages Deployment**: Auto-deploy on release
+
+**See [BUILD_AUTOMATION.md](./BUILD_AUTOMATION.md) for complete guide.**
+
 ## Documentation
 
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)**: System architecture and design
+- **[BUILD_AUTOMATION.md](./BUILD_AUTOMATION.md)**: CI/CD workflows and build guide
 - **[SETUP_GUIDE.md](./SETUP_GUIDE.md)**: Installation and configuration
 - **[TESTING_GUIDE.md](./TESTING_GUIDE.md)**: Testing strategies and guides
+- **[SPV_IMPLEMENTATION_SUMMARY.md](./SPV_IMPLEMENTATION_SUMMARY.md)**: SPV node implementation details
+- **[SPV_DNS_SEEDS.md](./SPV_DNS_SEEDS.md)**: DNS seed configuration guide
 - **[CHANGELOG.md](./CHANGELOG.md)**: Version history and changes
 - **[ProgressUpdateToDoList.md](./ProgressUpdateToDoList.md)**: Feature roadmap and status
 - **[ReferencesAndNotes/KnownApis.txt](./ReferencesAndNotes/KnownApis.txt)**: API documentation

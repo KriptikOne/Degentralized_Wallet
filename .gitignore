@@ -5,6 +5,29 @@ server/public
 vite.config.ts.*
 *.tar.gz
 
+# Build artifacts and platforms
+build-electron/
+android/
+ios/
+electron/
+*.apk
+*.aab
+*.dmg
+*.exe
+*.deb
+*.rpm
+*.zip
+
+# Capacitor
+.capacitor/
+capacitor.config.ts.bak
+
+# Signing keys (NEVER commit these!)
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
 # Backup files
 *.bak
 *.backup
@@ -30,3 +53,7 @@ Screenshot*.jpg
 
 # Temporary patches
 *.patch
+
+# Test coverage
+coverage/
+.nyc_output/

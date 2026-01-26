@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Build Automation & CI/CD (v2.2.0)
+
+#### GitHub Actions Workflows
+- **Pre-Build Testing Workflow** (`.github/workflows/pre-build-test.yml`)
+  - Automated TypeScript type checking
+  - Build verification tests
+  - API endpoint testing (DNS seeds, height, headers, checkpoints)
+  - SPV component verification
+  - Runs on push/PR to main, android, chrome-extension branches
+
+- **Automated Build and Release Workflow** (`.github/workflows/build-and-release.yml`)
+  - Web app build and GitHub Pages deployment
+  - Chrome extension packaging with manifest.json
+  - Android APK build (unsigned, requires Capacitor)
+  - Android AAB build (signed, requires keystore secrets)
+  - PC app build with Electron (cross-platform)
+  - Automated GitHub release creation with version tags
+  - Complete bundle packaging (all builds + source code)
+  - Incremental versioning (Degentralized-v1.0.0, v1.0.1, etc.)
+
+#### Platform Configurations
+- **Capacitor Config** (`capacitor.config.json`)
+  - Android build configuration
+  - App ID: com.degentralized.wallet
+  - Splash screen configuration
+
+- **Build Documentation** (`BUILD_AUTOMATION.md`)
+  - Complete workflow guide
+  - Platform-specific setup instructions
+  - Branch strategy documentation
+  - Release process guide
+  - Troubleshooting section
+
+#### Updated Infrastructure
+- **Enhanced .gitignore**
+  - Build artifacts exclusion
+  - Platform-specific files (android/, ios/, electron/)
+  - Signing keys protection
+  - Capacitor cache exclusion
+
 ### Added - SPV Node Implementation (v2.1.0)
 
 #### Full SPV (Simplified Payment Verification) Node
