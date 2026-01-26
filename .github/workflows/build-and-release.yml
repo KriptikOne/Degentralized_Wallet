@@ -89,6 +89,12 @@ jobs:
           name: web-app
           path: degentralized-web-v${{ github.event.inputs.version }}.zip
 
+      - name: Upload dist folder for GitHub Pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-app-dist
+          path: dist/
+
   build-chrome-extension:
     name: Build Chrome Extension
     needs: pre-build-checks
@@ -514,7 +520,7 @@ jobs:
 
   deploy-github-pages:
     name: Deploy to GitHub Pages
-    needs: [build-web-app]
+    needs: [pre-build-checks]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -525,22 +531,33 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Download web app artifact
-        uses: actions/download-artifact@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          name: web-app
+          node-version: '20'
+          cache: 'npm'
 
-      - name: Extract web app
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build for GitHub Pages
+        run: npm run build
+        env:
+          NODE_ENV: production
+          GITHUB_PAGES: 'true'
+
+      - name: Add .nojekyll file
         run: |
-          mkdir -p gh-pages
-          unzip degentralized-web-v${{ github.event.inputs.version }}.zip -d gh-pages
+          touch dist/.nojekyll
+          echo "Added .nojekyll to prevent Jekyll processing"
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./gh-pages
+          publish_dir: ./dist
           force_orphan: true
+          commit_message: 'Deploy to GitHub Pages v${{ github.event.inputs.version }}'
 
   create-release:
     name: Create GitHub Release
