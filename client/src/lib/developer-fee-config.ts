@@ -74,7 +74,7 @@ export const DEV_FEE_CONFIG: DevFeeConfig = {
       minAmount: 0.1,    // Minimum 0.1 DOGE
       maxAmount: 10,     // Maximum 10 DOGE
       active: false,
-      description: "Degentralized Dev support"
+      description: "Support Degentralized App development"
     },
     {
       // Degentralized Dev support address
@@ -83,7 +83,7 @@ export const DEV_FEE_CONFIG: DevFeeConfig = {
       minAmount: 0.05,   // Minimum 0.05 DOGE
       maxAmount: 5,      // Maximum 5 DOGE  
       active: false,
-      description: "Degentralized Dev support"
+      description: "Support Degentralized App development"
     },
     {
       // Degentralized Dev support address
@@ -92,7 +92,7 @@ export const DEV_FEE_CONFIG: DevFeeConfig = {
       minAmount: 0.05,   // Minimum 0.05 DOGE
       maxAmount: 3,      // Maximum 3 DOGE  
       active: false,
-      description: "Degentralized Dev support"
+      description: "Support Degentralized App development"
     }
   ]
 };
