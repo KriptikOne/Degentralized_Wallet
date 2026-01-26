@@ -2,7 +2,6 @@
   "appId": "com.degentralized.wallet",
   "appName": "Degentralized Wallet",
   "webDir": "dist",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"
   },
