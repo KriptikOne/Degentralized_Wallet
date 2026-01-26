@@ -182,8 +182,8 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Copy web assets to Android platform
-          npx cap copy android
+          # Sync Capacitor - copies web assets AND updates native dependencies/plugins
+          npx cap sync android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
@@ -194,10 +194,16 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Clean Gradle cache
+        run: |
+          cd android
+          ./gradlew clean
+          cd ..
+
       - name: Build unsigned APK
         run: |
           cd android
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --stacktrace --info
           cd ..
           
           # Find and display the APK
@@ -235,8 +241,8 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Copy web assets to Android platform
-          npx cap copy android
+          # Sync Capacitor - copies web assets AND updates native dependencies/plugins
+          npx cap sync android
           
           # Ensure gradlew is executable
           chmod +x android/gradlew
@@ -246,6 +252,12 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+
+      - name: Clean Gradle cache
+        run: |
+          cd android
+          ./gradlew clean
+          cd ..
 
       - name: Check for signing keys
         id: check_signing
@@ -300,7 +312,7 @@ jobs:
         if: steps.check_signing.outputs.has_keystore == 'true'
         run: |
           cd android
-          ./gradlew bundleRelease --stacktrace
+          ./gradlew bundleRelease --stacktrace --info
           cd ..
           
           # Copy AAB to root
