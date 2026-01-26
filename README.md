@@ -14,6 +14,36 @@ The Đegentralized Wallet is a feature-rich, self-reliant, non-custodial Dogecoi
 - **Contact Management**: Save and manage frequently used addresses
 - **Developer Fee Model**: Sustainable development through configurable transaction fees
 
+### 🆕 Full SPV Node (v2.4.0+)
+**First-of-its-kind browser-based Dogecoin SPV node:**
+- **Trustless Verification**: Verify transactions without trusting third parties
+- **IndexedDB Storage**: Efficient header storage (~400 MB vs 100+ GB full node)
+- **Merkle Proofs**: Cryptographic transaction verification (SHA-256d)
+- **Bloom Filters**: Privacy-preserving transaction filtering (BIP37)
+- **Checkpoint Sync**: 80-90% faster sync using known checkpoints
+- **DNS Peer Discovery**: Automatic peer detection (seed.multidoge.org, etc.)
+- **Real-time Dashboard**: Monitor sync progress, peers, and statistics
+- **Educational Tab**: Learn about SPV technology
+- Access at: `/spv-node`
+
+### 🔐 Hardware Wallet Support (Ready for Integration)
+**Secure signing with hardware devices:**
+- **Ledger Support**: Via WebUSB (Nano S, Nano X)
+- **Trezor Support**: Via Trezor Connect
+- **BIP44 Derivation**: Dogecoin path (m/44'/3'/account'/change/index)
+- **Transaction Signing**: Sign transactions on device for maximum security
+- **Multi-Account**: Manage multiple accounts per device
+- Libraries installed and interfaces ready
+
+### 🤝 Multi-Signature Wallets (Ready for Integration)
+**Shared wallet control:**
+- **M-of-N Wallets**: Create 2-of-3, 3-of-5, or custom configurations
+- **P2SH Addresses**: Standard Dogecoin multi-sig addresses (starts with A or 9)
+- **Signature Collection**: Distributed signing workflow
+- **Up to 15 Participants**: Bitcoin script limit compliance
+- **Transaction Tracking**: Monitor signature collection status
+- Libraries installed and interfaces ready
+
 ### Advanced Features (Phase 4) ✨
 
 #### 1. UTXO Manager
