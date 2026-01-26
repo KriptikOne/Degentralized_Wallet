@@ -235,7 +235,7 @@ export class DunesTransactionBuilder {
       bitcoin.opcodes.OP_RETURN,
       runestone,
     ]);
-    tx.addOutput(opReturnScript, 0);
+    tx.addOutput(opReturnScript, BigInt(0));
 
     // Add output for change
     const txSize = tx.byteLength() / 1000;
@@ -245,7 +245,7 @@ export class DunesTransactionBuilder {
     if (change > 0.001) {
       tx.addOutput(
         bitcoin.address.toOutputScript(params.fromAddress, DOGECOIN_NETWORK),
-        Math.floor(change * 100000000)
+        BigInt(Math.floor(change * 100000000))
       );
     }
 
@@ -308,12 +308,12 @@ export class DunesTransactionBuilder {
       bitcoin.opcodes.OP_RETURN,
       runestone,
     ]);
-    tx.addOutput(opReturnScript, 0);
+    tx.addOutput(opReturnScript, BigInt(0));
 
     // Add output for minted tokens (to sender)
     tx.addOutput(
       bitcoin.address.toOutputScript(params.fromAddress, DOGECOIN_NETWORK),
-      Math.floor(0.001 * 100000000) // Nominal amount
+      BigInt(Math.floor(0.001 * 100000000)) // Nominal amount
     );
 
     // Add change output
@@ -324,7 +324,7 @@ export class DunesTransactionBuilder {
     if (change > 0.001) {
       tx.addOutput(
         bitcoin.address.toOutputScript(params.fromAddress, DOGECOIN_NETWORK),
-        Math.floor(change * 100000000)
+        BigInt(Math.floor(change * 100000000))
       );
     }
 
@@ -379,12 +379,12 @@ export class DunesTransactionBuilder {
       bitcoin.opcodes.OP_RETURN,
       runestone,
     ]);
-    tx.addOutput(opReturnScript, 0);
+    tx.addOutput(opReturnScript, BigInt(0));
 
     // Add output to recipient
     tx.addOutput(
       bitcoin.address.toOutputScript(params.toAddress, DOGECOIN_NETWORK),
-      Math.floor(0.001 * 100000000) // Nominal amount
+      BigInt(Math.floor(0.001 * 100000000)) // Nominal amount
     );
 
     // Add change output
@@ -395,7 +395,7 @@ export class DunesTransactionBuilder {
     if (change > 0.001) {
       tx.addOutput(
         bitcoin.address.toOutputScript(params.fromAddress, DOGECOIN_NETWORK),
-        Math.floor(change * 100000000)
+        BigInt(Math.floor(change * 100000000))
       );
     }
 

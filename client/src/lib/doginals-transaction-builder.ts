@@ -74,7 +74,7 @@ export class DoginalsTransactionBuilder {
       bitcoin.opcodes.OP_ENDIF,
     ]);
 
-    return script;
+    return Buffer.from(script);
   }
 
   /**
@@ -117,7 +117,7 @@ export class DoginalsTransactionBuilder {
     // Add commit output (0.001 DOGE to be inscribed)
     tx.addOutput(
       bitcoin.address.toOutputScript(address, DOGECOIN_NETWORK),
-      Math.floor(commitAmount * 100000000) // Convert DOGE to shibes
+      BigInt(Math.floor(commitAmount * 100000000)) // Convert DOGE to shibes
     );
 
     // Calculate fee and add change output
@@ -128,7 +128,7 @@ export class DoginalsTransactionBuilder {
     if (change > 0.001) { // Only add change if substantial
       tx.addOutput(
         bitcoin.address.toOutputScript(address, DOGECOIN_NETWORK),
-        Math.floor(change * 100000000)
+        BigInt(Math.floor(change * 100000000))
       );
     }
 
@@ -165,7 +165,7 @@ export class DoginalsTransactionBuilder {
     const outputAmount = 0.001; // Keep inscription at standard amount
     tx.addOutput(
       bitcoin.address.toOutputScript(destinationAddress, DOGECOIN_NETWORK),
-      Math.floor(outputAmount * 100000000)
+      BigInt(Math.floor(outputAmount * 100000000))
     );
 
     // Calculate fee based on script size
