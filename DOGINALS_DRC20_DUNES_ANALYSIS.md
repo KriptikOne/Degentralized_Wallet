@@ -4,6 +4,19 @@
 
 The Degentralized Wallet has **read-only** Doginals/Dunes/DRC-20 functionality fully implemented, but **write operations** (deploy, mint, transfer) are non-functional due to missing MetaMask Snap backend support.
 
+### ⚠️ IMPORTANT: Dogecoin-Only Wallet
+
+This is a **Dogecoin-only wallet**. We do NOT support:
+- ❌ Bitcoin or Bitcoin Runes (different protocol, different blockchain)
+- ❌ BRC-20 tokens (Bitcoin-specific)
+- ❌ Bitcoin addresses (1, 3, bc1 prefixes)
+
+We DO support:
+- ✅ **Dogecoin Dunes** (Dogecoin adaptation of Runes, uses `D` identifier, NOT `R`)
+- ✅ **DRC-20 tokens** (Dogecoin-specific, NOT Bitcoin BRC-20)
+- ✅ **Doginals** (Dogecoin Ordinals, NOT Bitcoin Ordinals)
+- ✅ **Dogecoin addresses** (D, 9, A prefixes)
+
 ---
 
 ## ✅ What Works (Complete Implementation)
@@ -168,16 +181,29 @@ async openDune(params: any): Promise<any> {
 ### Ordinals/Doginals Theory
 - **Ordinals Theory**: https://docs.ordinals.com/
 - **Doginals**: Based on Bitcoin Ordinals adapted for Dogecoin
-- **DRC-20**: Dogecoin Request for Comments - Token Standard
-- **Inscription Format**: JSON data embedded in transaction witness
-- **Numbering**: Satoshi-based ordinal numbering for fungibility tracking
+- **DRC-20**: Dogecoin Request for Comments - Token Standard (NOT Bitcoin BRC-20)
+- **Dunes**: Dogecoin Runes Protocol - Uses `D` identifier (Bitcoin Runes use `R`)
+- **Inscription Format**: JSON data embedded in Dogecoin transaction witness/OP_RETURN
+- **Numbering**: Sequential numbering of "elons" (Dogecoin's smallest unit, equivalent to Bitcoin's satoshis)
 
 ### Key Concepts
 1. **Inscriptions**: Data inscribed in Dogecoin transaction witnesses
-2. **Ordinal Numbers**: Sequential numbering of satoshis (shibes for Dogecoin)
-3. **DRC-20**: Fungible token standard using inscriptions
-4. **Runes/Dunes**: Alternative fungible token protocol using OP_RETURN
+2. **Ordinal Numbers**: Sequential numbering of elons (shibes) on Dogecoin blockchain
+3. **DRC-20**: Fungible token standard using Dogecoin inscriptions (Dogecoin-specific)
+4. **Dunes**: Alternative fungible token protocol using OP_RETURN on Dogecoin (NOT Bitcoin Runes)
 5. **Commit/Reveal**: Two-transaction pattern for inscription creation
+
+### Protocol Distinctions
+
+| Feature | Bitcoin | Dogecoin (Our Implementation) |
+|---------|---------|-------------------------------|
+| **Ordinals** | Bitcoin Ordinals | Doginals ✅ |
+| **Token Standard** | BRC-20 | DRC-20 ✅ |
+| **Runes Identifier** | R | D (Dunes) ✅ |
+| **Smallest Unit** | Satoshi | Elon/Shibe ✅ |
+| **Address Prefix** | 1, 3, bc1 | D, 9, A ✅ |
+| **Block Time** | ~10 min | ~1 min ✅ |
+| **Network** | Bitcoin | Dogecoin ✅ |
 
 ---
 
