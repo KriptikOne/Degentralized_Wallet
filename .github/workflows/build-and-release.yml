@@ -182,7 +182,7 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Sync web assets to Android platform
+          # Copy web assets to Android platform
           npx cap copy android
           
           # Ensure gradlew is executable
@@ -197,7 +197,7 @@ jobs:
       - name: Build unsigned APK
         run: |
           cd android
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
           cd ..
           
           # Find and display the APK
@@ -235,7 +235,7 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Sync web assets to Android platform
+          # Copy web assets to Android platform
           npx cap copy android
           
           # Ensure gradlew is executable
@@ -300,7 +300,7 @@ jobs:
         if: steps.check_signing.outputs.has_keystore == 'true'
         run: |
           cd android
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease --stacktrace
           cd ..
           
           # Copy AAB to root

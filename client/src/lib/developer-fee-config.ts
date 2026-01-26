@@ -1,5 +1,5 @@
 /**
- * Developer fee configuration for the DoggyFi wallet
+ * Developer fee configuration for the Degentralized Wallet
  * 
  * This file defines the configuration for optional developer fees
  * that can be attached to outgoing transactions.
@@ -68,22 +68,31 @@ export const DEV_FEE_CONFIG: DevFeeConfig = {
   // Individual fee configurations
   fees: [
     {
-      // DogeCoin Foundation support address
-      address: "DFundmtrigzA6E25Swr2pRe4Eb79bGP8G1",
+      // Degentralized Dev support address
+      address: "D9UcJkdirVLY11UtF77WnC8peg6xRYsogu",
       percentage: 0.005, // 0.5%
       minAmount: 0.1,    // Minimum 0.1 DOGE
       maxAmount: 10,     // Maximum 10 DOGE
       active: false,
-      description: "Supports Dogecoin core development"
+      description: "Support Degentralized App development"
     },
     {
-      // DoggyFi development support address
-      address: "DJJBrQzKjwQcxP9Q8RMrSh15X6Ut2GnmEZ",
+      // Degentralized Dev 2 support address
+      address: "D9pqzxiiUke5eodEzMmxZAxpFcbvwuM4Hg",
       percentage: 0.003, // 0.3%
       minAmount: 0.05,   // Minimum 0.05 DOGE
       maxAmount: 5,      // Maximum 5 DOGE  
       active: false,
-      description: "Supports DoggyFi development and hosting"
+      description: "Support Degentralized App development"
+    },
+    {
+      // Degentralized Dev support address
+      address: "DBpLvNcR1Zj8B6dKJp4n3XEAT4FmRxbnJb",
+      percentage: 0.002, // 0.2%
+      minAmount: 0.05,   // Minimum 0.05 DOGE
+      maxAmount: 3,      // Maximum 3 DOGE  
+      active: false,
+      description: "Support Degentralized App development"
     }
   ]
 };
