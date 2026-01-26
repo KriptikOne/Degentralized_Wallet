@@ -64,6 +64,7 @@ Degentralized_Wallet/
 │   │   │   ├── dunes.tsx        # Dunes token operations
 │   │   │   ├── inscriptions.tsx # Doginals/NFT viewer
 │   │   │   ├── connect-wallet.tsx # Wallet connection
+│   │   │   ├── spv-node.tsx     # SPV Node dashboard (NEW v2.1.0)
 │   │   │   └── ...
 │   │   ├── lib/                 # Core business logic
 │   │   │   ├── snap-service.ts  # MetaMask Snap integration
@@ -71,6 +72,13 @@ Degentralized_Wallet/
 │   │   │   ├── mobile-wallet-connector.ts # Mobile wallet support
 │   │   │   ├── ai-service.ts    # AI provider integration
 │   │   │   ├── secure-storage.ts # Encrypted local storage
+│   │   │   ├── spv/             # SPV Node components (NEW v2.1.0)
+│   │   │   │   ├── dns-seeds.ts      # Peer discovery
+│   │   │   │   ├── spv-storage.ts    # IndexedDB storage
+│   │   │   │   ├── merkle-validator.ts # Transaction verification
+│   │   │   │   ├── bloom-filter.ts   # Privacy filtering (BIP37)
+│   │   │   │   ├── header-sync.ts    # Blockchain header sync
+│   │   │   │   └── spv-service.ts    # Main SPV integration
 │   │   │   └── ...
 │   │   ├── hooks/               # Custom React hooks
 │   │   │   ├── use-metamask-snap.ts # MetaMask connection hook
@@ -84,7 +92,7 @@ Degentralized_Wallet/
 │   │   └── main.tsx             # Entry point
 │   └── index.html               # HTML template
 ├── server/                      # Backend Express server
-│   ├── routes.ts                # API route definitions
+│   ├── routes.ts                # API route definitions (includes SPV endpoints)
 │   ├── index.ts                 # Server entry point
 │   ├── db.ts                    # Database configuration
 │   ├── rate-service.ts          # Exchange rates & fees
@@ -94,6 +102,10 @@ Degentralized_Wallet/
 │   └── schema.ts                # Zod validation schemas
 ├── public/                      # Static assets
 │   ├── manifest.json            # PWA/Extension manifest
+│   └── ...
+├── docs/                        # Documentation (NEW)
+│   ├── SPV_IMPLEMENTATION_SUMMARY.md # SPV overview
+│   ├── SPV_DNS_SEEDS.md         # DNS seed documentation
 │   └── ...
 ├── package.json                 # Dependencies & scripts
 ├── vite.config.ts               # Vite configuration
@@ -192,6 +204,55 @@ Monitors and manages wallet connection state.
 - Error tracking and logging
 
 ## Data Flow
+
+### SPV Node Data Flow (NEW v2.1.0)
+
+```
+SPV Node Initialization
+    ↓
+Initialize IndexedDB Storage
+    ↓
+Discover Peers (DNS Seeds)
+    ↓
+    ├─> Query cached peers (localStorage, 24h TTL)
+    ├─> Query DNS seeds via backend (/api/blockchain/dns-seeds)
+    └─> Use fallback hardcoded peers
+    ↓
+Select Checkpoint for Sync
+    ↓
+Request Headers from Backend (/api/blockchain/headers)
+    ↓
+Validate Headers (Proof-of-Work + Chain Continuity)
+    ↓
+Store Valid Headers in IndexedDB
+    ↓
+Update Sync Progress (Emit Status Events)
+    ↓
+Continue Until Target Height Reached
+    ↓
+SPV Node Ready for Transaction Verification
+```
+
+### Transaction Verification Flow (SPV)
+
+```
+User Initiates Transaction Verification
+    ↓
+Look up Block Height for Transaction
+    ↓
+Retrieve Block Header from IndexedDB
+    ↓
+Request Merkle Proof from Peer (or Cache)
+    ↓
+Verify Merkle Proof Against Block Header
+    ↓
+    ├─> Valid: Transaction confirmed in block
+    └─> Invalid: Reject transaction
+    ↓
+Calculate Confirmations (Latest Height - Block Height)
+    ↓
+Update UI with Verification Result
+```
 
 ### Wallet Connection Flow
 
@@ -489,7 +550,13 @@ build: {
 
 ### Planned Features
 
-1. **SPV Node Integration** - Self-reliant blockchain sync
+1. **SPV Node Integration** - ✅ **IMPLEMENTED (v2.1.0)** - Self-reliant blockchain sync
+   - Browser-based SPV node with IndexedDB storage
+   - DNS seed peer discovery
+   - Merkle proof verification
+   - Bloom filter support (BIP37)
+   - Checkpoint sync for fast startup
+   - See [SPV_IMPLEMENTATION_SUMMARY.md](./SPV_IMPLEMENTATION_SUMMARY.md) for details
 2. **Hardware Wallet Support** - Ledger, Trezor integration  
 3. **Multi-signature Wallets** - Shared wallet management
 4. **Token Swaps** - Built-in DEX integration
@@ -500,9 +567,9 @@ build: {
 
 ### Research Areas
 
-- **WebAssembly SPV** - Port libdohj to WASM
-- **P2P Networks in Browser** - WebRTC for peer connections
-- **IndexedDB Optimization** - Store blockchain headers
+- **WebAssembly SPV** - ✅ Implemented in TypeScript, WASM optimization possible
+- **P2P Networks in Browser** - ⏳ WebSocket proxy in development for peer connections
+- **IndexedDB Optimization** - ✅ Implemented for blockchain header storage
 - **Service Workers** - Offline-first architecture
 - **Lightning Network** - Instant transactions
 

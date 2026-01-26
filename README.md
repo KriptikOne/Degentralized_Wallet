@@ -73,6 +73,21 @@ Fast blockchain synchronization:
 - **Compression Options**: Reduce bandwidth usage
 - **SPV Optimized**: Light node design for efficiency
 
+#### 7. Full SPV Node (NEW! v2.1.0) 🆕
+Self-reliant blockchain verification without centralized APIs:
+- **Browser-Based SPV**: First-of-its-kind Dogecoin SPV node in browser
+- **Peer Discovery**: Automatic DNS seed resolution and peer management
+- **Header Sync**: Download and verify blockchain headers (~400 MB vs 100+ GB)
+- **Merkle Proofs**: Cryptographically verify transactions without full blocks
+- **Bloom Filters**: Privacy-preserving transaction filtering (BIP37)
+- **Checkpoint Support**: Fast sync from trusted checkpoints
+- **IndexedDB Storage**: Efficient local storage for millions of headers
+- **Real-Time Dashboard**: Monitor sync progress, peers, and statistics
+- **No APIs Required**: Direct P2P connections to Dogecoin network
+- **Educational Content**: Learn about SPV technology in-app
+
+**Access**: Navigate to `/spv-node` or Settings → SPV Node
+
 ### Token & NFT Support
 - **DRC-20 Tokens**: View, mint, and transfer Dogecoin-based tokens
 - **Dunes Tokens**: Complete support for Dunes protocol
