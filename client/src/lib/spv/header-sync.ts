@@ -34,7 +34,7 @@ const DOGECOIN_PARAMS = {
  * Header sync status
  */
 export interface HeaderSyncStatus {
-  isSync ing: boolean;
+  isSyncing: boolean;
   currentHeight: number;
   targetHeight: number;
   progress: number; // 0-100
