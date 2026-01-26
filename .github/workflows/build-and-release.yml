@@ -182,9 +182,6 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Install Capacitor dependencies if not present
-          npm install @capacitor/android @capacitor/cli @capacitor/core
-          
           # Copy web assets to Android platform
           npx cap copy android
           
@@ -238,9 +235,6 @@ jobs:
 
       - name: Sync Capacitor
         run: |
-          # Install Capacitor dependencies if not present
-          npm install @capacitor/android @capacitor/cli @capacitor/core
-          
           # Copy web assets to Android platform
           npx cap copy android
           
