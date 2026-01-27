@@ -173,12 +173,12 @@ jobs:
           name: chrome-extension
           path: degentralized-chrome-extension-v${{ github.event.inputs.version }}.zip
 
-      - name: Deploy extension to extension branch
+      - name: Deploy extension to Dgentralized-extension branch
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
-          publish_branch: extension
+          publish_branch: Degentralized-extension
           force_orphan: true
           commit_message: 'Deploy extension v${{ github.event.inputs.version }}'
 
@@ -250,12 +250,12 @@ jobs:
           name: android-apk-unsigned
           path: degentralized-unsigned-v${{ github.event.inputs.version }}.apk
 
-      - name: Deploy Android assets to android branch
+      - name: Deploy Android assets to Degentralized-android branch
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./android
-          publish_branch: android
+          publish_branch: Degentralized-android
           force_orphan: true
           commit_message: 'Deploy Android build v${{ github.event.inputs.version }}'
 
