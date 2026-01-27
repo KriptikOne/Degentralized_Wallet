@@ -99,7 +99,7 @@ jobs:
     name: Build Chrome Extension
     needs: pre-build-checks
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -120,8 +120,6 @@ jobs:
 
       - name: Prepare extension icons
         run: |
-          # Copy the PNG icon files (Chrome prefers PNG over ICO)
-          # The icon.png is actually a PNG file despite being named .ico
           cp dist/DogeWallet_icon.png dist/icon-128.png
           cp dist/DogeWallet_icon.png dist/icon-48.png
           cp dist/DogeWallet_icon.png dist/icon-16.png
@@ -132,12 +130,14 @@ jobs:
           {
             "manifest_version": 3,
             "name": "Degentralized Wallet",
+            "short_name": "Degentralized",
             "version": "${{ github.event.inputs.version }}",
             "description": "Very Self-reliant Much Dogecoin wallet WoW with SPV node",
             "icons": {
-               "16": "icon-16.png",
-               "48": "icon-48.png",
-               "128": "icon-128.png"
+              "16": "icon-16.png",
+              "48": "icon-48.png",
+              "128": "icon-128.png"
+            },
             "action": {
               "default_popup": "index.html",
               "default_icon": {
@@ -165,6 +165,54 @@ jobs:
             "author": "@GreatApe4269e",
             "homepage_url": "https://github.com/GreatApe42069/Dogechat-extension"
           }
+          EOF
+
+      - name: Create index.html for Chrome Extension popup
+        run: |
+          cat > dist/index.html << 'EOF'
+          <!DOCTYPE html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <meta name="viewport" content="width=400, initial-scale=1.0" />
+              <title>Đegentralized - Secure Dogecoin Wallet</title>
+              <style>
+                html, body {
+                  width: 400px;
+                  height: 620px;
+                  min-width: 400px;
+                  min-height: 620px;
+                  max-width: 800px;
+                  max-height: 1000px;
+                  margin: 0;
+                  padding: 0;
+                  box-sizing: border-box;
+                  overflow: hidden;
+                }
+                #root {
+                  width: 100%;
+                  height: 100%;
+                  min-width: 100%;
+                  min-height: 100%;
+                  box-sizing: border-box;
+                  overflow: auto;
+                }
+              </style>
+            </head>
+            <body>
+              <div id="root"></div>
+              <script type="module" crossorigin src="/assets/index-Db-xek0p.js"></script>
+              <link rel="stylesheet" crossorigin href="/assets/index-CgacH7DA.css">
+              <!-- If you have scripts like /reset-auth-state.js, /enable-test-mode.js, etc, include them below: -->
+              <!--
+              <script src="/reset-auth-state.js"></script>
+              <script src="/enable-test-mode.js"></script>
+              <script src="/test-2fa-flow.js"></script>
+              <script src="/server-test.js"></script>
+              <script src="/port-check.js"></script>
+              -->
+            </body>
+          </html>
           EOF
 
       - name: Package Chrome extension
