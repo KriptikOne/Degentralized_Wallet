@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Degentralized Wallet",
+  "short_name": "Degentralized",
+  "version": "1.0.0",
+  "description": "Very Self-reliant Much Dogecoin wallet WoW with SPV node",
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_icon": {
+      "16": "icon-16.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "author": "@GreatApe4269e",
+  "homepage_url": "https://github.com/GreatApe42069/Dogechat-extension"
+}
